@@ -8,12 +8,11 @@ import { LAYOUT_ICONS } from '#/components/layoutIcons'
 import { Button } from '#/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
-import { visibleNavPages } from '#/lib/kinds'
-import { leadKindOf } from '#/lib/kindWords'
 import { moduleOf } from '#/lib/lastModule'
-import { defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
+import { layoutLabel } from '#/lib/layout'
 import { usePageArrive } from '#/lib/motion'
 import { useProject, useProjects } from '#/lib/project'
+import { useProjectFrame } from '#/lib/projectFrame'
 import { parseScope, projectsIn } from '#/lib/scope'
 import { type NavPage, pagesOfAll } from '#/lib/scopePages'
 import { sharedLead } from '#/lib/scopeView'
@@ -66,7 +65,7 @@ const SLIDE = 'md:motion-safe:duration-slow md:motion-safe:ease-move'
 /**
  * The pages of the menu of `id` (a project, several or all) and the kind whose words name the board. One
  * project's are its layout's, in its order; those of several are every page one of them shows, in the
- * default order. The defaults until the projects have loaded, and in the first render: a project may answer
+ * default order. What the page opened with until the projects have loaded, and in the first render: a project may answer
  * before React has hydrated this page, and a sidebar drawn from it would not match the one the server sent.
  */
 function useMenu(id: string) {
@@ -74,16 +73,13 @@ function useMenu(id: string) {
   const combined = isCombined(id)
   const { data } = useProject(id)
   const { data: list } = useProjects()
+  // What the page opened with until then, so a hidden page is not in the menu for a moment.
+  const frame = useProjectFrame(hydrated ? data : undefined)
   if (combined) {
     const projects = hydrated && list ? projectsIn(parseScope(id), list) : undefined
     return { pages: pagesOfAll(projects ?? [{}]), lead: projects ? sharedLead(projects) : undefined }
   }
-  const project = hydrated ? data : undefined
-  return {
-    // A project with no software kind has no git side: its git pages are hidden whatever its layout says.
-    pages: visibleNavPages(shownIn(project?.layout ?? defaultLayout(), 'nav'), project?.kinds),
-    lead: leadKindOf(project?.kinds, project?.principalKind),
-  }
+  return frame
 }
 
 /**
@@ -300,7 +296,7 @@ export function ProjectShell({ id, children }: { id: string; children: ReactNode
             {toggle}
           </div>
           {pages.length > 0 && current && (
-            <div className="mb-2 px-2 md:hidden">
+            <div className="mb-2 md:hidden">
               <Select
                 value={current}
                 onValueChange={(v) => v && navigate({ to: MODULES[v as NavPage], params: { id } })}

@@ -214,23 +214,45 @@ test('a reply to a reply lands on itself, marked alone', async ({ page, project,
   await expect(post(page, ids.post)).not.toHaveAttribute('data-revealed')
 })
 
-test('a ticket in review lands on its Tasks card; there is no Hand-off card', async ({
+test('a ticket in review lands on its summary, the hand-off, not on the task list under it', async ({
   page,
   project,
   api,
   human,
+  agent,
 }) => {
-  const t = await longTicket(api, human, 'Ready for a look', 'review')
+  const t = await longTicket(api, human, 'Ready for a look', 'review', (id) =>
+    ok(
+      agent.put(`/api/tickets/${id}/summary`, {
+        data: { body: 'The importer tries again.\n\nTry it with the broken file.' },
+      }),
+    ),
+  )
   await overview(page, project)
   const link = needsYou(page).getByRole('link', { name: `#${t.id} Ready for a look`, exact: true })
-  await expect(link).toHaveAttribute('href', `/projects/${project.id}/features/${t.id}#tasks`)
+  await expect(link).toHaveAttribute('href', `/projects/${project.id}/features/${t.id}#summary`)
+  await recordMarks(page)
   await link.click()
-  await expect(page).toHaveURL(new RegExp(`/features/${t.id}#tasks$`))
-  const card = page.getByRole('region', { name: 'Tasks' })
-  await expect(card).toHaveAttribute('id', 'tasks')
-  await expectRevealed(page, card)
+  await expect(page).toHaveURL(new RegExp(`/features/${t.id}#summary$`))
+  const summary = page.locator('#summary')
+  await expect(summary).toContainText('Try it with the broken file.')
+  await expect.poll(() => marks(page)).toEqual([{ id: 'summary', shown: `#${t.id} Ready for a look` }])
+  await expectInView(summary, ticketHeader(page))
   await expect(page.getByRole('region', { name: 'Hand-off' })).toHaveCount(0)
-  await page.screenshot({ path: test.info().outputPath('needs-you-review-lands-on-tasks.png') })
+  await page.screenshot({ path: test.info().outputPath('needs-you-review-lands-on-summary.png') })
+})
+
+test('a ticket in review with no summary lands on its posts', async ({ page, project, api, human }) => {
+  const t = await longTicket(api, human, 'Three covers', 'review')
+  await overview(page, project)
+  await recordMarks(page)
+  await needsYou(page)
+    .getByRole('link', { name: `#${t.id} Three covers`, exact: true })
+    .click()
+  await expect(page).toHaveURL(new RegExp(`/features/${t.id}#summary$`))
+  await expect.poll(() => marks(page)).toEqual([{ id: 'summary', shown: `#${t.id} Three covers` }])
+  await expect(page.getByRole('heading', { name: 'Activity' })).toBeInViewport()
+  await expect(page.locator('#activity').getByRole('article').first()).toBeInViewport()
 })
 
 test('a second entry on a ticket already loaded lands on its own target', async ({
@@ -820,8 +842,11 @@ test('with All PRs picked, a link to an open PR stays there and one to a merged 
 async function expandNeedsYouOnPhone(page: Page) {
   if ((page.viewportSize()?.width ?? 0) > 640) return
   const more = needsYou(page).getByRole('button', { name: /^View all/ })
-  await expect(more).toBeVisible()
-  await more.click()
+  const fewer = needsYou(page).getByRole('button', { name: 'Show fewer' })
+  // Unfolded once, it is still so on the way back to the page.
+  await expect(more.or(fewer)).toBeVisible()
+  if (await more.isVisible()) await more.click()
+  await expect(fewer).toBeVisible()
 }
 
 async function reviewFromCachedQueue(page: Page, project: Project) {
@@ -1472,7 +1497,7 @@ test("Back from the project's Team, scrolled as the link is clicked, returns to 
   )
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/agents$`))
   await expect(page.getByRole('heading', { name: 'Team', exact: true })).toBeVisible()
-  await expect(page.getByText('The roles agents work as.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'About Team' })).toBeVisible()
   await expectBackAt(page, project, left)
 })
 
@@ -1899,20 +1924,22 @@ test.describe('on a phone', () => {
     expect(await noSidewaysScroll(page)).toBe(true)
   })
 
-  test('a ticket in review lands on its Tasks card, below the stuck header', async ({
+  test('a ticket in review lands on its summary, below the stuck header', async ({
     page,
     project,
     api,
     human,
+    agent,
   }) => {
-    const t = await longTicket(api, human, 'Review on a phone', 'review')
+    const t = await longTicket(api, human, 'Review on a phone', 'review', (id) =>
+      ok(agent.put(`/api/tickets/${id}/summary`, { data: { body: 'Try it with the broken file.' } })),
+    )
     await overview(page, project)
     await needsYou(page)
       .getByRole('link', { name: `#${t.id} Review on a phone`, exact: true })
       .click()
-    await expectRevealed(page, page.getByRole('region', { name: 'Tasks' }))
-    // Below the instructions at this width: scrolled down to it.
-    expect(await scrollY(page)).toBeGreaterThan(0)
+    await expect(page).toHaveURL(new RegExp(`/features/${t.id}#summary$`))
+    await expectRevealed(page, page.locator('#summary'))
     expect(await noSidewaysScroll(page)).toBe(true)
   })
 })

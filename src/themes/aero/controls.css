@@ -152,7 +152,7 @@
   color: var(--aero-ink);
 }
 /* A tab can be wrapped by a tooltip, which takes over its slot name: so tabs are found by their role. */
-[data-theme='aero'] [data-slot='tabs-list'] [role='tab']:not([data-active], :hover) {
+[data-theme='aero'] [data-slot='tabs-list'] :is([role='tab'], [aria-pressed]):not([data-active], :hover) {
   color: var(--aero-tab-off);
 }
 

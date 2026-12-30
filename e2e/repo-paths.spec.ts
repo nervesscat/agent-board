@@ -24,7 +24,7 @@ test('a body written by hand with \\\\ separators adds the repo at exactly that 
   expect(listed.find((r) => r.id === created.id)?.repoPath).toBe(repoPath)
 
   await page.goto(`/projects/${project.id}/repositories`)
-  await expect(card(page, name).locator('[data-slot="card-content"] .font-mono')).toHaveText(repoPath)
+  await expect(card(page, name).locator('[data-slot="card-content"]')).toHaveText(repoPath)
 })
 
 test('a body that is not JSON is refused with the reason and how a backslash is written', async ({
@@ -62,11 +62,11 @@ test('the edit dialog moves a repo to a checkout typed with backslashes, at exac
   await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0)
   await card(page, name).click()
   const dialog = page.getByRole('dialog', { name: `Edit ${name}` })
-  await dialog.getByLabel('Repository path').fill(repoPath)
+  await dialog.getByLabel('Repository path', { exact: true }).fill(repoPath)
   await dialog.getByRole('button', { name: 'Save' }).click()
 
   await expect(dialog).toHaveCount(0)
-  await expect(card(page, name).locator('[data-slot="card-content"] .font-mono')).toHaveText(repoPath)
+  await expect(card(page, name).locator('[data-slot="card-content"]')).toHaveText(repoPath)
   await expect(page.locator('[data-sonner-toast][data-type="error"]')).toHaveCount(0)
   const listed = await ok<Repo[]>(human.get('/api/repos'))
   expect(listed.filter((r) => r.name === name).map((r) => r.repoPath)).toEqual([repoPath])
@@ -87,12 +87,12 @@ test('the New repository dialog adds a checkout typed with backslashes, at exact
   const dialog = page.getByRole('dialog', { name: 'New repository' })
   // The page's project is the one the repo goes to.
   await expect(dialog.getByLabel('Project').locator('[data-slot="select-value"]')).toHaveText(name)
-  await dialog.getByLabel('Repository path').fill(repoPath)
+  await dialog.getByLabel('Repository path', { exact: true }).fill(repoPath)
   await dialog.getByLabel('Name').fill(name)
   await dialog.getByRole('button', { name: 'Add repository' }).click()
 
   await expect(dialog).toHaveCount(0)
-  await expect(card(page, name).locator('[data-slot="card-content"] .font-mono')).toHaveText(repoPath)
+  await expect(card(page, name).locator('[data-slot="card-content"]')).toHaveText(repoPath)
   await expect(page.locator('[data-sonner-toast][data-type="error"]')).toHaveCount(0)
   const listed = await ok<Repo[]>(human.get('/api/repos'))
   expect(listed.filter((r) => r.name === name).map((r) => r.repoPath)).toEqual([repoPath])

@@ -277,7 +277,7 @@ test('the Repositories dialog keeps Browse in checkout mode: Choose waits for a 
   await page.goto(`/projects/${project.id}/repositories`)
   await page.getByRole('button', { name: 'New repository' }).click()
   const add = page.getByRole('dialog', { name: 'New repository' })
-  await add.getByLabel('Repository path').fill(root)
+  await add.getByLabel('Repository path', { exact: true }).fill(root)
   await add.getByRole('button', { name: 'Browse…' }).click()
 
   // Opened at the folder the field names: a plain folder, so Choose waits.
@@ -294,7 +294,7 @@ test('the Repositories dialog keeps Browse in checkout mode: Choose waits for a 
     .click()
   await expect(dialog.getByText('This folder is a git checkout.')).toBeVisible()
   await dialog.getByRole('button', { name: 'Use this folder' }).click()
-  await expect(add.getByLabel('Repository path')).toHaveValue(checkout)
+  await expect(add.getByLabel('Repository path', { exact: true })).toHaveValue(checkout)
   await expect(add.getByLabel('Name')).toHaveValue('Masters')
 })
 
@@ -383,7 +383,7 @@ test('a double-click on a checkout in the Repositories dialog does not pick a ch
   await page.goto(`/projects/${project.id}/repositories`)
   await page.getByRole('button', { name: 'New repository' }).click()
   const add = page.getByRole('dialog', { name: 'New repository' })
-  await add.getByLabel('Repository path').fill(base)
+  await add.getByLabel('Repository path', { exact: true }).fill(base)
   await add.getByRole('button', { name: 'Browse…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Choose the checkout' })
   // The first click opens Outer and the second lands on its child Inner: neither is picked by the double-click.
@@ -394,7 +394,7 @@ test('a double-click on a checkout in the Repositories dialog does not pick a ch
   await expect(dialog).toBeVisible()
   await dialog.press('Escape')
   await expect(dialog).toBeHidden()
-  await expect(add.getByLabel('Repository path')).toHaveValue(base)
+  await expect(add.getByLabel('Repository path', { exact: true })).toHaveValue(base)
 })
 
 test('Enter in the picker address field browses there and does not save the Add folder form behind it', async ({
@@ -514,7 +514,7 @@ test('Enter in the Repositories dialog picker does not save the repository dialo
   await page.goto(`/projects/${project.id}/repositories`)
   await page.getByRole('button', { name: 'New repository' }).click()
   const add = page.getByRole('dialog', { name: 'New repository' })
-  await add.getByLabel('Repository path').fill(root)
+  await add.getByLabel('Repository path', { exact: true }).fill(root)
   await add.getByRole('button', { name: 'Browse…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Choose the checkout' })
   const address = dialog.getByRole('textbox', { name: 'Folder path' })
@@ -536,14 +536,14 @@ test('choosing a checkout with an empty name in the Repositories dialog names th
   await page.goto(`/projects/${project.id}/repositories`)
   await page.getByRole('button', { name: 'New repository' }).click()
   const add = page.getByRole('dialog', { name: 'New repository' })
-  await add.getByLabel('Repository path').fill(root)
+  await add.getByLabel('Repository path', { exact: true }).fill(root)
   await add.getByRole('button', { name: 'Browse…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Choose the checkout' })
   await entries(dialog)
     .filter({ hasText: /^Masters/ })
     .click()
   await dialog.getByRole('button', { name: 'Use this folder' }).click()
-  await expect(add.getByLabel('Repository path')).toHaveValue(checkout)
+  await expect(add.getByLabel('Repository path', { exact: true })).toHaveValue(checkout)
   await expect(add.getByLabel('Name')).toHaveValue('Masters')
 })
 

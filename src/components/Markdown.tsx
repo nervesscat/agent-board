@@ -8,6 +8,7 @@ import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 
 import { AgentAvatar } from '#/components/AgentAvatar'
+import { CodeBlock } from '#/components/CodeBlock'
 import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
 import { cellBreaks } from '#/lib/markdownPlain'
@@ -229,7 +230,14 @@ function componentsFor(
       )
     }
 
-  const inlineComponents: Components = {
+  if (!inline)
+    return {
+      a: anchor,
+      img: image,
+      table: table('div'),
+      pre: ({ node: _n, ...props }) => <CodeBlock {...props} />,
+    }
+  return {
     a: anchor,
     img: image,
     p: Paragraph,
@@ -263,14 +271,6 @@ function componentsFor(
       <span {...props} className="mx-1 inline-block h-px w-4 bg-border align-middle" />
     ),
   }
-
-  const blockComponents: Components = {
-    a: anchor,
-    img: image,
-    table: table('div'),
-  }
-
-  return inline ? inlineComponents : blockComponents
 }
 
 function MarkdownContent({

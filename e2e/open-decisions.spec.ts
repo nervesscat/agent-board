@@ -154,3 +154,46 @@ test('a question written as a plain post keeps its place in time', async ({ page
   await openTab(page, 'Agents')
   await expectFeed(page, ['Moved on since.'])
 })
+
+test('an answer written as a post or a reply says that the agent still waits for the option', async ({
+  page,
+  api,
+  agent,
+  human,
+}) => {
+  const t = await api.ticket({ title: 'Answered in words', status: 'in_progress' })
+  const question = await askAt(agent, t.id, 'Should the cache go?', 2)
+  // Enough of a feed for the card to leave the screen.
+  for (let i = 0; i < 6; i++)
+    await postAt(human, t.id, `A long note ${i}. ${'Words of it. '.repeat(60)}`, 0, false)
+  await page.goto(`/projects/${t.projectId}/features/${t.id}`)
+  const said = page
+    .locator('[data-sonner-toast]')
+    .filter({ hasText: 'Sent. The agent still waits for your decision: pick an option.' })
+  const card = page.locator(`#post-${question.id}`)
+
+  await page.getByRole('textbox', { name: 'New post' }).fill('Drop it, but keep the images.')
+  await page.getByRole('button', { name: 'Post', exact: true }).click()
+  await expect(said).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await expect(card).not.toBeInViewport()
+  await said.getByRole('button', { name: 'Decide' }).click()
+  await expect(card).toBeInViewport()
+  await expect(said).toHaveCount(0)
+
+  // A reply under the card reads as the answer just the same.
+  await card.getByRole('button', { name: 'Reply' }).click()
+  await card.getByRole('textbox').last().fill('Drop it.')
+  await card.getByRole('button', { name: 'Reply', exact: true }).last().click()
+  await expect(said).toBeVisible()
+
+  // Picking an option takes the line away at once: it may stand over the button that decides.
+  await card.getByRole('radio', { name: /Drop it/ }).click()
+  await expect(said).toHaveCount(0, { timeout: 3_000 })
+  // Decided, the agent goes on: nothing is said about the next post.
+  await decide(page, 'Should the cache go?')
+  await page.getByRole('textbox', { name: 'New post' }).fill('Thanks.')
+  await page.getByRole('button', { name: 'Post', exact: true }).click()
+  await expect(rows(page).filter({ hasText: 'Thanks.' })).toHaveCount(1)
+  await expect(said).toHaveCount(0)
+})

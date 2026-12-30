@@ -17,6 +17,7 @@ export const SETTINGS_SECTIONS: Record<SettingsTab, readonly string[]> = {
   board: [
     'default-agent',
     'theme',
+    'look',
     'language',
     'previews',
     'updates',
@@ -34,6 +35,7 @@ export const SETTINGS_SECTIONS: Record<SettingsTab, readonly string[]> = {
     'notifications',
     'stages',
     'runs',
+    'resume',
     'layout',
     // Not a section here any more: an old link into it is sent to the Instructions page by the project tab.
     'instructions-history',

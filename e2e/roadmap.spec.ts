@@ -72,3 +72,35 @@ test('the Roadmap has no time-axis chooser, and old window links land cleanly', 
       await expect(page.getByRole('tab', { name })).toHaveCount(0)
   }
 })
+
+test('a step named by one long word shows the whole word, and a long name keeps to two lines', async ({
+  page,
+  project,
+  human,
+}) => {
+  await ok(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: {
+        title: 'Named in one word',
+        status: 'in_progress',
+        defaultPhases: false,
+        tasks: [
+          'Internationalisation',
+          'Ask every shop which of the forty-one teapots it still has in stock',
+        ],
+      },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/roadmap`)
+  const label = (text: string) => page.getByRole('listitem').getByText(text, { exact: true })
+  const [word, room] = await label('Internationalisation').evaluate((el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    return [range.getBoundingClientRect().width, el.getBoundingClientRect().width]
+  })
+  expect(word, 'the word is wider than its step').toBeGreaterThan(room)
+  await expect(label('Internationalisation')).toHaveCSS('overflow-x', 'visible')
+  const long = label('Ask every shop which of the forty-one teapots it still has in stock')
+  await expect(long).toHaveCSS('overflow-y', 'clip')
+  expect((await long.boundingBox())!.height).toBeLessThanOrEqual(2 * 16)
+})

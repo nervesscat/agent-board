@@ -426,10 +426,12 @@
 
 /* The tabs that are not picked: the muted ink, which keeps its contrast on the strip (a see-through
    foreground does not on these surfaces). */
-[data-theme='synthwave'] :where([role='tab'])[aria-selected='false'] {
+[data-theme='synthwave']
+  :is(:where([role='tab'])[aria-selected='false'], [data-slot='tabs-list'] > [aria-pressed='false']) {
   color: var(--muted-foreground);
 }
-[data-theme='synthwave'] :where([role='tab'])[aria-selected='false']:hover {
+[data-theme='synthwave']
+  :is(:where([role='tab'])[aria-selected='false'], [data-slot='tabs-list'] > [aria-pressed='false']):hover {
   color: var(--foreground);
 }
 

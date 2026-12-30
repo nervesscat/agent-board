@@ -35,4 +35,9 @@ describe('a new project is offered the tags of its lead kind', () => {
     expect(p.principalKind).toBe('lawyer')
     expect(p.tagSuggestions).toEqual(['Issue', 'UI', 'Implementation', 'Report'])
   })
+
+  it('a project with no code is offered no word of a program', () => {
+    const p = createProject({ name: 'an album', kinds: ['music'] }, 'tester')
+    expect(p.tagSuggestions).toEqual(['Revision', 'Report'])
+  })
 })

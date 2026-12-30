@@ -33,6 +33,7 @@ export function ProjectChooser({
   projects,
   scope,
   settled,
+  opening,
   onPick,
   onNew,
   onManage,
@@ -42,6 +43,8 @@ export function ProjectChooser({
   scope: Scope | null
   /** What is picked is known: until then the button is blank, at the width of a name. */
   settled: boolean
+  /** The name of the project the page opened with, until the list is read; undefined for none, or several. */
+  opening?: string
   /** `step`: 0 for a pick that closes the list, else which tick it is of this opening of the list, from 1. */
   onPick: (scope: Scope, step: number) => void
   onNew: () => void
@@ -82,14 +85,14 @@ export function ProjectChooser({
   }
 
   const label: ReactNode = !settled
-    ? undefined
+    ? opening
     : everything
       ? t('projectSwitcher.all')
       : picked.length
         ? picked[0]!.name
         : scope === null
           ? t('projectSwitcher.select')
-          : undefined
+          : opening
   const more = settled && !everything && picked.length > 1 ? picked.length - 1 : 0
   const names = everything ? t('projectSwitcher.all') : picked.map((p) => p.name).join(', ')
   const needle = query.trim().toLowerCase()

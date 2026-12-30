@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import type { PrRow, Project } from '#/lib/api'
 import { DEFAULT_AGENT_NAMES } from '#/lib/constants'
@@ -502,6 +502,27 @@ test('the PR queue stage tabs and filter fit every width from 375 to 1440px with
   }
 })
 
+test('on a phone a PR has the width of its card for its title, with its buttons under it, and Refresh beside the page name', async ({
+  page,
+  project,
+}) => {
+  const title = 'Size guide for teapots, with a drawing and a table for each of the forty-one models we sell'
+  await stubQueue(page, project.id, [{ ...prRow(project.id, 1, 'me', 'pending'), title }])
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`/projects/${project.id}/prs?filter=me`)
+  const box = async (l: Locator) => (await l.boundingBox())!
+  const card = await box(page.locator('#pr-1'))
+  const link = await box(page.getByRole('link', { name: `#1 ${title}` }))
+  const hold = await box(page.locator('#pr-1').getByRole('button', { name: 'Hold' }))
+  expect(link.width).toBeGreaterThan(card.width * 0.8)
+  expect(link.height, 'three lines at most').toBeLessThanOrEqual(24 * 3)
+  expect(hold.y).toBeGreaterThan(link.y + link.height)
+  const name = await box(page.getByRole('heading', { name: 'PR queue' }))
+  const refresh = await box(page.getByRole('button', { name: 'Refresh' }))
+  expect(refresh.y).toBeLessThan(name.y + name.height)
+  expect(refresh.x).toBeGreaterThan(name.x + name.width)
+})
+
 test('the PR queue keeps one layout on every filter: the filters top right by Refresh, the switch on the stages row', async ({
   page,
   project,
@@ -569,12 +590,13 @@ test('edits the project instructions with the rich editor', async ({ page, proje
   await section.getByRole('button', { name: 'No instructions yet. Click to write them.' }).click()
   const editor = section.getByRole('textbox', { name: 'Project instructions' })
   await expect(editor).toBeFocused()
-  await expect(section.getByText('No changes.')).toBeVisible()
+  await expect(section.getByText('Unsaved changes.')).toHaveCount(0)
   await section.getByRole('button', { name: 'Heading' }).click()
   await page.keyboard.type('Running it')
   await page.keyboard.press('Enter')
   await page.keyboard.type('Use pnpm, never npm.')
-  await expect(section.getByText('Unsaved changes. Ctrl/⌘+Enter saves.')).toBeVisible()
+  await expect(section.getByText('Unsaved changes.')).toBeVisible()
+  await expectTooltip(section.getByRole('button', { name: 'Save' }), 'Ctrl/⌘+Enter saves.')
   await page.keyboard.press('ControlOrMeta+Enter')
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   await expect(editor).toBeHidden()
@@ -647,10 +669,36 @@ test('the human adds the default agents; an agent gets 403 doing it', async ({ p
   const defaults = page.getByRole('region', { name: 'Default agents' })
   await defaults.getByRole('button', { name: 'Add the default agents' }).click()
   await expect(page.getByText(`Added ${DEFAULT_AGENT_NAMES.join(', ')}`)).toBeVisible()
-  await expect(defaults.getByText('All added')).toBeVisible()
+  await expect(defaults).toHaveCount(0)
   for (const name of DEFAULT_AGENT_NAMES)
     await expect(page.getByRole('listitem').filter({ hasText: name }).first()).toBeVisible()
 
   const after = await ok<Project>(agent.get(`/api/projects/${project.id}`))
   expect(after.agents.map((a) => a.name).sort()).toEqual([...DEFAULT_AGENT_NAMES].sort())
+})
+
+test('the projects window offers Rename for a name that was changed, and renames it', async ({
+  page,
+  project,
+  human,
+}) => {
+  await page.goto(`/projects/${project.id}`)
+  await page.getByRole('button', { name: 'Project' }).click()
+  await page.getByRole('button', { name: /Manage projects/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Projects' })
+  const field = dialog.getByRole('textbox', { name: `Name of ${project.name}`, exact: true })
+  const rename = dialog.getByRole('button', { name: 'Rename', exact: true })
+  await expect(field).toHaveValue(project.name)
+  await expect(rename).toHaveCount(0)
+
+  const name = `${project.name} 2`
+  await field.fill(name)
+  await expect(rename).toHaveCount(1)
+  await rename.click()
+  const renamed = dialog.getByRole('textbox', { name: `Name of ${name}`, exact: true })
+  await expect(renamed).toHaveValue(name)
+  await expect(rename).toHaveCount(0)
+  expect((await ok<Project>(human.get(`/api/projects/${project.id}`))).name).toBe(name)
+  // The button is gone, and the focus with it to the field, not out of the window.
+  await expect(renamed).toBeFocused()
 })

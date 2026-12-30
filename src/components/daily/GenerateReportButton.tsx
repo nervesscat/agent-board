@@ -46,7 +46,7 @@ export function GenerateReportButton({
     },
     onSuccess: () => toast.success(t('generateReport.wrote')),
     onError: (err) => toast.error(errorMessage(err)),
-    onSettled: () => refreshReports(qc, projectId),
+    onSettled: () => void refreshReports(qc, projectId),
   })
 
   const busy = generate.isPending || Boolean(list?.generating)

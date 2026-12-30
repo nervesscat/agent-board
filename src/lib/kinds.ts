@@ -110,8 +110,11 @@ export function visibleNavPages<T extends string>(
   return pages.filter((page) => !hidden.has(page))
 }
 
-/** The kinds after a click on one of them: added in KINDS order, or removed, but never the last one. */
+/**
+ * The kinds after a click on one of them: added in KINDS order, or removed. The last one can go too: who picks another
+ * kind may take the first one off before. A project needs one, so the form that asks does not send none.
+ */
 export function toggleKind(kinds: readonly Kind[], kind: Kind): Kind[] {
-  if (kinds.includes(kind)) return kinds.length > 1 ? kinds.filter((k) => k !== kind) : [...kinds]
+  if (kinds.includes(kind)) return kinds.filter((k) => k !== kind)
   return KINDS.filter((k) => k === kind || kinds.includes(k))
 }

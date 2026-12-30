@@ -105,3 +105,24 @@ test('a move in the app to a post under another project keeps its anchor and sta
   const written = await page.evaluate(() => (window as unknown as { written: string[] }).written)
   expect(written.filter((url) => url.includes(`/projects/${project.id}/`))).toEqual([])
 })
+
+test('a link to a ticket outlives the project it names, and one to a ticket that is gone too says so', async ({
+  page,
+  human,
+  project,
+  api,
+}) => {
+  test.setTimeout(90_000)
+  const old = await seedProject(human, 'Emptied and deleted')
+  await ok(human.delete(`/api/projects/${old.id}`))
+  const ticket = await api.ticket({ title: 'Went on to another project' })
+  await page.goto(`/projects/${old.id}/features/${ticket.id}`)
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${ticket.id}$`), {
+    timeout: 60_000,
+  })
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Went on to another project')
+
+  await page.goto(`/projects/${old.id}/features/99999999`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This project does not exist')
+  await expect(page.locator('aside nav')).toHaveCount(0)
+})

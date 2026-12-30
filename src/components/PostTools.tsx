@@ -2,6 +2,7 @@ import { Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -20,7 +21,7 @@ import { RichEditor } from '#/components/RichEditor'
 import { stamp } from '#/lib/format'
 import { cn } from '#/lib/utils'
 
-/** The text of a post or reply, being edited in place: Ctrl/⌘+Enter saves, Esc cancels. */
+/** The text of a post or reply, being edited in place: Ctrl/⌘+Enter saves, Esc cancels, asking first when it changed. */
 export function EditBox({
   value,
   onSave,
@@ -34,6 +35,7 @@ export function EditBox({
 }) {
   const { t } = useTranslation()
   const [body, setBody] = useState(value)
+  const { cancel, question } = useDiscardChanges(body !== value && !pending, onCancel)
   const save = () => body.trim() && !pending && onSave(body)
   return (
     <div className="mt-2 space-y-2">
@@ -41,18 +43,19 @@ export function EditBox({
         value={body}
         onChange={setBody}
         onSubmit={save}
-        onCancel={onCancel}
+        onCancel={cancel}
         autoFocus
         label={t('postTools.editText')}
       />
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+        <Button type="button" variant="ghost" size="sm" onClick={cancel}>
           {t('postTools.cancel')}
         </Button>
         <Button type="button" size="sm" onClick={save} disabled={!body.trim() || pending}>
           {pending ? t('postTools.saving') : t('postTools.save')}
         </Button>
       </div>
+      {question}
     </div>
   )
 }
@@ -116,8 +119,11 @@ export function PostActions({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100',
-        group === 'post' ? 'group-hover/post:opacity-100' : 'group-hover/comment:opacity-100',
+        // Out of the way until the pointer is over the text; a finger has no such thing, so they always show.
+        'inline-flex items-center gap-0.5 transition-opacity focus-within:opacity-100 pointer-fine:opacity-0',
+        group === 'post'
+          ? 'pointer-fine:group-hover/post:opacity-100'
+          : 'pointer-fine:group-hover/comment:opacity-100',
       )}
     >
       {children}
@@ -139,7 +145,9 @@ export function PostActions({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('postTools.keep')}</AlertDialogCancel>
-            <AlertDialogAction onClick={onDelete}>{t('postTools.delete')}</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={onDelete}>
+              {t('postTools.delete')}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -128,15 +128,15 @@ describe('principalOf and secondaryKinds', () => {
   it('makes the first remaining kind the principal when the principal is removed', () => {
     const kinds = toggleKind(['art', 'music', 'life'], 'art')
     expect(principalOf(kinds, 'art')).toBe('music')
-    expect(principalOf(toggleKind(['music'], 'music'), 'music')).toBe('music')
   })
 })
 
 describe('toggleKind', () => {
-  it('adds a kind in KINDS order and removes one, but never the last', () => {
+  it('adds a kind in KINDS order and removes one, the last one too', () => {
     expect(toggleKind(['software'], 'music')).toEqual(['software', 'music'])
     expect(toggleKind(['music'], 'software')).toEqual(['software', 'music'])
     expect(toggleKind(['software', 'music'], 'software')).toEqual(['music'])
-    expect(toggleKind(['music'], 'music')).toEqual(['music'])
+    expect(toggleKind(['software'], 'software')).toEqual([])
+    expect(toggleKind([], 'music')).toEqual(['music'])
   })
 })

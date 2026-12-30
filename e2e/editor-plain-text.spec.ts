@@ -120,7 +120,8 @@ test('plain lines that start like a block are shown as the lines they are once t
   await page.keyboard.type('42')
   await save()
 
-  const lines = ['2026. was a good year', ...script.map((line) => line.trim())]
+  // The lines were copied together: one text, each on a line of its own.
+  const lines = ['2026. was a good year', script.map((line) => line.trim()).join(' ')]
   const check = async () => {
     await expect(box.locator('.prose > p')).toHaveText([...lines, /^Totals\s*--------\s*42/])
     await expect(box.locator('.prose').locator('h1, h2, hr, pre, blockquote')).toHaveCount(0)

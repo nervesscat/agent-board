@@ -98,6 +98,7 @@ button { width: 100%; margin-top: 16px; padding: 9px 12px; border: 0; border-rad
 button:disabled { opacity: 0.6; cursor: default; }
 code { font-size: 13px; }
 #message { min-height: 1.5em; margin: 12px 0 0; color: var(--error); }
+main > img { display: block; margin: 0 0 12px; }
 .mark { display: none; }
 `
 
@@ -120,6 +121,7 @@ const TOY_STYLE = `
   --mark-board: #12805d; } }
 [data-toy] main { border: 0; border-radius: 20px; padding: 28px;
   box-shadow: 0 5px 0 var(--ply), 0 10px 0 var(--ply-dark); }
+[data-toy] main > img { display: none; }
 [data-toy] .mark { display: block; width: 64px; height: 64px; margin: 0 0 16px; }
 [data-toy] h1 { margin-bottom: 8px; font-family: 'Gasoek One', system-ui, sans-serif; font-weight: 800;
   font-size: 24px; line-height: 1.2; letter-spacing: 0; }
@@ -214,6 +216,8 @@ form?.addEventListener('submit', async (event) => {
       err && err.name === 'NotAllowedError' ? texts.promptClosed
       : (err && err.message) || String(err)
     button.disabled = false
+    // A button that was off has lost the focus: Enter tries again.
+    button.focus()
   }
 })
 `
@@ -241,6 +245,7 @@ function page(language: Language, title: string, body: string, status = 200): Re
 <body${boardLook() === TOY ? ' data-toy' : ''}>
 <script>${LOOK_SCRIPT}</script>
 <main>
+<img src="/favicon.svg" width="36" height="36" alt="">
 <svg class="mark" viewBox="${MARK_VIEW_BOX}" aria-hidden="true">${PAGE_MARK_LARGE}</svg>
 ${body}
 </main>
@@ -293,9 +298,10 @@ function setupPage(request: Request, site: SignInSite): Response {
     t('signIn.setupTitle'),
     `<h1>${escape(t('signIn.setupHeading'))}</h1>
 <p>${escape(t('signIn.setupIntro'))}</p>
+<p>${escape(t('signIn.passkeyHelp'))}</p>
 <form id="form" data-flow="setup" data-next="/">
 <label for="name">${escape(t('signIn.nameLabel'))}</label>
-<input id="name" name="name" required maxlength="80" value="${escape(lastHuman() ?? '')}" autocomplete="off">
+<input id="name" name="name" required maxlength="80" value="${escape(lastHuman() ?? '')}" autocomplete="off" autofocus>
 <label for="device">${escape(t('signIn.deviceLabel'))}</label>
 <input id="device" name="device" required maxlength="60" value="${escape(t('signIn.deviceDefault'))}" autocomplete="off">
 <button type="submit">${escape(t('signIn.createPasskey'))}</button>
@@ -312,12 +318,11 @@ async function loginPage(request: Request, site: SignInSite): Promise<Response> 
   if (elsewhere) return elsewhere
   const language = languageOfRequest(request.headers)
   const t = translator(language)
-  const welcome = site.rpId === LOCAL_RP_ID ? 'signIn.loginWelcomeMachine' : 'signIn.loginWelcomeDevice'
   const res = page(
     language,
     t('signIn.loginTitle'),
     `<h1>${escape(t('signIn.loginHeading'))}</h1>
-<p>${t(welcome, { name: escape(getAccount()!.name) })}</p>
+<p>${t('signIn.loginWelcome', { name: escape(getAccount()!.name) })}</p>
 <form id="form" data-flow="login" data-next="${escape(next)}">
 <button type="submit" autofocus>${escape(t('signIn.loginButton'))}</button>
 <p id="message" role="alert"></p>
@@ -351,9 +356,10 @@ function enrollPage(request: Request, site: SignInSite): Response {
     t('signIn.enrollTitle'),
     `<h1>${escape(t('signIn.enrollHeading'))}</h1>
 <p>${t('signIn.enrollIntro', { name: escape(getAccount()!.name) })}</p>
+<p>${escape(t('signIn.passkeyHelp'))}</p>
 <form id="form" data-flow="enrol" data-code="${escape(code)}" data-next="/">
 <label for="device">${escape(t('signIn.deviceLabel'))}</label>
-<input id="device" name="device" required maxlength="60" placeholder="${escape(t('signIn.devicePlaceholder'))}" autocomplete="off">
+<input id="device" name="device" required maxlength="60" placeholder="${escape(t('signIn.devicePlaceholder'))}" autocomplete="off" autofocus>
 <button type="submit">${escape(t('signIn.createPasskey'))}</button>
 <p id="message" role="alert"></p>
 </form>`,

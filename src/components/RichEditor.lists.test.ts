@@ -263,7 +263,8 @@ describe('RichEditor lines under a checkbox, at any indent', () => {
       '- [ ] Run:\n\n      pnpm install\n      pnpm dev\n- [x] Next',
     ],
   ])('keeps %s', (_name, md) => {
-    const text = (html: string) => html.replace(/<\/?p>/g, '').replace(/\s+/g, '')
+    // Nor are the ids of the copy button's tooltip, which come from its place among the elements.
+    const text = (html: string) => html.replace(/<\/?p>| (?:id|data-tip-id)="[^"]*"/g, '').replace(/\s+/g, '')
     const once = saved(md)
     expect(text(page(once)), once).toBe(text(page(md)))
     expect(saved(once)).toBe(once)

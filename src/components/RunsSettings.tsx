@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useDiscardChanges } from '#/components/DiscardChanges'
+import { TitleTip } from '#/components/TitleTip'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -17,6 +19,7 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { Badge } from '#/components/ui/badge'
+import { InfoTip } from '#/components/InfoTip'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
@@ -41,12 +44,11 @@ export function RunsSettings({ projectId }: { projectId: string }) {
   if (!p || !hasGitSide(p.kinds)) return null
   return (
     <section id="runs" aria-label={t('runsSettings.title')} className="max-w-3xl scroll-mt-16 space-y-3">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">{t('runsSettings.title')}</h2>
-        <p className="text-sm text-muted-foreground">
-          <Trans i18nKey="runsSettings.description" components={{ strong: <strong /> }} />
-        </p>
-      </div>
+      <TitleTip
+        heading={t('runsSettings.title')}
+        about={<Trans i18nKey="runsSettings.description" components={{ strong: <strong /> }} />}
+        className="text-xl font-semibold tracking-tight"
+      />
       {p.repos.length === 0 && <p className="text-sm text-muted-foreground">{t('runsSettings.noRepos')}</p>}
       {p.repos.map((r) => (
         <RepoRuns key={r.id} repo={r} />
@@ -126,17 +128,18 @@ function RepoRuns({ repo }: { repo: Repo }) {
           ) : (
             <li key={r.id} className="flex items-start gap-2 text-sm" aria-label={r.name}>
               <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-2">
                   <span className="font-medium">{r.name}</span>
-                  <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-normal">
-                    {r.type === 'preview' ? t('runsSettings.typePreview') : t('runsSettings.typeJob')}
-                  </Badge>
-                  {r.type === 'preview' && (
+                  {/* A preview is what a run usually is. */}
+                  {r.type !== 'preview' && (
+                    <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-normal">
+                      {t('runsSettings.typeJob')}
+                    </Badge>
+                  )}
+                  {/* A port of its own is worth knowing; the board finding a free one is what a preview does. */}
+                  {r.port !== null && (
                     <span className="text-xs text-muted-foreground">
-                      {t('runsSettings.portHealth', {
-                        port: r.port ?? t('runsSettings.portAuto'),
-                        path: r.healthPath,
-                      })}
+                      {t('runsSettings.fixedPort', { port: r.port })}
                     </span>
                   )}
                 </div>
@@ -200,7 +203,7 @@ function RepoRuns({ repo }: { repo: Repo }) {
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>{t('runsSettings.cancel')}</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => remove.mutate(r.id)}>
+                    <AlertDialogAction variant="destructive" onClick={() => remove.mutate(r.id)}>
                       {t('runsSettings.delete')}
                     </AlertDialogAction>
                   </AlertDialogFooter>
@@ -263,6 +266,7 @@ function RunForm({
     healthPath: preview ? healthPath.trim() : '',
     copyData,
   })
+  const [initial] = useState(() => JSON.stringify(input()))
   const save = useMutation({
     mutationFn: (body: RunConfigInput) =>
       run
@@ -275,13 +279,28 @@ function RunForm({
     // The board's own refusal, said where the form is.
     onError: (err) => setProblem(errorMessage(err)),
   })
+  const { cancel, question } = useDiscardChanges(
+    JSON.stringify(input()) !== initial && !save.isPending,
+    onDone,
+    { why: t('discardChanges.form') },
+  )
   const id = (field: string) => `run-${run?.id ?? 'new'}-${repoId}-${field}`
   // `slug` names the field's input (its id); `label` is what is shown.
-  const field = (slug: string, label: string, value: string, set: (v: string) => void, placeholder = '') => (
+  const field = (
+    slug: string,
+    label: string,
+    value: string,
+    set: (v: string) => void,
+    placeholder = '',
+    about = '',
+  ) => (
     <div className="space-y-1">
-      <Label htmlFor={id(slug)} className="text-xs text-muted-foreground">
-        {label}
-      </Label>
+      <span className="flex items-center gap-1">
+        <Label htmlFor={id(slug)} className="text-xs text-muted-foreground">
+          {label}
+        </Label>
+        {about && <InfoTip label={t('infoTip.about', { name: label })} text={about} className="-my-1.5" />}
+      </span>
       <Input
         id={id(slug)}
         value={value}
@@ -341,12 +360,24 @@ function RunForm({
       {preview && (
         <div className="grid gap-3 sm:grid-cols-2">
           {field('Port', t('runsSettings.port'), port, setPort, t('runsSettings.portAuto'))}
-          {field('Health path', t('runsSettings.healthPath'), healthPath, setHealthPath, '/')}
+          {field(
+            'Health path',
+            t('runsSettings.healthPath'),
+            healthPath,
+            setHealthPath,
+            '/',
+            t('runsSettings.healthPathTip'),
+          )}
         </div>
       )}
       <div className="space-y-1.5">
-        <div className="text-xs text-muted-foreground">
-          {preview ? t('runsSettings.envPreview') : t('runsSettings.env')}
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          {t('runsSettings.variables')}
+          <InfoTip
+            label={t('infoTip.about', { name: t('runsSettings.variables') })}
+            text={preview ? t('runsSettings.envPreview') : t('runsSettings.env')}
+            className="-my-1.5"
+          />
         </div>
         {env.map((e, i) => (
           <div key={i} className="flex items-center gap-1.5">
@@ -389,9 +420,16 @@ function RunForm({
       </div>
       <div className="flex items-center gap-2">
         <Switch id={id('copy')} checked={copyData} onCheckedChange={(v) => setCopyData(v)} />
-        <Label htmlFor={id('copy')} className="text-xs">
-          {t('runsSettings.copyData')}
-        </Label>
+        <span className="flex items-center gap-1">
+          <Label htmlFor={id('copy')} className="text-xs">
+            {t('runsSettings.withData')}
+          </Label>
+          <InfoTip
+            label={t('infoTip.about', { name: t('runsSettings.withData') })}
+            text={t('runsSettings.copyData')}
+            className="-my-1.5"
+          />
+        </span>
       </div>
       {problem && (
         <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">
@@ -399,13 +437,14 @@ function RunForm({
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+        <Button type="button" variant="ghost" size="sm" onClick={cancel}>
           {t('runsSettings.cancel')}
         </Button>
         <Button type="submit" size="sm" disabled={save.isPending}>
           {save.isPending ? t('runsSettings.saving') : t('runsSettings.save')}
         </Button>
       </div>
+      {question}
     </form>
   )
 }

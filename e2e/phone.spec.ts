@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 
 import type { TicketFull } from '#/lib/api'
 import { named, pushedPill, reminder, seedDailyPage, today, yesterday } from './dailyPage'
-import { expect, ok, seededProject, test } from './fixtures'
+import { expect, ok, seededProject, test, tooltip } from './fixtures'
 
 // A daily report left missing shows its reminder on every later test's pages once its shift has ended,
 // so each test here turns its project's reports off when it is done (as `quiet()` does in dailyPage.ts).
@@ -161,9 +161,7 @@ test('no sideways scroll at 390px on the Overview, Daily (with a report), Previe
   await page.getByRole('region', { name: 'Activity' }).getByRole('button', { name: 'Open all' }).tap()
   await expect(page.getByText(/asked for a decision on/).first()).toBeVisible()
   expect(await scrollsSideways(page)).toBe(false)
-  await expect(page.getByRole('region', { name: 'Report', exact: true })).toContainText(
-    'daily by 17:00, text',
-  )
+  await expect(page.getByRole('region', { name: 'Report settings' })).toContainText('daily by 5:00 PM, text')
   await expect(page.getByRole('region', { name: 'Report calendar' }).getByRole('grid')).toBeVisible()
   expect(await scrollsSideways(page)).toBe(false)
   // The settings, opened: the prompt and the schedule fit too.
@@ -198,7 +196,10 @@ test('no sideways scroll at 390px on the Overview, Daily (with a report), Previe
     )
     await page.goto(`/projects/${project.id}/previews?stage=_all`)
     await expect(page.getByRole('link', { name: 'Open in browser' })).toHaveCount(2)
-    await expect(page.getByText(/^The board will not stop it: a-very-long-relative/)).toBeVisible()
+    // Why it has no Stop is said at a tap on its state.
+    await page.getByRole('img', { name: 'Running', exact: true }).tap()
+    await expect(tooltip(page)).toHaveText(/^The board will not stop it: a-very-long-relative/)
+    expect(await scrollsSideways(page)).toBe(false)
     await expect(page.getByLabel('Preview limit', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Stop all' })).toBeVisible()
     expect(await scrollsSideways(page)).toBe(false)
@@ -267,7 +268,6 @@ test("a project's whole Daily page and the reports-due banner fit 390px and answ
     )
     const card = page.getByRole('region', { name: 'Report', exact: true })
     await expect(card.getByRole('heading', { name: 'Done' })).toBeVisible()
-    await expect(card).toContainText('2 versions')
     await expect(card.getByRole('button', { name: 'Generate with claude' })).toBeEnabled()
     const calendar = page.getByRole('region', { name: 'Report calendar' })
     await expect(calendar.getByRole('button', { name: `${named(today)}: done` })).toBeVisible()

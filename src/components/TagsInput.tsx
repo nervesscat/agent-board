@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Tag } from '#/components/Tag'
 import { Tip } from '#/components/ui/tooltip'
+import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import {
   addTags,
@@ -12,6 +13,7 @@ import {
   matchTags,
   overTagLimits,
   tagChoices,
+  tagParts,
   tagTooLong,
 } from '#/lib/tags'
 import { cn } from '#/lib/utils'
@@ -66,6 +68,15 @@ export function TagsInput({
   // The latest props, for a commit that runs after the render that scheduled it (after a reset too).
   const latest = useRef({ value, text, onChange, onTextChange })
   latest.current = { value, text, onChange, onTextChange }
+  // A comma typed ends the tag before it, and what follows it is still being written; text pasted (or filled in) at
+  // once is all tags.
+  const take = (next: string, typed: boolean) => {
+    const parts = tagParts(next)
+    if (parts.length === 1) return onTextChange(next)
+    const rest = typed ? parts.pop()! : ''
+    onChange(addTags(value, parts.join(',')))
+    onTextChange(rest.trimStart())
+  }
   const commit = () => {
     const { value, text, onChange, onTextChange } = latest.current
     if (text.trim()) onChange(addTags(value, text))
@@ -142,16 +153,12 @@ export function TagsInput({
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? messageId : undefined}
           onChange={(e) => {
-            const next = e.target.value
-            if (!next.includes(',')) return onTextChange(next)
-            const parts = next.split(',')
-            // A comma typed ends the tag before it; text pasted (or filled in) at once is all tags.
             const event = e.nativeEvent as InputEvent
-            const typed = event.inputType === 'insertText' && (event.data ?? '').length <= 1
-            const rest = typed ? parts.pop()! : ''
-            onChange(addTags(value, parts.join(',')))
-            onTextChange(rest.trimStart())
+            // Text an input method is still composing stays as it is: changed under it, it would be written twice.
+            if (event.isComposing) return onTextChange(e.target.value)
+            take(e.target.value, event.inputType === 'insertText' && (event.data ?? '').length <= 1)
           }}
+          onCompositionEnd={(e) => take(e.currentTarget.value, true)}
           onKeyDown={(e) => {
             // Safari ends the composition before the keydown of the Enter that confirms it: only its keyCode 229 tells it apart.
             if (e.nativeEvent.isComposing || e.keyCode === 229) return
@@ -179,7 +186,7 @@ export function TagsInput({
               if (document.activeElement !== input.current) commit()
             })
           }}
-          className="h-6 min-w-16 flex-1 bg-transparent outline-none placeholder:text-muted-foreground focus-visible:ring-0"
+          className="h-6 min-w-16 flex-1 bg-transparent text-ellipsis outline-none placeholder:text-muted-foreground focus-visible:ring-0"
         />
       </div>
       {offered.length > 0 && value.length < MAX_TAGS && (
@@ -239,6 +246,19 @@ export function useTagChoices(projectId: string | number, value: string[]) {
   const { data: project } = useProject(projectId)
   if (!project) return []
   return tagChoices(project.tagSuggestions, project.usedTags, value, project.tagWeek)
+}
+
+/**
+ * What an empty tags field shows as an example. `program` is the one of a project with code (a severity and a part of
+ * the program); one without has neither, and shows the first two tags it offers.
+ */
+export function useTagExample(projectId: string | number, program: string): string {
+  const { data: project } = useProject(projectId)
+  if (!project || hasGitSide(project.kinds)) return program
+  return (
+    tagChoices(project.tagSuggestions, project.usedTags, [], project.tagWeek).slice(0, 2).join(', ') ||
+    program
+  )
 }
 
 /**

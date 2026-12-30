@@ -19,6 +19,13 @@ describe('a preset card line', () => {
     expect(plainText(line)).toBe('Writes the guide')
   })
 
+  it('says how a level differs from the others, for work with code and without', () => {
+    const line = (kind: Preset['kind']) =>
+      presetLine(preset({ id: 'light', kind, description: 'Every step, one after the other' }), shared.t)
+    expect(line('software')).toBe('No spec, and one review pass per round. The quickest.')
+    expect(line('music')).toBe('No brief, and fewer rounds with you. The quickest.')
+  })
+
   it('says which preset a custom workflow was copied from, whatever its description', () => {
     const line = presetLine(
       preset({

@@ -17,6 +17,7 @@ import type {
   Workspace,
   Activity,
 } from '#/db/schema'
+import { shared } from '#/i18n'
 import type { Language } from '#/i18n/languages'
 import type { AnnotationDoc } from '#/lib/annotations'
 import { annotationsOf } from '#/lib/annotations'
@@ -202,13 +203,34 @@ export class ApiError extends Error {
   }
 }
 
+/** The server's answer to a read by id that names nothing it has: an id that is gone, or one that is no id. */
+export const isMissing = (error: unknown): boolean =>
+  error instanceof ApiError && (error.status === 404 || error.status === 400)
+
+/** A request that got no answer: the board is down or starting again, or this device is off its network. */
+export class NoAnswerError extends Error {
+  constructor() {
+    super(shared.t('connection.lost'))
+    this.name = 'NoAnswerError'
+  }
+}
+
+/** What a server in front of the board answers while the board behind it does not. */
+const GATEWAY = [502, 503, 504]
+
 let saved = false
 /** Whether anything was saved from this page since it was loaded: what the browser kept from before may show it undone. */
 export const savedHere = () => saved
 
 async function request<T>(url: string, init: RequestInit): Promise<T> {
-  const res = await fetch(url, { credentials: 'same-origin', ...init })
-  const text = await res.text()
+  let res: Response
+  let text: string
+  try {
+    res = await fetch(url, { credentials: 'same-origin', ...init })
+    text = await res.text()
+  } catch {
+    throw new NoAnswerError()
+  }
   let data: unknown = null
   try {
     data = text ? JSON.parse(text) : null
@@ -216,6 +238,8 @@ async function request<T>(url: string, init: RequestInit): Promise<T> {
     data = null
   }
   if (!res.ok) {
+    // The board's own refusals are JSON.
+    if (data === null && GATEWAY.includes(res.status)) throw new NoAnswerError()
     if (res.status === 401) window.location.reload()
     const message =
       data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
@@ -247,7 +271,8 @@ export const get = <T>(url: string, signal?: AbortSignal, cache?: RequestCache) 
 export const post = <T>(url: string, body?: unknown) => request<T>(url, jsonInit('POST', body))
 export const patch = <T>(url: string, body?: unknown) => request<T>(url, jsonInit('PATCH', body))
 export const put = <T>(url: string, body?: unknown) => request<T>(url, jsonInit('PUT', body))
-export const del = <T>(url: string) => request<T>(url, jsonInit('DELETE'))
+// Goes through even as the page is closed: what was removed a moment before (undoable) is asked for then.
+export const del = <T>(url: string) => request<T>(url, { ...jsonInit('DELETE'), keepalive: true })
 
 /**
  * Sends a file; with `annotations`, the document the canvas drew on it, so the attachment keeps both

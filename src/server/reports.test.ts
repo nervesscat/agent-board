@@ -5,6 +5,7 @@ import path from 'node:path'
 import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { timeOfDay } from '#/lib/format'
 import { DEFAULT_REPORT_TEMPLATE } from '#/lib/reportTemplate'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
@@ -53,7 +54,7 @@ describe('report settings', () => {
     expect(reports.getReportSettings(p).prompt).toBe('## By the hour\nWhat was done each hour.')
     expect(activity(p).map((a) => a.text)).toEqual([
       'changed the report prompt',
-      'turned the report on (daily by 18:00, text)',
+      `turned the report on (daily by ${timeOfDay('18:00')}, text)`,
     ])
 
     // Only what changed is logged; nothing changed logs nothing.
@@ -68,9 +69,9 @@ describe('report settings', () => {
     )
     expect(activity(p).map((a) => a.text)).toEqual([
       'changed the report prompt',
-      'turned the report on (daily by 18:00, text)',
+      `turned the report on (daily by ${timeOfDay('18:00')}, text)`,
       'changed the report prompt',
-      'changed the report schedule (daily by 18:00, text)',
+      `changed the report schedule (daily by ${timeOfDay('18:00')}, text)`,
     ])
     // Tracking starts again only when the cadence changes; workdays are kept in order.
     expect(reports.getReportSettings(p)).toMatchObject({
@@ -200,7 +201,7 @@ describe('turning the report on and off', () => {
     reports.setReportSettings(p, { enabled: false }, 'me', {}, at('2026-10-05'))
     reports.setReportSettings(p, { cadence: 'off' }, 'me', {}, at('2026-10-05'))
     expect(activity(p).map((a) => a.text)).toEqual([
-      'turned the report on (daily by 17:00, text)',
+      `turned the report on (daily by ${timeOfDay('17:00')}, text)`,
       'turned the report off',
     ])
   })
@@ -218,10 +219,10 @@ describe('turning the report on and off', () => {
     reports.setReportSettings(p, { enabled: true }, 'me', {}, at('2026-10-05'))
     reports.setReportSettings(p, { enabled: false, workdays: [1, 2, 3] }, 'me', {}, at('2026-10-05'))
     expect(activity(p).map((a) => a.text)).toEqual([
-      'turned the report on (daily by 17:00, text)',
-      'turned the report off and changed its schedule (weekly on Tuesdays by 18:00, text)',
-      'turned the report on (weekly on Tuesdays by 18:00, text)',
-      'turned the report off and changed its schedule (weekly on Tuesdays by 18:00, text)',
+      `turned the report on (daily by ${timeOfDay('17:00')}, text)`,
+      `turned the report off and changed its schedule (weekly on Tuesdays by ${timeOfDay('18:00')}, text)`,
+      `turned the report on (weekly on Tuesdays by ${timeOfDay('18:00')}, text)`,
+      `turned the report off and changed its schedule (weekly on Tuesdays by ${timeOfDay('18:00')}, text)`,
     ])
   })
 

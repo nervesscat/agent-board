@@ -26,12 +26,13 @@ test('the human sets the default phases on the Settings page, and new tickets st
   await expect(section.getByRole('heading', { name: 'Default phases' })).toBeVisible()
   const field = section.getByRole('textbox', { name: 'New phase' })
   const save = section.getByRole('button', { name: 'Save' })
-  const status = section.getByText(/^(No changes|Unsaved changes)\.$/)
+  // Said only while there is something to save.
+  const unsaved = section.getByText('Unsaved changes.', { exact: true })
   // The list in effect: the built-in one, until it is changed.
   await expect(listed(section)).toHaveText(BUILT_IN)
   await expect(field).toHaveAttribute('placeholder', 'Add a phase')
   await expect(save).toBeDisabled()
-  await expect(status).toHaveText('No changes.')
+  await expect(unsaved).toHaveCount(0)
   await section.screenshot({ path: test.info().outputPath('default-phases.png') })
 
   // Removed with ×, every one but Implementation and PR.
@@ -39,7 +40,7 @@ test('the human sets the default phases on the Settings page, and new tickets st
     await section.getByRole('button', { name: `Remove ${name}` }).click()
   }
   await expect(listed(section)).toHaveText(['Implementation', 'PR'])
-  await expect(status).toHaveText('Unsaved changes.')
+  await expect(unsaved).toBeVisible()
   // Added with Enter (trimmed) and with +.
   await field.fill('  Design  ')
   await field.press('Enter')
@@ -69,7 +70,7 @@ test('the human sets the default phases on the Settings page, and new tickets st
   await save.click()
   await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Saved' })).toBeVisible()
   await expect(save).toBeDisabled()
-  await expect(status).toHaveText('No changes.')
+  await expect(unsaved).toHaveCount(0)
   const order = ['Design', 'Implementation', 'Ship', 'PR']
   expect(await phases()).toEqual(order)
   await page.reload()
@@ -78,7 +79,7 @@ test('the human sets the default phases on the Settings page, and new tickets st
 
   // What is typed and not yet added is saved too.
   await field.fill('Review')
-  await expect(status).toHaveText('Unsaved changes.')
+  await expect(unsaved).toBeVisible()
   await save.click()
   await expect.poll(phases).toEqual([...order, 'Review'])
   await expect(listed(section)).toHaveText([...order, 'Review'])
@@ -86,10 +87,10 @@ test('the human sets the default phases on the Settings page, and new tickets st
 
   // Back to as saved: no changes again.
   await section.getByRole('button', { name: 'Remove Review' }).click()
-  await expect(status).toHaveText('Unsaved changes.')
+  await expect(unsaved).toBeVisible()
   await field.fill('Review')
   await field.press('Enter')
-  await expect(status).toHaveText('No changes.')
+  await expect(unsaved).toHaveCount(0)
   await expect(save).toBeDisabled()
 
   // Emptied, it seeds nothing.

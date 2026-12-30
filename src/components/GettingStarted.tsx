@@ -7,9 +7,11 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Empty } from '#/components/Empty'
+import { NewTicket } from '#/components/NewTicket'
+import { CopyPath } from '#/components/PathText'
 import { NewProject } from '#/components/ProjectSwitcher'
 import { Button } from '#/components/ui/button'
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
 import { type AgentTokenRow, errorMessage, get, type HostTools, type Me, post } from '#/lib/api'
@@ -23,9 +25,8 @@ import {
   steps as stepsOf,
 } from '#/lib/onboarding'
 import { hasGitSide } from '#/lib/kinds'
-import { useProjects } from '#/lib/project'
+import { useProject, useProjects } from '#/lib/project'
 import { useHydrated } from '#/lib/useHydrated'
-import { cn } from 'cn'
 
 /**
  * The facts behind Getting started, from the queries other pages use (same keys, so a project, repo,
@@ -100,8 +101,8 @@ const entryShown = (o: Onboarding) => o.human && !o.pending && !o.remembered && 
 export function GettingStarted({ dismissable = false }: { dismissable?: boolean }) {
   const { t } = useTranslation()
   const o = useOnboarding()
-  const create = useCreateProject()
-  if (dismissable && !entryShown(o)) return create.dialog
+  const start = useStepDialogs(o)
+  if (dismissable && !entryShown(o)) return start.dialogs
   // The steps are the human's to take; an agent's view keeps the plain empty state.
   if (o.agent) return <Empty>{t('gettingStarted.agentEmpty')}</Empty>
   return (
@@ -110,7 +111,6 @@ export function GettingStarted({ dismissable = false }: { dismissable?: boolean 
         <CardTitle id="getting-started-title" className="text-base">
           {t('gettingStarted.title', { done: o.done, total: o.steps.length })}
         </CardTitle>
-        <CardDescription>{t('gettingStarted.intro')}</CardDescription>
         {dismissable ? (
           <CardAction>
             <DismissButton onClick={() => o.remember('dismissed')} />
@@ -118,8 +118,8 @@ export function GettingStarted({ dismissable = false }: { dismissable?: boolean 
         ) : null}
       </CardHeader>
       <CardContent>
-        <Checklist o={o} onNewProject={create.start} />
-        {create.dialog}
+        <Checklist o={o} onNewProject={start.newProject} onNewTicket={start.newTicket} />
+        {start.dialogs}
       </CardContent>
     </Card>
   )
@@ -133,14 +133,14 @@ export function GettingStartedEntry() {
   const { t } = useTranslation()
   const o = useOnboarding()
   const [open, setOpen] = useState(false)
-  const create = useCreateProject(() => setOpen(false))
+  const start = useStepDialogs(o, () => setOpen(false))
   // The popover opens onto itself, not onto its first control: that is the dismiss button, and Enter on
   // it hides Getting started for good.
   const popup = useRef<HTMLDivElement>(null)
   // Read after mount: the steps' queries can answer before React has hydrated the top bar, and the
   // entry drawn from them would not match the server's HTML (which had none).
   const hydrated = useHydrated()
-  if (!hydrated || !entryShown(o)) return create.dialog
+  if (!hydrated || !entryShown(o)) return start.dialogs
   return (
     <>
       <Popover open={open} onOpenChange={setOpen}>
@@ -166,7 +166,6 @@ export function GettingStartedEntry() {
               <p className="text-sm font-medium">
                 {t('gettingStarted.title', { done: o.done, total: o.steps.length })}
               </p>
-              <p className="text-xs text-muted-foreground">{t('gettingStarted.popoverIntro')}</p>
             </div>
             <DismissButton
               onClick={() => {
@@ -175,10 +174,15 @@ export function GettingStartedEntry() {
               }}
             />
           </div>
-          <Checklist o={o} onGo={() => setOpen(false)} onNewProject={create.start} />
+          <Checklist
+            o={o}
+            onGo={() => setOpen(false)}
+            onNewProject={start.newProject}
+            onNewTicket={start.newTicket}
+          />
         </PopoverContent>
       </Popover>
-      {create.dialog}
+      {start.dialogs}
     </>
   )
 }
@@ -213,7 +217,7 @@ export function GettingStartedMenuItem({ className, onGo }: { className: string;
   )
 }
 
-function Checklist({ o, onGo, onNewProject }: { o: Onboarding } & Actions) {
+function Checklist({ o, onGo, onNewProject, onNewTicket }: { o: Onboarding } & Actions) {
   const { t } = useTranslation()
   return (
     <ol aria-label={t('gettingStarted.stepsAria')} className="space-y-4">
@@ -236,17 +240,18 @@ function Checklist({ o, onGo, onNewProject }: { o: Onboarding } & Actions) {
           )}
           <div className="min-w-0 flex-1 space-y-1.5">
             <p className="text-sm font-medium">
-              {i + 1}. {t(`gettingStarted.titles.${s.id}`)}{' '}
-              <span
-                className={cn(
-                  'ml-1 text-xs font-normal',
-                  s.done ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground',
-                )}
-              >
-                {state(s, t)}
-              </span>
+              {i + 1}. {t(`gettingStarted.titles.${s.id}`)}
+              {/* Done or not is the mark's to say; that it is still being looked at is not. */}
+              {!s.done && s.pending && (
+                <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                  {t('gettingStarted.state.checking')}
+                </span>
+              )}
             </p>
-            <StepBody step={s} o={o} onGo={onGo} onNewProject={onNewProject} />
+            {/* A step taken is its title alone, so what is left stands out. */}
+            {!s.done && (
+              <StepBody step={s} o={o} onGo={onGo} onNewProject={onNewProject} onNewTicket={onNewTicket} />
+            )}
           </div>
         </li>
       ))}
@@ -255,11 +260,13 @@ function Checklist({ o, onGo, onNewProject }: { o: Onboarding } & Actions) {
 }
 
 const state = (s: Step, t: TFunction) =>
-  s.done
-    ? t('gettingStarted.state.done')
-    : s.pending
-      ? t('gettingStarted.state.checking')
-      : t('gettingStarted.state.notDone')
+  s.needless
+    ? t('gettingStarted.state.notNeeded')
+    : s.done
+      ? t('gettingStarted.state.done')
+      : s.pending
+        ? t('gettingStarted.state.checking')
+        : t('gettingStarted.state.notDone')
 
 function Hint({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{children}</p>
@@ -279,20 +286,21 @@ interface Actions {
   /** After a link is followed: the popover closes. */
   onGo?: () => void
   onNewProject: () => void
+  onNewTicket: () => void
 }
 
-function StepBody({ step, o, onGo, onNewProject }: { step: Step; o: Onboarding } & Actions) {
+/** The project the first ticket goes to: one that can take it now (it has a repository), else the first. */
+const ticketProject = (o: Onboarding) => o.projects.find((p) => p.repos.length > 0) ?? o.projects[0]
+
+/** What a step not taken yet needs: a line on it or what stands in its way, and the control that takes it. */
+function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o: Onboarding } & Actions) {
   const { t } = useTranslation()
   const first = o.projects[0]
   const gitFirst = o.projects.find((p) => hasGitSide(p.kinds))
-  const withRepo = o.projects.find((p) => p.repos.length > 0)
   switch (step.id) {
     case 'tools':
       return (
         <>
-          <Hint>
-            <Trans i18nKey="gettingStarted.tools.hint" components={{ code: <code /> }} />
-          </Hint>
           <Failed step={step} o={o} />
           {missingTools(o.tools).map((tool) => (
             <Hint key={tool.name}>
@@ -303,7 +311,7 @@ function StepBody({ step, o, onGo, onNewProject }: { step: Step; o: Onboarding }
               />
             </Hint>
           ))}
-          {step.done ? null : <CheckAgain />}
+          <CheckAgain />
         </>
       )
     case 'project':
@@ -311,7 +319,7 @@ function StepBody({ step, o, onGo, onNewProject }: { step: Step; o: Onboarding }
         <>
           <Hint>{t('gettingStarted.project.hint')}</Hint>
           <Failed step={step} o={o} />
-          {step.done ? null : first ? (
+          {first ? (
             <Button
               variant="outline"
               size="sm"
@@ -337,33 +345,32 @@ function StepBody({ step, o, onGo, onNewProject }: { step: Step; o: Onboarding }
         <>
           <Hint>{t('gettingStarted.agent.hint')}</Hint>
           <Failed step={step} o={o} />
-          {step.done ? null : (
-            <Button variant="outline" size="sm" render={<Link to="/agents" onClick={onGo} />}>
-              {t('gettingStarted.titles.agent')}
-            </Button>
-          )}
+          <Button variant="outline" size="sm" render={<Link to="/agents" onClick={onGo} />}>
+            {t('gettingStarted.titles.agent')}
+          </Button>
         </>
       )
     case 'ticket':
       return (
         <>
           <Hint>
-            <Trans i18nKey="gettingStarted.ticket.hint" components={{ code: <code /> }} />
-          </Hint>
-          <Failed step={step} o={o} />
-          {step.done ? null : (withRepo ?? first) ? (
-            <Button
-              variant="outline"
-              size="sm"
-              render={
-                <Link
-                  to="/projects/$id/features"
-                  params={{ id: String((withRepo ?? first)!.id) }}
-                  onClick={onGo}
-                />
+            {/* A project with no code has a folder, not a repository. */}
+            <Trans
+              i18nKey={
+                ticketProject(o) && !hasGitSide(ticketProject(o)!.kinds)
+                  ? 'gettingStarted.ticket.hintNoCode'
+                  : 'gettingStarted.ticket.hint'
               }
-            >
-              {t('gettingStarted.ticket.write')}
+              components={{ code: <code /> }}
+            />
+          </Hint>
+          {ticketProject(o) && !hasGitSide(ticketProject(o)!.kinds) && (
+            <WorkFolder projectId={ticketProject(o)!.id} />
+          )}
+          <Failed step={step} o={o} />
+          {ticketProject(o) ? (
+            <Button type="button" variant="outline" size="sm" onClick={onNewTicket}>
+              <Plus data-icon="inline-start" /> {t('gettingStarted.ticket.write')}
             </Button>
           ) : (
             <Hint>{t('gettingStarted.ticket.createFirst')}</Hint>
@@ -371,6 +378,12 @@ function StepBody({ step, o, onGo, onNewProject }: { step: Step; o: Onboarding }
         </>
       )
   }
+}
+
+/** Where a project with no code keeps its files: the folder to start an agent in. */
+function WorkFolder({ projectId }: { projectId: number }) {
+  const { data } = useProject(projectId)
+  return data?.workFolder ? <CopyPath path={data.workFolder} /> : null
 }
 
 function CheckAgain() {
@@ -396,24 +409,51 @@ function CheckAgain() {
 }
 
 /**
- * The first project, made from the checklist: a new board has no project page to start from yet. Its
- * dialog is outside the top bar's popover, which closes as the dialog takes the focus.
+ * The dialogs two steps open: the first project (a new board has no project page to start from yet), and the
+ * first ticket, in the stage agents take their next ticket from; made, it is opened, since Home does not show
+ * where it went. Both are outside the top bar's popover, which closes as a dialog takes the focus, and stay
+ * drawn when the last step is done and the checklist goes.
  */
-function useCreateProject(onGo?: () => void) {
-  const [open, setOpen] = useState(false)
+function useStepDialogs(o: Onboarding, onGo?: () => void) {
+  const [open, setOpen] = useState<'project' | 'ticket' | null>(null)
+  // The ticket's dialog reads its project: it is not drawn, on every page, before it is asked for.
+  const [asked, setAsked] = useState(false)
   const navigate = useNavigate()
-  const dialog = (
-    <NewProject
-      open={open}
-      onOpenChange={setOpen}
-      onCreated={(p) => void navigate({ to: '/projects/$id/repositories', params: { id: String(p.id) } })}
-    />
-  )
-  return {
-    dialog,
-    start: () => {
-      onGo?.()
-      setOpen(true)
-    },
+  const project = ticketProject(o)
+  const start = (dialog: 'project' | 'ticket') => () => {
+    onGo?.()
+    if (dialog === 'ticket') setAsked(true)
+    setOpen(dialog)
   }
+  const dialogs = (
+    <>
+      <NewProject
+        open={open === 'project'}
+        onOpenChange={(next) => setOpen(next ? 'project' : null)}
+        // Its next step: a repository, which only a project with code has.
+        onCreated={(p) =>
+          void navigate({
+            to: hasGitSide(p.kinds) ? '/projects/$id/repositories' : '/projects/$id',
+            params: { id: String(p.id) },
+          })
+        }
+      />
+      {project && asked && (
+        <NewTicket
+          projectId={String(project.id)}
+          open={open === 'ticket'}
+          onOpenChange={(next) => setOpen(next ? 'ticket' : null)}
+          trigger={false}
+          forAgent
+          onCreated={(made) =>
+            void navigate({
+              to: '/projects/$id/features/$ticketId',
+              params: { id: String(project.id), ticketId: String(made.id) },
+            })
+          }
+        />
+      )}
+    </>
+  )
+  return { dialogs, newProject: start('project'), newTicket: start('ticket') }
 }

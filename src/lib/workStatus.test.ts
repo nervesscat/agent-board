@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
+import { createI18n, LANGUAGES, type Language } from '#/i18n'
 import type { LastHeard, Liveness, TimelineSpan, TimelineWait, WorkTotals } from '#/lib/workTimeline'
 
 import { clock } from './format'
 
 import {
   currentActivity,
-  lastHeard,
   lastWord,
   livenessLines,
   lostContact,
@@ -196,33 +196,6 @@ describe('currentActivity', () => {
   })
 })
 
-describe('lastHeard', () => {
-  it('gives the agent, what it said and when', () => {
-    expect(lastHeard(timeline({ lastHeard: heard() }))).toEqual({
-      at: at('12:23'),
-      agent: 'claude/builder-1',
-      by: 'claude',
-      summary: 'builder adding paged tags endpoint',
-    })
-  })
-
-  it('falls back to the reason, then the phase, when there is no note', () => {
-    expect(lastHeard(timeline({ lastHeard: heard({ note: '', reason: 'run returned' }) }))?.summary).toBe(
-      'run returned',
-    )
-    expect(lastHeard(timeline({ lastHeard: heard({ note: '', reason: '' }) }))?.summary).toBe('build')
-  })
-
-  it('keeps an empty agent empty, so the line gives the time only', () => {
-    expect(lastHeard(timeline({ lastHeard: heard({ agent: '' }) }))?.agent).toBe('')
-  })
-
-  it('is null when no agent event exists, even while a delegated build is open', () => {
-    expect(lastHeard(timeline({ lastHeard: null }))).toBeNull()
-    expect(lastHeard(timeline({ spans: [span({})], waits: [wait({ on: 'builder' })] }))).toBeNull()
-  })
-})
-
 describe('per-agent liveness lines', () => {
   const liveness: Liveness = {
     state: 'working',
@@ -340,7 +313,12 @@ describe('stallReason', () => {
       silentMinutes: 26,
       lastWordAt: at('12:04'),
     })
-    expect(livenessLines(lost.liveness, NOW)).toEqual(['builder · build · 72 min · last word 26 min ago'])
+    expect(livenessLines(lost.liveness, NOW)).toEqual(['builder · build · 1 h 12 min · last word 26 min ago'])
+    // Found the next morning, or after a weekend: hours and days, not a count of minutes.
+    const open = lost.liveness!.spans[0]!
+    const long = { ...lost.liveness!, spans: [{ ...open, silentMinutes: 14 * 60 + 5 }] }
+    const days = Date.parse(open.since) + (2 * 24 + 18) * 3_600_000 + 10 * 60_000
+    expect(livenessLines(long, days)).toEqual(['builder · build · 2 d 18 h · last word 14 h 5 min ago'])
   })
 
   it('reads a stall on a ticket with no events as nothing open since its last signal', () => {
@@ -423,7 +401,7 @@ describe('workLine: the one work-state line', () => {
         }),
         NOW,
       ),
-    ).toMatchObject({ state: 'lost', text: 'Lost contact · 46m' })
+    ).toMatchObject({ state: 'lost', text: 'Lost contact · 20m', measure: '20m' })
     expect(
       workLine(
         timeline({
@@ -476,6 +454,17 @@ describe('workLine: the one work-state line', () => {
         NOW,
       ),
     ).toMatchObject({ state: 'working', text: 'Working now · last word 12m' })
+    // Given to an agent a moment ago, and not a word from it: there is none to count from.
+    expect(
+      workLine(
+        timeline({
+          stage: stage('active'),
+          liveness: liveness({ lastSignalAt: at('12:28'), lastWordAt: null, spans: [] }),
+          progressAt: at('12:28'),
+        }),
+        NOW,
+      ),
+    ).toMatchObject({ state: 'working', text: 'Working now · no word yet', measure: '' })
     // The gap between the lease and stallMinutes is neutral.
     expect(
       workLine(
@@ -541,6 +530,35 @@ describe('workLine: the one work-state line', () => {
       'Bug Found',
     )!
     expect(noWord.why).toBe(`in Bug Found, no agent heard from since ${clock(at('11:43'))}`)
+    // Read on another day, it says which day: the hour alone would read as today's.
+    const later = workLine(
+      timeline({
+        stage: stage('active'),
+        liveness: liveness({ state: 'stalled', lastSignalAt: at('11:43'), spans: [] }),
+        stalled: stall(at('11:43')),
+      }),
+      NOW + 3 * 24 * 3_600_000,
+    )!
+    expect(later.why).toBe(`nothing open since Oct 20, ${clock(at('11:43'))}`)
+  })
+
+  it('says every line in the language shown, none left in English', () => {
+    const lines = [
+      timeline({ stage: stage('active'), waitingOnHuman: true }),
+      timeline({ stage: stage('approved') }),
+      timeline({ stage: stage('review') }),
+      timeline({ stage: stage('active'), liveness: liveness({ state: 'lost', since: at('11:44') }) }),
+      timeline({ stage: stage('active'), liveness: liveness({ state: 'stalled', spans: [] }) }),
+      timeline({ stage: stage('active'), progressAt: '2026-10-18T11:30:00.000Z' }),
+      timeline({ stage: stage('active'), liveness: liveness() }),
+      timeline({ stage: stage('active'), liveness: liveness({ state: 'idle', spans: [] }) }),
+    ]
+    const said = (language: Language) =>
+      lines.map((t) => workLine(t, NOW, null, createI18n(language).getFixedT(language))!.text)
+    const english = said('en')
+    expect(new Set(english).size).toBe(lines.length)
+    for (const language of LANGUAGES.filter((l) => l !== 'en'))
+      for (const [i, text] of said(language).entries()) expect(text, language).not.toBe(english[i])
   })
 
   it('never puts the state words on a surface: only workLine words them', () => {

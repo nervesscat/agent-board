@@ -14,15 +14,22 @@ import { Fragment, memo, useEffect, useRef, useState } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 
+import { BackClosesWindows } from '#/components/BackClosesWindows'
 import { CrossBoardMark } from '#/components/CrossBoardMark'
 import { CommandPalette } from '#/components/CommandPalette'
+import { ConnectionNotice } from '#/components/ConnectionNotice'
+import { UnsavedGuard } from '#/components/DiscardChanges'
 import { Gallery } from '#/components/Gallery'
 import { GettingStartedEntry, GettingStartedMenuItem } from '#/components/GettingStarted'
 import { HostToolsBanner } from '#/components/HostToolsBanner'
+import { NotFound } from '#/components/NotFound'
 import { NotificationCenter } from '#/components/NotificationCenter'
+import { PageError } from '#/components/PageError'
+import { PageTitle } from '#/components/PageTitle'
 import { PreviewWindows } from '#/components/PreviewWindow'
 import { ProjectSwitcher } from '#/components/ProjectSwitcher'
 import { ReportDueBanner } from '#/components/ReportDueBanner'
+import { StrayDrops } from '#/components/StrayDrops'
 import { UpdateCard } from '#/components/UpdateCard'
 import { UpdateBadge } from '#/components/Updates'
 import { Badge } from '#/components/ui/badge'
@@ -35,6 +42,7 @@ import { LanguageSync } from '#/i18n/LanguageSync'
 import { get, type Me } from '#/lib/api'
 import { initialBoardLook } from '#/lib/boardLook'
 import { LOOK_BOOT, lookAttributes } from '#/lib/look'
+import { focusOnce } from '#/lib/focusOnce'
 import { usePageArrive } from '#/lib/motion'
 import { KEY_ENTRIES } from '#/lib/reveal'
 import { followTheme } from '#/lib/theme'
@@ -69,11 +77,20 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   }),
   shellComponent: RootDocument,
   component: App,
+  notFoundComponent: () => <NotFound what="page" />,
+  // The top bar itself broke: there is nothing around it to stand in.
+  errorComponent: (props) => (
+    <main className="mx-auto max-w-7xl p-4">
+      <PageError {...props} alone />
+    </main>
+  ),
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   // The page's own language, which follows the choice at once (the shell is above the provider).
   const language = useLanguageOf(Route.useRouteContext().i18n)
+  // The app has the page: the bar that stood for it since the first paint goes (src/styles.css, first-paint).
+  useEffect(() => document.documentElement.setAttribute('data-ready', ''), [])
   // The look this board starts in is in the HTML itself: right from the first paint, before any script. What this
   // browser picked replaces it in LOOK_BOOT, so it is read once: a later render must not put the board's back.
   const [look] = useState(initialBoardLook)
@@ -145,6 +162,8 @@ const Board = memo(function Board() {
   return (
     <TooltipProvider delay={TOOLTIP_DELAY}>
       <LanguageSync />
+      <PageTitle />
+      <SkipLink />
       {/* Opaque and padded for the phone's safe area: this bar is what paints the strip behind the status
           bar (viewport-fit=cover above), so a translucent bar would let the page's canvas show through. */}
       <header className="sticky top-0 z-20 border-b bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
@@ -206,12 +225,36 @@ const Board = memo(function Board() {
         </Fragment>
       </main>
       <UpdateCard />
+      <ConnectionNotice />
       <Gallery />
       <PreviewWindows />
+      <UnsavedGuard />
+      <BackClosesWindows />
+      <StrayDrops />
       <Toaster />
     </TooltipProvider>
   )
 })
+
+/**
+ * The first stop of Tab on every page: over the top bar and the project's menu, some twenty stops, to the page's own
+ * heading. It is seen only while it has the focus.
+ */
+function SkipLink() {
+  const { t } = useTranslation()
+  return (
+    <button
+      type="button"
+      className="sr-only rounded-lg bg-primary text-sm font-medium text-primary-foreground outline-none focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:px-2.5 focus-visible:py-1.5 focus-visible:ring-3 focus-visible:ring-ring/50"
+      onClick={() => {
+        const heading = document.querySelector<HTMLElement>('main h1') ?? document.querySelector('main')
+        if (heading) focusOnce(heading)
+      }}
+    >
+      {t('shell.skip')}
+    </button>
+  )
+}
 
 /** Outside production sign-in can be off: say so, so no screenshot is ever taken for the live board. */
 function AuthOffBadge() {

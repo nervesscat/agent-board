@@ -3,8 +3,10 @@ import path from 'node:path'
 
 import type { APIRequestContext } from '@playwright/test'
 
+import type { Project } from '#/lib/api'
+
 import { e2eEnv } from './env'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 /** A project of the given kinds, with no repo of its own. */
 async function createProject(human: APIRequestContext, name: string, kinds?: string[]) {
@@ -73,6 +75,43 @@ test('a project with no software kind hides its git pages in the menu, and its s
   await expect(page.getByRole('checkbox', { name: 'Software' })).not.toBeChecked()
 })
 
+test('a project with no software kind is not told of branches, repositories or pushes', async ({
+  page,
+  human,
+}) => {
+  const music = await createProject(human, `Studio ${Date.now()}`, ['music'])
+  const t = await ok<{ id: number }>(
+    human.post(`/api/projects/${music.id}/tickets`, { data: { title: 'Master the third track' } }),
+  )
+  await page.goto(`/projects/${music.id}/daily`)
+  await expect(page.getByRole('region', { name: 'Report', exact: true })).toBeVisible()
+  await expect(page.getByText('Nothing pushed today')).toHaveCount(0)
+
+  await page.goto(`/projects/${music.id}/features/${t.id}`)
+  await expect(page.getByText('each lane gets its own assignee, tasks and updates.')).toBeVisible()
+
+  await page.goto(`/projects/${music.id}/instructions`)
+  await page.locator('aside nav').getByRole('link', { name: 'Folders', exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`/projects/${music.id}/folders$`))
+
+  // The search offers the pages the project has, its folders among them, and no page or setting it has not.
+  await page.getByRole('button', { name: 'Search the board' }).click()
+  const box = page.getByRole('combobox', { name: 'Search the board' })
+  const offered = page.getByRole('option')
+  for (const [typed, not] of [
+    ['pr queue', 'PR queue'],
+    ['previews', /^Previews$/],
+    ['repositories', 'Repositories'],
+    ['cleanup', 'Cleanup'],
+    ['runs', /^Runs$/],
+  ] as const) {
+    await box.fill(typed)
+    await expect(offered.filter({ hasText: not })).toHaveCount(0)
+  }
+  await box.fill('folders')
+  await expect(offered.first()).toHaveText('Folders')
+})
+
 test('a software project keeps its git pages in the menu', async ({ page, project }) => {
   await page.goto(`/projects/${project.id}`)
   const nav = page.getByRole('navigation')
@@ -88,6 +127,8 @@ test('a ticket of a project with no software kind shows no git panels, and softw
   const t = await ok<{ id: number }>(
     human.post(`/api/projects/${music.id}/tickets`, { data: { title: 'Mix the intro' } }),
   )
+  // A worktree on it: the Workspaces card shows only once there is one, whatever the kind.
+  await ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name: 'intro' } }))
   await page.goto(`/projects/${music.id}/features/${t.id}`)
   const details = page.getByRole('region', { name: 'Details' })
   await expect(details).toBeVisible()
@@ -97,11 +138,22 @@ test('a ticket of a project with no software kind shows no git panels, and softw
   await expect(page.getByRole('heading', { name: 'Workspaces', exact: true })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Runs' })).toHaveCount(0)
 
+  // A ticket with no branch, no PR and no worktree, made while the project needs no repo.
+  const fresh = await ok<{ id: number }>(
+    human.post(`/api/projects/${music.id}/tickets`, { data: { title: 'Mix the outro' } }),
+  )
+
   // Software added: the git panels come back on the same ticket.
   await ok(human.patch(`/api/projects/${music.id}`, { data: { kinds: ['music', 'software'] } }))
   await page.reload()
   await expect(details.getByText('Base branch', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Workspaces', exact: true })).toBeVisible()
+
+  // The other has no card that says what it does not have: its fields do.
+  await page.goto(`/projects/${music.id}/features/${fresh.id}`)
+  await expect(details.getByText('Branch', { exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Branch', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Workspaces', exact: true })).toHaveCount(0)
 })
 
 test('a project with no software kind has a plain work folder under the data folder; software has none', async ({
@@ -145,8 +197,13 @@ test('a project with no software kind has a maker, not the review cycle, on its 
   const music = await createProject(human, `Team ${Date.now()}`, ['music'])
   await page.goto(`/projects/${music.id}/agents`)
   const defaults = page.getByRole('region', { name: 'Default agents' })
-  await expect(defaults.getByText('The maker makes the work', { exact: false })).toBeVisible()
-  await expect(defaults.getByText('spec', { exact: true })).toHaveCount(0)
+  await expectTooltip(
+    defaults.getByRole('button', { name: 'About Default agents' }),
+    new RegExp(
+      `^The maker makes the work's files.* connects to /api/mcp\\?project=${music.id} on the board's address`,
+    ),
+  )
+  await expect(defaults).not.toContainText('spec')
   await expect(defaults.getByRole('button', { name: 'Add the default agents' })).toBeVisible()
   await defaults.getByRole('button', { name: 'Add the default agents' }).click()
   await expect(page.getByText('Added maker')).toBeVisible()
@@ -331,6 +388,37 @@ test('deleting a software ticket repo does not reopen it when its approval is ta
   expect((await ok<{ stage: { kind: string } }>(human.get(`/api/tickets/${t.id}`))).stage.kind).toBe('done')
 })
 
+test('a new project’s kinds are picked in any order: Software can go before another kind is there', async ({
+  page,
+  human,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}`)
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await page.getByRole('button', { name: 'New project…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New project' })
+  const name = `EP ${Date.now()}`
+  await dialog.getByLabel('Name', { exact: true }).fill(name)
+  await dialog.getByRole('checkbox', { name: 'Software' }).click()
+  await expect(dialog.getByRole('checkbox', { name: 'Software' })).not.toBeChecked()
+  await expect(dialog.getByRole('status')).toHaveText('Pick at least one.')
+  await expect(dialog.getByRole('button', { name: 'Create' })).toBeDisabled()
+  await dialog.getByRole('checkbox', { name: 'Music' }).click()
+  await expect(dialog.getByRole('status')).toBeHidden()
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(dialog).toHaveCount(0)
+  const made = (await ok<Project[]>(human.get('/api/projects'))).find((p) => p.name === name)!
+  expect(made.kinds).toEqual(['music'])
+
+  // Its settings save none either.
+  await page.goto(`/settings?tab=project&project=${made.id}`)
+  const kinds = page.getByRole('region', { name: 'Kinds' })
+  await kinds.getByRole('checkbox', { name: 'Music' }).click()
+  await expect(kinds.getByRole('status')).toHaveText('Pick at least one.')
+  await expect(kinds.getByRole('button', { name: 'Save' })).toBeDisabled()
+  await human.delete(`/api/projects/${made.id}`)
+})
+
 test('the kind picker offers all ten kinds, and a professional kind hides the git pages', async ({
   page,
   human,
@@ -361,29 +449,12 @@ test('the kind picker offers all ten kinds, and a professional kind hides the gi
   await expect(page.getByRole('checkbox', { name: 'Accountant', exact: true })).not.toBeChecked()
 })
 
-test('a project with no software kind shows no "no repos" line and no Runs settings; software keeps both', async ({
+test('a project with no software kind shows no Runs settings; software keeps them', async ({
   page,
   human,
 }) => {
-  const musicName = `Quiet ${Date.now()}`
-  const softName = `Loud ${Date.now()}`
-  const music = await createProject(human, musicName, ['music'])
-  const soft = await createProject(human, softName)
-
-  await page.goto(`/projects/${music.id}`)
-  await page.getByRole('button', { name: 'Project', exact: true }).click()
-  await page.getByRole('button', { name: /Manage projects/ }).click()
-  const dialog = page.getByRole('dialog')
-  const musicRow = dialog
-    .locator('li')
-    .filter({ has: page.getByRole('button', { name: `Delete ${musicName}` }) })
-  const softRow = dialog
-    .locator('li')
-    .filter({ has: page.getByRole('button', { name: `Delete ${softName}` }) })
-  await expect(musicRow).toBeVisible()
-  await expect(musicRow).not.toContainText('no repos')
-  await expect(softRow).toContainText('no repos')
-  await page.keyboard.press('Escape')
+  const music = await createProject(human, `Quiet ${Date.now()}`, ['music'])
+  const soft = await createProject(human, `Loud ${Date.now()}`)
 
   await page.goto(`/projects/${music.id}/settings`)
   await expect(page.getByRole('region', { name: 'Runs' })).toHaveCount(0)
@@ -419,7 +490,7 @@ test('a new project of a non-software lead is offered its fault word as a tag', 
   const art = await ok<{ tagSuggestions: string[] }>(
     human.post('/api/projects', { data: { name: `Art tags ${Date.now()}`, kinds: ['art'] } }),
   )
-  expect(art.tagSuggestions).toEqual(['Revision', 'UI', 'Implementation', 'Report'])
+  expect(art.tagSuggestions).toEqual(['Revision', 'Report'])
 })
 
 test('the search palette names the board for the project lead kind', async ({ page, human }) => {

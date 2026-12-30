@@ -88,7 +88,9 @@ test('nothing is drawn while nothing is left over', async ({ page, project }) =>
     const read = page.waitForResponse('**/api/leftovers')
     await page.goto(path)
     await read
-    await expect(section(page, 'Needs you').first()).toBeVisible()
+    // Read, and drawn: a project with nothing to say has no card on Home, only its name.
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('main').getByText('Nothing waiting on you.').first()).toBeVisible()
     await expect(page.getByText('Leftover processes')).toHaveCount(0)
   }
 })

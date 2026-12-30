@@ -5,10 +5,27 @@ import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox'
 import { cn } from 'cn'
 import { CheckIcon, ChevronDownIcon, SearchIcon } from 'lucide-react'
 
+import { useRootWindow } from '#/lib/windows'
+
 // A Select whose options are narrowed by a search field at the top of its popup. Its trigger looks as a
 // Select's does; the list scrolls inside a popup no taller than 20rem or the room the page leaves it.
 
-const Combobox = ComboboxPrimitive.Root
+/**
+ * The root. While its search holds something, the first option is the highlighted one, so Enter takes it: also
+ * when the options come a moment later, from the server.
+ */
+function Combobox<Value>(props: ComboboxPrimitive.Root.Props<Value>) {
+  const searching = String(props.inputValue ?? '').trim() !== ''
+  // 'always' is what base-ui's Autocomplete offers by type: its plain `true` highlights once per letter typed, and
+  // forgets it when the list empties while an answer is on its way.
+  return (
+    <ComboboxPrimitive.Root
+      autoHighlight={(searching && 'always') as boolean}
+      {...props}
+      {...useRootWindow(props)}
+    />
+  )
+}
 
 /** What a Combobox's trigger looks like, for a trigger of another kind (a popover's) that has to match it. */
 const comboboxTriggerClass =
@@ -78,17 +95,26 @@ function ComboboxContent({
   )
 }
 
-/** The search field at the top of the popup. */
-function ComboboxInput({ className, ...props }: ComboboxPrimitive.Input.Props) {
+/**
+ * The search field at the top of the popup. Enter on a search with no option (none matches, or the answer is on
+ * its way) picks nothing, so it leaves the popup open.
+ */
+function ComboboxInput({ className, onKeyDown, ...props }: ComboboxPrimitive.Input.Props) {
   return (
     <div className="flex shrink-0 items-center gap-1.5 border-b px-2.5 focus-within:border-ring">
       <SearchIcon className="pointer-events-none size-4 shrink-0 text-muted-foreground" />
       <ComboboxPrimitive.Input
         data-slot="combobox-input"
         className={cn(
-          'h-8 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground focus-visible:ring-0 md:text-sm',
+          'h-8 w-full min-w-0 bg-transparent text-base text-ellipsis outline-none placeholder:text-muted-foreground focus-visible:ring-0 md:text-sm',
           className,
         )}
+        onKeyDown={(e) => {
+          onKeyDown?.(e)
+          const field = e.currentTarget
+          if (e.key === 'Enter' && field.value.trim() && !field.getAttribute('aria-activedescendant'))
+            e.preventBaseUIHandler()
+        }}
         {...props}
       />
     </div>

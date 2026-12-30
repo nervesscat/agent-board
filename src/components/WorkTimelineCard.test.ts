@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { TicketEvent } from '#/lib/api'
 
-import { sentence, waitRowText } from './WorkTimelineCard'
+import { groupRuns, sentence, waitRowText } from './WorkTimelineCard'
 
 const at = (hhmm: string) => `2026-10-20T${hhmm}:00.000Z`
 const start = (more: Partial<TicketEvent> = {}) => ({ at: at('12:00'), reason: 'human', note: '', ...more })
@@ -34,6 +34,35 @@ describe('waitRowText', () => {
     )
     expect(row).toContain(': **Got** the [log](https://example.com)')
     expect(plainText(row)).toBe('waited for you · 5 min: Got the log')
+  })
+})
+
+describe('groupRuns', () => {
+  let id = 1
+  const row = (when: string, agent = 'claude') => ({ id: id++, at: when, agent, by: agent, text: when })
+  const days = (rows: ReturnType<typeof row>[], today: string) =>
+    groupRuns(rows, new Date(today).toDateString()).map((r) => [r.day, r.agent, r.rows.length])
+
+  it('names each day over its first rows, and starts a run of the same actor afresh the next day', () => {
+    const rows = [
+      row('2026-10-20T10:00:00'),
+      row('2026-10-20T16:09:00'),
+      row('2026-10-21T12:47:00'),
+      row('2026-10-21T12:49:00', 'builder'),
+      row('2026-10-22T09:00:00', 'builder'),
+    ]
+    expect(days(rows, '2026-10-22T12:00:00')).toEqual([
+      ['Oct 20', 'claude', 2],
+      ['Oct 21', 'claude', 1],
+      ['', 'builder', 1],
+      ['Oct 22', 'builder', 1],
+    ])
+  })
+
+  it('names no day while everything happened today, and names it from the next day on', () => {
+    const rows = [row('2026-10-20T10:00:00'), row('2026-10-20T11:00:00')]
+    expect(days(rows, '2026-10-20T12:00:00')).toEqual([['', 'claude', 2]])
+    expect(days(rows, '2026-10-21T12:00:00')).toEqual([['Oct 20', 'claude', 2]])
   })
 })
 

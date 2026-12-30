@@ -201,6 +201,10 @@ describe('cleanupReport', () => {
     const g = await features.ticketGit(unique.id)
     expect(g.info.reach?.state).toBe('unique')
     expect(g.workspaces[0]!.info.reach?.state).toBe('unique')
+    // Its worktree is on the ticket's own branch: as far from the ticket's base as the ticket, not from itself.
+    expect(g.info.ahead).toBeGreaterThan(0)
+    expect(g.workspaces[0]!.branch).toBe(g.branch)
+    expect(g.workspaces[0]!.info).toMatchObject({ ahead: g.info.ahead, behind: g.info.behind })
   })
 
   it('names the servers linked on this machine at a worktree, which its removal stops', async () => {

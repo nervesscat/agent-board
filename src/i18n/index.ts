@@ -18,8 +18,18 @@ export * from './languages'
 
 // The browser starts in the language the server drew the page in, loaded before anything renders (a
 // language's texts are one file each, `locales/`; `en.json` is the model the others follow).
-const startLanguage: Language = typeof window === 'undefined' ? DEFAULT_LANGUAGE : browserLanguage()
-await loadTranslation(startLanguage)
+const startLanguage = await startIn(typeof window === 'undefined' ? DEFAULT_LANGUAGE : browserLanguage())
+
+/** `language`, once its texts are in. When they do not come, the page works in English rather than not at all. */
+async function startIn(language: Language): Promise<Language> {
+  try {
+    await loadTranslation(language)
+    return language
+  } catch {
+    document.documentElement.lang = DEFAULT_LANGUAGE
+    return DEFAULT_LANGUAGE
+  }
+}
 
 // Keys are checked by the typecheck against the English file: a key that is not there does not compile.
 declare module 'i18next' {

@@ -147,7 +147,19 @@ export const test = base.extend<{
       baseURL,
       extraHTTPHeaders: { 'X-Test-Actor': `human:${HUMAN}` },
     })
+    // The whole run shares one board, and Home (and with it every request queued behind it on the
+    // board's one thread) costs time in proportion to how many projects exist: about 7 ms each, so a run
+    // that left its ~750 projects behind answered Home in 5 to 12 s by its end, and the tests after it
+    // missed their budgets. Every project a test makes goes with the test: its `project`, and its others.
+    const made: number[] = []
+    const post = ctx.post.bind(ctx)
+    ctx.post = async (url, options) => {
+      const res = await post(url, options)
+      if (url === '/api/projects' && res.ok()) made.push(((await res.json()) as { id: number }).id)
+      return res
+    }
     await use(ctx)
+    for (const id of made) await removeProject(ctx, id)
     await ctx.dispose()
   },
   agent: async ({ playwright, baseURL }, use) => {
@@ -186,13 +198,7 @@ export const test = base.extend<{
     await use(page)
   },
   project: async ({ human }, use, info) => {
-    const project = await seedProject(human, `${info.title.slice(0, 60)} (${info.workerIndex}.${++projects})`)
-    await use(project)
-    // The whole run shares one board, and Home (and with it every request queued behind it on the
-    // board's one thread) costs time in proportion to how many projects exist: about 7 ms each, so a run
-    // that left its ~750 projects behind answered Home in 5 to 12 s by its end, and the tests after it
-    // missed their budgets. A test's project goes with the test.
-    await removeProject(human, project.id)
+    await use(await seedProject(human, `${info.title.slice(0, 60)} (${info.workerIndex}.${++projects})`))
   },
   api: async ({ human, project }, use) => {
     await use({

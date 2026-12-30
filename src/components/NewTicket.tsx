@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { FolderGit2, Plus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -10,9 +11,10 @@ import { InfoTip } from '#/components/InfoTip'
 import { ComplexitySelect } from '#/components/Complexity'
 import { WorkflowSelect } from '#/components/WorkflowSelect'
 import { PendingFiles, useFileDrop, useUploads } from '#/components/PendingFiles'
+import { RepoDialog } from '#/components/RepoDialog'
 import { RichEditor } from '#/components/RichEditor'
 import { StatusSelect } from '#/components/StatusSelect'
-import { TagsInput, useTagChoices } from '#/components/TagsInput'
+import { TagsInput, useTagChoices, useTagExample } from '#/components/TagsInput'
 import { ProjectField } from '#/components/ProjectField'
 import { ListInput } from '#/components/ListInput'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
@@ -32,26 +34,92 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { errorMessage, post, type Ticket, type TicketFull } from '#/lib/api'
 import { DEFAULT_COMPLEXITY, type Complexity } from '#/lib/constants'
-import { hasGitSide } from '#/lib/kinds'
 import { isCombined } from '#/lib/combined'
+import { useDraftFields } from '#/lib/draft'
+import { hasGitSide } from '#/lib/kinds'
 import { useProject, useProjects } from '#/lib/project'
-import { remember, useRemembered } from '#/lib/remembered'
+import { recall, remember, useRemembered } from '#/lib/remembered'
 import { parseScope, projectsIn } from '#/lib/scope'
-import { newTicketStage } from '#/lib/stages'
+import { newTicketStage, nextTicketStage } from '#/lib/stages'
 import { addTags, overTagLimits } from '#/lib/tags'
 import { addTasks } from '#/lib/tasks'
 import { ticketsKey } from '#/lib/tickets'
 import { cn } from '#/lib/utils'
 
+/** What a person fills in. The review level is not here: it is Mid each time the window opens. */
+interface Fields {
+  title: string
+  body: string
+  tasks: string[]
+  /** The task and the tag still being typed. */
+  taskText: string
+  tagText: string
+  tags: string[]
+  assignee: string
+  repo: string
+  stage: string
+  /** The ticket's own workflow; none follows the project's. */
+  workflow: string | null
+  /** The project the assignee, repository, stage and workflow were picked in: they are its own. */
+  pickedIn: string
+  /** Of several projects, the one chosen for it; '' while none was. */
+  project: string
+}
+
+const NO_PICKS: Pick<Fields, 'assignee' | 'repo' | 'stage' | 'workflow'> = {
+  assignee: '',
+  repo: '',
+  stage: '',
+  workflow: null,
+}
+
+const text = (value: unknown) => (typeof value === 'string' ? value : '')
+const texts = (value: unknown) =>
+  Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
+
+const lastRepoKey = (projectId: string) => `new-ticket.repo.${projectId}`
+
+const FORM = {
+  empty: {
+    title: '',
+    body: '',
+    tasks: [],
+    taskText: '',
+    tagText: '',
+    tags: [],
+    ...NO_PICKS,
+    pickedIn: '',
+    project: '',
+  } as Fields,
+  written: (f: Fields) =>
+    [f.title, f.body, f.taskText, f.tagText].some((v) => v.trim()) || f.tasks.length + f.tags.length > 0,
+  read: (stored: Record<string, unknown>): Fields => ({
+    title: text(stored.title),
+    body: text(stored.body),
+    tasks: texts(stored.tasks),
+    taskText: text(stored.taskText),
+    tagText: text(stored.tagText),
+    tags: texts(stored.tags),
+    assignee: text(stored.assignee),
+    repo: text(stored.repo),
+    stage: text(stored.stage),
+    workflow: text(stored.workflow) || null,
+    pickedIn: text(stored.pickedIn),
+    project: text(stored.project),
+  }),
+}
+
 /** The project the last new ticket of this browser was for. */
 const LAST_PROJECT = 'new-ticket.project'
 
 /**
- * A new top-level ticket, or with `parent` a new lane of that ticket. Files for the instructions
+ * A new top-level ticket, or with `parent` a new lane of that ticket. What is filled in stays in this browser
+ * until the ticket is made or started over, also when the page is left. Files for the instructions
  * (attach, paste or drop anywhere on the dialog) upload as they are added and go with the ticket
  * when it is created. A ticket starts in the stage picked here, the first open one (Backlog) unless
  * another is picked, at the review level picked here (Mid unless changed); a lane has neither to pick,
- * so it starts where the server puts it (To do) at its parent's level.
+ * so it starts where the server puts it (To do) at its parent's level. One written for an agent to pick up
+ * next (`forAgent`) opens on the stage agents look in (To do) instead.
  *
  * `projectId` may be several projects (as an address writes them): the first field then says which one the
  * ticket is for, and the fields that are a project's own follow it.
@@ -62,6 +130,8 @@ export function NewTicket({
   open: externalOpen,
   onOpenChange,
   trigger = true,
+  forAgent = false,
+  onCreated,
 }: {
   projectId: string
   parent?: TicketFull
@@ -70,6 +140,10 @@ export function NewTicket({
   onOpenChange?: (open: boolean) => void
   /** False when another control draws the trigger. */
   trigger?: boolean
+  /** The ticket is for an agent to pick up next: its stage opens on the one agents look in. */
+  forAgent?: boolean
+  /** The ticket it made, for a page that does not show the board it went to. */
+  onCreated?: (ticket: Ticket) => void
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
@@ -77,65 +151,68 @@ export function NewTicket({
   const several = isCombined(picks)
   const { data: allProjects } = useProjects()
   const projects = several ? projectsIn(parseScope(picks), allProjects ?? []) : []
-  const [chosen, setChosen] = useState<string | null>(null)
   const last = useRemembered(LAST_PROJECT)
   const offered = (id: string | null) => projects.some((p) => String(p.id) === id)
+  const [internalOpen, setInternalOpen] = useState(false)
+  const open = externalOpen ?? internalOpen
+  const { fields, set, clear, kept } = useDraftFields(parent ? `lane.${parent.id}` : 'ticket', open, FORM)
   const projectId = !several
     ? picks
-    : offered(chosen)
-      ? chosen!
+    : offered(fields.project)
+      ? fields.project
       : offered(last)
         ? last!
         : String(projects[0]?.id ?? '')
-  const [internalOpen, setInternalOpen] = useState(false)
-  const open = externalOpen ?? internalOpen
   // Among several, the project is read once the dialog is open: a closed one asks for nothing.
   const read = several && !open ? '' : projectId
   const setOpen = (next: boolean) => {
     setInternalOpen(next)
     onOpenChange?.(next)
   }
-  const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
-  const [tasks, setTasks] = useState<string[]>([])
-  const [taskText, setTaskText] = useState('')
-  const [assignee, setAssignee] = useState('')
-  const [tags, setTags] = useState<string[]>([])
-  const [tagText, setTagText] = useState('')
+  const { title, body, tasks, taskText, tagText, tags } = fields
+  // The repository, stage, workflow and assignee picked are the project's own: in another project they start
+  // over, as the draft (title, text, tasks, tags, files) is kept.
+  const { assignee, repo, stage, workflow } = fields.pickedIn === projectId ? fields : NO_PICKS
+  const pick = (change: Partial<typeof NO_PICKS>) =>
+    set({ assignee, repo, stage, workflow, ...change, pickedIn: projectId })
+  // What Start over took away, offered back in its place until something is written again.
+  const [before, setBefore] = useState<Fields | null>(null)
   const { data: project, isPending: projectPending } = useProject(read)
-  const [picked, setPicked] = useState('')
   const repos = project?.repos ?? []
+  // The board refuses a software project's ticket while the project has no repository. The dialog says so as it
+  // opens, with the way on, not once the whole ticket is written.
+  const needsRepo = !parent && project !== undefined && hasGitSide(project.kinds) && repos.length === 0
+  const [addingRepo, setAddingRepo] = useState(false)
+  const titleInput = useRef<HTMLInputElement>(null)
   // Every kind has workflows of its own (the presets its kinds offer), so the picker is shown for every project.
   const hasWorkflow = !parent
   // With one repository the Workflow field fills the cell under Stage and Complexity; Tags spans both rows.
   const stacked = hasWorkflow && repos.length <= 1
-  // A project with no git side has no repo for its tickets unless one is picked: the repos it still holds stay out.
+  // The repository of the last ticket made here; the first of the list until one was. A lane has its parent's. A
+  // project with no git side has no repo for its tickets unless one is picked: the repos it still holds stay out.
+  const lastRepo =
+    open && !parent
+      ? recall(
+          lastRepoKey(projectId),
+          repos.map((r) => String(r.id)),
+        )
+      : undefined
   const repoId =
-    picked || String(parent?.repoId ?? (hasGitSide(project?.kinds) ? repos[0]?.id : undefined) ?? '')
-  const [stage, setStage] = useState('')
+    repo ||
+    String(parent?.repoId ?? (hasGitSide(project?.kinds) ? (lastRepo ?? repos[0]?.id) : undefined) ?? '')
   const [complexity, setComplexity] = useState<Complexity>(DEFAULT_COMPLEXITY)
-  // The ticket's own workflow; none follows the project's.
-  const [workflow, setWorkflow] = useState<string | null>(null)
-  // The repository, stage, workflow and assignee picked are the project's own: when the project changes (the
-  // page stays mounted) they start over, as the draft (title, text, tasks, tags, files) is kept.
-  const [pickedIn, setPickedIn] = useState(projectId)
-  if (pickedIn !== projectId) {
-    setPickedIn(projectId)
-    setPicked('')
-    setStage('')
-    setWorkflow(null)
-    setAssignee('')
-  }
   // Sent as the stage's key: the kind `open` would resolve to To do. None until the stages have loaded.
-  const status = parent ? undefined : stage || newTicketStage(project?.stages ?? [])?.key
-  // A ticket waits for its stage, so that leaving it alone always means Backlog.
-  const ready = Boolean(projectId && (parent || status))
+  const firstStage = forAgent ? nextTicketStage : newTicketStage
+  const status = parent ? undefined : stage || firstStage(project?.stages ?? [])?.key
+  // A ticket waits for its stage, so that leaving it alone always means the one shown.
+  const ready = Boolean(projectId && (parent || status)) && !needsRepo
   // A top-level ticket starts with the project's default phases, the tasks typed here under the first.
   const phases = parent ? [] : (project?.defaultPhases ?? [])
   // Tags the server would refuse: the field says why, and Create waits until they are fixed.
   const over = overTagLimits(tags, tagText)
   const tagsOver = over.tooMany || over.tooLong
   const tagChoices = useTagChoices(read, tags)
+  const tagExample = useTagExample(read, t('newTicket.tagsPlaceholder'))
   const files = useUploads()
   // A picture opens the canvas before it joins the list; the rest go straight in.
   const annotate = useAnnotations(files.add)
@@ -170,34 +247,51 @@ export function NewTicket({
         tasks: addTasks(tasks, taskText),
         attachmentIds: files.ids,
       }),
-    onSuccess: () => {
+    // The window stays until the page behind it has the ticket.
+    onSuccess: async (created) => {
       if (!parent) remember(LAST_PROJECT, projectId)
-      setChosen(null)
-      qc.invalidateQueries({ queryKey: ticketsKey(projectId) })
       // Its tags are the project's used ones now, offered under the next ticket's field.
       qc.invalidateQueries({ queryKey: ['project', projectId] })
       // The projects' ticket counts: Getting started's last step ticks on the first one.
       qc.invalidateQueries({ queryKey: ['projects'] })
-      if (parent) qc.invalidateQueries({ queryKey: ['ticket', String(parent.id)] })
+      if (!parent && repos.length > 1) remember(lastRepoKey(projectId), repoId)
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ticketsKey(projectId) }),
+        parent && qc.invalidateQueries({ queryKey: ['ticket', String(parent.id)] }),
+      ])
       setOpen(false)
-      setTitle('')
-      setBody('')
-      setTasks([])
-      setTaskText('')
-      setAssignee('')
-      setTags([])
-      setTagText('')
-      setStage('')
-      setWorkflow(null)
+      clear()
+      setBefore(null)
       files.clear()
+      onCreated?.(created)
     },
-    onError: (err) => toast.error(errorMessage(err)),
+    onError: (err) => {
+      toast.error(errorMessage(err))
+      // The form was locked, which took the focus: back to it, to try again.
+      requestAnimationFrame(() => titleInput.current?.focus())
+    },
   })
   // Mid each time it opens, after a create too; the other fields are kept as typed.
   useEffect(() => {
     if (open) setComplexity(DEFAULT_COMPLEXITY)
   }, [open])
+  // The button that added the repository goes with its note: the focus goes on to the title.
+  const neededRepo = useRef(false)
+  useEffect(() => {
+    if (neededRepo.current && !needsRepo && open) titleInput.current?.focus()
+    neededRepo.current = needsRepo
+  }, [needsRepo, open])
   const titleText = parent ? t('newTicket.newLane') : t('newTicket.newTicket')
+  // On what was written before, the window offers an empty one; and that one, what it took away.
+  const swap = (to: Fields | null) => {
+    setBefore(to ? null : fields)
+    if (to) set(to)
+    else clear()
+    titleInput.current?.focus()
+  }
+  const aside = FORM.written(fields)
+    ? kept && { label: t('newTicket.startOver'), act: () => swap(null) }
+    : before && { label: t('annotate.undo'), act: () => swap(before) }
   return (
     <Dialog
       open={open}
@@ -218,10 +312,12 @@ export function NewTicket({
           heading and the footer stick to its ends, so Create and the close button stay in reach. The
           caret is kept clear of them: below the heading as tall as it is, above the one-button footer. */}
       <DialogContent
-        {...drop.props}
+        {...(!create.isPending && drop.props)}
         className={cn('p-0 *:data-[slot=dialog-close]:z-20 sm:max-w-xl', drop.className)}
       >
         <form
+          // Locked while it is on its way: what is typed then would be in neither the ticket nor the next one.
+          inert={create.isPending}
           className="max-h-[calc(100dvh-2rem)] space-y-4 overflow-y-auto p-4"
           style={{ scrollPaddingTop: caretRoom.top, scrollPaddingBottom: caretRoom.bottom }}
           onSubmit={(e) => {
@@ -234,18 +330,51 @@ export function NewTicket({
             className="sticky -top-4 z-10 -mx-4 -mt-4 mb-0 rounded-t-xl bg-popover p-4"
           >
             <DialogTitle>{titleText}</DialogTitle>
-            <DialogDescription>
-              {parent ? (
+            {parent && (
+              <DialogDescription>
                 <Trans
-                  i18nKey="newTicket.laneDescription"
+                  i18nKey="newTicket.partOf"
                   values={{ title: parent.title }}
                   components={{ parent: <span className="text-foreground" /> }}
-                />
-              ) : (
-                t('newTicket.description')
-              )}
-            </DialogDescription>
+                />{' '}
+                {(parent.branch || parent.baseBranch) && (
+                  <InfoTip
+                    label={t('infoTip.about', { name: t('ticketPage.branch') })}
+                    text={
+                      <Trans
+                        i18nKey="newTicket.branchesOff"
+                        values={{ branch: parent.branch || parent.baseBranch }}
+                        components={{ branch: <span className="font-mono" /> }}
+                      />
+                    }
+                    className="align-middle"
+                  />
+                )}
+              </DialogDescription>
+            )}
           </DialogHeader>
+          {needsRepo && (
+            <div className="flex flex-col gap-3 rounded-lg border bg-muted/50 p-3 text-sm sm:flex-row sm:items-center">
+              <p className="min-w-0 flex-1">
+                <Trans
+                  i18nKey="newTicket.needsRepo"
+                  components={{
+                    kinds: (
+                      <Link
+                        to="/projects/$id/settings"
+                        params={{ id: projectId }}
+                        onClick={() => setOpen(false)}
+                        className="underline underline-offset-2"
+                      />
+                    ),
+                  }}
+                />
+              </p>
+              <Button type="button" size="sm" onClick={() => setAddingRepo(true)}>
+                <FolderGit2 data-icon="inline-start" /> {t('repoDialog.add')}
+              </Button>
+            </div>
+          )}
           {several && (
             <div className="space-y-2">
               <Label htmlFor="ticket-project">{t('projectSwitcher.project')}</Label>
@@ -254,13 +383,20 @@ export function NewTicket({
                 projects={projects}
                 value={projectId}
                 // Kept until the ticket is made: the draft goes on in the project chosen for it.
-                onChange={setChosen}
+                onChange={(project) => set({ project })}
               />
             </div>
           )}
           <div className="space-y-2">
             <Label htmlFor="t">{t('newTicket.title')}</Label>
-            <Input id="t" value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus />
+            <Input
+              ref={titleInput}
+              id="t"
+              value={title}
+              onChange={(e) => set({ title: e.target.value })}
+              required
+              autoFocus
+            />
           </div>
           <div className="space-y-2">
             <Label>{t('newTicket.instructions')}</Label>
@@ -278,7 +414,7 @@ export function NewTicket({
             />
             <RichEditor
               value={body}
-              onChange={setBody}
+              onChange={(body) => set({ body })}
               onFiles={annotate.add}
               onAttach={() => fileInput.current?.click()}
               // One rem under the old height, which helps pay for the Workflow field: the empty dialog fits
@@ -313,9 +449,9 @@ export function NewTicket({
             <ListInput
               id="new-ticket-tasks"
               value={tasks}
-              onChange={setTasks}
+              onChange={(tasks) => set({ tasks })}
               text={taskText}
-              onTextChange={setTaskText}
+              onTextChange={(taskText) => set({ taskText })}
             />
             {!parent && projectPending && (
               <DelayedLoading label={t('loading.projectPhases')}>
@@ -342,7 +478,7 @@ export function NewTicket({
                       id="stage"
                       stages={project?.stages ?? []}
                       value={status}
-                      onChange={setStage}
+                      onChange={(stage) => pick({ stage })}
                       size="default"
                       className="w-full"
                     />
@@ -365,9 +501,7 @@ export function NewTicket({
                 <Label htmlFor="repo">{t('newTicket.repository')}</Label>
                 <Select
                   value={repoId}
-                  onValueChange={(v) => {
-                    setPicked(v as string)
-                  }}
+                  onValueChange={(v) => pick({ repo: v as string })}
                   items={Object.fromEntries(repos.map((r) => [String(r.id), r.name]))}
                 >
                   <SelectTrigger id="repo" className="w-full">
@@ -386,7 +520,7 @@ export function NewTicket({
             {parent && (
               <div className="space-y-2">
                 <Label htmlFor="assignee">{t('newTicket.assignee')}</Label>
-                <AssigneeSelect id="assignee" value={assignee} onChange={setAssignee} />
+                <AssigneeSelect id="assignee" value={assignee} onChange={(assignee) => pick({ assignee })} />
               </div>
             )}
             <div className={cn('space-y-2', stacked && 'sm:row-span-2')}>
@@ -394,10 +528,10 @@ export function NewTicket({
               <TagsInput
                 id="tags"
                 value={tags}
-                onChange={setTags}
+                onChange={(tags) => set({ tags })}
                 text={tagText}
-                onTextChange={setTagText}
-                placeholder={t('newTicket.tagsPlaceholder')}
+                onTextChange={(tagText) => set({ tagText })}
+                placeholder={tagExample}
                 choices={tagChoices}
               />
             </div>
@@ -410,28 +544,38 @@ export function NewTicket({
                   id="workflow"
                   projectId={projectId}
                   value={workflow}
-                  onChange={setWorkflow}
+                  onChange={(workflow) => pick({ workflow })}
                   size="default"
                   className="w-full min-w-0"
                 />
               </div>
             )}
           </div>
-          {parent && (parent.branch || parent.baseBranch) && (
-            <p className="text-xs text-muted-foreground">
-              <Trans
-                i18nKey="newTicket.branchesOff"
-                values={{ branch: parent.branch || parent.baseBranch }}
-                components={{ branch: <span className="font-mono" /> }}
-              />
-            </p>
-          )}
-          <DialogFooter className="sticky -bottom-4 z-10 bg-popover bg-linear-to-b from-muted/50 to-muted/50">
-            <Button type="submit" disabled={create.isPending || files.uploading || !ready || tagsOver}>
+          <DialogFooter
+            className={cn(
+              'sticky -bottom-4 z-10 bg-popover bg-linear-to-b from-muted/50 to-muted/50',
+              // One row on a phone too: the caret is kept clear of a footer this high.
+              aside && 'flex-row',
+            )}
+          >
+            {aside && (
+              <Button type="button" variant="ghost" className="sm:mr-auto" onClick={aside.act}>
+                {aside.label}
+              </Button>
+            )}
+            <Button
+              type="submit"
+              className={cn(aside && 'max-sm:flex-1')}
+              disabled={create.isPending || files.uploading || !ready || tagsOver}
+            >
               {files.uploading ? t('newTicket.uploading') : t('newTicket.create')}
             </Button>
           </DialogFooter>
         </form>
+        {/* Beside the form, not in it: its own submit must not send the ticket. */}
+        {needsRepo && (
+          <RepoDialog open={addingRepo} onOpenChange={setAddingRepo} defaultProjectId={Number(projectId)} />
+        )}
         <AnnotateImage
           file={annotate.current}
           onAttach={annotate.attach}

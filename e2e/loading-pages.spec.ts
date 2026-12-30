@@ -27,7 +27,7 @@ test('the Team page draws its heading at once, then the agents replace the place
   await expect(status(page, 'Loading agents…')).toHaveCount(0)
 })
 
-test('the Team page does not say no ticket is reserved before the tickets are known', async ({
+test('the Team page shows the tickets reserved for an agent once the tickets are known', async ({
   page,
   project,
   human,
@@ -37,12 +37,15 @@ test('the Team page does not say no ticket is reserved before the tickets are kn
       data: { name: 'loader', instructions: 'Loads.', delegation: '', reportTemplate: '' },
     }),
   )
+  await ok(
+    human.post(`/api/projects/${project.id}/tickets`, { data: { title: 'Held for it', assignee: 'loader' } }),
+  )
   await delayApi(page, new RegExp(`^/api/projects/${project.id}/tickets`))
   await page.goto(`/projects/${project.id}/agents`)
 
   await expect(page.getByRole('button', { name: 'Remove loader' })).toBeVisible()
-  await expect(page.getByText('no tickets reserved for it')).toHaveCount(0)
-  await expect(page.getByText('no tickets reserved for it')).toBeVisible()
+  await expect(page.getByRole('link', { name: /Held for it/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Held for it/ })).toBeVisible()
 })
 
 test('a fast load of the Team page and of a ticket opened by a link draws no placeholder', async ({
@@ -84,7 +87,7 @@ test('an unknown ticket opened by a link shows its error, not a skeleton for goo
   project,
 }) => {
   await page.goto(`/projects/${project.id}/features/99999999`)
-  await expect(page.getByText(/not found/i)).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This ticket does not exist')
   await expect(status(page, 'Loading ticket…')).toHaveCount(0)
 })
 
@@ -103,7 +106,6 @@ test('the Instructions page draws its heading at once, and its history says noth
   await expect(status(page, 'Loading instructions…')).toBeVisible()
   await expect(page.getByText('No instructions yet')).toHaveCount(0)
   await expect(status(page, 'Loading instructions history…')).toBeVisible()
-  await expect(page.getByText('No changes yet.')).toHaveCount(0)
 
   await expect(page.getByRole('button', { name: 'Run the checks.' })).toBeVisible()
   await expect(status(page, 'Loading instructions…')).toHaveCount(0)

@@ -110,7 +110,7 @@ export function useReportEnabled(projectId: number) {
     onSuccess: (saved, enabled, context) => {
       // The answer is the settings now: the switch reads it at once, before the views read again.
       qc.setQueryData(['report-settings', projectId], saved)
-      refreshReports(qc, projectId)
+      void refreshReports(qc, projectId)
       // Only the project's last change says how it went: with one queued behind it, "turned off" would not hold.
       if (!enabled && isLastChange(qc, projectId))
         toast(t('reportSwitch.turnedOff'), {
@@ -148,11 +148,10 @@ export function useReportEnabled(projectId: number) {
 }
 
 /**
- * The report's on/off switch in the Report card's header, with its state in a word beside it. While a
- * change of the project is on its way (its own, Turn on's, or one made before the page left and came
- * back) the switch already shows it and takes no other; a refused change goes back,
- * with why beside it and a Retry. `autoFocus` puts keyboard focus on it once (the Daily page's
- * `?focus=report`), then `onFocused` says so.
+ * The report's on/off switch in the Report card's header. While a change of the project is on its way
+ * (its own, Turn on's, or one made before the page left and came back) the switch already shows it and
+ * takes no other; a refused change goes back, with why beside it and a Retry. `autoFocus` puts keyboard
+ * focus on it once (the Daily page's `?focus=report`), then `onFocused` says so.
  */
 export function ReportSwitch({
   projectId,

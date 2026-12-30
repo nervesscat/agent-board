@@ -84,7 +84,10 @@ test('the summary sits on top of Main with its history, and stands in with the l
   await page.goto(`/projects/${t.projectId}/features/${t.id}`)
   const card = page.getByRole('article', { name: 'Summary' })
   await expect(card).toContainText('An old hand-off: PR and preview.')
-  await expect(card).toContainText('No summary yet')
+  // That it is a stand-in is behind the icon beside its time.
+  const about = card.getByRole('button', { name: 'About Summary', exact: true })
+  await expect(card.getByText(/^posted /)).toBeVisible()
+  await expectTooltip(about, /^No summary yet: the latest progress post stands in/)
 
   const summary = (body: string, change?: string) =>
     ok(agent.put(`/api/tickets/${t.id}/summary`, { data: { body, change } }))
@@ -93,9 +96,9 @@ test('the summary sits on top of Main with its history, and stands in with the l
   await summary('Adds x. Preview running.', 'the preview')
   await page.reload()
   await expect(card).toContainText('Adds x. Preview running.')
-  await expect(card).not.toContainText('No summary yet')
+  await expect(about).toHaveCount(0)
   await expect(card).toContainText(/updated .*: the preview/)
-  await expectTooltip(card.getByText(/updated .*: the preview/), /\d/)
+  await expectTooltip(card.getByText(/updated .*: the preview/), /^By claude, .*\d/)
   // It is not repeated in the feed below it.
   await expect(page.locator('ol > li article').filter({ hasText: 'Adds x.' })).toHaveCount(0)
 

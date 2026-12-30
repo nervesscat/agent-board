@@ -672,6 +672,48 @@ function candidates(root: Node): Node[] {
   return out
 }
 
+/** A line that is a heading alone: "## What it does", "**What it does**". */
+const HEADING_LINE = /^(?:#{1,6}\s+(.*?)\s*#*|\*\*([^*]+)\*\*:?|__([^_]+)__:?)$/
+/** Bold words that open a line and are closed like a label, with a sentence of its own after them: "**What it does.** The page…". */
+const OPENING_BOLD =
+  /^(?:\*\*([^*\n]{1,40}[.:])\*\*|__([^_\n]{1,40}[.:])__|\*\*([^*\n]{1,40})\*\*:|__([^_\n]{1,40})__:)\s+(?=[^\s\p{Ll}])/u
+
+/** What the parts of a post are called: in the words the board's own instructions ask agents for, and the plain ones. */
+const PART_NAME = new RegExp(
+  `^(?:${[
+    'summary|overview|status|state|update|progress|results?|report|notes|details|changes|context|background',
+    'hand-?off|tl;dr|what (?:it|this|the change) does|what (?:changed|i did|was done)|where (?:it|this) stands',
+    'try it|what to (?:try|test)|how to (?:try|test)(?: it)?|how it (?:works|was tested)|how i tested it',
+    'why it happened|close cases checked|check these first|readings i chose|rules i bent|extras i added',
+  ].join('|')})$`,
+  'i',
+)
+
+/**
+ * Whether a heading only names what follows it. It has to be one of the names above: the form of any other does not tell
+ * a name from a sentence ("Try it" and "Deploy failed", "What it does" and "What I need is the key", or a whole question
+ * in Chinese, which has no spaces). A name shown costs a glance; a question left out is one the person never sees.
+ */
+const onlyNames = (heading: string) =>
+  PART_NAME.test(heading.replace(/[*_`]/g, '').trim().replace(/[.:]$/, ''))
+
+/**
+ * A post past the headings it opens with that only name what follows, so that a one-line preview shows what it says and
+ * not what it calls it. As it is when nothing follows them.
+ */
+export function pastHeadings(md: string): string {
+  const lines = md.split('\n')
+  const at = lines.findIndex((line) => {
+    if (!line.trim()) return false
+    const heading = HEADING_LINE.exec(line.trim())
+    return !heading || !onlyNames(heading[1] ?? heading[2] ?? heading[3] ?? '')
+  })
+  if (at < 0) return md
+  const rest = lines.slice(at).join('\n').trimStart()
+  const bold = OPENING_BOLD.exec(rest)
+  return bold && onlyNames(bold[1] ?? bold[2] ?? bold[3] ?? bold[4]!) ? rest.slice(bold[0].length) : rest
+}
+
 const BARE_LABEL = /^[^.!?]{0,40}:$/
 
 /**

@@ -291,6 +291,9 @@ for (const [what, ask] of [
     const asked = page.locator('[role=dialog][data-open], [role=alertdialog][data-open]')
     await ask(page)
     await expect(asked).toHaveCount(1)
+    // Back closes what is open on the page; the next one leaves the page.
+    await page.goBack()
+    await expect(asked).toHaveCount(0)
     const clock = await stopClock(page)
     await page.goBack()
     await clock.until(titled(page, 'Short one'))

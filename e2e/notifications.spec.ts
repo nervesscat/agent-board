@@ -78,7 +78,7 @@ test('the bell opens an empty panel, keeps the Pages menu reachable and returns 
   await expect(bell).toHaveAttribute('aria-expanded', 'true')
   const panel = panelOf(page)
   await expect(panel).toBeVisible()
-  await expect(panel).toContainText('Nothing running')
+  await expect(panel).toContainText('No notifications')
   await expect(panel.getByRole('progressbar')).toHaveCount(0)
   await expect(panel.getByRole('button', { name: 'Clear finished' })).toHaveCount(0)
 
@@ -148,9 +148,9 @@ test('a failed job shows its reason in the destructive style, and X dismisses it
   await bell.click()
   const panel = panelOf(page)
   const card = panel.getByRole('listitem').filter({ hasText: job.title })
-  await expect(card.getByRole('status')).toContainText('Failed', { timeout: 15_000 })
-  await expect(card.getByRole('status')).toContainText('The test job was asked to fail')
-  await expect(card.getByRole('status')).toContainText(/\d+(?:\.\d+)? s/)
+  await expect(card.getByRole('status')).toHaveText('Failed · The test job was asked to fail', {
+    timeout: 15_000,
+  })
   await expect(card.getByRole('status')).toHaveClass(/text-destructive/)
 
   await card.getByRole('button', { name: `Dismiss ${job.title}` }).click()
@@ -341,11 +341,10 @@ test('an agent opens a tracked card that moves and ends in the panel, then a not
   await expect(item.getByRole('status')).toContainText('All 3 specs passed')
   await expect(page.locator('[data-sonner-toast]').filter({ hasText: card.title })).toHaveCount(0)
 
-  // A notice is visibly its own kind: a label and the reason, with no bar and no done or failed line.
+  // A notice says why it could not wait behind its icon, and has no bar and no done or failed line.
   const notice = await postNotice(agent, project)
   await expect(panel.getByRole('listitem')).toHaveCount(2, { timeout: 15_000 })
   const noticeItem = panel.getByRole('listitem').filter({ hasText: notice.title })
-  await expect(noticeItem).toContainText('Notice')
   await expect(noticeItem).toContainText('Cannot wait: the disk will fill and nothing can build')
   await expect(noticeItem).toContainText('2% left')
   await expect(noticeItem.getByRole('progressbar')).toHaveCount(0)
@@ -357,7 +356,7 @@ test('an agent opens a tracked card that moves and ends in the panel, then a not
   await expect(noticeItem).toHaveCount(0)
   await expect(bell).toHaveText('')
   await panel.getByRole('button', { name: 'Clear finished' }).click()
-  await expect(panel.getByText('Nothing running')).toBeVisible()
+  await expect(panel.getByText('No notifications')).toBeVisible()
 })
 
 test('one list of a job, a tracked card and a notice, newest first, with the badge over all three', async ({
@@ -508,4 +507,28 @@ test('Clear finished clears ended cards and jobs only, leaving a running card an
   await expect(panel).toContainText(notice.title)
   await expect(panel).not.toContainText(ended.title)
   await expect(panel).not.toContainText(job.title)
+})
+
+test("a notice's and a request's titles are shown whole, not cut to one line", async ({
+  page,
+  project,
+  agent,
+}) => {
+  const notice = 'The payment sandbox is down for everyone until two in the afternoon'
+  const asked = 'Move every product photo of the catalogue to the new image service'
+  await ok(
+    agent.post(`/api/projects/${project.id}/agent-cards/notices`, {
+      data: { title: notice, body: 'Three tickets wait for it.', reason: 'Test payments fail' },
+    }),
+  )
+  await ok(
+    agent.post(`/api/projects/${project.id}/agent-cards`, { data: { title: asked, request: 'Move them' } }),
+  )
+  await page.goto(`/projects/${project.id}`)
+  await page.getByRole('button', { name: 'Notifications' }).click()
+  for (const title of [notice, asked]) {
+    const shown = page.getByRole('dialog').getByText(title, { exact: true })
+    await expect(shown).toBeVisible()
+    expect(await shown.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
 })

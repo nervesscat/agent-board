@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 
 import { localDate } from '#/lib/format'
 import { inDatabase } from './db'
-import { expect, test } from './fixtures'
+import { expect, expectTooltip, test } from './fixtures'
 
 const scrollsSideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
@@ -36,17 +36,15 @@ test('every hour starts closed under the day’s counts; each opens on its own, 
   await page.goto(`/projects/${project.id}/daily`)
   const activity = activityOf(page)
 
-  // The counts stay on top: how many, of each kind, by whom.
-  await expect(activity).toContainText('3 actions')
-  await expect(activity.getByText('2 tickets', { exact: true })).toBeVisible()
-  await expect(activity.getByText('1 comment', { exact: true })).toBeVisible()
+  // The counts stay on top: how many (of each kind on hover), by whom.
+  await expectTooltip(activity.getByText('3 actions', { exact: true }), '2 tickets\n1 comment')
   await expect(activity.getByText('by 2 contributors', { exact: true })).toBeVisible()
 
   // Closed on the first visit: the hours show, their lines do not.
   await expect(hour(page, '10:00')).toHaveAttribute('aria-expanded', 'false')
   await expect(hour(page, '11:00')).toHaveAttribute('aria-expanded', 'false')
-  await expect(hour(page, '10:00')).toContainText('2 actions')
-  await expect(hour(page, '11:00')).toContainText('1 action')
+  await expect(hour(page, '10:00')).toHaveAccessibleName(/^10:00\sAM 2 actions enrique$/)
+  await expect(hour(page, '11:00')).toHaveAccessibleName(/^11:00\sAM 1 action claude$/)
   await expect(activity.getByText('created ticket #1 Parser')).toBeHidden()
   await expect(activity.getByText('commented on ticket #1 Parser')).toBeHidden()
 
@@ -71,17 +69,50 @@ test('every hour starts closed under the day’s counts; each opens on its own, 
   await page.keyboard.press('Enter')
   await expect(hour(page, '11:00')).toHaveAttribute('aria-expanded', 'false')
 
-  // Open all, then close all.
+  // Open all, then close all: one button, by what is left to do.
   const triggers = activity.getByRole('button', { name: /^\d\d:00/ })
   await expect(triggers).toHaveCount(2)
   await activity.getByRole('button', { name: 'Open all' }).click()
   for (const t of await triggers.all()) await expect(t).toHaveAttribute('aria-expanded', 'true')
   await expect(activity.getByText('commented on ticket #1 Parser')).toBeVisible()
-  await expect(activity.getByRole('button', { name: 'Open all' })).toBeDisabled()
+  await expect(activity.getByRole('button', { name: 'Open all' })).toHaveCount(0)
   await activity.getByRole('button', { name: 'Close all' }).click()
   for (const t of await triggers.all()) await expect(t).toHaveAttribute('aria-expanded', 'false')
   await expect(activity.getByText('created ticket #1 Parser')).toBeHidden()
-  await expect(activity.getByRole('button', { name: 'Close all' })).toBeDisabled()
+  await expect(activity.getByRole('button', { name: 'Close all' })).toHaveCount(0)
+  await expect(activity.getByRole('button', { name: 'Open all' })).toBeVisible()
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('an hour keeps its time on one line, however many did something in it', async ({ page, project }) => {
+    seedDay(project.id)
+    await page.goto(`/projects/${project.id}/daily`)
+    const button = hour(page, '10:00')
+    await button.getByText('enrique', { exact: true }).evaluate((el) => {
+      el.textContent = `${el.textContent}, ${'opencode/builder, '.repeat(4)}board`
+    })
+    const time = (await button.getByText(/^10:00/).boundingBox())!
+    expect(time.height).toBeLessThan(24)
+  })
+})
+
+test('a long line wraps in its own column, beside who did it, not under them', async ({ page, project }) => {
+  seedDay(project.id)
+  await page.goto(`/projects/${project.id}/daily`)
+  await hour(page, '10:00').click()
+  const line = activityOf(page).getByRole('listitem').filter({ hasText: 'created ticket #1 Parser' })
+  const text = line.getByText('created ticket #1 Parser')
+  // The same line, made long: what matters is where it is drawn, not what it says.
+  await text.evaluate((el) => {
+    el.textContent = `${el.textContent}: ${'the sandbox works, the live account is still to come, '.repeat(6)}`
+  })
+  const long = line.getByText('the sandbox works')
+  const told = (await long.boundingBox())!
+  const who = (await line.getByText('enrique').first().boundingBox())!
+  expect(told.x).toBeGreaterThan(who.x + who.width)
+  expect(told.height).toBeGreaterThan(30)
 })
 
 test('this browser remembers the open hours of the day across a reload', async ({ page, project }) => {

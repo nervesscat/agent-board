@@ -30,6 +30,15 @@ describe('the stage filter', () => {
     expect(defaultStageFilter([])).toBe(ALL_STAGES)
   })
 
+  it('starts on every stage when there are rows and none is in review, and only then', () => {
+    expect(defaultStageFilter(stages, countByStage(['in_progress', 'done']))).toBe(ALL_STAGES)
+    expect(defaultStageFilter(stages, countByStage(['in_progress', 'review']))).toBe('review')
+    expect(defaultStageFilter(stages, countByStage([]))).toBe('review')
+    // A stage picked before stays, also with nothing in it.
+    expect(resolveStageFilter(stages, undefined, 'review', countByStage(['done']))).toBe('review')
+    expect(resolveStageFilter(stages, 'review', undefined, countByStage(['done']))).toBe('review')
+  })
+
   it("offers every stage and each of the project's stages, nothing else", () => {
     expect(isStageFilter(stages, ALL_STAGES)).toBe(true)
     expect(isStageFilter(stages, 'done')).toBe(true)

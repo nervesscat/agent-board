@@ -71,12 +71,29 @@ export const needKeys = {
 }
 
 /**
- * The project's summary with the entries already opened filed away, and `needsYou.total` counting what
- * is left, so the card, its count and Home's headline agree. The same summary object when nothing is
- * dismissed.
+ * The posts shown in a row their ticket already has, by ticket. A ticket in review, or one that waited too long,
+ * whose agent wrote on it since the human last did is one thing to look at, not two: its newest post goes in that
+ * row and has none of its own. An answer under a post keeps its row, and so does a post on a ticket with no other
+ * row, or on one whose row speaks of a lane.
+ */
+export function carriedPosts(n: NeedsYou): ReadonlyMap<number, Thread> {
+  const rows = new Set([
+    ...n.reviews.flatMap((t) => (t.lane ? [] : [t.id])),
+    ...n.waitingLong.flatMap((w) => (w.lane ? [] : [w.ticketId])),
+  ])
+  return new Map(
+    n.threads.flatMap((th) =>
+      th.parentType === 'ticket' && th.ticketId !== null && rows.has(th.ticketId) ? [[th.ticketId, th]] : [],
+    ),
+  )
+}
+
+/**
+ * The project's summary with the entries already opened filed away, and `needsYou.total` counting the rows that
+ * are left (a post its ticket's row carries is not one), so the card, its count and Home's headline agree. The
+ * same summary object when nothing is dismissed and nothing is carried.
  */
 export function undismissed(p: ProjectSummary, dismissed: ReadonlySet<string>): ProjectSummary {
-  if (!dismissed.size) return p
   const n = p.needsYou
   const decisions = n.decisions.filter((d) => !dismissed.has(needKeys.decision(d)))
   const humanWaits = n.humanWaits.filter((w) => !dismissed.has(needKeys.humanWait(w)))
@@ -88,6 +105,18 @@ export function undismissed(p: ProjectSummary, dismissed: ReadonlySet<string>): 
   const instructionChanges = n.instructionChanges.filter((c) => !dismissed.has(needKeys.instructionChange(c)))
   const workflowChanges = n.workflowChanges.filter((c) => !dismissed.has(needKeys.workflowChange(c)))
   const stalled = n.stalled.filter((s) => !dismissed.has(needKeys.stalled(s)))
+  const left = {
+    decisions,
+    humanWaits,
+    prs,
+    threads,
+    reviews,
+    waitingLong,
+    blockedTasks,
+    instructionChanges,
+    workflowChanges,
+    stalled,
+  }
   const total =
     decisions.length +
     humanWaits.length +
@@ -98,24 +127,10 @@ export function undismissed(p: ProjectSummary, dismissed: ReadonlySet<string>): 
     blockedTasks.length +
     instructionChanges.length +
     workflowChanges.length +
-    stalled.length
+    stalled.length -
+    carriedPosts({ ...n, ...left }).size
   if (total === n.total) return p
-  return {
-    ...p,
-    needsYou: {
-      decisions,
-      humanWaits,
-      prs,
-      threads,
-      reviews,
-      waitingLong,
-      blockedTasks,
-      instructionChanges,
-      workflowChanges,
-      stalled,
-      total,
-    },
-  }
+  return { ...p, needsYou: { ...left, total } }
 }
 
 /** How many entries the browser remembers per actor; the oldest go first. */

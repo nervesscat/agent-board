@@ -3,7 +3,8 @@ import type { TFunction } from 'i18next'
 import { shared } from '#/i18n'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
-import { clock } from './format'
+import { minutesInWords } from './durations'
+import { clockOn, sinceClock } from './format'
 import {
   STALE_MS,
   type Liveness,
@@ -26,8 +27,9 @@ export type WorkTimelineLike = Pick<
   WorkTimeline,
   'spans' | 'waits' | 'totals' | 'stalled' | 'live' | 'end' | 'start' | 'lastHeard'
 > & {
-  /** The ticket-wide latest word, when the read carried one (a timeline does; an activity's liveness does not). */
+  /** The ticket-wide latest word and whose it is, when the read carried them (a timeline does; an activity does not). */
   lastWordAt?: string | null
+  lastWordBy?: string
   /** The server's time when the timeline was read (absent for one built from an activity: then no offset). */
   now?: string
   /** The ticket's state and per-agent facts, when the read carried one. */
@@ -141,22 +143,6 @@ export function currentActivity(
 /** Who a wait is on: its delegate when it has one, else the agent it names. */
 const waitTarget = (w: TimelineWait) => waitOn(w) || w.agent
 
-export type LastHeardLine = {
-  at: string
-  /** The agent heard from ('' when the event named none: the line then gives the time only). */
-  agent: string
-  by: string
-  /** What it said: its note, else its reason, else its phase. */
-  summary: string
-}
-
-/** The last agent event as a line, or null when no agent has been heard from on the ticket. */
-export function lastHeard(t: WorkTimelineLike): LastHeardLine | null {
-  const h = t.lastHeard
-  if (!h) return null
-  return { at: h.at, agent: h.agent, by: h.by, summary: h.note || escapeMarkdown(h.reason || h.phase) }
-}
-
 /** The ticket's last word: when the agent last spoke, who, and how many whole minutes ago. */
 export type LastWord = { at: string; agent: string; minutes: number }
 
@@ -184,7 +170,7 @@ export const minutesBetween = (from: string, now: Date | number) =>
 
 /**
  * The per-agent detail under the one work-state line, one per open span, opening with the agent:
- * `claude · build · 43 min · last word 20 min ago`.
+ * `claude · build · 3 h 47 min · last word 20 min ago`.
  */
 export function livenessLines(
   l: Liveness | null | undefined,
@@ -194,15 +180,10 @@ export function livenessLines(
   if (!l) return []
   return l.spans.map((s) => {
     const word = s.lastWordAt
-      ? tr('workStatus.lastWord', { count: s.silentMinutes })
+      ? tr('workStatus.lastWord', { duration: minutesInWords(s.silentMinutes, tr) })
       : tr('workStatus.noWordYet')
     const forSpan = minutesBetween(s.since, now)
-    return [
-      escapeMarkdown(s.agent),
-      escapeMarkdown(s.phase),
-      tr('workStatus.minutes', { count: forSpan }),
-      word,
-    ]
+    return [escapeMarkdown(s.agent), escapeMarkdown(s.phase), minutesInWords(forSpan, tr), word]
       .filter(Boolean)
       .join(' · ')
   })
@@ -269,19 +250,19 @@ export function stallReason(t: WorkTimelineLike, stage: string | null = null): S
 }
 
 /** Why a ticket reads `No word`: the same why the stall has always given, in the human's words. */
-export function stallWhy(r: StallReason, tr: TFunction = shared.t): string {
-  if (r.stage) return tr('workStatus.why.inStage', { stage: escapeMarkdown(r.stage), time: clock(r.since) })
-  if (r.kind === 'waiting')
-    return tr('workStatus.why.waitingOn', { on: escapeMarkdown(r.on), time: clock(r.since) })
-  if (!r.endedAt) return tr('workStatus.why.nothingOpen', { time: clock(r.since) })
+export function stallWhy(r: StallReason, now: Date | number, tr: TFunction = shared.t): string {
+  const since = sinceClock(r.since, now, tr)
+  if (r.stage) return tr('workStatus.why.inStage', { stage: escapeMarkdown(r.stage), since })
+  if (r.kind === 'waiting') return tr('workStatus.why.waitingOn', { on: escapeMarkdown(r.on), since })
+  if (!r.endedAt) return tr('workStatus.why.nothingOpen', { since })
   const phase = r.phase ? escapeMarkdown(r.phase) : tr('workStatus.why.work')
   return r.quote
     ? tr('workStatus.why.endedQuote', {
         phase,
-        time: clock(r.endedAt),
+        time: clockOn(r.endedAt, now),
         quote: escapeMarkdown(r.quote),
       })
-    : tr('workStatus.why.ended', { phase, time: clock(r.endedAt) })
+    : tr('workStatus.why.ended', { phase, time: clockOn(r.endedAt, now) })
 }
 
 /** The seven states a live ticket's one work-state line can say, in the order the State filter lists them. */
@@ -337,6 +318,8 @@ export type WorkLineAnswer = {
   state: WorkLineState
   /** The line, exactly: `Working now · last word 12m`, `No word 47m`, `Your turn · waiting 2d`, … */
   text: string
+  /** The time in the line, by itself (`12m`, `2d`), for a surface that shows the state's icon beside it; '' for none. */
+  measure: string
   /** The per-agent lines under the word (one per open span), for a surface with room. */
   detail: string[]
   /** The why behind the word, for a tooltip ('' when the surface's own detail says it). */
@@ -373,15 +356,20 @@ export function workLine(
 ): WorkLineAnswer | null {
   if (!t.live) return null
   const n = +now
+  /** The line of a state that counts from `from`, and its count by itself. */
+  const measured = (name: 'yourTurn' | 'lost' | 'noWord' | 'quiet' | 'working', from: string) => {
+    const measure = workDuration(n - Date.parse(from), tr)
+    return { text: tr(`workStatus.line.${name}`, { duration: measure }), measure }
+  }
   const l = livenessOf(t)
   const detail = l ? livenessLines(l, n, tr) : []
   if (t.waitingOnHuman || t.stage?.kind === 'blocked') {
-    // The line invents no measure; the surface keeps a "since" detail underneath where it has room.
     const since = t.waits.find((w) => w.open && w.reason === 'human')?.start ?? l?.since ?? null
     return {
       state: 'waiting',
       text: workStateName('waiting', tr),
-      detail: since ? [tr('workStatus.since', { time: clock(since) })] : [],
+      measure: since ? workDuration(n - Date.parse(since), tr) : '',
+      detail: since ? [sinceClock(since, n, tr)] : [],
       why: '',
     }
   }
@@ -389,21 +377,23 @@ export function workLine(
   if (t.stage?.kind === 'approved')
     return {
       state: 'nothing',
-      text: `Nothing open · approved, waiting to merge`,
+      text: tr('workStatus.line.approved'),
+      measure: '',
       detail,
       why: '',
     }
   if (t.stage?.kind === 'review')
     return {
       state: 'your-turn',
-      text: tr('workStatus.line.yourTurn', { duration: workDuration(n - Date.parse(t.stage.since), tr) }),
+      ...measured('yourTurn', t.stage.since),
       detail,
       why: '',
     }
   if (l?.state === 'lost')
     return {
       state: 'lost',
-      text: tr('workStatus.line.lost', { duration: workDuration(n - Date.parse(l.since), tr) }),
+      // From the last word, as the Lost contact card counts it: how long the run has gone on is in the detail.
+      ...measured('lost', l.lastWordAt ?? l.lastSignalAt),
       detail,
       why: detail.join('\n'),
     }
@@ -411,29 +401,32 @@ export function workLine(
     const r = stallReason(t, stageName)
     return {
       state: 'no-word',
-      text: tr('workStatus.line.noWord', { duration: workDuration(n - Date.parse(l.lastSignalAt), tr) }),
+      ...measured('noWord', l.lastSignalAt),
       detail,
-      why: r ? stallWhy(r, tr) : tr('workStatus.why.nothingOpen', { time: clock(l.lastSignalAt) }),
+      why: r
+        ? stallWhy(r, n, tr)
+        : tr('workStatus.why.nothingOpen', { since: sinceClock(l.lastSignalAt, n, tr) }),
     }
   }
   const progressAt = t.progressAt ?? t.start ?? l?.lastSignalAt ?? null
   if (progressAt && n - Date.parse(progressAt) > STALE_MS)
     return {
       state: 'quiet',
-      text: tr('workStatus.line.quiet', { duration: workDuration(n - Date.parse(progressAt), tr) }),
+      ...measured('quiet', progressAt),
       detail,
-      why: tr('workStatus.why.noProgress', { time: clock(progressAt) }),
+      why: tr('workStatus.why.noProgress', { since: sinceClock(progressAt, n, tr) }),
     }
-  if (l?.state === 'working') {
-    const wordAt = l.lastWordAt ?? l.lastSignalAt
+  if (l?.state === 'working')
     return {
       state: 'working',
-      text: tr('workStatus.line.working', { duration: workDuration(n - Date.parse(wordAt), tr) }),
+      // Given to an agent that has said nothing yet: there is no last word to count from.
+      ...(l.lastWordAt
+        ? measured('working', l.lastWordAt)
+        : { text: [workStateName('working', tr), tr('workStatus.noWordYet')].join(' · '), measure: '' }),
       detail,
       why: detail.join('\n'),
     }
-  }
-  return { state: 'nothing', text: workStateName('nothing', tr), detail, why: '' }
+  return { state: 'nothing', text: workStateName('nothing', tr), measure: '', detail, why: '' }
 }
 
 export type WorkShares = {

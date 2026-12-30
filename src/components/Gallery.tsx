@@ -1,4 +1,5 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
+import { useRouterState } from '@tanstack/react-router'
 import {
   ChevronLeftIcon,
   MinusIcon,
@@ -22,6 +23,7 @@ import { viewKind } from '#/lib/fileKinds'
 import { formatNumber } from '#/lib/format'
 import { dropDownload, fileUrl } from '#/lib/pictures'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
+import { useWindow } from '#/lib/windows'
 
 /**
  * Anything on the page marked with `data-gallery-src` opens in a full-screen viewer on click, and the
@@ -129,6 +131,10 @@ export function Gallery() {
   }, [])
 
   const open = index !== null
+  useWindow(open, () => setIndex(null))
+  // A picture is of the page it was opened on: it does not stay over another one.
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  useEffect(() => setIndex(null), [pathname])
   const many = items.length > 1
   // Round from one end to the other only once all are here: what follows the last one is not known before.
   const canStep = (by: number) => whole || (index !== null && items[index + by] !== undefined)
@@ -242,59 +248,63 @@ export function Gallery() {
                   </Tip>
                 </div>
               </header>
-              <div
-                // A size container: a picture is fitted to it before it is here (ViewerPicture).
-                className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4 touch-pan-y [container-type:size] sm:px-16"
-                // A second click where a button just was (Retry) is not one on the ground beside the picture.
-                onClick={(e) => e.target === e.currentTarget && e.detail < 2 && setIndex(null)}
-                onPointerDown={(e) => {
-                  if (e.pointerType === 'touch') swipeFrom.current = e.clientX
-                }}
-                onPointerUp={(e) => {
-                  const from = swipeFrom.current
-                  swipeFrom.current = null
-                  if (from === null || !many) return
-                  const dx = e.clientX - from
-                  if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1)
-                }}
-              >
-                <Viewer key={item.src} item={item} zoomKeys={zoomKeys} onReady={onReady} />
+              <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+                <div
+                  // A size container: a picture is fitted to it before it is here (ViewerPicture).
+                  className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4 touch-pan-y [container-type:size] sm:px-16"
+                  // A second click where a button just was (Retry) is not one on the ground beside the picture.
+                  onClick={(e) => e.target === e.currentTarget && e.detail < 2 && setIndex(null)}
+                  onPointerDown={(e) => {
+                    if (e.pointerType === 'touch') swipeFrom.current = e.clientX
+                  }}
+                  onPointerUp={(e) => {
+                    const from = swipeFrom.current
+                    swipeFrom.current = null
+                    if (from === null || !many) return
+                    const dx = e.clientX - from
+                    if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1)
+                  }}
+                >
+                  <Viewer key={item.src} item={item} zoomKeys={zoomKeys} onReady={onReady} />
+                  {many && (
+                    <>
+                      <Tip content={t('files.viewer.previous')} hoverOnly>
+                        <button
+                          type="button"
+                          aria-label={t('files.viewer.previous')}
+                          aria-disabled={!canStep(-1)}
+                          onClick={() => step(-1)}
+                          className={`${arrow} left-2 sm:left-4`}
+                        >
+                          <ChevronLeftIcon className="size-6" />
+                        </button>
+                      </Tip>
+                      <Tip content={t('files.viewer.next')} hoverOnly>
+                        <button
+                          type="button"
+                          aria-label={t('files.viewer.next')}
+                          aria-disabled={!canStep(1)}
+                          onClick={() => step(1)}
+                          className={`${arrow} right-2 sm:right-4`}
+                        >
+                          <ChevronRightIcon className="size-6" />
+                        </button>
+                      </Tip>
+                    </>
+                  )}
+                </div>
+                {/* Beside the picture, or under it where the window is narrow: over it they hid the marks they explain. */}
                 {item.notes && item.notes.length > 0 && (
-                  <div className="absolute top-4 left-4 max-h-[50%] w-64 overflow-auto rounded-md bg-black/60 p-3 text-xs text-white/90 ring-1 ring-white/15">
-                    <ol aria-label={t('files.viewer.notes')} className="space-y-0.5">
-                      {item.notes.map((note, i) => (
-                        <li key={i}>
-                          <span className="tabular-nums">{i + 1}.</span> {note}
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                )}
-                {many && (
-                  <>
-                    <Tip content={t('files.viewer.previous')} hoverOnly>
-                      <button
-                        type="button"
-                        aria-label={t('files.viewer.previous')}
-                        aria-disabled={!canStep(-1)}
-                        onClick={() => step(-1)}
-                        className={`${arrow} left-2 sm:left-4`}
-                      >
-                        <ChevronLeftIcon className="size-6" />
-                      </button>
-                    </Tip>
-                    <Tip content={t('files.viewer.next')} hoverOnly>
-                      <button
-                        type="button"
-                        aria-label={t('files.viewer.next')}
-                        aria-disabled={!canStep(1)}
-                        onClick={() => step(1)}
-                        className={`${arrow} right-2 sm:right-4`}
-                      >
-                        <ChevronRightIcon className="size-6" />
-                      </button>
-                    </Tip>
-                  </>
+                  <ol
+                    aria-label={t('files.viewer.notes')}
+                    className="max-h-[30%] shrink-0 space-y-1.5 overflow-auto px-4 pb-4 text-sm wrap-anywhere text-white/90 sm:px-16 lg:max-h-none lg:w-64 lg:px-4"
+                  >
+                    {item.notes.map((note, i) => (
+                      <li key={i} className="pl-4 -indent-4">
+                        <span className="tabular-nums">{i + 1}.</span> {note}
+                      </li>
+                    ))}
+                  </ol>
                 )}
               </div>
             </>

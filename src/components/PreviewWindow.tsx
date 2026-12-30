@@ -15,7 +15,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { type CSSProperties, createElement, useEffect, useState, useSyncExternalStore } from 'react'
+import { type CSSProperties, createElement, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -24,6 +24,8 @@ import { Button, buttonVariants } from '#/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
 import { get, type RunState, type WorkspacePreview } from '#/lib/api'
+import { useChosenInSight } from '#/lib/inSight'
+import { inDesktopApp } from '#/lib/machine'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { cn } from '#/lib/utils'
 import {
@@ -85,11 +87,6 @@ export function usePreviewWindows(): PreviewWindowsState {
 /** Opens a preview in the window, or switches to it when it is already open. */
 export function openPreview(tab: PreviewTab) {
   set(openTab(state, tab))
-}
-
-/** Whether the page runs inside the desktop app, whose build can embed a real browser view. */
-function inDesktop() {
-  return typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent)
 }
 
 const DEVICE_ICON: Record<DeviceSize, LucideIcon> = {
@@ -168,7 +165,7 @@ export function PreviewWindows() {
   // The desktop app's embedded browser view is made after mount, so the server's page (an iframe) and
   // the first client render agree.
   const [desktop, setDesktop] = useState(false)
-  useEffect(() => setDesktop(inDesktop()), [])
+  useEffect(() => setDesktop(inDesktopApp()), [])
   // Whether the preview still runs: asked while the window shows it, never to change it. A run's tab
   // asks for that run by id (the workspace's answer is its first preview run, not necessarily this one);
   // a link an agent set asks for the link's own answer.
@@ -194,6 +191,9 @@ export function PreviewWindows() {
   // The frame area, measured so a device-width page can be scaled to fit it.
   const [frameArea, setFrameArea] = useState<HTMLDivElement | null>(null)
   const area = useBoxSize(frameArea)
+  // The row of open previews: the one on show is not past its edge.
+  const strip = useRef<HTMLDivElement>(null)
+  useChosenInSight(strip, tab?.key)
 
   if (!tab) return null
   const health = previewHealth(tab, preview.data)
@@ -270,6 +270,7 @@ export function PreviewWindows() {
     >
       {windows.tabs.length > 1 && (
         <div
+          ref={strip}
           role="tablist"
           aria-label={tr('previewWindow.openPreviews')}
           className="flex shrink-0 gap-1 overflow-x-auto border-b px-1.5 pt-1.5"
@@ -303,7 +304,10 @@ export function PreviewWindows() {
           <p className="truncate text-sm font-medium" data-testid="preview-title">
             {tab.title}
           </p>
-          <p className="truncate text-[11px] text-muted-foreground">{tab.subtitle}</p>
+          {/* Which run it is, when it is called something else than a preview. */}
+          {tab.subtitle !== tr('runsSettings.typePreview') && (
+            <p className="truncate text-[11px] text-muted-foreground">{tab.subtitle}</p>
+          )}
         </div>
         {(health === 'building' || slowPending) && (
           <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-hidden />

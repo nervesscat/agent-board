@@ -75,7 +75,12 @@ test('a project agent starts with the common part and keeps a template of its ow
 }) => {
   await page.goto(`/projects/${project.id}/agents`)
   await page.getByRole('button', { name: 'New agent' }).click()
+  // It is long, so it stands folded in the form.
+  const fold = page.getByRole('button', { name: 'Run report template', exact: true })
   const template = page.getByLabel('Run report template', { exact: true })
+  await expect(fold).toHaveAttribute('aria-expanded', 'false')
+  await expect(template).toHaveCount(0)
+  await fold.click()
   await expect(template).toHaveValue(/the kind of run/)
   await page.getByLabel('Name', { exact: true }).fill('auditor')
   const own = '## The rule\n\nAudit the audit: one run report, before the hand-off.'
@@ -85,5 +90,6 @@ test('a project agent starts with the common part and keeps a template of its ow
 
   // Reopening the editor shows the template as it was saved.
   await page.getByRole('button', { name: 'Edit' }).click()
-  await expect(page.getByLabel('Run report template', { exact: true })).toHaveValue(own)
+  await fold.click()
+  await expect(template).toHaveValue(own)
 })

@@ -1,11 +1,14 @@
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { InfoTip } from '#/components/InfoTip'
 import { KINDS, type Kind, principalOf, toggleKind } from '#/lib/kinds'
 
 /**
  * The kinds a project is for, one or more, as checkboxes. Software is the git side of the board. With `onPrincipalChange`
- * the principal kind (the lead, one of the kinds checked) is picked as well; it is the first kind checked while the one
- * named is not among them.
+ * the principal kind (the lead, one of the kinds checked) is picked as well, once there are two to pick from: a single
+ * kind leads by itself. It is the first kind checked while the one named is not among them. Every kind can be taken
+ * off, in any order; it says that one is needed while none is left, and the form around it does not save none.
  */
 export function KindPicker({
   value,
@@ -13,19 +16,29 @@ export function KindPicker({
   name = 'kinds',
   principal = null,
   onPrincipalChange,
+  titled = false,
 }: {
   value: readonly Kind[]
   onChange: (kinds: Kind[]) => void
   name?: string
   principal?: Kind | null
   onPrincipalChange?: (kind: Kind) => void
+  /** Under a title of its own that says what it is for: the legend is only read out. */
+  titled?: boolean
 }) {
   const { t } = useTranslation()
   const lead = principalOf(value, principal)
+  const legendId = useId()
   return (
-    <fieldset className="space-y-2">
-      <legend className="text-sm font-medium">{t('kinds.legend')}</legend>
-      <p className="text-xs text-muted-foreground">{t('kinds.hint')}</p>
+    <fieldset aria-labelledby={legendId} className="space-y-2">
+      <legend className={titled ? 'sr-only' : 'text-sm font-medium'}>
+        <span className="inline-flex items-center gap-1.5">
+          <span id={legendId}>{t('kinds.legend')}</span>
+          {!titled && (
+            <InfoTip label={t('infoTip.about', { name: t('kinds.legend') })} text={t('kinds.hint')} />
+          )}
+        </span>
+      </legend>
       <div className="flex flex-wrap gap-2">
         {KINDS.map((kind) => (
           <label
@@ -43,10 +56,18 @@ export function KindPicker({
           </label>
         ))}
       </div>
-      {onPrincipalChange && (
+      <p role="status" className="text-xs text-destructive empty:hidden">
+        {value.length === 0 && t('kinds.pickOne')}
+      </p>
+      {onPrincipalChange && value.length > 1 && (
         <div role="radiogroup" aria-label={t('kinds.principal.legend')} className="space-y-2 pt-2">
-          <p className="text-sm font-medium">{t('kinds.principal.legend')}</p>
-          <p className="text-xs text-muted-foreground">{t('kinds.principal.hint')}</p>
+          <div className="flex items-center gap-1.5">
+            <p className="text-sm font-medium">{t('kinds.principal.legend')}</p>
+            <InfoTip
+              label={t('infoTip.about', { name: t('kinds.principal.legend') })}
+              text={t('kinds.principal.hint')}
+            />
+          </div>
           <div className="flex flex-wrap gap-2">
             {KINDS.filter((kind) => value.includes(kind)).map((kind) => (
               <label
@@ -61,9 +82,6 @@ export function KindPicker({
                   onChange={() => onPrincipalChange(kind)}
                 />
                 {t(`kinds.label.${kind}`)}
-                {lead === kind && (
-                  <span className="text-xs text-muted-foreground">{t('kinds.principal.radio')}</span>
-                )}
               </label>
             ))}
           </div>

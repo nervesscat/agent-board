@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { memo, useState } from 'react'
+import { memo } from 'react'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
@@ -8,9 +8,10 @@ import { ChevronDown } from 'lucide-react'
 import { ClaimedActor } from '#/components/Actor'
 import { Markdown } from '#/components/Markdown'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
+import { RanOn, latestFacts } from '#/components/RunFacts'
 import { RunReportsWindow } from '#/components/RunReportsWindow'
-import { WorkTimelineBar, hasWork } from '#/components/WorkTimeline'
-import { LastHeard, WorkLine, WorkSummary } from '#/components/WorkStatus'
+import { WorkTimelineBar } from '#/components/WorkTimeline'
+import { LastNote, WorkLine, WorkSummary } from '#/components/WorkStatus'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import {
@@ -22,34 +23,47 @@ import {
   type WorkTimeline,
 } from '#/lib/api'
 import { shared } from '#/i18n'
-import { clock, stamp } from '#/lib/format'
+import { clock, shortDay, stamp } from '#/lib/format'
 import { stallStage } from '#/lib/activityTimeline'
 import { useStages } from '#/lib/project'
+import { useEntryFlag } from '#/lib/remembered'
 import { useNow, useServerOffset } from '#/lib/useNow'
 import { onServerClock } from '#/lib/workStatus'
 
 /**
- * The ticket's Timeline card. At the top: what is open now, whether the ticket is stalled and why, and
- * the last heard. Then the chart and the worked, waited and on-you summary. Then the story, folded
- * under "Show more": one sentence per event, oldest first, the consecutive rows of one actor under one
- * actor line, and a wait's start and end as one row with its duration. Heartbeats are not part of it: they
- * only keep a ticket's lease, and the work line and the chart already say whether it is being worked.
+ * The ticket's Timeline card. Its header says how the work goes (the state's icon, whose tooltip has who, since
+ * when and why) and the model it ran on. Then what the agent last said it is doing, and the chart. The rest is
+ * folded under "Show more": the worked and waited time, and the story: one sentence per event, oldest first, the
+ * consecutive rows of one actor under one actor line, and a wait's start and end as one row with its duration.
+ * Heartbeats are not part of the story: they only keep a ticket's lease, and the state and the chart already say
+ * whether it is being worked.
  */
 export const WorkTimelineCard = memo(function WorkTimelineCard({ t }: { t: TicketFull }) {
   const { t: tr } = useTranslation()
   const stages = useStages(t.projectId)
-  const [more, setMore] = useState(false)
+  const [more, setMore] = useEntryFlag(`timeline.${t.id}`)
   const { data, error } = useQuery({
     queryKey: ['ticket-events', t.id],
     queryFn: () => get<TicketEvents>(`/api/tickets/${t.id}/events`),
     refetchInterval: 10_000,
   })
   const events = data ? oldestFirst(data.events) : []
+  // Only made so far: the story would be that one line, which is at the ticket's title.
+  const begun = events.some((e) => e.kind !== 'stage' || e.fromStage)
+  const totals = data?.timeline.totals
+  const ran = data ? latestFacts(data.timeline.spans) : null
   return (
     <section className="rounded-lg border p-4" aria-label={tr('workTimeline.card.title')}>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-medium">{tr('workTimeline.card.title')}</h2>
-        <RunReportsWindow projectId={t.projectId} reports={t.runReports} serverNow={data?.timeline.now} />
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 text-sm">
+          <h2 className="font-medium">{tr('workTimeline.card.title')}</h2>
+          {data && <WorkLine timeline={data.timeline} stage={stallStage(stages, t.status)} />}
+        </div>
+        {/* A long model name is cut, whole behind its icon: it takes half the line at most. */}
+        <div className="flex max-w-1/2 shrink-0 items-center gap-1">
+          {ran && <RanOn facts={ran} />}
+          <RunReportsWindow projectId={t.projectId} reports={t.runReports} serverNow={data?.timeline.now} />
+        </div>
       </div>
       {error ? (
         <p className="text-sm text-destructive">{errorMessage(error)}</p>
@@ -59,38 +73,37 @@ export const WorkTimelineCard = memo(function WorkTimelineCard({ t }: { t: Ticke
         </DelayedLoading>
       ) : (
         <div className="space-y-3">
-          <div className="space-y-1 text-sm">
-            <WorkLine timeline={data.timeline} stage={stallStage(stages, t.status)} detail />
-            <LastHeard timeline={data.timeline} />
-          </div>
+          <LastNote timeline={data.timeline} />
           <WorkTimelineBar
             timeline={data.timeline}
             reports={{ projectId: t.projectId, ticketId: t.id, known: t.runReports }}
           />
-          {hasWork(data.timeline) && <WorkSummary totals={data.timeline.totals} />}
-          {events.length > 0 && (
+          {begun && (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-expanded={more}
-                  aria-controls="timeline-story"
-                  onClick={() => setMore((v) => !v)}
-                >
-                  {more ? tr('workTimeline.card.showLess') : tr('workTimeline.card.showMore')}
-                  <ChevronDown
-                    className={`size-3.5 transition-transform ${more ? 'rotate-180' : ''}`}
-                    aria-hidden
-                  />
-                </Button>
-              </div>
-              {more && (
-                <Story
-                  events={events}
-                  timeline={data.timeline}
-                  stageName={(key) => stages.find((s) => s.key === key)?.name ?? key}
+              {/* Its words start where the card's text does: the button's own padding stands outside. */}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="-ml-2.5"
+                aria-expanded={more}
+                aria-controls="timeline-story"
+                onClick={() => setMore(!more)}
+              >
+                {more ? tr('workTimeline.card.showLess') : tr('workTimeline.card.showMore')}
+                <ChevronDown
+                  className={`size-3.5 transition-transform ${more ? 'rotate-180' : ''}`}
+                  aria-hidden
                 />
+              </Button>
+              {more && (
+                <div id="timeline-story" className="space-y-4">
+                  {!!totals && totals.workingMs + totals.waitingMs > 0 && <WorkSummary totals={totals} />}
+                  <Story
+                    events={events}
+                    timeline={data.timeline}
+                    stageName={(key) => stages.find((s) => s.key === key)?.name ?? key}
+                  />
+                </div>
               )}
             </div>
           )}
@@ -116,9 +129,15 @@ function Story({
   const { t: tr } = useTranslation()
   const now = onServerClock(useNow(1000), useServerOffset(timeline.now))
   return (
-    <ul id="timeline-story" aria-label={tr('workTimeline.card.story')} className="space-y-3 text-xs">
+    <ul aria-label={tr('workTimeline.card.story')} className="space-y-3 text-xs">
       {groupRuns(storyRows(events, timeline, now, stageName, tr)).map((run) => (
         <li key={run.rows[0]!.id}>
+          {run.day && (
+            <h3 className="mb-2 flex items-center gap-2 pt-1 font-medium">
+              {run.day}
+              <span className="h-px flex-1 bg-border" aria-hidden />
+            </h3>
+          )}
           <div className="mb-1 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
             {/* The name an event claims may be free text: who recorded it follows when that is someone else. */}
             <ClaimedActor name={run.agent} by={run.by} className="min-w-0 flex-wrap break-all" />
@@ -147,8 +166,8 @@ function Story({
 
 /** One sentence of the story: when, who (the actor and who recorded it), and what it says. */
 type Row = { id: number; at: string; agent: string; by: string; text: string }
-/** The consecutive rows of one actor, under one actor line. */
-type Run = { agent: string; by: string; rows: Row[] }
+/** The consecutive rows of one actor on one day, under one actor line; `day` when they are the day's first. */
+type Run = { agent: string; by: string; rows: Row[]; day: string }
 
 /** The events from the start of the ticket to its end, without the heartbeats (a lease, not a step of the work). */
 const oldestFirst = (events: TicketEvent[]) =>
@@ -192,27 +211,37 @@ export function waitRowText(
   ticketEnd: number,
   tr: TFunction = shared.t,
 ): string {
+  // A wait on the reader has sentences of its own: languages decline "you".
+  const you = start.reason === 'human'
   const who = waitTarget(start.reason, start.note, tr)
-  if (!end)
-    return tr('workTimeline.story.waitingFor', {
-      who,
-      duration: waitFor(ticketEnd - Date.parse(start.at), tr),
-    })
+  if (!end) {
+    const duration = waitFor(ticketEnd - Date.parse(start.at), tr)
+    return you
+      ? tr('workTimeline.story.waitingForYou', { duration })
+      : tr('workTimeline.story.waitingFor', { who, duration })
+  }
   const note = end.note ? `: ${end.note}` : ''
-  return tr('workTimeline.story.waitedFor', {
-    who,
-    duration: waitFor(Date.parse(end.at) - Date.parse(start.at), tr),
-    note,
-  })
+  const duration = waitFor(Date.parse(end.at) - Date.parse(start.at), tr)
+  return you
+    ? tr('workTimeline.story.waitedForYou', { duration, note })
+    : tr('workTimeline.story.waitedFor', { who, duration, note })
 }
 
-/** The consecutive rows of one actor (name and recorder) as one run. */
-function groupRuns(rows: Row[]): Run[] {
+/**
+ * The consecutive rows of one actor (name and recorder) as one run, a new one each day. The rows give their
+ * time alone, so each day is named over its first run; a story that is all of today needs no name.
+ */
+export function groupRuns(rows: Row[], today = new Date().toDateString()): Run[] {
+  const dayOf = (r: Row) => new Date(r.at).toDateString()
+  const dated = rows.some((r) => dayOf(r) !== today)
   const runs: Run[] = []
+  let day = ''
   for (const r of rows) {
     const last = runs.at(-1)
-    if (last && last.agent === r.agent && last.by === r.by) last.rows.push(r)
-    else runs.push({ agent: r.agent, by: r.by, rows: [r] })
+    const sameDay = dayOf(r) === day
+    day = dayOf(r)
+    if (last && sameDay && last.agent === r.agent && last.by === r.by) last.rows.push(r)
+    else runs.push({ agent: r.agent, by: r.by, rows: [r], day: dated && !sameDay ? shortDay(r.at) : '' })
   }
   return runs
 }

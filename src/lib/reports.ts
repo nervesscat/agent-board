@@ -6,7 +6,7 @@ import type { TFunction } from 'i18next'
 import { currentLocale, shared } from '#/i18n'
 
 import type { ReportCadence, ReportFormat } from './constants'
-import { localDate, shiftDate } from './format'
+import { localDate, shiftDate, timeOfDay } from './format'
 
 /** `off`: not asked for (not a workday, or before tracking began). */
 export type ReportStatus = 'done' | 'missing' | 'upcoming' | 'off'
@@ -168,14 +168,15 @@ export function periodLabel(cadence: TrackedCadence, period: string, t: TFunctio
   return d.toLocaleDateString(currentLocale(), { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
-/** "daily by 18:00, a file", "weekly on Fridays by 17:00, text", "off". */
+/** "daily by 6:00 PM, a file", "weekly on Fridays by 5:00 PM, text", "off". */
 export function describeSchedule(
   s: Pick<ReportSchedule, 'enabled' | 'cadence' | 'weekday' | 'shiftEnd'> & { format: ReportFormat },
   t: TFunction = shared.t,
 ): string {
   if (!s.enabled) return t('reports.scheduleOff')
   const format = s.format === 'file' ? t('reports.formatFile') : t('reports.formatText')
+  const end = timeOfDay(s.shiftEnd)
   return s.cadence === 'weekly'
-    ? t('reports.scheduleWeekly', { day: weekdayName(s.weekday, t), end: s.shiftEnd, format })
-    : t('reports.scheduleDaily', { end: s.shiftEnd, format })
+    ? t('reports.scheduleWeekly', { day: weekdayName(s.weekday, t), end, format })
+    : t('reports.scheduleDaily', { end, format })
 }

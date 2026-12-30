@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 
 import type { RunConfig, TicketFull, TicketRuns, Workspace } from '#/lib/api'
 import { AGENT, e2eEnv, git } from './env'
-import { BOARD_RUNS, expect, ok, test } from './fixtures'
+import { BOARD_RUNS, expect, expectTooltip, ok, test } from './fixtures'
 
 /*
  * Runs for real, with stand-ins for what a project would run: a preview that is a Node one-liner
@@ -68,8 +68,8 @@ test(
     // The settings' Runs section: the preview, a refused port first (nothing saved), then the job.
     await page.goto(`/projects/${project.id}/settings`)
     const section = page.getByRole('region', { name: 'Runs' })
-    // It says agents change runs too, as they did above.
-    await expect(section).toContainText('Agents start and stop them, and can add, change and delete them too')
+    // It does not say that only the human changes them: agents did, above.
+    await expect(section).toContainText('a preview gets a link to open, a job runs in the background')
     await expect(section).not.toContainText('only you change')
     const repoRuns = section.getByRole('group', { name: `Runs of ${repo.name}` })
     await expect(repoRuns).toContainText('No runs')
@@ -81,7 +81,7 @@ test(
     await form.getByLabel('Port', { exact: true }).fill('auto')
     await form.getByRole('button', { name: 'Save' }).click()
     await expect(form).toHaveCount(0)
-    await expect(repoRuns.getByRole('listitem', { name: 'Fake preview' })).toContainText('Preview')
+    await expect(repoRuns.getByRole('listitem', { name: 'Fake preview' })).toBeVisible()
     await repoRuns.getByRole('button', { name: 'Add run' }).click()
     await fillRun(page, repoRuns.getByRole('form', { name: 'New run' }), {
       name: 'Fake job',
@@ -111,10 +111,18 @@ test(
       // The preview: running with an Open link that answers.
       await previewRow.getByRole('button', { name: 'Start', exact: true }).click()
       await expect(previewRow.getByTestId('run-status')).toHaveText('Running', { timeout: 30_000 })
+      // Its port and since when are for who asks: in the tooltip of the word, not on the card.
+      await expect(previewRow).not.toContainText(/On :\d+/)
+      await expectTooltip(previewRow.getByTestId('run-status'), /^On :471\d\d, since /)
       const open = previewRow.getByRole('link', { name: 'Open in browser' })
       const url = await open.getAttribute('href')
       expect(url).toMatch(/^http:\/\/127\.0\.0\.1:471\d\d$/)
       expect(await (await fetch(url!)).text()).toBe('fake preview')
+      // While it runs it is at the top of the ticket too, one click from its window.
+      const atTheTop = page.locator('main header').getByRole('button', { name: 'Fake preview' })
+      await atTheTop.click()
+      await expect(page.getByTestId('preview-title')).toHaveText(`#${t.id} ${t.title}`)
+      await page.getByTestId('preview-close').click()
 
       // The job: running, no link, and its log's last lines on the card.
       await jobRow.getByRole('button', { name: 'Start', exact: true }).click()
@@ -123,11 +131,13 @@ test(
       await expect(jobRow.getByRole('button', { name: 'Open', exact: true })).toHaveCount(0)
       await expect(jobRow.getByLabel('Fake job log')).toContainText('job started', { timeout: 20_000 })
       expect(await state('Fake job')).toMatchObject({ status: 'running', url: null, port: null })
+      await expect(page.locator('main header').getByText('Fake job')).toHaveCount(0)
 
       // Stop all stops both, and the preview's port answers no more.
       await card.getByRole('button', { name: 'Stop all' }).click()
       await expect(previewRow.getByTestId('run-status')).toHaveText('Stopped')
       await expect(jobRow.getByTestId('run-status')).toHaveText('Stopped')
+      await expect(atTheTop).toHaveCount(0)
       await expect
         .poll(() =>
           fetch(url!).then(

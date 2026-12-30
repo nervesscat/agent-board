@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { InfoTip } from '#/components/InfoTip'
+import { TitleTip } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -80,8 +81,11 @@ export function ReportsSettings() {
   const s = query.data
   return (
     <section id="reports" className="scroll-mt-16 space-y-2">
-      <h2 className="text-sm font-medium">{t('settings.board.reports.title')}</h2>
-      <p className="text-sm text-muted-foreground">{t('settings.board.reports.text')}</p>
+      <TitleTip
+        heading={t('settings.board.reports.title')}
+        about={t('settings.board.reports.text')}
+        className="text-sm font-medium"
+      />
       <RemoteDesktopNote />
       <div className="flex items-center justify-between gap-3 py-1">
         <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">

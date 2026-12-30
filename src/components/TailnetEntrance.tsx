@@ -1,6 +1,6 @@
 import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, RefreshCw } from 'lucide-react'
+import { ChevronRight, Copy, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -16,10 +16,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import { InfoTip } from '#/components/InfoTip'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { errorMessage, get, patch, post } from '#/lib/api'
+import { useUnsaved } from '#/lib/unsaved'
 import type { EntranceCheck, EntranceState } from '#/server/tailnetEntrance'
 
 /**
@@ -52,6 +54,11 @@ export function TailnetEntrance() {
     onError: (err) => toast.error(errorMessage(err)),
   })
 
+  useUnsaved(
+    t('tailnet.title'),
+    draft !== null && draft.trim() !== (query.data?.saved ?? '') && !save.isPending,
+  )
+
   if (!query.data) return null
   const s = query.data
   const ts = s.tailscale
@@ -64,15 +71,16 @@ export function TailnetEntrance() {
   return (
     <section className="min-w-0 space-y-3" aria-labelledby="tailnet-title">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <h2 id="tailnet-title" className="text-sm font-medium">
-          {t('tailnet.title')}
-        </h2>
+        <div className="flex min-w-0 items-center gap-1">
+          <h2 id="tailnet-title" className="text-sm font-medium">
+            {t('tailnet.title')}
+          </h2>
+          <InfoTip label={t('infoTip.about', { name: t('tailnet.title') })} text={t('tailnet.text')} />
+        </div>
         <Button size="sm" variant="outline" onClick={recheck} disabled={query.isFetching}>
           <RefreshCw /> {t('connect.checkAgain')}
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">{t('tailnet.text')}</p>
-
       {s.signInOff && (
         <p role="status" className="rounded-md border p-3 text-sm">
           {t('tailnet.signInOff', { env: s.boardEnv })}
@@ -98,55 +106,69 @@ export function TailnetEntrance() {
         </p>
       )}
 
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md border p-3 text-sm">
-        <dt className="text-muted-foreground">{t('tailnet.tailscale')}</dt>
-        <dd>
-          {ts.installed
-            ? ts.version
-              ? t('tailnet.version', { version: ts.version })
-              : t('tailnet.installed')
-            : t('tailnet.notInstalled')}
-        </dd>
-        <dt className="text-muted-foreground">{t('tailnet.signedIn')}</dt>
-        <dd>
-          {ts.installed
-            ? ts.signedIn
-              ? t('tailnet.yes')
-              : t('tailnet.no', { state: ts.backend ?? t('tailnet.notRunning') })
-            : '-'}
-        </dd>
-        <dt className="text-muted-foreground">{t('tailnet.thisMachine')}</dt>
-        <dd className="min-w-0 break-all">
-          {name ?? (ts.installed && ts.signedIn ? t('tailnet.noName') : '-')}
-        </dd>
-        <dt className="text-muted-foreground">{t('tailnet.https')}</dt>
-        <dd>{name ? (ts.https ? t('tailnet.certsOn') : t('tailnet.certsOff')) : '-'}</dd>
-        <dt className="text-muted-foreground">{t('tailnet.serve')}</dt>
-        <dd className="min-w-0 break-all">
-          {ts.serve.state === 'board'
-            ? t('tailnet.serveBoard', { target: ts.serve.target })
-            : ts.serve.state === 'other'
-              ? `${ts.serve.target}`
-              : t('tailnet.serveNothing')}
-        </dd>
-        <dt className="text-muted-foreground">{t('tailnet.funnelLabel')}</dt>
-        <dd>
-          {!ts.funnelKnown
-            ? t('tailnet.funnelUnknown')
-            : ts.funnel
-              ? t('tailnet.funnelOn')
-              : t('tailnet.funnelOff')}
-        </dd>
-      </dl>
-      {ts.error && (
-        <p className="text-xs text-muted-foreground break-all">{t('tailnet.said', { error: ts.error })}</p>
-      )}
-
       <NextStep state={s} />
       <ServeStatus state={s} />
 
+      {/* What to do is said above; each reading behind it is here for whoever has to look further. */}
+      <details className="group text-sm">
+        <summary className="flex w-fit cursor-pointer items-center gap-1 rounded-sm text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+          <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
+          {t('ticketPage.details')}
+        </summary>
+        <div className="mt-2 space-y-2">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md border p-3 text-sm">
+            <dt className="text-muted-foreground">{t('tailnet.tailscale')}</dt>
+            <dd>
+              {ts.installed
+                ? ts.version
+                  ? t('tailnet.version', { version: ts.version })
+                  : t('tailnet.installed')
+                : t('tailnet.notInstalled')}
+            </dd>
+            <dt className="text-muted-foreground">{t('tailnet.signedIn')}</dt>
+            <dd>
+              {ts.installed
+                ? ts.signedIn
+                  ? t('tailnet.yes')
+                  : t('tailnet.no', { state: ts.backend ?? t('tailnet.notRunning') })
+                : '-'}
+            </dd>
+            <dt className="text-muted-foreground">{t('tailnet.thisMachine')}</dt>
+            <dd className="min-w-0 break-all">
+              {name ?? (ts.installed && ts.signedIn ? t('tailnet.noName') : '-')}
+            </dd>
+            <dt className="text-muted-foreground">{t('tailnet.https')}</dt>
+            <dd>{name ? (ts.https ? t('tailnet.certsOn') : t('tailnet.certsOff')) : '-'}</dd>
+            <dt className="text-muted-foreground">{t('tailnet.serve')}</dt>
+            <dd className="min-w-0 break-all">
+              {ts.serve.state === 'board'
+                ? t('tailnet.serveBoard', { target: ts.serve.target })
+                : ts.serve.state === 'other'
+                  ? `${ts.serve.target}`
+                  : t('tailnet.serveNothing')}
+            </dd>
+            <dt className="text-muted-foreground">{t('tailnet.funnelLabel')}</dt>
+            <dd>
+              {!ts.funnelKnown
+                ? t('tailnet.funnelUnknown')
+                : ts.funnel
+                  ? t('tailnet.funnelOn')
+                  : t('tailnet.funnelOff')}
+            </dd>
+          </dl>
+          {ts.error && (
+            <p className="text-xs text-muted-foreground break-all">
+              {t('tailnet.said', { error: ts.error })}
+            </p>
+          )}
+        </div>
+      </details>
+
       <div className="space-y-2">
-        <Label htmlFor="tailnet-origin">{t('tailnet.entrance')}</Label>
+        <div className="flex items-center gap-1">
+          <Label htmlFor="tailnet-origin">{t('tailnet.entrance')}</Label>
+          <InfoTip label={t('infoTip.about', { name: t('tailnet.entrance') })} text={t('tailnet.hint')} />
+        </div>
         <div className="flex min-w-0 flex-wrap gap-2">
           <Input
             id="tailnet-origin"
@@ -198,12 +220,7 @@ export function TailnetEntrance() {
           )}
         </div>
         <p className="text-xs text-muted-foreground">
-          {t('tailnet.hint')}{' '}
-          {s.served
-            ? t(s.served.from === 'config' ? 'tailnet.servedConfig' : 'tailnet.servedSetting', {
-                origin: s.served.origin,
-              })
-            : t('tailnet.servedNone')}
+          {s.served ? t('tailnet.served', { origin: s.served.origin }) : t('tailnet.servedNone')}
         </p>
       </div>
 

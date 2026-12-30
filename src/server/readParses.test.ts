@@ -51,6 +51,9 @@ const resetParses = () => vi.mocked(excerpt.excerptMarkdown).mockClear()
 
 const LONG = 'Some **markdown** body with a [link](https://example.com/x) and more words. '.repeat(30)
 
+/** Two hours on: a ticket posted on a moment ago is live, one that has been quiet since is listed with its line. */
+const later = () => ({ now: new Date(Date.now() + 2 * 60 * 60_000) })
+
 describe('live work parses only the lines it shows', () => {
   it('gives a line only to the open tickets, not to every finished ticket of the project', async () => {
     const { getLiveWork } = await import('./liveWork')
@@ -71,7 +74,7 @@ describe('live work parses only the lines it shows', () => {
     features.postUpdate(open.id, `Working on it\n\n${LONG}`, [], 'claude')
 
     resetParses()
-    const live = getLiveWork(pid)
+    const live = getLiveWork(pid, later())
 
     expect(live.recentlyActive.map((r) => r.ticketId)).toEqual([open.id])
     expect(live.recentlyActive[0]!.state).toBe('Working on it')
@@ -92,7 +95,7 @@ describe('live work parses only the lines it shows', () => {
     }
 
     resetParses()
-    const live = getLiveWork(pid)
+    const live = getLiveWork(pid, later())
 
     expect(live.recentlyActive).toHaveLength(10)
     expect(live.recentlyActive.every((r) => r.state !== '')).toBe(true)
@@ -264,7 +267,7 @@ describe('the reads parse only the rows they show, in the summary, the inbox and
     }
 
     resetParses()
-    const live = getLiveWork(p)
+    const live = getLiveWork(p, later())
     expect(live.recentlyActive.length).toBeGreaterThan(0)
     expect(live.recentlyActive.every((r) => r.state.startsWith('Plan '))).toBe(true)
     // The ten recent posts, and no progress post for a ticket that has its summary line.

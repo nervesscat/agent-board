@@ -17,6 +17,8 @@ import { describeSchedule } from '#/lib/reports'
 export function ReportSettingsPanel({ projectId }: { projectId: number }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  // Drawn from the first time it is opened, and only hidden once folded: a text being changed in it stays.
+  const [drawn, setDrawn] = useState(false)
   const { data: settings, error } = useQuery({
     queryKey: ['report-settings', projectId],
     queryFn: () => get<ReportSettingsView>(`/api/projects/${projectId}/report-settings`),
@@ -33,7 +35,10 @@ export function ReportSettingsPanel({ projectId }: { projectId: number }) {
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setOpen(!open)
+          setDrawn(true)
+        }}
         className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-4 py-3 text-left hover:bg-muted/30"
       >
         {open ? (
@@ -42,10 +47,13 @@ export function ReportSettingsPanel({ projectId }: { projectId: number }) {
           <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
         )}
         <span className="text-sm font-medium">{t('reportSettings.title')}</span>
-        <span className="text-xs text-muted-foreground">{describeSchedule(settings, t)}</span>
+        {/* Off is what the report's switch says, right above. */}
+        {settings.enabled && (
+          <span className="text-xs text-muted-foreground">{describeSchedule(settings, t)}</span>
+        )}
       </button>
-      {open && (
-        <div className="space-y-6 border-t p-4">
+      {drawn && (
+        <div hidden={!open} className="space-y-6 border-t p-4">
           <ReportPromptSettings projectId={projectId} settings={settings} />
           <ShiftSettings projectId={projectId} settings={settings} />
         </div>

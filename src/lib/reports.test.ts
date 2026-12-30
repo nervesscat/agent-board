@@ -243,10 +243,10 @@ describe('describeSchedule', () => {
   it("says how often, by when (the shift's end) and as what", () => {
     expect(
       describeSchedule({ enabled: true, cadence: 'daily', weekday: 5, shiftEnd: '18:00', format: 'file' }),
-    ).toBe('daily by 18:00, a file')
+    ).toMatch(/^daily by 6:00\sPM, a file$/)
     expect(
       describeSchedule({ enabled: true, cadence: 'weekly', weekday: 5, shiftEnd: '17:00', format: 'text' }),
-    ).toBe('weekly on Fridays by 17:00, text')
+    ).toMatch(/^weekly on Fridays by 5:00\sPM, text$/)
     expect(
       describeSchedule({ enabled: false, cadence: 'weekly', weekday: 5, shiftEnd: '17:00', format: 'text' }),
     ).toBe('off')

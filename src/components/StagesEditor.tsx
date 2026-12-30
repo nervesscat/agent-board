@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { InfoTip } from '#/components/InfoTip'
+import { TitleTip } from '#/components/TitleTip'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -92,12 +93,11 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
   }
   return (
     <section id="stages" aria-label={t('stagesEditor.title')} className="max-w-3xl scroll-mt-16 space-y-3">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">{t('stagesEditor.title')}</h2>
-        <p className="text-sm text-muted-foreground">
-          {boardSentence(lead, t, 'stagesEditor.description', 'kindWords.stagesDescription')}
-        </p>
-      </div>
+      <TitleTip
+        heading={t('stagesEditor.title')}
+        about={boardSentence(lead, t, 'stagesEditor.description', 'kindWords.stagesDescription')}
+        className="text-xl font-semibold tracking-tight"
+      />
       <ul className="divide-y rounded-md border">
         {stages.map((s, i) => (
           <li key={s.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
@@ -130,14 +130,19 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
               </Tip>
             </div>
             <ColorPick value={s.color} onChange={(color) => change.mutate({ id: s.id, color })} />
-            <StageName value={s.name} onSave={(name) => change.mutate({ id: s.id, name })} className="w-44" />
+            <StageName
+              value={s.name}
+              stageKey={s.key}
+              onSave={(name) => change.mutate({ id: s.id, name })}
+              className="w-44"
+            />
             <Select
               value={s.kind}
               onValueChange={(k) => k && change.mutate({ id: s.id, kind: k as StageKind })}
               items={kindItems}
             >
               <Tip content={t(`stagesEditor.hint.${s.kind}`)}>
-                <SelectTrigger size="sm" className="min-w-32">
+                <SelectTrigger size="sm" className="min-w-32" aria-label={t('stagesEditor.kindName')}>
                   <SelectValue />
                 </SelectTrigger>
               </Tip>
@@ -149,9 +154,8 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
                 ))}
               </SelectContent>
             </Select>
-            <span className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-              <code className="rounded bg-muted px-1">{s.key}</code>
-              <span className="tabular-nums">{t('stagesEditor.tickets', { count: s.tickets })}</span>
+            {/* How many tickets it holds is what its deletion asks about. */}
+            <span className="ml-auto text-muted-foreground">
               <DeleteStage
                 stage={s}
                 others={stages.filter((o) => o.id !== s.id)}
@@ -179,7 +183,7 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
         />
         <Select value={kind} onValueChange={(k) => k && setKind(k as StageKind)} items={kindItems}>
           <Tip content={t(`stagesEditor.hint.${kind}`)}>
-            <SelectTrigger size="sm" className="min-w-32">
+            <SelectTrigger size="sm" className="min-w-32" aria-label={t('stagesEditor.kindName')}>
               <SelectValue />
             </SelectTrigger>
           </Tip>
@@ -269,10 +273,13 @@ function WorkStage({ projectId, stages }: { projectId: string; stages: StageRow[
 /** A name that saves when you leave the field or press Enter, and goes back on Escape. */
 function StageName({
   value,
+  stageKey,
   onSave,
   className = '',
 }: {
   value: string
+  /** What agents call the stage, whatever its name: in the field's tooltip. */
+  stageKey: string
   onSave: (name: string) => void
   className?: string
 }) {
@@ -291,24 +298,26 @@ function StageName({
     else if (name !== value) onSave(name)
   }
   return (
-    <Input
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        // The keys of an IME composition are the input method's: its Enter confirms a word, it does not save the name.
-        if (e.nativeEvent.isComposing || e.keyCode === 229) return
-        if (e.key === 'Enter') e.currentTarget.blur()
-        if (e.key === 'Escape') {
-          cancelled.current = true
-          setDraft(value)
-          e.currentTarget.blur()
-        }
-      }}
-      maxLength={40}
-      aria-label={t('stagesEditor.stageName')}
-      className={`h-8 ${className}`}
-    />
+    <Tip content={t('stagesEditor.keyTip', { key: stageKey })}>
+      <Input
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          // The keys of an IME composition are the input method's: its Enter confirms a word, it does not save the name.
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Escape') {
+            cancelled.current = true
+            setDraft(value)
+            e.currentTarget.blur()
+          }
+        }}
+        maxLength={40}
+        aria-label={t('stagesEditor.stageName')}
+        className={`h-8 ${className}`}
+      />
+    </Tip>
   )
 }
 
@@ -317,12 +326,14 @@ function ColorPick({ value, onChange }: { value: StageColor; onChange: (c: Stage
   const colorItems = Object.fromEntries(STAGE_COLORS.map((c) => [c, t(`stagesEditor.color.${c}`)]))
   return (
     <Select value={value} onValueChange={(c) => c && onChange(c as StageColor)} items={colorItems}>
-      <SelectTrigger size="sm" className="w-36" aria-label={t('stagesEditor.colour')}>
+      <SelectTrigger
+        size="sm"
+        aria-label={`${t('stagesEditor.colour')}: ${t(`stagesEditor.color.${value}`)}`}
+      >
+        {/* The dot is the colour: its name is in the list and in the control's own name. */}
         <SelectValue>
           {(c: StageColor) => (
-            <span className="inline-flex items-center gap-1.5">
-              <span className={`size-3 rounded-full ${STAGE_DOT[c]}`} /> {t(`stagesEditor.color.${c}`)}
-            </span>
+            <span className={`block size-3 rounded-full forced-color-adjust-none ${STAGE_DOT[c]}`} />
           )}
         </SelectValue>
       </SelectTrigger>
@@ -330,7 +341,8 @@ function ColorPick({ value, onChange }: { value: StageColor; onChange: (c: Stage
         {STAGE_COLORS.map((c) => (
           <SelectItem key={c} value={c}>
             <span className="inline-flex items-center gap-1.5">
-              <span className={`size-3 rounded-full ${STAGE_DOT[c]}`} /> {t(`stagesEditor.color.${c}`)}
+              <span className={`size-3 rounded-full forced-color-adjust-none ${STAGE_DOT[c]}`} />{' '}
+              {t(`stagesEditor.color.${c}`)}
             </span>
           </SelectItem>
         ))}
@@ -379,7 +391,7 @@ function DeleteStage({
         </AlertDialogHeader>
         {stage.tickets > 0 && (
           <Select value={moveTo || null} onValueChange={(v) => setMoveTo(v ?? '')} items={items}>
-            <SelectTrigger size="sm" className="w-full">
+            <SelectTrigger size="sm" className="w-full" aria-label={t('stagesEditor.moveTo')}>
               <SelectValue placeholder={t('stagesEditor.moveTo')} />
             </SelectTrigger>
             <SelectContent>
@@ -394,6 +406,7 @@ function DeleteStage({
         <AlertDialogFooter>
           <AlertDialogCancel>{t('stagesEditor.cancel')}</AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
             disabled={stage.tickets > 0 && !moveTo}
             onClick={() => onDelete(stage.tickets ? moveTo : undefined)}
           >

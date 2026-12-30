@@ -205,13 +205,9 @@
 [data-theme='clay'] .rounded {
   border-radius: 0.5rem;
 }
-/* Small print the app sets on a tint or at part strength: a veil under a tag's name and full strength
-   for the feed's times keep both at 4.5:1 on the theme's surfaces. */
+/* Small print the app sets on a tint: a veil under a tag's name keeps it at 4.5:1 on the theme's surfaces. */
 [data-theme='clay'] span.rounded.py-px.text-\[11px\] {
   box-shadow: inset 0 0 0 2em var(--clay-veil);
-}
-[data-theme='clay'] .text-\[11px\].opacity-70 {
-  opacity: 1;
 }
 
 /* The top bar: a slab along the top of the mat. */
@@ -240,7 +236,7 @@
   border-radius: 9999px;
   box-shadow: inset 0 1.5px 0.5px var(--clay-lit-soft);
 }
-[data-theme='clay'] [role='tab']:not([data-active], :hover) {
+[data-theme='clay'] :is([role='tab'], [data-slot='tabs-list'] > [aria-pressed]):not([data-active], :hover) {
   color: var(--muted-foreground);
 }
 [data-theme='clay'] [data-slot='tabs-list'][data-variant='default'] [role='tab'][data-active] {

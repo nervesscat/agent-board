@@ -35,9 +35,9 @@ test("the orchestrator relays the human's chat answer, and the card shows it as 
   // The human's words are Markdown, as their replies elsewhere on the page: the bold shows as bold.
   await expect(card).toContainText('“MinIO, and not bold here”')
   await expect(card.locator('strong', { hasText: 'not bold' })).toHaveCount(1)
-  // Nothing without a name: no "decided by" line, no Human badge.
+  // Nothing without a name: no "decided by" line, and nobody shown as the human who decided.
   await expect(card).not.toContainText('decided by')
-  await expect(card.getByText('Human', { exact: true })).toHaveCount(0)
+  await expect(card.locator('[data-role="human"]')).toHaveCount(0)
   await expectTooltip(
     card.getByText('relayed', { exact: true }),
     'The orchestrator recorded your answer from the chat. Nothing was clicked on the card.',

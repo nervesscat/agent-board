@@ -2,18 +2,20 @@ import { RowProjectName } from '#/components/Scope'
 import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
-import { Bell, CircleAlert, Info, TriangleAlert, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { AlarmClock, Bell, BellOff, CircleAlert, Info, TriangleAlert, X } from 'lucide-react'
+import { type MouseEventHandler, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { shared } from '#/i18n'
+import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '#/components/ui/popover'
 import { useFlip } from '#/lib/motion'
 import { Progress } from '#/components/ui/progress'
 import {
+  type AlertTypeView,
   type AlertButton,
   type AlertSeverity,
   del,
@@ -27,14 +29,16 @@ import {
   type NoticeCard,
   type TrackedCard,
 } from '#/lib/api'
-import { ALERT_GROUPS, worstSeverity } from '#/lib/alerts'
+import { alertsByGroup, worstSeverity } from '#/lib/alerts'
 import { alertGroupLabel, snoozeLabel } from '#/lib/alertText'
 import { CLEANUP_DELETE_JOB, countsOf, deleteResults, keptItems } from '#/lib/cleanupResults'
 import { formatNumber } from '#/lib/format'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { type Listing, itemsOf } from '#/lib/combined'
+import { usePending } from '#/lib/pending'
 import { parseScope, projectsIn } from '#/lib/scope'
 import { RowProject, useCurrentScope, useProjects } from '#/lib/project'
+import { UNDO_MS } from '#/lib/undoable'
 import { useRepeatGuard } from '#/lib/useRepeatGuard'
 import { cn } from 'cn'
 
@@ -44,9 +48,8 @@ import { cn } from 'cn'
  * every kind: the board's own jobs (jobs.ts), the tracked requests and important notices agents opened
  * (agentCards.ts), and the alerts the board raises itself (alerts/). A tracked request and a notice say
  * which agent made them and trace a tracked one back to the human's own words ("You asked: …"); a
- * notice is marked as its own kind, with no progress and no done or failed line. An alert has a
- * severity mark, a "New" dot until it has been seen, buttons, a snooze menu, a dismissal and a way to
- * mute its kind in this project.
+ * notice has no progress and no done or failed line. An alert has a severity mark, a "New" dot until it
+ * has been seen, buttons, a snooze menu, a dismissal and a way to mute its kind in this project.
  *
  * The badge counts what is new, running or a notice, coloured by the worst severity among them. While
  * anything runs or a notice waits the feed is polled once a second; idle, every five seconds, so a new
@@ -166,19 +169,30 @@ export function NotificationCenter() {
   }, [data, projectId])
 
   const queryClient = useQueryClient()
+  /** Resolves once the panel has been read again: what was pressed in it is busy until then. */
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: feedKey })
     // The Cleanup page follows the same jobs.
     void queryClient.invalidateQueries({ queryKey: ['jobs'] })
+    return queryClient.invalidateQueries({ queryKey: feedKey })
   }
   const dismissItem = useMutation({
+    mutationKey: ['notification-dismiss', projectId ?? null],
     mutationFn: (item: FeedItem) => dismiss(item, projectId),
     onSuccess: refresh,
     onError: (err) => toast.error(errorMessage(err)),
   })
+  // Those on their way out fade at once and keep their place until they are gone, so a second click of a double
+  // click does not land on the next one.
+  const leaving = new Set(
+    usePending<FeedItem | FeedItem[]>(['notification-dismiss', projectId ?? null])
+      .flat()
+      .map((item) => item.key),
+  )
+  const dismissOf = (item: FeedItem) => (leaving.has(item.key) ? null : () => dismissItem.mutate(item))
   // Clear finished: the board jobs and tracked cards that have ended. A notice and an alert stay.
   const clear = useMutation({
-    mutationFn: () => Promise.all(finished.map((item) => dismiss(item, projectId))),
+    mutationKey: ['notification-dismiss', projectId ?? null],
+    mutationFn: (ended: FeedItem[]) => Promise.all(ended.map((item) => dismiss(item, projectId))),
     onSuccess: refresh,
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -195,21 +209,45 @@ export function NotificationCenter() {
     onSuccess: refresh,
     onError: (err) => toast.error(errorMessage(err)),
   })
+  // `at` goes with it: the toast's Undo is pressed later, maybe on another project's page.
   const mute = useMutation({
-    mutationFn: (item: FeedItem) =>
-      // An alert about the board itself is every picked project's: it goes when none of them has it.
+    mutationFn: ({ at, type, muted }: { at: number[]; type: string; name: string; muted: boolean }) =>
       Promise.all(
-        (item.project ? [item.project.id] : watched).map((id) =>
-          put(`/api/projects/${id}/alert-mutes/${item.type}`),
-        ),
-      ).then(() => item),
-    onSuccess: (item) => {
-      toast.success(shared.t('notifications.muted', { name: item.typeLabel ?? item.type }))
+        at.map(async (id) => {
+          const url = `/api/projects/${id}/alert-mutes/${type}`
+          if (!muted) return void (await del(url))
+          // One of several may have it muted already: that is not this press's to undo.
+          const had =
+            at.length > 1 &&
+            (await get<AlertTypeView[]>(`/api/projects/${id}/alert-types`)).some(
+              (t) => t.type === type && t.muted,
+            )
+          if (had) return
+          await put(url)
+          return id
+        }),
+      ),
+    onSuccess: (done, change) => {
+      // One press hides every one of its kind here, and the next ones too.
+      if (change.muted)
+        toast.success(shared.t('notifications.muted', { name: change.name }), {
+          description: shared.t('notifications.mutedWhere', {
+            section: shared.t('notificationSettings.title'),
+          }),
+          duration: UNDO_MS,
+          action: {
+            label: shared.t('annotate.undo'),
+            onClick: () =>
+              mute.mutate({ ...change, at: done.filter((id) => id !== undefined), muted: false }),
+          },
+        })
       void queryClient.invalidateQueries({ queryKey: ['alert-types'] })
-      refresh()
+      return queryClient.invalidateQueries({ queryKey: ['notifications'] })
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  // The next card comes up under the pointer: a double click's second click must not mute its kind too.
+  const oneMute = useRepeatGuard()
   const act = useMutation({
     mutationFn: ({ item, button }: { item: FeedItem; button: AlertButton }) =>
       post<{ ok: boolean; resolved: boolean; message: string | null }>(
@@ -223,7 +261,7 @@ export function NotificationCenter() {
         else if (answer.resolved) toast.success(answer.message)
         else toast(answer.message)
       }
-      refresh()
+      return refresh()
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -268,7 +306,7 @@ export function NotificationCenter() {
           project={item.project?.name}
           job={item.job}
           severity={item.severity}
-          onDismiss={() => dismissItem.mutate(item)}
+          onDismiss={dismissOf(item)}
           onRetry={(kept) => retry.mutate({ projectId: item.job!.projectId, items: kept })}
           retrying={retry.isPending}
         />
@@ -281,7 +319,7 @@ export function NotificationCenter() {
           project={item.project?.name}
           card={item.card}
           severity={item.severity}
-          onDismiss={() => dismissItem.mutate(item)}
+          onDismiss={dismissOf(item)}
         />
       )
     if (item.source === 'tracked' && item.card?.kind === 'tracked')
@@ -292,7 +330,7 @@ export function NotificationCenter() {
           project={item.project?.name}
           card={item.card}
           severity={item.severity}
-          onDismiss={() => dismissItem.mutate(item)}
+          onDismiss={dismissOf(item)}
         />
       )
     return (
@@ -300,9 +338,17 @@ export function NotificationCenter() {
         key={item.key}
         item={item}
         busy={act.isPending || snooze.isPending}
-        onDismiss={() => dismissItem.mutate(item)}
+        onDismiss={dismissOf(item)}
         onSnooze={(ms) => snooze.mutate({ item, ms })}
-        onMute={() => mute.mutate(item)}
+        onMute={oneMute(() =>
+          mute.mutate({
+            // An alert about the board itself is every picked project's: it goes when none of them has it.
+            at: item.project ? [item.project.id] : watched,
+            type: item.type!,
+            name: item.typeLabel ?? item.type!,
+            muted: true,
+          }),
+        )}
         onAction={(button) => act.mutate({ item, button })}
       />
     )
@@ -339,7 +385,7 @@ export function NotificationCenter() {
               size="sm"
               className="ml-auto h-7 px-2 text-xs"
               disabled={clear.isPending}
-              onClick={() => clear.mutate()}
+              onClick={() => clear.mutate(finished)}
             >
               {t('notifications.clearFinished')}
             </Button>
@@ -348,23 +394,22 @@ export function NotificationCenter() {
         {items.length === 0 ? (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">{t('notifications.empty')}</p>
         ) : (
-          <ul ref={list} className="max-h-[min(70vh,32rem)] divide-y overflow-y-auto">
+          <ul
+            ref={list}
+            className="max-h-[min(70vh,32rem)] divide-y overflow-y-auto [&>li:has([data-leaving])>*]:opacity-50"
+          >
             {plain.map(view)}
             {grouped &&
-              ALERT_GROUPS.flatMap((group) => {
-                const inGroup = alerts.filter((item) => item.group === group)
-                if (inGroup.length === 0) return []
-                return [
-                  <li
-                    key={`group-${group}`}
-                    role="presentation"
-                    className="bg-muted/50 px-3 py-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
-                  >
-                    {alertGroupLabel(group)}
-                  </li>,
-                  ...inGroup.map(view),
-                ]
-              })}
+              alertsByGroup(alerts).flatMap(({ group, alerts: inGroup }) => [
+                <li
+                  key={`group-${group}`}
+                  role="presentation"
+                  className="bg-muted/50 px-3 py-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
+                >
+                  {alertGroupLabel(group)}
+                </li>,
+                ...inGroup.map(view),
+              ])}
           </ul>
         )}
       </PopoverContent>
@@ -396,11 +441,15 @@ function useWatchedProject() {
 }
 
 function CardTitle({ card }: { card: { title: string; href: string | null } }) {
-  if (!card.href) return <span className="min-w-0 flex-1 truncate text-sm font-medium">{card.title}</span>
+  if (!card.href)
+    return <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{card.title}</span>
   // A board path stays inside the board's router; an absolute URL opens outside it.
   if (card.href.startsWith('/'))
     return (
-      <Link to={card.href as never} className="min-w-0 flex-1 truncate text-sm font-medium hover:underline">
+      <Link
+        to={card.href as never}
+        className="min-w-0 flex-1 text-sm font-medium wrap-anywhere hover:underline"
+      >
         {card.title}
       </Link>
     )
@@ -409,14 +458,17 @@ function CardTitle({ card }: { card: { title: string; href: string | null } }) {
       href={card.href}
       target="_blank"
       rel="noreferrer"
-      className="min-w-0 flex-1 truncate text-sm font-medium hover:underline"
+      className="min-w-0 flex-1 text-sm font-medium wrap-anywhere hover:underline"
     >
       {card.title}
     </a>
   )
 }
 
-function Dismiss({ label, onDismiss }: { label: string; onDismiss: () => void }) {
+/** `onDismiss` is null once it was pressed, until its row is gone. */
+type OnDismiss = (() => void) | null
+
+function Dismiss({ label, onDismiss }: { label: string; onDismiss: OnDismiss }) {
   const { t } = useTranslation()
   return (
     <Tip content={t('notifications.dismiss', { label })} hoverOnly>
@@ -425,7 +477,9 @@ function Dismiss({ label, onDismiss }: { label: string; onDismiss: () => void })
         size="icon"
         className="-my-1 size-6 shrink-0"
         aria-label={t('notifications.dismiss', { label })}
-        onClick={onDismiss}
+        disabled={onDismiss === null}
+        data-leaving={onDismiss === null || undefined}
+        onClick={onDismiss ?? undefined}
       >
         <X className="size-3.5" />
       </Button>
@@ -446,9 +500,9 @@ function JobCard({
   severity: AlertSeverity
   /** The item's key: its row travels when the list changes order (useFlip). */
   flip: string
+  onDismiss: OnDismiss
   /** Whose it is, when the bell watches several projects. */
   project: string | undefined
-  onDismiss: () => void
   onRetry: (items: DeleteItem[]) => void
   retrying: boolean
 }) {
@@ -466,25 +520,28 @@ function JobCard({
         {job.href ? (
           <Link
             to={job.href as never}
-            className="min-w-0 flex-1 truncate text-sm font-medium hover:underline"
+            className="min-w-0 flex-1 text-sm font-medium wrap-anywhere hover:underline"
           >
             {job.title}
           </Link>
         ) : (
-          <span className="min-w-0 flex-1 truncate text-sm font-medium">{job.title}</span>
+          <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{job.title}</span>
         )}
         <Dismiss label={job.title} onDismiss={onDismiss} />
       </div>
-      <Progress
-        value={job.done}
-        max={Math.max(1, job.total)}
-        getAriaValueText={(formatted) => t('notifications.of', { done: formatted, total: job.total })}
-        className="gap-1.5"
-      >
-        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-          {t('notifications.of', { done: job.done, total: job.total })}
-        </span>
-      </Progress>
+      {/* Done says it all; a job that failed still shows how far it got. */}
+      {job.state !== 'succeeded' && (
+        <Progress
+          value={job.done}
+          max={Math.max(1, job.total)}
+          getAriaValueText={(formatted) => t('notifications.of', { done: formatted, total: job.total })}
+          className="gap-1.5"
+        >
+          <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+            {t('notifications.of', { done: job.done, total: job.total })}
+          </span>
+        </Progress>
+      )}
       {job.state === 'running' ? (
         <p className="text-xs text-muted-foreground" aria-live="polite">
           <Markdown inline>{job.step ?? t('notifications.starting')}</Markdown>
@@ -500,15 +557,11 @@ function JobCard({
         >
           {job.state === 'failed' ? (
             <Markdown inline>
-              {t('notifications.failedLine', {
-                elapsed: elapsed(job),
-                reason: job.reason ?? t('notifications.noReason'),
-              })}
+              {t('notifications.trackedFailed', { reason: job.reason ?? t('notifications.noReason') })}
             </Markdown>
           ) : (
             <Markdown inline>
-              {t('notifications.succeededLine', { elapsed: elapsed(job) }) +
-                (summaryOf(job) ? ` · ${summaryOf(job)}` : '')}
+              {t('notifications.succeeded') + (summaryOf(job) ? ` · ${summaryOf(job)}` : '')}
             </Markdown>
           )}
         </p>
@@ -540,9 +593,9 @@ function TrackedCardView({
   severity: AlertSeverity
   /** The item's key: its row travels when the list changes order (useFlip). */
   flip: string
+  onDismiss: OnDismiss
   /** Whose it is, when the bell watches several projects. */
   project: string | undefined
-  onDismiss: () => void
 }) {
   const { t } = useTranslation()
   return (
@@ -558,7 +611,7 @@ function TrackedCardView({
           {t('notifications.youAsked', { actor: escapeMarkdown(card.actor), request: card.request })}
         </Markdown>
       </p>
-      {card.total > 0 && (
+      {card.total > 0 && card.state !== 'succeeded' && (
         <Progress
           value={card.done}
           max={card.total}
@@ -607,7 +660,7 @@ function TrackedCardView({
   )
 }
 
-/** An important notice: its own kind, its body and why it could not wait, and no progress at all. */
+/** An important notice: its body, why it could not wait behind the icon, and no progress at all. */
 function NoticeCardView({
   card,
   severity,
@@ -619,9 +672,9 @@ function NoticeCardView({
   severity: AlertSeverity
   /** The item's key: its row travels when the list changes order (useFlip). */
   flip: string
+  onDismiss: OnDismiss
   /** Whose it is, when the bell watches several projects. */
   project: string | undefined
-  onDismiss: () => void
 }) {
   const { t } = useTranslation()
   return (
@@ -629,17 +682,16 @@ function NoticeCardView({
       <RowProjectName name={project} />
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
-        <span className="mt-0.5 shrink-0 rounded-full bg-amber-100 px-1.5 text-[10px] leading-4 font-medium tracking-wide text-amber-900 uppercase dark:bg-amber-950 dark:text-amber-200">
-          {t('notifications.notice')}
-        </span>
         <CardTitle card={card} />
         <Dismiss label={card.title} onDismiss={onDismiss} />
       </div>
       <p className="text-xs break-words text-muted-foreground">
-        {card.actor} · <Markdown inline>{card.body}</Markdown>
-      </p>
-      <p className="text-xs break-words text-muted-foreground">
-        <Markdown inline>{t('notifications.cannotWait', { reason: card.reason })}</Markdown>
+        {card.actor} · <Markdown inline>{card.body}</Markdown>{' '}
+        <InfoTip
+          label={t('infoTip.about', { name: card.title })}
+          text={<Markdown inline>{t('notifications.cannotWait', { reason: card.reason })}</Markdown>}
+          className="align-middle"
+        />
       </p>
     </li>
   )
@@ -675,9 +727,9 @@ function AlertCardView({
 }: {
   item: FeedItem
   busy: boolean
-  onDismiss: () => void
+  onDismiss: OnDismiss
   onSnooze: (ms: number) => void
-  onMute: () => void
+  onMute: MouseEventHandler
   onAction: (button: AlertButton) => void
 }) {
   const { t } = useTranslation()
@@ -695,7 +747,7 @@ function AlertCardView({
             <span className="sr-only">{t('notifications.new')}</span>
           </span>
         )}
-        <span className="min-w-0 flex-1 text-sm font-medium">{item.title}</span>
+        <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{item.title}</span>
         {item.dismissible && <Dismiss label={item.title} onDismiss={onDismiss} />}
       </div>
       {item.body && (
@@ -712,34 +764,39 @@ function AlertCardView({
           ))}
         </div>
       )}
-      {item.buttons.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+      {/* What to do about it, then what to do with the alert itself: snooze it, or mute its kind. */}
+      <div className="flex items-end gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
           {item.buttons.map((button) => (
             <AlertButtonView key={button.id} button={button} busy={busy} onAction={onAction} />
           ))}
         </div>
-      )}
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
         {item.snoozeOptions.length > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 px-1.5 text-xs text-muted-foreground"
-            aria-expanded={snoozing}
-            onClick={() => setSnoozing(!snoozing)}
-          >
-            {t('notifications.snooze')}
-          </Button>
+          <Tip content={t('notifications.snooze')}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-muted-foreground"
+              aria-label={t('notifications.snooze')}
+              aria-expanded={snoozing}
+              onClick={() => setSnoozing(!snoozing)}
+            >
+              <AlarmClock />
+            </Button>
+          </Tip>
         )}
         {item.mutable && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 px-1.5 text-xs text-muted-foreground"
-            onClick={onMute}
-          >
-            {t('notifications.mute')}
-          </Button>
+          <Tip content={t('notifications.mute')}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-muted-foreground"
+              aria-label={t('notifications.mute')}
+              onClick={onMute}
+            >
+              <BellOff />
+            </Button>
+          </Tip>
         )}
       </div>
       {snoozing && (
@@ -838,12 +895,6 @@ function summaryOf(job: JobState): string | null {
   } catch {
     return null
   }
-}
-
-/** How long the job took: `0.8 s`, `12 s`, `2.4 min`. Shown once it has finished. */
-function elapsed(job: JobState): string {
-  if (!job.finishedAt) return ''
-  return duration(Date.parse(job.finishedAt) - Date.parse(job.startedAt))
 }
 
 /** How long ago `at` was: `12 s`, `2.4 min`, `7.1 h`, `3 d`. The stale marker says it. */

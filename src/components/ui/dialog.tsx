@@ -9,8 +9,16 @@ import { Tip, useFocusPastTips } from '#/components/ui/tooltip'
 import { XIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+import { useRootWindow } from '#/lib/windows'
+
+function Dialog({
+  inAddress,
+  ...props
+}: DialogPrimitive.Root.Props & {
+  /** The page's address says it is open: the browser's Back closes it by itself (src/lib/windows.ts). */
+  inAddress?: boolean
+}) {
+  return <DialogPrimitive.Root data-slot="dialog" {...props} {...useRootWindow({ ...props, inAddress })} />
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {

@@ -4,19 +4,19 @@ import { inDatabase } from './db'
 import { type Api, expect, expectTooltip, ok, test } from './fixtures'
 
 /**
- * A ticket whose feed has a tall post from now, then two one-line posts from weeks back: the longest
- * legends there are, on the shortest posts.
+ * A ticket whose feed has a tall post from now, then two one-line posts, from the last hour and from weeks back: the
+ * first has the longest legend there is ("51 minutes ago"), on the shortest post.
  */
 async function feed(api: Api, human: APIRequestContext) {
   const t = await api.ticket({ title: 'A feed to lay out' })
   const post = (body: string) =>
     ok<{ id: number }>(human.post(`/api/tickets/${t.id}/updates`, { data: { body } }))
-  for (const [weeks, body] of [
-    [4, 'Older.'],
-    [3, 'Old.'],
+  for (const [minutes, body] of [
+    [4 * 7 * 24 * 60, 'Older.'],
+    [50, 'Old.'],
   ] as const) {
     const { id } = await post(body)
-    const at = new Date(Date.now() - weeks * 7 * 86_400_000).toISOString()
+    const at = new Date(Date.now() - minutes * 60_000).toISOString()
     inDatabase((db) => db.prepare('update updates set "createdAt" = ? where id = ?').run(at, id))
   }
   await post(Array.from({ length: 6 }, (_, i) => `Paragraph ${i + 1} of a long post.`).join('\n\n'))
@@ -26,8 +26,8 @@ async function feed(api: Api, human: APIRequestContext) {
 type Rect = { top: number; bottom: number; left: number; right: number; width: number; height: number }
 
 /**
- * Each row of the Activity feed, measured: its legend (the `<time>`, as tall as its row, and the text
- * of its two lines), its dot, its post.
+ * Each row of the Activity feed, measured: its legend (the `<time>`, as tall as its row, and its one line of
+ * text), its dot, its post.
  */
 const rows = (page: Page) =>
   page.locator('ol > li:has(> time)').evaluateAll((lis) =>
@@ -36,28 +36,19 @@ const rows = (page: Page) =>
         const { top, bottom, left, right, width, height } = el.getBoundingClientRect()
         return { top, bottom, left, right, width, height }
       }
-      // The lines' text alone: the boxes holding it stretch to the row.
+      // The line's text alone: the box holding it stretches to the row.
       const textOf = (node: Node) => {
         const range = document.createRange()
         range.selectNodeContents(node)
         return box(range)
       }
       const time = li.querySelector(':scope > time') as HTMLElement
-      const span = time.querySelector('span') as HTMLElement
-      const agoLine = textOf(time.firstChild!)
-      const clockLine = textOf(span)
       const style = getComputedStyle(time)
       return {
         li: box(li),
         time: box(time),
-        agoLine,
-        clockLine,
-        legend: {
-          top: Math.min(agoLine.top, clockLine.top),
-          bottom: Math.max(agoLine.bottom, clockLine.bottom),
-          left: Math.min(agoLine.left, clockLine.left),
-          right: Math.max(agoLine.right, clockLine.right),
-        },
+        legend: textOf(time),
+        lines: time.childNodes.length,
         dot: box(li.children[1]!.lastElementChild!),
         post: box(li.children[2]!),
         article: box(li.querySelector('article')!),
@@ -65,7 +56,7 @@ const rows = (page: Page) =>
         text: time.textContent ?? '',
         dateTime: time.getAttribute('datetime'),
         writingMode: style.writingMode,
-        fontSizes: [parseFloat(style.fontSize), parseFloat(getComputedStyle(span).fontSize)],
+        fontSize: parseFloat(style.fontSize),
         clipped: time.scrollWidth > time.clientWidth + 1 || time.scrollHeight > time.clientHeight + 1,
       }
     }),
@@ -84,10 +75,9 @@ async function checkFeed(page: Page) {
     expect(r.writingMode, at).toMatch(/^(vertical|sideways)-/)
     expect(legend.bottom - legend.top, at).toBeGreaterThan(legend.right - legend.left)
     expect(r.dateTime, at).toMatch(/^\d{4}-\d{2}-\d{2}T/)
-    expect(r.fontSizes[0], at).toBeGreaterThanOrEqual(12)
-    expect(r.fontSizes[1], at).toBeGreaterThanOrEqual(11)
+    expect(r.fontSize, at).toBeGreaterThanOrEqual(12)
     expect(r.clipped, at).toBe(false)
-    expect(overlap(r.agoLine, r.clockLine), at).toBe(false)
+    expect(r.lines, at).toBe(1)
     expect(overlap(legend, r.dot), at).toBe(false)
     // On screen, in its own column and row, starting by its dot however tall the post is.
     expect(legend.left, at).toBeGreaterThanOrEqual(Math.max(0, r.time.left) - 1)
@@ -102,9 +92,10 @@ async function checkFeed(page: Page) {
   const times = page.locator('ol > li > time')
   for (let i = 0; i < measured.length; i++) await expectTooltip(times.nth(i), /\d{1,2}:\d{2}/)
   await page.mouse.move(0, 0)
-  const [now, old] = measured
-  expect(now!.text).toMatch(/(minutes? ago|just now).*\d{1,2}:\d{2}/)
-  expect(old!.text).toMatch(/3 weeks ago.*\d/)
+  const [now, old, older] = measured
+  expect(now!.text).toMatch(/^(\d+ minutes? ago|just now)$/)
+  expect(old!.text).toMatch(/^5\d minutes ago$/)
+  expect(older!.text).toBe('4 weeks ago')
   return measured
 }
 
@@ -154,7 +145,7 @@ test('with a large minimum font size, the feed legend widens its column and stay
     await page.goto(`/projects/${t.projectId}/features/${t.id}`)
     await expect(page.getByText('Paragraph 6 of a long post.')).toBeVisible()
     const measured = await checkFeed(page)
-    for (const r of measured) expect(r.fontSizes[1]).toBeGreaterThanOrEqual(24)
+    for (const r of measured) expect(r.fontSize).toBeGreaterThanOrEqual(24)
     outgrowsPost(measured[1]!)
   } finally {
     await browser.close()

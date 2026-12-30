@@ -15,6 +15,7 @@ import {
   isFillable,
   isTinyDrag,
   type Layout,
+  layText,
   markAt,
   markBounds,
   marqueeIds,
@@ -28,13 +29,15 @@ import {
   resizeHandleAt,
   rotateMark,
   scaleMark,
+  strokeOf,
+  textSize,
   translateMark,
   turn,
   turnBetween,
   unionBounds,
   undo,
 } from './annotationEdit'
-import type { Annotation } from './annotations'
+import { type Annotation, ANNOTATION_WIDTH_MAX } from './annotations'
 
 const base = { color: '#e11d48', width: 4 }
 const rect = (
@@ -91,6 +94,73 @@ function near([x, y]: [number, number], [ex, ey]: [number, number]) {
   expect(y).toBeCloseTo(ey, 6)
 }
 
+describe('strokeOf', () => {
+  /** A photo of 4032 pixels, shown 336 wide on a phone. */
+  const photo = 12
+
+  it('is what the slider says on a picture shown at its own size', () => {
+    expect(strokeOf('rect', 4, 1)).toBe(4)
+    expect(strokeOf('text', 4, 1)).toBe(4)
+  })
+
+  it('looks the same on a large photo as on a small picture', () => {
+    expect(strokeOf('arrow', 4, photo) / photo).toBe(4)
+    expect(textSize({ ...text('t', [0, 0], 'Hi'), width: strokeOf('text', 4, photo) }) / photo).toBe(16)
+  })
+
+  it('keeps text at twelve pixels of the screen or more, however thin the line', () => {
+    for (const k of [1, 3, photo])
+      expect(textSize({ ...text('t', [0, 0], 'Hi'), width: strokeOf('text', 1, k) }) / k).toBe(12)
+  })
+
+  it('stops at the thickest stroke the server takes', () => {
+    expect(strokeOf('pen', 20, 40)).toBe(ANNOTATION_WIDTH_MAX)
+  })
+})
+
+describe('layText', () => {
+  const picture = { width: 300, height: 200 }
+  // A font whose every letter is ten wide, at a size of sixteen.
+  const lay = (words: string, at: [number, number]) =>
+    layText(words, at, 16, picture, (line) => [...line].length * 10)
+  const ask = 'Make this button larger'
+
+  it('leaves a text that fits where it was put, near an edge too', () => {
+    expect(lay('OK', [270, 50])).toEqual({ lines: ['OK'], from: [270, 50] })
+  })
+
+  it('breaks between words at the right edge', () => {
+    expect(lay(ask, [100, 20])).toEqual({ lines: ['Make this button', 'larger'], from: [100, 20] })
+  })
+
+  it('moves left rather than break into a column of single words', () => {
+    expect(lay(ask, [280, 20])).toEqual({ lines: ['Make this button', 'larger'], from: [136, 20] })
+  })
+
+  it('moves up when its lines would pass the bottom edge', () => {
+    const { lines, from } = lay(ask, [100, 195])
+    expect(lines).toHaveLength(2)
+    expect(from[1] + 2 * 16 * 1.2).toBeCloseTo(196)
+  })
+
+  it('breaks inside a word only when the word is too long for a line', () => {
+    expect(lay(`See ${'x'.repeat(45)} here`, [100, 20]).lines).toEqual([
+      'See',
+      'x'.repeat(19),
+      'x'.repeat(19),
+      'xxxxxxx here',
+    ])
+    expect(lay('📦'.repeat(25), [100, 20]).lines).toEqual(['📦'.repeat(19), '📦'.repeat(6)])
+  })
+
+  it('gives the mark the box of its lines, so a press on the second one picks it', () => {
+    const { lines, from } = lay(ask, [100, 20])
+    const mark = { ...text('t', from, ask), lines }
+    expect(markAt([mark], 110, 20 + 16 * 1.8)?.id).toBe('t')
+    expect(markBounds(mark).h).toBeCloseTo(2 * 16 * 1.2)
+  })
+})
+
 describe('markAt', () => {
   it('picks the newest mark under the pointer', () => {
     const under = rect('under', 0, 0, 100, 100)
@@ -106,6 +176,13 @@ describe('markAt', () => {
     ])
     expect(markAt([stroke], 50, 10 + 4 + 6)?.id).toBe('p')
     expect(markAt([stroke], 50, 10 + 4 + 6 + 1)).toBeUndefined()
+  })
+
+  it('reaches as far on screen when the picture is a large one', () => {
+    const box = rect('r', 1000, 1000, 400, 400)
+    // Seven pixels of the screen away from the box, on a photo that shows twelve of its own in each.
+    expect(markAt([box], 1000 - 7 * 12, 1200)).toBeUndefined()
+    expect(markAt([box], 1000 - 6 * 12, 1200, 12)?.id).toBe('r')
   })
 
   it('does not pick a stroke by its box, only by its points', () => {
@@ -357,6 +434,11 @@ describe('isTinyDrag', () => {
     expect(isTinyDrag([0, 0], [3, 0])).toBe(false)
     expect(isTinyDrag([0, 0], [0, -3])).toBe(false)
   })
+
+  it('goes by what the hand moved on screen, so a tap on a large photo is still a tap', () => {
+    expect(isTinyDrag([0, 0], [24, 12], 12)).toBe(true)
+    expect(isTinyDrag([0, 0], [36, 0], 12)).toBe(false)
+  })
 })
 
 describe('handleAt and turnBetween', () => {
@@ -557,7 +639,7 @@ describe('scaleMark', () => {
 
   it('caps the width of text so the document stays one the server takes', () => {
     const t: Annotation = { id: 't', kind: 'text', color: '#000', width: 150, from: [0, 0], text: 'x' }
-    expect(scaleMark(t, [0, 0], 2, 2).width).toBe(200)
+    expect(scaleMark(t, [0, 0], 2, 2).width).toBe(ANNOTATION_WIDTH_MAX)
   })
 })
 
@@ -592,6 +674,8 @@ describe('resizeFactors', () => {
     expect(west.sx).toBeGreaterThan(0)
     const north = resizeFactors(box, 'n', [50, 120])
     expect(north.sy * 80).toBeCloseTo(4)
+    // On a picture shown at a third of its size, four pixels of the screen are twelve of its own.
+    expect(resizeFactors(box, 'n', [50, 120], 3).sy * 80).toBeCloseTo(12)
   })
 
   it('does not resize on an axis of zero width or height', () => {
@@ -689,7 +773,7 @@ describe('resizeHandleAt', () => {
 describe('partAt', () => {
   const box = { x: 100, y: 100, w: 100, h: 100 }
   // The rotate tip sits 26 above the top middle, at (150, 74).
-  const layout: Layout = { gap: 26, handleReach: 8, tipReach: 21, picture: { width: 300, height: 300 } }
+  const layout: Layout = { gap: 26, handleReach: 8, tipReach: 21, k: 1, picture: { width: 300, height: 300 } }
 
   it('is a resize handle first, wherever the handle is on the box', () => {
     expect(partAt(box, [], [200, 150], layout)).toBe('e')
@@ -816,7 +900,7 @@ describe('selection chrome', () => {
   const b = rect('b', 220, 100, 40, 40)
   const items = [a, b]
   // The rotate tip of `a` sits 26 above the top middle, at (150, 74).
-  const layout: Layout = { gap: 26, handleReach: 8, tipReach: 21, picture: { width: 400, height: 300 } }
+  const layout: Layout = { gap: 26, handleReach: 8, tipReach: 21, k: 1, picture: { width: 400, height: 300 } }
 
   describe('chromeOf', () => {
     it('shows nothing by default: no mark selected, none hovered', () => {

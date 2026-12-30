@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 
 import { mcpSetup, reviewSkillsInstall, sessionSkillInstall, skillInstall } from '#/lib/agents'
 import { goldenRulesSkillInstall } from '#/lib/agents'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 /** The setup mode switch on the page (Automatic is the default): its name in English. */
 const MODE = 'Setup mode: automatic or command'
@@ -10,6 +10,8 @@ const MODE = 'Setup mode: automatic or command'
 const TAILNET_SWITCH = 'Use the Tailscale address'
 /** A tailnet address the tests put on the page. The board under test serves none (sign-in is off). */
 const TAILNET = 'https://board.example-tailnet.ts.net'
+/** The icon beside the switch: which address the page writes now. */
+const addressTip = (page: Page) => page.getByRole('button', { name: `About ${TAILNET_SWITCH}` })
 
 /**
  * Makes the setup the page reads serve `tailnetUrl` (null: none), over the board's own answer: the
@@ -46,7 +48,7 @@ test('the switch is on by default, above the mode switch, when the board serves 
   await page.goto('/agents?shell=bash')
   const tailnet = page.getByRole('switch', { name: TAILNET_SWITCH })
   await expect(tailnet).toHaveAttribute('aria-checked', 'true')
-  await expect(page.getByText(`Commands and installs use ${TAILNET}.`)).toBeVisible()
+  await expectTooltip(addressTip(page), `Commands and installs use ${TAILNET}.`)
   const mode = page.getByRole('switch', { name: MODE })
   expect((await tailnet.boundingBox())!.y).toBeLessThan((await mode.boundingBox())!.y)
 })
@@ -65,8 +67,7 @@ test('in Command mode every line names the tailnet address while the switch is o
 
   await page.getByRole('switch', { name: TAILNET_SWITCH }).click()
   await expect(page).toHaveURL(/[?&]tailnet=off(&|$)/)
-  await expect(page.getByText(`Commands and installs use ${boardUrl}.`)).toBeVisible()
-  await expect(page.getByText(`Commands and installs use ${TAILNET}.`)).toHaveCount(0)
+  await expectTooltip(addressTip(page), `Commands and installs use ${boardUrl}.`)
   for (const line of linesFor(boardUrl)) await expect(shown(line)).toBeVisible()
   for (const line of linesFor(TAILNET)) await expect(shown(line)).toHaveCount(0)
 })
@@ -235,8 +236,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       else await expect(html).not.toHaveClass(/\bdark\b/)
       const tailnet = page.getByRole('switch', { name: TAILNET_SWITCH })
       await expect(tailnet).toBeVisible()
-      const hint = page.getByText(`Commands and installs use ${TAILNET}`)
-      for (const el of [tailnet, hint]) {
+      for (const el of [tailnet, addressTip(page)]) {
         const box = (await el.boundingBox())!
         expect(box.x + box.width).toBeLessThanOrEqual(390)
         expect(box.x).toBeGreaterThanOrEqual(0)

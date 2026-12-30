@@ -1,5 +1,5 @@
 import type { TicketRow } from '#/lib/api'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 test('archives every ticket in Done, lists them under Archived, restores one', async ({
   page,
@@ -26,8 +26,8 @@ test('archives every ticket in Done, lists them under Archived, restores one', a
   await page.getByRole('tab', { name: /Archived/ }).click()
   await expect(page.getByRole('tab', { name: /Archived/ })).toHaveText('Archived')
   const row = page.getByRole('listitem').filter({ hasText: 'Shipped one' })
-  await expect(row).toContainText('archived')
-  await expect(row).toContainText('enrique')
+  // Who archived it, and the whole moment, are behind how long ago it was.
+  await expectTooltip(row.getByText(/^(just now|\d+ min ago)$/), /^By enrique, .+[AP]M$/)
   await expect(page.getByRole('listitem').filter({ hasText: 'Shipped two' })).toBeVisible()
 
   await row.getByRole('button', { name: 'Restore' }).click()
@@ -59,7 +59,7 @@ test('archive all under a tag filter archives the tickets the board shows, and t
   await page.getByRole('button', { name: 'Archive all' }).click()
   const confirm = page.getByRole('alertdialog')
   await expect(confirm).toContainText('Archive 1 ticket?')
-  await expect(confirm).toContainText('Every ticket shown in Done comes off the board')
+  await expect(confirm).toContainText('Every ticket shown in Done, with its lanes.')
   await confirm.getByRole('button', { name: 'Archive' }).click()
   await expect.poll(async () => (await api.getTicket(shown.id)).archivedAt).not.toBeNull()
   expect((await api.getTicket(hidden.id)).archivedAt).toBeNull()

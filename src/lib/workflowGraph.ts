@@ -88,7 +88,7 @@ export interface NodeView {
   skipped: string | null
   /** A step a low ticket skips, shown on a ticket that is not low as a note. */
   skipsOnLow: boolean
-  /** The effort chip's text; null when it runs no agent. */
+  /** The effort it is set to, where that is not Auto; null when it runs no agent, or follows the ticket as most do. */
   effort: string | null
   /** The human changed something on it, in words (`its Team agent`); null when nothing. */
   changed: string | null
@@ -116,7 +116,10 @@ function readAs(view: Omit<NodeView, 'name'>, numbered: boolean): string {
     view.changed && shared.t('workflowChips.changed'),
   ].filter((s): s is string => Boolean(s))
   const title = view.number === null ? view.label : `${view.number}${numbered ? '.' : ''} ${view.label}`
-  const agent = view.agent === null ? [] : [shared.t('workflowView.name.agent', { name: view.agent })]
+  // "ticket agent" says what it is; a Team agent's name does not.
+  const self = view.agent === shared.t('workflowView.you')
+  const agent =
+    view.agent === null ? [] : [self ? view.agent : shared.t('workflowView.name.agent', { name: view.agent })]
   return [title, ...agent, ...states].join(shared.t('workflowView.separator'))
 }
 
@@ -124,7 +127,7 @@ function readAs(view: Omit<NodeView, 'name'>, numbered: boolean): string {
 export const pickedName = (team: TeamAgentRef): string | null =>
   team.picked === null ? (team.holder ? team.name : null) : team.missing ? team.picked : team.name
 
-/** Who runs a node when no Team agent does: `you` is the ticket agent (a word), a role (`/feature-review`) is a name. */
+/** Who runs a node when no Team agent does: the ticket agent (`you` to it, in words here), or a role (`/feature-review`), a name. */
 const agentLabelText = (node: Pick<ResolvedStep, 'agent' | 'agentLabel'>): string =>
   node.agent === 'you' ? shared.t('workflowView.you') : node.agentLabel
 
@@ -139,7 +142,7 @@ export function stepView(step: ResolvedStep): NodeView {
     lockReason: lockReasonText(step),
     skipped: skipText(step),
     skipsOnLow: step.skipped === null && step.skipsOnLow,
-    effort: effortText(step),
+    effort: step.effort === 'auto' ? null : effortText(step),
     changed: changedText(step),
   }
   return { ...view, name: readAs(view, true) }

@@ -75,6 +75,15 @@ export const AGENT_TOKEN_DAYS = 365
  */
 export const AGENT_TOKEN_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/
 
+/**
+ * The name of one of a project's agents: a letter or digit, then letters, digits, `-` or `_`, 40 at most, so `@name`
+ * in a thread can be told apart from the text around it.
+ */
+export const AGENT_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/
+
+/** The name an agent gets from what a person typed: "Mix engineer" is called Mix-engineer. */
+export const agentNameOf = (typed: string) => typed.trim().replace(/\s+/g, '-')
+
 /** The words a random agent name is made of: lowercase, one word each, no hyphen inside a word. */
 const NAME_ADJECTIVES = [
   'amber',

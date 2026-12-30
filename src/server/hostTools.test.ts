@@ -408,7 +408,7 @@ describe('what each tool breaks and how to fix it', () => {
     })
     const claude = missing('claude')
     expect(claude).toMatchObject({
-      breaks: "the board's own report generation (Reports → Generate)",
+      breaks: "the board's own report generation (Daily → Generate with claude)",
       optional: true,
       problem: 'claude was not found: CLAUDE_BIN is /opt/claude',
       fix: expect.stringMatching(/install Claude Code \(https:.*\), or set CLAUDE_BIN/),

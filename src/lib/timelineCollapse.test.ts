@@ -38,6 +38,7 @@ const timeline = (more: Partial<WorkTimeline> = {}): WorkTimeline => ({
   totals: { workingMs: 0, waitingMs: 0, blockedOnHumanMs: 0 },
   lastSignalAt: iso(m(0)),
   lastWordAt: iso(m(0)),
+  lastWordBy: 'a',
   liveness: null,
   lastHeard: null,
   stalled: null,
@@ -639,7 +640,7 @@ describe('waits on the human', () => {
       }),
       m(0),
     )
-    expect(plain.bands[0]!.label).toBe('Waiting on human')
+    expect(plain.bands[0]!.label).toBe('Waiting on you')
   })
 
   it('leaves out of a human wait what a blocked or review stage already covers', () => {

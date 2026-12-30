@@ -1,18 +1,24 @@
+import { useQuery } from '@tanstack/react-query'
 import { Outlet, createFileRoute, redirect, useParams, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 
+import { NotFound } from '#/components/NotFound'
 import { ProjectShell } from '#/components/ProjectSidebar'
+import { isMissing } from '#/lib/api'
 import { isCombined } from '#/lib/combined'
 import { LAST_MODULE, encodeModule } from '#/lib/lastModule'
 import {
   rememberCurrentProject,
   textOfChoice,
+  useProject,
   useProjectChoice,
   useProjects,
   useRememberedProject,
 } from '#/lib/project'
+import { openingFrame } from '#/lib/projectFrame'
 import { remember } from '#/lib/remembered'
 import { existingScope, formatScope, inScope, parseScope } from '#/lib/scope'
+import { ticketQuery } from '#/lib/ticketQuery'
 import { useHydrated } from '#/lib/useHydrated'
 
 /** The same page for other projects: only the scope in its path changes. */
@@ -20,7 +26,6 @@ const forScope = (pathname: string, id: string) => pathname.replace(/^(.*?\/proj
 
 // `$id` is a scope (`#/lib/scope`): a project (12), several (3,7) or all.
 export const Route = createFileRoute('/projects/$id')({
-  component: ProjectLayout,
   // One form for each choice, so what a page remembers per projects is found again: 7,3 and 3,3,7 are 3,7,
   // and a list of one project is that project.
   beforeLoad: ({ params, location }) => {
@@ -34,6 +39,12 @@ export const Route = createFileRoute('/projects/$id')({
         replace: true,
       } as never)
   },
+  loader: ({ params, context }) =>
+    isCombined(params.id) ? null : openingFrame(params.id, context.queryClient),
+  // Only for the opening: what the browser reads of the project comes after it, and wins.
+  staleTime: Infinity,
+  component: ProjectLayout,
+  notFoundComponent: () => <NotFound what="page" />,
 })
 
 function ProjectLayout() {
@@ -79,6 +90,15 @@ function ProjectLayout() {
     keep()
     return router.subscribe('onResolved', keep)
   }, [router])
+  const { error } = useProject(id)
+  // A link to a ticket whose repo moved to another project outlives the project it names: the ticket goes on to its
+  // own (its page does that), and only when it is gone too is there nothing here.
+  const ticket = useQuery({ ...ticketQuery(ticketId ?? ''), enabled: onTicket && isMissing(error) })
+  const gone = isCombined(id)
+    ? projects !== undefined && !isFetching && existingScope(parseScope(id), projects) === null
+    : isMissing(error) && (!onTicket || isMissing(ticket.error))
+  // No menu then: every page of it would be a page of a project that is not there.
+  if (gone) return <NotFound what="project" />
   return (
     <ProjectShell id={textOfChoice(choice) ?? id}>
       <Outlet />

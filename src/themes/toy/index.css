@@ -133,13 +133,18 @@
   font-weight: 800;
   letter-spacing: 0;
 }
+/* A ticket on its way has the title it will have, in the font of the text: another one would break its lines elsewhere. */
+[data-toy] [data-slot='ticket-arriving'] h1 {
+  font-family: var(--toy-text);
+  font-weight: 700;
+}
 [data-toy] :is(.group\/button, [role='tab'], header nav, aside nav, [data-slot='tooltip-content']) {
   font-family: var(--toy-text);
 }
-[data-toy] :is(.group\/button, [role='tab']) {
+[data-toy] :is(.group\/button, [role='tab'], [data-slot='tabs-list'] > [aria-pressed]) {
   font-weight: 600;
 }
-[data-toy] [role='tab']:not([data-active], :hover) {
+[data-toy] :is([role='tab'], [data-slot='tabs-list'] > [aria-pressed]):not([data-active], :hover) {
   color: var(--muted-foreground);
 }
 /* Vietnamese stacks two marks on a letter, which Gasoek and Gabarito lack: a word would mix two fonts. */
@@ -334,6 +339,10 @@ div[data-toy] {
   height: 56px;
   background: url(./pieces/ball.svg) center / contain no-repeat;
   pointer-events: none;
+}
+/* One ball: not a second one in the note that says what goes there. */
+[data-toy] [data-empty-board] [data-slot='empty']::after {
+  content: none;
 }
 @media (width >= 48rem) {
   [data-toy] [data-empty-board] > div:not(:first-child) > [data-column]::after {

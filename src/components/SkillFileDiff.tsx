@@ -2,8 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Fragment, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
+import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { errorMessage, get } from '#/lib/api'
 import type { DiffLine } from '#/lib/hunks'
 import { cn } from '#/lib/utils'
@@ -49,9 +50,15 @@ export function SkillFileDiffDialog({
     <Dialog open={file !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
-          {/* i18n-ignore: a path */}
-          <DialogTitle className="pr-6 font-mono leading-snug break-all">.claude/{shown}</DialogTitle>
-          <DialogDescription className="text-xs">{t('skillDiff.description')}</DialogDescription>
+          <div className="flex items-start gap-1.5 pr-6">
+            {/* i18n-ignore: a path */}
+            <DialogTitle className="min-w-0 font-mono leading-snug break-all">.claude/{shown}</DialogTitle>
+            <InfoTip
+              label={t('infoTip.about', { name: t('skillDiff.changes') })}
+              text={t('skillDiff.description')}
+              className="-my-1"
+            />
+          </div>
         </DialogHeader>
         {error ? (
           <p className="text-sm text-destructive">{errorMessage(error)}</p>

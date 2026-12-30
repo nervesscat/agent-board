@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
 import { backTarget, encodeModule, moduleOf } from './lastModule'
+import { LAYOUT_ELEMENTS } from './layout'
 
 const saved = (pathname: string, search: Record<string, unknown> = {}, hash = '') =>
   encodeModule({ pathname, search, hash })
 
 describe('moduleOf', () => {
+  it('knows every page of the project menu, so the back button never skips one', () => {
+    const pages = LAYOUT_ELEMENTS.filter((e) => e.area === 'nav').map((e) => e.id)
+    expect(pages).toContain('nav.workflow')
+    for (const page of pages) {
+      const path = page === 'nav.overview' ? '/projects/3' : `/projects/3/${page.slice('nav.'.length)}`
+      expect(moduleOf(path), path).toEqual({ project: '3', page })
+    }
+  })
+
   it('names the project and the page of a project address', () => {
     expect(moduleOf('/projects/3')).toEqual({ project: '3', page: 'nav.overview' })
     expect(moduleOf('/projects/3/prs')).toEqual({ project: '3', page: 'nav.prs' })

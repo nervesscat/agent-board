@@ -1,0 +1,70 @@
+/*
+ * High contrast (a contrast theme in Windows). The system draws text, lines and backgrounds in the few colours the
+ * person chose, and leaves the shadows out. What the board says with one of those alone goes with them: the page you
+ * are on, the tab that is open, whether a switch is on, where the focus is, where a window ends. It is said here, for
+ * every page and every look, with the colours the system keeps for it (`!important`: a look has colours of its own for
+ * these, and half of a pair is a text nobody can read).
+ *
+ * Where a colour is what a thing shows (one to choose, a stage's), its element keeps it with `forced-color-adjust-none`.
+ */
+@media (forced-colors: active) {
+  /* What is picked, and the row the arrow keys are on. Its texts, icons and badges are drawn on its colour. It opts
+     out of the system's own drawing, which puts a plate in the page's colour behind each text and hides it here. */
+  :is(
+    [aria-current]:not([aria-current='false']),
+    [aria-pressed='true'],
+    [role='tab'][aria-selected='true'],
+    [role='radio'][aria-checked='true'],
+    [role='option'][data-active='true'],
+    [data-highlighted]
+  ):not(.forced-color-adjust-none) {
+    forced-color-adjust: none;
+    border-color: Highlight !important;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+  :is(
+      [aria-current]:not([aria-current='false']),
+      [aria-pressed='true'],
+      [role='tab'][aria-selected='true'],
+      [role='radio'][aria-checked='true'],
+      [role='option'][data-active='true'],
+      [data-highlighted]
+    )
+    *:not(.forced-color-adjust-none) {
+    border-color: HighlightText !important;
+    background: transparent !important;
+    color: HighlightText !important;
+  }
+
+  /* A switch: its knob, and the whole of it filled when it is on. */
+  [data-slot='switch-thumb'] {
+    background: ButtonText !important;
+  }
+  [data-slot='switch'][data-checked] {
+    background: Highlight !important;
+  }
+  [data-slot='switch'][data-checked] > [data-slot='switch-thumb'] {
+    background: HighlightText !important;
+  }
+
+  /* Edges that are a shadow elsewhere: cards, windows, tooltips. A bar of the timeline is one by its colour. */
+  [data-slot='card'],
+  [data-slot='dialog-content'],
+  [data-slot='alert-dialog-content'],
+  [data-slot='tooltip-content'],
+  [data-testid='work-timeline'] :is([data-kind='span'], [data-kind='wait']) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  [data-testid='work-timeline'] [data-kind='now'],
+  [data-slot='separator'] {
+    background: CanvasText;
+  }
+
+  /* Last, over every other outline: where the keyboard is. */
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+}

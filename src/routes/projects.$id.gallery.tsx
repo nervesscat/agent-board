@@ -164,12 +164,9 @@ function GalleryPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <div className="flex items-center gap-1.5">
-          <h1 className="text-xl font-semibold tracking-tight">{t('gallery.page.title')}</h1>
-          <LeftOut head={head} />
-        </div>
-        <p className="text-sm text-muted-foreground">{t('gallery.page.intro')}</p>
+      <div className="flex items-center gap-1.5">
+        <h1 className="text-xl font-semibold tracking-tight">{t('gallery.page.title')}</h1>
+        <LeftOut head={head} />
       </div>
 
       <div

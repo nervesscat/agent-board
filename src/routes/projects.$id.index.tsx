@@ -13,10 +13,7 @@ function Overview() {
   const { id } = Route.useParams()
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">{layoutLabel('nav.overview', t)}</h1>
-        <p className="text-sm text-muted-foreground">{t('projectNav.overviewText')}</p>
-      </div>
+      <h1 className="text-xl font-semibold tracking-tight">{layoutLabel('nav.overview', t)}</h1>
       {isCombined(id) ? <Summary scope={id} /> : <Summary projectId={Number(id)} />}
     </div>
   )

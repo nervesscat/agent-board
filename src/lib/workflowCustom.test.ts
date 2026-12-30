@@ -27,7 +27,6 @@ import {
   type WorkflowPresetId,
   type WorkflowStepId,
 } from './workflow'
-import { survivalText } from './workflowView'
 
 /** A custom workflow made as the board makes one: a copy of a preset's order, nothing else changed. */
 const copyOf = (base: WorkflowPresetId, tweak: PresetTweak = {}) => {
@@ -70,7 +69,6 @@ describe('a custom workflow stored while the presets had a merge check', () => {
       }
       expect(w.flow.mergeCheck).toBe(true)
       expect(review(w)!.survival).toContain('the base check is NO')
-      expect(survivalText(w.base, review(w)!)).toBe(review(w)!.survival)
       for (const run of review(w)!.runs)
         for (const args of [run, run.later, run.delta!]) {
           expect(args.phasesArg.split(',').at(-1)).toBe('merge')

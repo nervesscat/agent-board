@@ -6,7 +6,6 @@ export const theme = {
   /** The value of `data-theme`. */
   slug: 'blueprint',
   label: 'Blueprint',
-  description: 'Technical drawing on blue paper: grid lines, mono labels and hairline strokes.',
   /** The sheet's colour in each scheme (`--background`), for the browser's own chrome: the phone's status bar. */
   themeColor: { light: '#f2f6fa', dark: '#052652' },
 } as const

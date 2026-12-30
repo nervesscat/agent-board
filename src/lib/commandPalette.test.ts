@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { type PaletteItem, groupItems, normalizeQuery, rankItems, scoreItem } from '#/lib/commandPalette'
+import {
+  type PaletteItem,
+  groupItems,
+  normalizeQuery,
+  rankItems,
+  scoreItem,
+  shownSubtitle,
+} from '#/lib/commandPalette'
 
 const ticket = (id: number, title: string, extra: Partial<PaletteItem> = {}): PaletteItem => ({
   key: `ticket:${id}`,
@@ -63,6 +70,20 @@ describe('text matching', () => {
     expect(scoreItem(page('Command palette'), 'palcmd')).toBeNull()
   })
 
+  it('does not find a word whose letters only happen to be somewhere in a sentence', () => {
+    const rows: PaletteItem[] = [
+      { ...page('Stop preview'), subtitle: "Stop the ticket's previews and jobs" },
+      { ...page('Workflow'), subtitle: 'The steps agents follow for a ticket, as a tree' },
+      page('Switch to Sandbox'),
+      page('Switch to Website relaunch for the Hamburg office: phase two'),
+    ]
+    for (const word of ['stock', 'tax', 'cart', 'refund', 'login', 'button'])
+      expect(rankItems(rows, word), word).toEqual([])
+    // A word typed short, or with a slip, still finds its title.
+    expect(scoreItem(page('Settings'), 'settngs')).not.toBeNull()
+    expect(scoreItem(page('New ticket'), 'nwt')).not.toBeNull()
+  })
+
   it('looks at keywords and the second line too', () => {
     const item: PaletteItem = {
       key: 'setting:stages',
@@ -114,5 +135,25 @@ describe('grouping and ordering', () => {
 
   it('drops what does not match', () => {
     expect(rankItems([page('Board'), page('Daily')], 'zzz')).toEqual([])
+  })
+})
+
+describe('what a row says beside its title', () => {
+  const daily = { ...page('Daily'), subtitle: "The project's day" }
+  const dailyOfAll = { ...page('Daily'), key: 'page:all-daily', subtitle: 'What every project did' }
+  const previews = { ...page('Previews'), subtitle: 'The previews the board runs' }
+
+  it('names a page only where another row has its name', () => {
+    expect(shownSubtitle(previews, 'prev', [previews, daily])).toBeUndefined()
+    expect(shownSubtitle(daily, 'daily', [daily, dailyOfAll])).toBe("The project's day")
+    expect(shownSubtitle(dailyOfAll, 'daily', [daily, dailyOfAll])).toBe('What every project did')
+  })
+
+  it("shows a ticket's assignee or tag when the query found it, and not the rest", () => {
+    const found = { ...ticket(7, 'Phone lane'), subtitle: 'claude · Checkout · phonetag' }
+    expect(shownSubtitle(found, 'phone lane', [found])).toBe('phonetag')
+    expect(shownSubtitle(found, 'Claude', [found])).toBe('claude')
+    expect(shownSubtitle(found, 'lane', [found])).toBeUndefined()
+    expect(shownSubtitle(found, '', [found])).toBeUndefined()
   })
 })

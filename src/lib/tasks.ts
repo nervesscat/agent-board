@@ -29,6 +29,23 @@ export function treeTasks<T extends TaskLike>(tasks: T[]): T[] {
     .flatMap((task) => [task, ...tasks.filter((sub) => sub.parentId === task.id).sort(rank)])
 }
 
+type TickedTask = TaskLike & { auto?: boolean; blocked: boolean; blockedReason: string }
+
+/**
+ * `tasks` with one of them ticked or unticked as the board does it (`updateTask` in src/server/features.ts), to draw
+ * a tick before the answer: its subtasks follow it, a task with subtasks is done once all of them are, and a done
+ * one waits on nobody. A phase the board ticks by its own fact (`auto`) does not follow its subtasks.
+ */
+export function tickTask<T extends TickedTask>(tasks: T[], id: number, done: boolean): T[] {
+  const tick = (task: T, to: boolean): T =>
+    to ? { ...task, done: true, blocked: false, blockedReason: '' } : { ...task, done: false }
+  const parentId = tasks.find((task) => task.id === id)?.parentId ?? null
+  const next = tasks.map((task) => (task.id === id || task.parentId === id ? tick(task, done) : task))
+  if (parentId === null) return next
+  const all = next.every((task) => task.parentId !== parentId || task.done)
+  return next.map((task) => (task.id === parentId && !task.auto ? tick(task, all) : task))
+}
+
 /**
  * The task a ticket works next: the first open one in tree order that is no container. An open parent
  * with open subtasks is skipped in favour of its subtasks (its last one ticked settles it done), so a

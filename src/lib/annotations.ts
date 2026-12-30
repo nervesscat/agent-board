@@ -24,6 +24,8 @@ export interface Annotation {
   /** A box or an ellipse, as its bounding box. */
   rect?: { x: number; y: number; w: number; h: number }
   text?: string
+  /** How the canvas breaks the text over lines. It is drawn into the picture and not kept in the document. */
+  lines?: string[]
   /** The angle the mark is turned by, in radians, about the centre of its unturned box; absent when never turned. */
   rotation?: number
   /** A box or an ellipse drawn filled with its colour; absent when it is drawn as an outline. */
@@ -49,6 +51,9 @@ const rect = z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number
  */
 export const ANNOTATION_TEXT_MAX = 2_000
 
+/** The thickest stroke the document takes, in image pixels: the canvas stops there too. */
+export const ANNOTATION_WIDTH_MAX = 200
+
 /**
  * The document `POST /api/uploads` takes in its `annotations` field: what the canvas wrote, and
  * nothing else. Bounds are generous but finite, so a broken client cannot fill the database.
@@ -63,7 +68,7 @@ export const annotationDocSchema = z.object({
         id: z.string().min(1).max(64),
         kind: z.enum(ANNOTATION_KINDS),
         color: z.string().min(1).max(32),
-        width: z.number().positive().max(200),
+        width: z.number().positive().max(ANNOTATION_WIDTH_MAX),
         points: z.array(point).max(20_000).optional(),
         from: point.optional(),
         to: point.optional(),

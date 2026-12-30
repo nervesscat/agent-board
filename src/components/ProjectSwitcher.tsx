@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
-import { FolderGit2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -21,21 +20,16 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
+import { Label } from '#/components/ui/label'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, patch, post, type Project, type ProjectRow } from '#/lib/api'
-import { type Kind, DEFAULT_KINDS, hasGitSide, principalOf } from '#/lib/kinds'
+import { type Kind, DEFAULT_KINDS, principalOf } from '#/lib/kinds'
 import { isCombined } from '#/lib/combined'
 import { moduleOf } from '#/lib/lastModule'
 import { rememberScope, scopeOfChoice, useProjectChoice, useProjects } from '#/lib/project'
+import { useOpeningName } from '#/lib/projectFrame'
 import { type Scope, formatScope, onlyProject, parseScope, projectsIn } from '#/lib/scope'
 import { type NavPage, showsPage } from '#/lib/scopePages'
 import { projectTabSearch, validateSettingsSearch } from '#/lib/settingsTabs'
@@ -61,6 +55,7 @@ export function ProjectSwitcher() {
   // Read after mount: /api/projects can answer before React has hydrated this page, and a name drawn
   // from it would not match the server's "Select a project".
   const hydrated = useHydrated()
+  const opening = useOpeningName()
   // Where the page does not use the project (Connect, the Settings page's Board tab) a new one is only
   // selected: the page stays, and its back button goes to the new project's Overview.
   const stays = !onProjectTab && (pathname === '/agents' || pathname === '/settings')
@@ -106,6 +101,8 @@ export function ProjectSwitcher() {
         projects={hydrated ? projects : undefined}
         scope={scopeOfChoice(choice)}
         settled={hydrated && choice.kind !== 'pending'}
+        // On a ticket opened from the list of several, the choice is theirs, not the ticket's own project.
+        opening={hydrated && choice.kind !== 'project' ? undefined : opening}
         onPick={go}
         onNew={() => setCreating(true)}
         onManage={() => setManaging(true)}
@@ -175,15 +172,17 @@ export function NewProject({
         >
           <DialogHeader>
             <DialogTitle>{t('projectSwitcher.newTitle')}</DialogTitle>
-            <DialogDescription>{t('projectSwitcher.newDescription')}</DialogDescription>
           </DialogHeader>
-          <Input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t('projectSwitcher.name')}
-            required
-            autoFocus
-          />
+          <div className="space-y-2">
+            <Label htmlFor="new-project-name">{t('projectSwitcher.name')}</Label>
+            <Input
+              id="new-project-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              autoFocus
+            />
+          </div>
           <KindPicker
             value={kinds}
             onChange={setKinds}
@@ -191,7 +190,7 @@ export function NewProject({
             onPrincipalChange={setLead}
           />
           <DialogFooter>
-            <Button type="submit" disabled={create.isPending}>
+            <Button type="submit" disabled={create.isPending || kinds.length === 0}>
               {t('projectSwitcher.create')}
             </Button>
           </DialogFooter>
@@ -219,7 +218,6 @@ function ManageProjects({
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('projectSwitcher.projects')}</DialogTitle>
-          <DialogDescription>{t('projectSwitcher.manageDescription')}</DialogDescription>
         </DialogHeader>
         <ul className="max-h-[60vh] divide-y overflow-y-auto rounded-md border">
           {projects.map((p) => (
@@ -235,6 +233,8 @@ function ProjectRowEditor({ p, onDeleted }: { p: ProjectRow; onDeleted: () => vo
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [name, setName] = useState(p.name)
+  const changed = name.trim() !== '' && name !== p.name
+  const field = useRef<HTMLInputElement>(null)
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['projects'] })
     qc.invalidateQueries({ queryKey: ['project', String(p.id)] })
@@ -262,24 +262,31 @@ function ProjectRowEditor({ p, onDeleted }: { p: ProjectRow; onDeleted: () => vo
   const openPrs = t('projectSwitcher.openPrs', { count: p.counts.openPrs })
 
   return (
-    <li className="space-y-1.5 p-3">
+    <li className="p-3">
       <form
         className="flex items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault()
-          if (name.trim() && name !== p.name) rename.mutate()
+          if (!changed) return
+          // The button goes once the name is saved: the focus is back on the field by then.
+          field.current?.focus()
+          rename.mutate()
         }}
       >
         <Input
+          ref={field}
           value={name}
           onChange={(e) => setName(e.target.value)}
           className="h-8"
           aria-label={t('projectSwitcher.nameOf', { name: p.name })}
           required
         />
-        <Button type="submit" size="sm" variant="outline" disabled={!name.trim() || name === p.name}>
-          {t('projectSwitcher.rename')}
-        </Button>
+        {/* Not in every row of the list: only where there is something to rename. */}
+        {changed && (
+          <Button type="submit" size="sm" variant="outline" disabled={rename.isPending}>
+            {t('projectSwitcher.rename')}
+          </Button>
+        )}
         <AlertDialog>
           <Tip content={t('projectSwitcher.deleteName', { name: p.name })}>
             <AlertDialogTrigger
@@ -304,27 +311,13 @@ function ProjectRowEditor({ p, onDeleted }: { p: ProjectRow; onDeleted: () => vo
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{t('projectSwitcher.keep')}</AlertDialogCancel>
-              <AlertDialogAction onClick={() => remove.mutate()}>
+              <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
                 {t('projectSwitcher.delete')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
       </form>
-      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-        {p.repos.length ? (
-          p.repos.map((r) => (
-            <Tip key={r.id} content={r.repoPath}>
-              <span className="inline-flex items-center gap-1 font-mono">
-                <FolderGit2 className="size-3" /> {r.name}
-              </span>
-            </Tip>
-          ))
-        ) : hasGitSide(p.kinds) ? (
-          <span>{t('projectSwitcher.noRepos')}</span>
-        ) : null}
-        <span className="ml-auto">{t('projectSwitcher.counts', { tickets, openPrs })}</span>
-      </div>
     </li>
   )
 }

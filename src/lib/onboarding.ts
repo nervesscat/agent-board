@@ -31,6 +31,8 @@ export interface Step {
   pending: boolean
   /** The board could not answer for this step: shown not done. */
   failed: boolean
+  /** The projects there are can do without it: it counts as done, and says that it is not needed. */
+  needless: boolean
 }
 
 export function steps(f: Facts): Step[] {
@@ -42,14 +44,20 @@ export function steps(f: Facts): Step[] {
       : f.projects.length > 0
     : undefined
   const tickets = f.projects?.some((p) => p.counts.tickets > 0)
+  const ready = tools ? tools.length === NEEDED_TOOLS.length && tools.every((t) => t.ok) : false
+  // git and gh serve a project's code: with projects, and none with code, there is nothing to install.
+  const needless = !ready && Boolean(f.projects?.length) && !f.projects!.some((p) => hasGitSide(p.kinds))
   const step = (id: StepId, source: unknown, done: boolean | undefined): Step => ({
     id,
     done: Boolean(done),
     pending: source === undefined,
     failed: source === null,
+    needless: false,
   })
   return [
-    step('tools', f.tools, tools ? tools.length === NEEDED_TOOLS.length && tools.every((t) => t.ok) : false),
+    needless
+      ? { id: 'tools', done: true, pending: false, failed: false, needless }
+      : step('tools', f.tools, ready),
     step('project', f.projects, repos),
     step('agent', f.tokens, f.tokens ? f.tokens.length > 0 : false),
     step('ticket', f.projects, tickets),

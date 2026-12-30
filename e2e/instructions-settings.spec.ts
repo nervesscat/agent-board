@@ -23,7 +23,9 @@ const SETTINGS = [
 test('the sidebar opens Instructions and the top bar opens Settings, each with only its own sections', async ({
   page,
   project,
+  human,
 }) => {
+  await ok(human.put(`/api/projects/${project.id}/instructions`, { data: { instructions: 'Run it.' } }))
   await page.goto(`/projects/${project.id}/instructions`)
   await expect(page.getByRole('heading', { level: 1, name: 'Instructions' })).toBeVisible()
   // The editor and its history, and nothing from the settings.
@@ -63,6 +65,8 @@ test('an old settings link and a menu saved before the split still land right', 
       data: { layout: base.filter((it) => it.id !== 'nav.instructions') },
     }),
   )
+
+  await ok(human.put(`/api/projects/${project.id}/instructions`, { data: { instructions: 'Run it.' } }))
 
   // An old link into the instructions history lands on the page that has it.
   await page.goto(`/projects/${project.id}/settings#instructions-history`)

@@ -43,7 +43,9 @@ test('clicking a Needs you entry opens it and it stops asking; a new one still s
   await page.getByRole('button', { name: 'Project', exact: true }).click()
   await page.getByRole('button', { name: 'All projects' }).click()
   const block = page.getByRole('heading', { level: 2, name: project.name, exact: true })
-  await expect(block.locator('xpath=ancestor::section[1]')).toContainText('1 waiting on you')
+  await expect(section(block.locator('xpath=ancestor::section[1]'), 'Needs you')).toContainText(
+    /Needs you\s*1/,
+  )
   await page.goto(`/projects/${project.id}`)
   await page.reload()
   await expect(entry(needsYou(page), read)).toHaveCount(0)

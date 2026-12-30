@@ -30,7 +30,7 @@ const post = (as: APIRequestContext, projectId: number, body: string) =>
 const stamped = (page: Page, iso: string) =>
   page.evaluate((at) => new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }), iso)
 
-test('the card shows the period’s report as markdown, with its author, time and version count', async ({
+test('the card shows the period’s report as markdown, with its author and time', async ({
   page,
   project,
   human,
@@ -52,7 +52,6 @@ test('the card shows the period’s report as markdown, with its author, time an
   await expect(card).not.toContainText('## Done')
   await expect(card).toContainText('enrique')
   await expect(card).toContainText(await stamped(page, report.createdAt))
-  await expect(card).toContainText('1 version')
   await expect(card.getByRole('button', { name: /^History \(/ })).toHaveCount(0)
 })
 
@@ -69,7 +68,6 @@ test('earlier versions open from the card, each with its own body and author', a
   const card = page.getByRole('region', { name: 'Report', exact: true })
 
   await expect(card.getByRole('listitem').filter({ hasText: 'the second take' })).toBeVisible()
-  await expect(card).toContainText('2 versions')
   await expect(card.getByText('the first take')).toHaveCount(0)
 
   // The toggle: an icon alone, floating in the card's top-right, its tip and name the count.
@@ -123,7 +121,7 @@ test.describe('at 390px with touch, light and dark', () => {
     const showBox = (await show.boundingBox())!
     for (const el of [
       card.getByRole('heading', { level: 2, name: 'Report', exact: true }),
-      card.getByRole('button', { name: 'replace', exact: true }),
+      card.getByRole('button', { name: 'Replace', exact: true }),
       card.getByRole('heading', { level: 2, name: 'Done' }).first(),
     ]) {
       const box = await el.boundingBox()
@@ -155,7 +153,7 @@ test.describe('at 390px with touch, light and dark', () => {
     }
   })
 
-  test('the Report switch fits the header with its word, a full tap target, and the off notice fits too', async ({
+  test('the Report switch fits the header, with a full tap target, on and off', async ({
     page,
     project,
     human,
@@ -175,18 +173,16 @@ test.describe('at 390px with touch, light and dark', () => {
       if (state === 'off') {
         await toggle.tap()
         await expect(toggle).not.toBeChecked()
-        await expect(card).toContainText('Reports are off for this project.')
+        await expect(generate).toHaveCount(0)
       }
       const rowBox = (await row.boundingBox())!
       expect(rowBox.height, state).toBeGreaterThanOrEqual(44)
-      // The switch and its word on the title's line.
+      // The switch on the title's line.
       const titleBox = (await title.boundingBox())!
-      for (const el of [toggle, card.getByText(state === 'on' ? 'On' : 'Off', { exact: true })]) {
-        const box = (await el.boundingBox())!
-        const middle = box.y + box.height / 2
-        expect(middle, state).toBeGreaterThan(titleBox.y)
-        expect(middle, state).toBeLessThan(titleBox.y + titleBox.height)
-      }
+      const box = (await toggle.boundingBox())!
+      const middle = box.y + box.height / 2
+      expect(middle, state).toBeGreaterThan(titleBox.y)
+      expect(middle, state).toBeLessThan(titleBox.y + titleBox.height)
       for (const el of [history, generate, title]) {
         if (!(await el.count())) continue
         expect(overlaps(rowBox, (await el.boundingBox())!), state).toBe(false)

@@ -23,7 +23,7 @@ const MISSING_BIN = 'C:\\nope\\a-folder-name-long-enough-to-wrap-at-phone-width\
 const BREAKS: Record<HostTool['name'], string> = {
   git: 'ticket branch and commit status, merged checks and cleanup',
   gh: 'the PR queue, CI status and PR tickets',
-  claude: "the board's own report generation (Reports → Generate)",
+  claude: "the board's own report generation (Daily → Generate with claude)",
   node: 'managed previews',
   pnpm: 'managed previews',
 }
@@ -124,6 +124,30 @@ test('names each missing tool, what it breaks and the fix; dismissed alone, back
   // Every tool found: no warning.
   await banner.getByRole('button', { name: 'Check the tools again' }).click()
   await expect(banner).toHaveCount(0)
+})
+
+test('a project with no code shows no warning about tools it does not use; one with code beside it does', async ({
+  page,
+  human,
+  project,
+}) => {
+  const music = await ok<{ id: number }>(
+    human.post('/api/projects', { data: { name: `EP ${Date.now()}`, kinds: ['music'] } }),
+  )
+  try {
+    await answer(page, check(gitMissing, ghSignedOut))
+    for (const place of [`/projects/${music.id}`, `/settings?tab=project&project=${music.id}`]) {
+      const read = page.waitForResponse('**/api/host-tools')
+      await page.goto(place)
+      await read
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(warning(page)).toHaveCount(0)
+    }
+    await page.goto(`/projects/${project.id}`)
+    await expect(warning(page).getByRole('listitem')).toHaveCount(2)
+  } finally {
+    await human.delete(`/api/projects/${music.id}`)
+  }
 })
 
 test('keeps the optional claude out: missing alone, it shows no warning', async ({ page }) => {

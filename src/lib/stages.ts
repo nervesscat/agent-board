@@ -14,6 +14,13 @@ export const stageOf = (stages: StageLike[], key: string): StageLike =>
 export const newTicketStage = (stages: StageLike[]): StageLike | undefined =>
   stages.find((s) => s.kind === 'open') ?? stages[0]
 
+/**
+ * The stage an agent asked for the next ticket looks in: the last open stage (the one just before work starts, To
+ * do rather than Backlog), else the first stage. The server puts a ticket with no stage given there too.
+ */
+export const nextTicketStage = <T extends StageLike>(stages: T[]): T | undefined =>
+  [...stages].reverse().find((s) => s.kind === 'open') ?? stages[0]
+
 export const isClosed = (kind: StageKind) => kind === 'done' || kind === 'cancelled'
 
 /**
@@ -56,8 +63,8 @@ const BADGE: Record<StageColor, string> = {
   teal: 'bg-teal-500/15 text-teal-700 dark:text-teal-400',
   emerald: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
   lime: 'bg-lime-500/15 text-lime-700 dark:text-lime-400',
-  amber: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
-  orange: 'bg-orange-500/15 text-orange-700 dark:text-orange-400',
+  amber: 'bg-amber-500/15 text-amber-800 dark:text-amber-400',
+  orange: 'bg-orange-500/15 text-orange-800 dark:text-orange-400',
   rose: 'bg-rose-500/15 text-rose-700 dark:text-rose-400',
   pink: 'bg-pink-500/15 text-pink-700 dark:text-pink-400',
   violet: 'bg-violet-500/15 text-violet-700 dark:text-violet-400',

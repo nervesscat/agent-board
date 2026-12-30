@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { BrowseButton } from '#/components/FolderPicker'
+import { CopyPath, PathText } from '#/components/PathText'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -29,9 +30,18 @@ export type Folder = Project['folders'][number]
 /**
  * The plain folders a project with no software kind keeps its work in, by name: a ticket names one of
  * them, and agents read the list in get_project. The project's Folders page shows it (a project with a
- * software kind has none: its repositories are its work).
+ * software kind has none: its repositories are its work). While there is none, `workFolder` is the one the board keeps
+ * for the project, and the page says where it is: the files an agent makes are there.
  */
-export function ProjectFolders({ projectId, folders }: { projectId: string; folders: Folder[] }) {
+export function ProjectFolders({
+  projectId,
+  folders,
+  workFolder,
+}: {
+  projectId: string
+  folders: Folder[]
+  workFolder: string | null
+}) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [editing, setEditing] = useState<number | 'new' | null>(null)
@@ -64,7 +74,10 @@ export function ProjectFolders({ projectId, folders }: { projectId: string; fold
   return (
     <section aria-label={t('projectSettings.folders.title')} className="space-y-3">
       {folders.length === 0 && editing !== 'new' && (
-        <p className="text-sm text-muted-foreground">{t('projectSettings.folders.empty')}</p>
+        <div>
+          <p className="text-sm text-muted-foreground">{t('projectSettings.folders.empty')}</p>
+          {workFolder && <CopyPath path={workFolder} />}
+        </div>
       )}
       <ul className="space-y-2">
         {folders.map((f) =>
@@ -83,7 +96,7 @@ export function ProjectFolders({ projectId, folders }: { projectId: string; fold
             <li key={f.id} className="flex items-start gap-2 text-sm" aria-label={f.name}>
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="break-words font-medium">{f.name}</div>
-                <div className="truncate font-mono text-xs text-muted-foreground">{f.path}</div>
+                <PathText path={f.path} className="font-mono text-xs text-muted-foreground" />
               </div>
               <Tip content={t('projectSettings.folders.edit')}>
                 <Button
@@ -125,7 +138,7 @@ export function ProjectFolders({ projectId, folders }: { projectId: string; fold
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>{t('projectSettings.folders.cancel')}</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => remove.mutate(f.id)}>
+                    <AlertDialogAction variant="destructive" onClick={() => remove.mutate(f.id)}>
                       {t('projectSettings.folders.delete')}
                     </AlertDialogAction>
                   </AlertDialogFooter>
@@ -172,6 +185,9 @@ function FolderForm({
   const qc = useQueryClient()
   const [name, setName] = useState(folder?.name ?? '')
   const [folderPath, setFolderPath] = useState(folder?.path ?? '')
+  // What the server refused (a path that is not there, a name in use), under the fields until one of them changes.
+  const [refused, setRefused] = useState('')
+  useEffect(() => setRefused(''), [name, folderPath])
   const save = useMutation({
     mutationFn: () => {
       const body = { name, path: folderPath }
@@ -184,14 +200,16 @@ function FolderForm({
       toast.success(t('common.saved'))
       onDone()
     },
-    onError: (err) => toast.error(errorMessage(err)),
+    onError: (err) => setRefused(errorMessage(err)),
   })
   return (
     <form
       className="space-y-3 rounded-lg border p-3"
       onSubmit={(e) => {
         e.preventDefault()
-        if (!save.isPending) save.mutate()
+        if (save.isPending) return
+        setRefused('')
+        save.mutate()
       }}
     >
       <div className="grid gap-3 sm:grid-cols-2">
@@ -229,6 +247,11 @@ function FolderForm({
           </div>
         </div>
       </div>
+      {refused && (
+        <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">
+          {refused}
+        </p>
+      )}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" disabled={save.isPending} onClick={onDone}>
           {t('projectSettings.folders.cancel')}

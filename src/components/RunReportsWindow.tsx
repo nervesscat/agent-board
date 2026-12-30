@@ -139,7 +139,13 @@ function ReportList({
     unrated: t('runReportsWindow.rating.unrated'),
   }
 
-  if (!reports.length) return <p className="text-sm text-muted-foreground">{t('runReportsWindow.none')}</p>
+  if (!reports.length)
+    return (
+      <div className="space-y-1 text-sm">
+        <p>{t('runReportsWindow.none')}</p>
+        <p className="text-muted-foreground">{t('runReportsWindow.noneText')}</p>
+      </div>
+    )
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">
@@ -188,8 +194,9 @@ function ReportList({
         />
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p aria-live="polite" className="text-xs text-muted-foreground">
-          {t('runReportsWindow.count', { shown: shown.length, count: reports.length })}
+        {/* How many the filters leave: without any it is the list itself. */}
+        <p aria-live="polite" className="text-xs text-muted-foreground empty:hidden">
+          {hasFilters(filters) && t('runReportsWindow.count', { shown: shown.length, count: reports.length })}
         </p>
         {hasFilters(filters) && (
           <Button variant="ghost" size="xs" onClick={() => onFilters(NO_REPORT_FILTERS)}>

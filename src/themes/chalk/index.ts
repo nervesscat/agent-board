@@ -6,6 +6,5 @@
 export const theme = {
   slug: 'chalk',
   label: 'Chalk',
-  description: 'Chalk strokes on a dark board, with hand-drawn edges.',
   themeColor: { light: '#ede9f1', dark: '#1b3229' },
 } as const

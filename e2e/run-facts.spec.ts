@@ -1,16 +1,18 @@
 import type { Page } from '@playwright/test'
 
-import { expect, expectTooltip, test } from './fixtures'
+import { expect, expectTooltip, test, tooltip } from './fixtures'
 import { writeReport } from './runReports'
 import { age, create, errorsOn, record, scrollsSideways } from './workTimeline'
 
 /**
- * The model, effort and CLI a run has, on the ticket page: on the timeline's line for the ticket, and in each step's
- * facts. A value the launcher asked for carries "requested" with its explanation behind an info icon; a step with no
- * facts reads "Unknown", never a guessed model.
+ * The model, effort and CLI a run has, on the ticket page: the model in the Timeline's header, the rest behind its
+ * info icon, and all of it in each step's facts. The tip says when the board has only a launcher's word for them; a
+ * step with no facts reads "Unknown", never a guessed model.
  */
 
 const timeline = (page: Page) => page.getByRole('region', { name: 'Timeline' }).getByTestId('work-timeline')
+/** The model the ticket last ran on, in the card's header. */
+const ranOn = (page: Page) => page.getByRole('region', { name: 'Timeline' }).getByTestId('ran-on')
 const step = (page: Page, phase: string) =>
   timeline(page).locator(`[data-kind="span"][data-phase="${phase}"]`)
 
@@ -66,18 +68,16 @@ test('the ticket shows the model its run was started with, marked requested, and
   const t = await workedTicket(human, agent, project)
   await page.goto(`/projects/${project.id}/features/${t.id}`)
 
-  // The ticket's line: its last run that names a model.
-  const line = timeline(page).getByTestId('run-facts').first()
-  await expect(line).toContainText('Ran on')
-  await expect(line).toContainText('Haiku 5.5')
-  await expect(line).toContainText('requested')
-  await expect(line).toContainText('High effort')
-  await expect(line).toContainText('Claude Code')
-  // The explanation of "requested" is behind its icon, shown on hover.
-  await expectTooltip(
-    page.getByRole('button', { name: 'About requested', exact: true }),
-    /The launcher or the agent said what it ran on/,
-  )
+  // The card's header: the model of its last run that names one, and only that.
+  await expect(ranOn(page).locator('span').first()).toHaveText('Haiku 5.5')
+  await expect(timeline(page).getByTestId('run-facts')).toHaveCount(0)
+  // The effort, the CLI and where the board has them from are behind its icon, by hover and by keyboard.
+  const about = page.getByRole('button', { name: 'About Haiku 5.5', exact: true })
+  const facts = /^Ran on Haiku 5\.5\nHigh effort\nClaude Code\nAs the agent or its launcher said\./
+  await expectTooltip(about, facts)
+  await page.mouse.move(0, 0)
+  await about.focus()
+  await expect(tooltip(page)).toHaveText(new RegExp(facts.source.replaceAll('\\n', '\\s*')))
 
   // Each step names its own model: the builder's Haiku, the verifier's Codex (a helper's own), and the hunter's none.
   await step(page, 'build').click()
@@ -93,7 +93,7 @@ test('the ticket shows the model its run was started with, marked requested, and
   await page.keyboard.press('Escape')
   // A reload shows the same words: they come from the board, not from the page's state.
   await page.reload()
-  await expect(timeline(page).getByTestId('run-facts').first()).toContainText('Haiku 5.5')
+  await expect(ranOn(page)).toContainText('Haiku 5.5')
   await page.keyboard.press('Escape')
   await timeline(page).screenshot({ path: test.info().outputPath('run-facts-desktop.png') })
   expect(errors).toEqual([])
@@ -143,12 +143,15 @@ test.describe('on a phone, in light and in dark', () => {
   }, testInfo) => {
     const t = await workedTicket(human, agent, project)
     await page.goto(`/projects/${project.id}/features/${t.id}`)
-    await expect(timeline(page).getByTestId('run-facts').first()).toBeVisible()
+    await expect(ranOn(page)).toBeVisible()
     expect(await scrollsSideways(page)).toBe(false)
-    // The line sits inside the 390 px screen, not past its edge.
-    const box = await timeline(page).getByTestId('run-facts').first().boundingBox()
+    // The model sits inside the 390 px screen, not past its edge, and a tap on its icon opens the rest.
+    const box = await ranOn(page).boundingBox()
     expect(box).not.toBeNull()
     expect(box!.x + box!.width).toBeLessThanOrEqual(390)
+    await page.getByRole('button', { name: 'About Haiku 5.5', exact: true }).tap()
+    await expect(tooltip(page)).toContainText('High effort')
+    await page.keyboard.press('Escape')
     await timeline(page).screenshot({ path: testInfo.outputPath('run-facts-phone.png') })
     await step(page, 'build').click()
     await expect(page.getByRole('dialog')).toContainText('Haiku 5.5')
@@ -160,7 +163,7 @@ test.describe('on a phone, in light and in dark', () => {
 test.describe('a long model id on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
-  test('a 100-character model id wraps inside the screen, with no sideways scroll', async ({
+  test('a 100-character model id stays inside the screen, with no sideways scroll', async ({
     page,
     project,
     human,
@@ -178,9 +181,9 @@ test.describe('a long model id on a phone', () => {
     age(t.id, 5)
     await record(agent, project, t.id, { kind: 'span_end', agent: 'builder' })
     await page.goto(`/projects/${project.id}/features/${t.id}`)
-    await expect(timeline(page).getByTestId('run-facts').first()).toContainText(long)
+    await expect(ranOn(page)).toContainText(long)
     expect(await scrollsSideways(page)).toBe(false)
-    const box = await timeline(page).getByTestId('run-facts').first().boundingBox()
+    const box = await ranOn(page).boundingBox()
     expect(box).not.toBeNull()
     expect(box!.x + box!.width).toBeLessThanOrEqual(390)
   })
@@ -207,9 +210,9 @@ test.describe('a long model id on a phone, in dark', () => {
     age(t.id, 5)
     await record(agent, project, t.id, { kind: 'span_end', agent: 'builder' })
     await page.goto(`/projects/${project.id}/features/${t.id}`)
-    await expect(timeline(page).getByTestId('run-facts').first()).toContainText(long)
+    await expect(ranOn(page)).toContainText(long)
     expect(await scrollsSideways(page)).toBe(false)
-    const box = await timeline(page).getByTestId('run-facts').first().boundingBox()
+    const box = await ranOn(page).boundingBox()
     expect(box).not.toBeNull()
     expect(box!.x + box!.width).toBeLessThanOrEqual(390)
     await timeline(page).screenshot({ path: testInfo.outputPath('run-facts-dark-phone-long-id.png') })
@@ -222,7 +225,7 @@ test.describe('dark', () => {
   test('the line and the step read in dark too', async ({ page, project, human, agent }, testInfo) => {
     const t = await workedTicket(human, agent, project)
     await page.goto(`/projects/${project.id}/features/${t.id}`)
-    await expect(timeline(page).getByTestId('run-facts').first()).toContainText('Haiku 5.5')
+    await expect(ranOn(page)).toContainText('Haiku 5.5')
     await timeline(page).screenshot({ path: testInfo.outputPath('run-facts-dark.png') })
     await step(page, 'build').click()
     await expect(page.getByRole('dialog')).toContainText('Haiku 5.5')
@@ -230,15 +233,11 @@ test.describe('dark', () => {
   })
 })
 
-test('a ticket with no runs shows no model line, only its empty timeline', async ({
-  page,
-  project,
-  human,
-}) => {
+test('a ticket with no runs shows no model, only its empty timeline', async ({ page, project, human }) => {
   const t = await create(human, project, { title: 'Not started yet', status: 'in_progress' })
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await expect(page.getByRole('heading', { name: 'Not started yet' })).toBeVisible()
-  // The timeline has answered (with its empty state) before the line is looked for.
+  // The timeline has answered (with its empty state) before the model is looked for.
   await expect(timeline(page)).toBeVisible()
-  await expect(timeline(page).getByTestId('run-facts')).toHaveCount(0)
+  await expect(ranOn(page)).toHaveCount(0)
 })

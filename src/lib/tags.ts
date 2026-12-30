@@ -5,6 +5,12 @@ export const MAX_TAG_LENGTH = 40
 /** A tag as the server keeps it: runs of whitespace made one space, trimmed. */
 export const normalizeTag = (raw: string) => raw.replace(/\s+/g, ' ').trim()
 
+/** What ends a tag as it is typed: the comma, and the ones a Chinese, a Japanese and an Arabic keyboard give for it. */
+const COMMA = /[,，、،]/
+
+/** Typed or pasted text as its comma-separated parts. */
+export const tagParts = (text: string): string[] => text.split(COMMA)
+
 /**
  * `tags` with each comma-separated part of `text` added after them, in order. Empty parts are left
  * out, and so is a tag already there in any casing: the first one keeps its casing, as the server
@@ -13,7 +19,7 @@ export const normalizeTag = (raw: string) => raw.replace(/\s+/g, ' ').trim()
 export function addTags(tags: string[], text: string): string[] {
   const seen = new Set(tags.map((t) => t.toLowerCase()))
   const out = [...tags]
-  for (const part of text.split(',')) {
+  for (const part of tagParts(text)) {
     const tag = normalizeTag(part)
     if (!tag || seen.has(tag.toLowerCase())) continue
     seen.add(tag.toLowerCase())

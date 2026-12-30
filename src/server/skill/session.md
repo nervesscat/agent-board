@@ -41,8 +41,8 @@ What you do with it:
 - **Say in your first message** what you found there and how you continue with it.
 
 A quiet ticket is not proof that nobody is working: the read says when each one was last heard from
-(`lastHeardAt`, `silentMinutes`), and an agent that records no events is invisible to it. Before you
-call a quiet ticket free, read its own `get_ticket` (`work.open`).
+(`lastHeardAt`, `silentMinutes`), and an agent that records no events is seen there only by its claim and
+its posts. Before you call a quiet ticket free, read its own `get_ticket` (`work.open`).
 
 ## Make yourself visible
 

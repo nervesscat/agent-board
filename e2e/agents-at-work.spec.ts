@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { expect, ok, section, test } from './fixtures'
 import { record, scrollsSideways, stalledTicket } from './workTimeline'
@@ -119,6 +119,39 @@ test('agents on tickets in other stages stay', async ({ page, project, api, agen
   await expect(pets(page)).toHaveCount(stages.length)
 })
 
+test('an agent that claims and posts, and records no events, reads the same in every card', async ({
+  page,
+  project,
+  api,
+  agent,
+  human,
+}) => {
+  const t = await api.ticket({ title: 'Written without events', status: 'in_progress' })
+  await ok(agent.patch(`/api/tickets/${t.id}`, { data: { assignee: 'claude' } }))
+  await page.goto(`/projects/${project.id}`)
+  const line = section(page, 'In progress').getByRole('listitem').getByTestId('work-line')
+  await expect(pets(page)).toContainText('claude · Working')
+  await expect(pets(page)).toHaveAccessibleName(/, not heard from yet, working$/)
+  await expect(line).toHaveAccessibleName('Working now · no word yet')
+
+  await ok(agent.post(`/api/tickets/${t.id}/updates`, { data: { body: 'Half of it is written.' } }))
+  await page.reload()
+  await expect(pets(page)).toHaveAccessibleName(/, last heard just now, working$/)
+  await expect(line).toHaveAccessibleName('Working now · last word 0m')
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await expect(page.getByRole('region', { name: 'Timeline' }).getByTestId('work-line')).toHaveAccessibleName(
+    /^Working now · last word \d+m$/,
+  )
+
+  // A person's own ticket has no agent at work on it.
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { status: 'done' } }))
+  const mine = await api.ticket({ title: 'Mine', status: 'in_progress' })
+  await ok(human.patch(`/api/tickets/${mine.id}`, { data: { assignee: 'enrique' } }))
+  await page.goto(`/projects/${project.id}`)
+  await expect(section(page, 'In progress')).toContainText('Mine')
+  await expect(pets(page)).toHaveCount(0)
+})
+
 test('a stalled ticket sleeps', async ({ page, project, human, agent }) => {
   const { t } = await stalledTicket(human, agent, project)
   await page.goto(`/projects/${project.id}`)
@@ -127,6 +160,8 @@ test('a stalled ticket sleeps', async ({ page, project, human, agent }) => {
     .first()
   await expect(sleeper).toHaveAttribute('data-state', 'asleep')
   await expect(sleeper).toHaveAccessibleName(/quiet/)
+  // How long it has been quiet stands beside its name, once: the rest is in the tooltip.
+  await expect(sleeper).toContainText(/claude · Quiet \d+m$/)
   await expect(sleeper.locator('svg[data-pet="asleep"]')).toBeVisible()
 })
 
@@ -209,12 +244,26 @@ test('on a phone the pets stack one under another, each with its line beside it'
   const line = (await first.locator('span.truncate').first().boundingBox())!
   expect(line.x).toBeGreaterThanOrEqual(art.x + art.width)
   expect(Math.abs(line.y + line.height / 2 - (art.y + art.height / 2))).toBeLessThan(art.height)
-  // A long title is cut with an ellipsis and stays inside its row, not run on.
-  const title = first.locator('span.truncate').first()
-  await expect(title).toContainText('…')
-  expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await expectCutAtItsWidth(first)
   await card(page).screenshot({ path: test.info().outputPath('phone.png'), animations: 'disabled' })
 })
+
+/** A title longer than its row is cut with an ellipsis at the row's own width: it uses the room and never runs on. */
+async function expectCutAtItsWidth(row: Locator) {
+  const title = await row
+    .locator('span.truncate')
+    .first()
+    .evaluate((el) => ({
+      longer: el.scrollWidth > el.clientWidth,
+      overflow: getComputedStyle(el).textOverflow,
+      right: el.getBoundingClientRect().right,
+    }))
+  expect(title.longer).toBe(true)
+  expect(title.overflow).toBe('ellipsis')
+  const box = (await row.boundingBox())!
+  expect(title.right).toBeLessThanOrEqual(box.x + box.width)
+  expect(title.right).toBeGreaterThan(box.x + box.width - 16)
+}
 
 /** The pets' boxes, in order, and the distinct rows (top edges) and columns (left edges) they sit on. */
 async function layout(page: Page) {
@@ -236,7 +285,10 @@ test('on a wide screen the pets are a grid: several per row, wrapping onto more 
   agent,
 }) => {
   for (let i = 1; i <= 9; i++) {
-    const t = await api.ticket({ title: `Grid ${i} with a title that is rather long`, status: 'in_progress' })
+    const t = await api.ticket({
+      title: `Grid ${i} with a title that is longer than the cell it sits in`,
+      status: 'in_progress',
+    })
     await record(agent, project, t.id, { kind: 'span_start', phase: 'build' })
   }
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -257,10 +309,7 @@ test('on a wide screen the pets are a grid: several per row, wrapping onto more 
   // No horizontal scroll inside the card either.
   expect(await card(page).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   // The art is still beside its ticket line, and a long title is cut inside its cell.
-  const first = pets(page).first()
-  const title = first.locator('span.truncate').first()
-  await expect(title).toContainText('…')
-  expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await expectCutAtItsWidth(pets(page).first())
   await card(page).screenshot({ path: test.info().outputPath('wide.png'), animations: 'disabled' })
 })
 

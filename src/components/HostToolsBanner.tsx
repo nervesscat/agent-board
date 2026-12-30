@@ -8,16 +8,33 @@ import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, type HostTools, post } from '#/lib/api'
 import { hostToolText } from '#/lib/hostToolText'
+import { hasGitSide } from '#/lib/kinds'
+import { useProjectChoice, useProjects } from '#/lib/project'
 import { useHydrated } from '#/lib/useHydrated'
 
 /**
- * On every page, while a tool the board runs is missing on its machine (or gh is signed out): each one,
- * what it breaks and how to fix it. Optional tools stay out: claude only writes the board's own reports,
- * which the Reports page asks for and explains there. Each can be dismissed on its own until the next
- * check (Check again, or the board's restart) finds it still missing; one found again goes away.
+ * Whether the page is about something these tools serve: a project with a git side, or, where no one project is
+ * meant, any project that has one. A music or writing project has no pull requests, branches or previews to lose.
+ */
+function useGitSideInView(): boolean {
+  const choice = useProjectChoice()
+  const { data: projects, isError } = useProjects()
+  // A list that failed to load hides no warning.
+  if (isError) return true
+  if (choice.kind === 'pending') return false
+  const inView = choice.kind === 'project' ? projects?.filter((p) => String(p.id) === choice.id) : projects
+  return inView?.some((p) => hasGitSide(p.kinds)) ?? false
+}
+
+/**
+ * On every page where a project with a git side is in view, while a tool the board runs is missing on its machine
+ * (or gh is signed out): each one, what it breaks and how to fix it. Optional tools stay out: claude only writes the
+ * board's own reports, which the Reports page asks for and explains there. Each can be dismissed on its own until the
+ * next check (Check again, or the board's restart) finds it still missing; one found again goes away.
  */
 export function HostToolsBanner() {
   const { t } = useTranslation()
+  const needed = useGitSideInView()
   const queryClient = useQueryClient()
   const { data } = useQuery({
     queryKey: ['host-tools'],
@@ -38,7 +55,7 @@ export function HostToolsBanner() {
   const shown = (data?.tools ?? []).filter(
     (tool) => !tool.ok && !tool.optional && dismissed[tool.name] !== data!.checkedAt,
   )
-  if (!hydrated || !data || !shown.length) return null
+  if (!hydrated || !data || !shown.length || !needed) return null
   const dismiss = (name: string) => {
     const next = { ...dismissed, [name]: data.checkedAt }
     setDismissed(next)
