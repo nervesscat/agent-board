@@ -1,10 +1,11 @@
 import type { TFunction } from 'i18next'
-import { Check, ChevronRight, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Actor } from '#/components/Actor'
 import { AgentAvatar } from '#/components/AgentAvatar'
+import { FoldSummary } from '#/components/FoldSummary'
 import { RanOn } from '#/components/RunFacts'
 import { Markdown } from '#/components/Markdown'
 import { Badge } from '#/components/ui/badge'
@@ -56,11 +57,8 @@ export function RunReportView({ r }: { r: RunReport }) {
         </Tip>
       </div>
 
-      <details className="group/facts text-sm">
-        <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-xs text-muted-foreground outline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-          <ChevronRight className="size-3.5 group-open/facts:rotate-90" aria-hidden />
-          {t('pageError.details')}
-        </summary>
+      <details className="text-sm">
+        <FoldSummary className="text-xs">{t('pageError.details')}</FoldSummary>
         <div className="mt-2 space-y-3">
           <dl className="flex flex-wrap gap-x-6 gap-y-2">
             <Fact name={runReportDurationLabel(r.durationSource, t)}>{runReportDuration(r, t)}</Fact>

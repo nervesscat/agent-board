@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, ChevronRight, Download, RefreshCw, TriangleAlert } from 'lucide-react'
+import { CheckCircle2, Download, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { FoldSummary } from '#/components/FoldSummary'
 import { Button } from '#/components/ui/button'
 import { ApiError, errorMessage, post } from '#/lib/api'
 import type { AgentClient } from '#/lib/constants'
@@ -167,11 +168,10 @@ export function SkillInstallButton({
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-sm font-medium">{t(keys.installed)}</p>
             {result.files.length > 0 && (
-              <details className="group/files text-xs">
-                <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-                  <ChevronRight className="size-3.5 group-open/files:rotate-90" aria-hidden />
+              <details className="text-xs">
+                <FoldSummary>
                   {t('skills.installedFiles')} · {result.files.length}
-                </summary>
+                </FoldSummary>
                 <ul
                   className="mt-1.5 space-y-0.5 font-mono [overflow-wrap:anywhere]"
                   aria-label={t('skills.installedFiles')}

@@ -6,6 +6,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { CopyBlock } from '#/components/AgentPicker'
+import { FoldSummary } from '#/components/FoldSummary'
 import { SkillFileDiffDialog } from '#/components/SkillFileDiff'
 import { TitleTip } from '#/components/TitleTip'
 import { Badge } from '#/components/ui/badge'
@@ -94,9 +95,9 @@ export function ReviewSkills({
       />
       {paths.length > 0 && (
         <details className="rounded-md border">
-          <summary className="cursor-pointer px-3 py-2 text-xs text-muted-foreground">
+          <FoldSummary className="w-full px-3 py-2 text-xs">
             {t('skills.filesInstalled', { count: paths.length })}
-          </summary>
+          </FoldSummary>
           <ul className="border-t p-3 font-mono text-xs text-muted-foreground">
             {paths.map((p) => (
               // i18n-ignore: a path

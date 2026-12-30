@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { FoldSummary } from '#/components/FoldSummary'
 import { Skeleton } from '#/components/ui/skeleton'
 import { errorMessage, get, type WorkflowEffective } from '#/lib/api'
 import type { Complexity } from '#/lib/constants'
@@ -38,13 +38,12 @@ export function WhatAgentsRead({
     <details
       open={open}
       onToggle={(e) => setOpen(e.currentTarget.open)}
-      className="group rounded-lg border bg-card"
+      className="rounded-lg border bg-card"
       data-reads
     >
-      <summary className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-        <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
+      <FoldSummary className="w-full gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground">
         {t('workflowReads.title')}
-      </summary>
+      </FoldSummary>
       <div className="border-t p-3">
         {error ? (
           <p role="alert" className="text-sm text-destructive">

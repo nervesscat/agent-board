@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { BackToModule } from '#/components/BackToModule'
 import { AgentPicker, CopyBlock } from '#/components/AgentPicker'
 import { AgentNameField, AgentTokenList, useAgentToken } from '#/components/AgentTokens'
+import { FoldSummary } from '#/components/FoldSummary'
 import { InfoTip } from '#/components/InfoTip'
 import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { SkillInstallButton, useSkillToken } from '#/components/SkillInstall'
@@ -371,9 +372,9 @@ function ConnectAgents() {
             </div>
             {skill.data && (
               <details className="rounded-md border">
-                <summary className="cursor-pointer px-3 py-2 text-xs text-muted-foreground">
+                <FoldSummary className="w-full px-3 py-2 text-xs">
                   {t('connect.step2.previewSkill')}
-                </summary>
+                </FoldSummary>
                 <pre className="max-h-96 overflow-auto border-t p-3 font-mono text-xs whitespace-pre-wrap">
                   {skill.data}
                 </pre>

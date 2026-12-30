@@ -3,6 +3,7 @@ import { RotateCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyBlock } from '#/components/AgentPicker'
+import { FoldSummary } from '#/components/FoldSummary'
 import { Button, buttonVariants } from '#/components/ui/button'
 
 /** Where it happened, what, and the way there: one browser's stack starts with the message, another's has none. */
@@ -40,9 +41,7 @@ export function PageError({ error, alone = false }: ErrorComponentProps & { alon
         </Link>
       </div>
       <details className="text-sm">
-        <summary className="w-fit cursor-pointer text-muted-foreground hover:text-foreground">
-          {t('pageError.details')}
-        </summary>
+        <FoldSummary>{t('pageError.details')}</FoldSummary>
         <CopyBlock text={detailsOf(error, href)} />
       </details>
     </div>

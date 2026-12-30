@@ -4,6 +4,7 @@ import { Play, RotateCw } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { FoldSummary } from '#/components/FoldSummary'
 import { InfoTip } from '#/components/InfoTip'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
@@ -162,9 +163,7 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
               log
             ) : (
               <details>
-                <summary className="cursor-pointer text-muted-foreground select-none">
-                  {tr('resumeCard.log')}
-                </summary>
+                <FoldSummary>{tr('resumeCard.log')}</FoldSummary>
                 <div className="mt-1.5">{log}</div>
               </details>
             ))}

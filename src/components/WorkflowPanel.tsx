@@ -1,9 +1,10 @@
-import { ArrowDown, ArrowUp, ChevronRight, MinusCircle, MousePointerClick, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, MinusCircle, MousePointerClick, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AgentAvatar } from '#/components/AgentAvatar'
 import { Clamp } from '#/components/Clamp'
+import { FoldSummary } from '#/components/FoldSummary'
 import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
 import { ChangedChip, Chip } from '#/components/WorkflowChips'
@@ -188,11 +189,10 @@ function PanelBody({
 
       {node.kind === 'step' && (
         // Another step opens closed again.
-        <details key={node.id} className="group" data-handoff>
-          <summary className="flex w-fit cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-            <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
+        <details key={node.id} data-handoff>
+          <FoldSummary className="text-xs font-medium">
             {node.next ? t('workflowPanel.handoffTo', { next: node.next }) : t('workflowPanel.result')}
-          </summary>
+          </FoldSummary>
           <div
             data-handoff-text
             className="mt-1.5 border-l-2 border-border pl-2.5 text-[0.8125rem] leading-relaxed wrap-anywhere text-foreground/85"

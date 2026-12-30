@@ -1,6 +1,6 @@
 import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, Copy, RefreshCw } from 'lucide-react'
+import { Copy, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import { FoldSummary } from '#/components/FoldSummary'
 import { InfoTip } from '#/components/InfoTip'
 import { SECTION_TITLE } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
@@ -111,11 +112,8 @@ export function TailnetEntrance() {
       <ServeStatus state={s} />
 
       {/* What to do is said above; each reading behind it is here for whoever has to look further. */}
-      <details className="group text-sm">
-        <summary className="flex w-fit cursor-pointer items-center gap-1 rounded-sm text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-          <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
-          {t('ticketPage.details')}
-        </summary>
+      <details className="text-sm">
+        <FoldSummary>{t('ticketPage.details')}</FoldSummary>
         <div className="mt-2 space-y-2">
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md border p-3 text-sm">
             <dt className="text-muted-foreground">{t('tailnet.tailscale')}</dt>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { FoldSummary } from '#/components/FoldSummary'
 import { InfoTip } from '#/components/InfoTip'
 import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
@@ -328,9 +329,7 @@ function ReportBugDialog({
             onToggle={(e) => setShowBody((e.target as HTMLDetailsElement).open)}
             className="text-sm"
           >
-            <summary className="cursor-pointer text-muted-foreground">
-              {t('settings.board.reports.bugPreview')}
-            </summary>
+            <FoldSummary>{t('settings.board.reports.bugPreview')}</FoldSummary>
             <div className="mt-2">
               {preview.isError ? (
                 <p role="alert" className="text-sm text-destructive">
