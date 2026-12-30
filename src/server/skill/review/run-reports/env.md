@@ -8,8 +8,9 @@ This template is `run-reports/env.md`: fill it in, with `write_run_report`, befo
 
 Every run of a default agent — `spec`, `builder`, `runner`, `env`, `verify`, `hunt`, `refute`
 and `intent` — and of a project's own agent ends with one run report: one report per subagent run, written before it hands back. The
-report is part of finishing: a run that hands back without one has not finished. The orchestrator
-writes none (nor does a ticket agent that only drives rounds); a ticket with three review rounds has
+report is part of finishing: a run that hands back without one has not finished. An
+orchestrator that only drives others writes none; an agent that builds the change itself, with no builder
+subagent, writes the builder's, so no ticket ends without a report. A ticket with three review rounds has
 three reports of an agent, one per round.
 
 Each agent has its own template under `run-reports/` (beside `agents/` in the review bundle), which

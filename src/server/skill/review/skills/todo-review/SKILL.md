@@ -196,7 +196,7 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    required when the ticket's workflow lists CI as skipped, turned off on the Workflow page, and the
    summary says so),
    `missingRunReports` is empty (it names the runs that still have no report; none listed means every
-   run has one: the phase agents write theirs, the orchestrator writes none), `missingReviewPhases` is
+   run has one: the agents write theirs, and a ticket agent that built the change itself writes the builder's), `missingReviewPhases` is
    empty (it names each phase of the ticket's workflow that its last review round lacks, none skipped;
    a round the ticket agent skipped because its head SHA's review had already survived is reused,
    named in the summary, and not rerun). What a ticket must have run comes from its own workflow
@@ -209,8 +209,7 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    intent step, locked above low: after the last review round and before the hand-off, and again after a human comment that sent
    the ticket back;
    at its step's effort (`auto` by default in every preset, which follows the ticket's complexity), from only the human's words (their answers in the ticket and on decision cards included) and attachments and the result (or the app the ticket agent starts from the worktree when no preview runs before the check), never the builder's
-   plan, the spec, the review's findings or the options an agent put on a card; `does not match` goes back to the builder, then the gate, then one more review round of the
-   workflow's phases (outside the round budget; the loop repeats until the check matches, with no card), then the intent check
+   plan, the spec, the review's findings or the options an agent put on a card; `does not match` goes back to the builder, then the gate and the review step's fix check (no review round is added; the loop repeats until the check matches, with no card), then the intent check
    again; a UI check drives the running result at desktop and phone width, light and dark, and uses the feature once, and without that drive its verdict is `not checked`, which is never accepted (fix the running result or browser-script handoff and run it again); it also runs once on the plan after the spec, before anything is built, and a `does not match` there goes back to the spec until it matches; it runs on the running result handed to it first (the preview started before it, or the app the ticket agent starts from the worktree when no preview runs before the check), and again on any new head), the preview was started
    before the move to review whenever the project has a preview setup and the change can be previewed
    (unless the ticket's workflow lists the preview step as skipped: then none is required and the

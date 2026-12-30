@@ -85,7 +85,7 @@ carries the one-line reason.
 ## Run report
 
 One report per subagent run, written before the hand-off: it is part of finishing, not a step
-after it. The orchestrator writes none. Its template is `run-reports/runner.md`; your brief block
+after it. The orchestrator writes none for you. Its template is `run-reports/runner.md`; your brief block
 carries its full text inline, so you never go looking for the file. It carries the common part
 (identity, time, brief, what you read and ran, steps, ratings, problems, gaps, suggestions) and
 what this agent adds: scheduling and judging. Fill it in with `write_run_report` (`agent: "runner"`,

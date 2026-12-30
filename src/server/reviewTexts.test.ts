@@ -317,7 +317,7 @@ describe('the full suite and the base branch', () => {
   })
 
   it('leave what the base brought out of a later round’s diff and depth, and record the review at the new head', async () => {
-    const wf = await workflowText('standard', 'high')
+    const wf = await workflowText('standard', 'max')
     const range =
       '$(git merge-tree --write-tree <last reviewed sha> <merge-base of base and commit> | head -1) <commit>'
     expect(bundle['skills/feature-review/SKILL.md']).toContain(`\`git diff ${range}\``)

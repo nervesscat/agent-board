@@ -141,7 +141,8 @@ verify and every hunt at once, then refute, then `merge`), not by the order of t
 **Rounds after the first.** The round's shape is decided by a written rule, never by an agent: the
 spec is written once, in round 1, so no round after the first has a `spec` phase (the workflow's
 `phases=` for a later round has no `spec` token). A full round after the first runs every other
-phase. After round 1, a round whose reproduced findings refute rated all `minor` (the Severity column
+phase. A next round runs only while the workflow has a round left; after its last one the fixes are
+checked by one agent (its stop rule). After round 1, a round whose reproduced findings refute rated all `minor` (the Severity column
 of that round's `04-verdicts.md`) is followed by a **delta round** (`delta`), and only such a round:
 it had at least one reproduced finding and no intent `does not match` sent it back. In a delta round
 verify runs only the acceptance criteria of the findings the fix pass fixed (the ones the orchestrator
@@ -674,7 +675,7 @@ plan first, then the result with its proofs.
    posts a decision card (`ask_decision`) and never answers one (`answer_decision`). The two-readings
    points and undecided product choices are the spec step's to ask, before the build. A reading a
    phase or this review had to take is recorded in the summary under **Readings I chose**: the reading
-   taken and the other reading. A round that confirms bugs is fixed and re-reviewed until the workflow's stop rule ends the cycle (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds); a clean round ends the cycle too. Finish the read-only phases with that reading; the result goes on.
+   taken and the other reading. A round that confirms bugs is fixed and re-reviewed until the workflow's stop rule ends the cycle; a clean round ends the cycle too. Finish the read-only phases with that reading; the result goes on.
 4. **The result** goes to the board. For a PR: `post_review_result` (the verdict, `summary.md` as
    `summaryMd`, the commit SHA, the checks and the counts, `repoId` when the project has
    several repos), which also posts the summary on the PR's ticket. For a branch with no PR yet: a `post_update` on the ticket with the verdict line
@@ -693,10 +694,8 @@ plan first, then the result with its proofs.
    one line per thing the human asked (`done as asked`, `done differently (how)`, `not done` or `cannot judge from the result`, with
    the evidence), up to three likely push-backs (`narrow reading`, `wrong at first sight` or `manual step in an automatic flow`, each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise), and a verdict, `matches`, `does not match` or `not checked`; on a UI ticket it drives the running result at desktop and phone width, light and dark, and uses the feature once, and a verdict without that drive is `not checked`, never `matches` (the ticket agent fixes the running result or browser-script handoff and runs it again). `matches` hands off. When the ticket's workflow lists the intent step as skipped (a low ticket with the check
    turned off on the Workflow page), no check runs and none is required. `does not match`
-   goes back to the builder with the intent check's lines as the brief, then the gate, then ONE more
-   review round of the ticket's workflow, always a full round, never a delta round (numbering continues from the last round; a ticket whose
-   workflow lists no review has only the gate), then the intent check again. A `does not match` is
-   outside the complexity's round budget. The loop repeats until the check says `matches`, with no card
+   goes back to the builder with the intent check's lines as the brief, then the gate and the fix check of the workflow's stop rule (no review round is added; a ticket whose
+   workflow lists no review has only the gate), then the intent check again. The loop repeats until the check says `matches`, with no card
    and no cap. A two-readings point the build took, recorded under **Readings I chose**, is accepted by
    the check; the ticket agent never asks and never posts a card at this step.
 

@@ -962,20 +962,21 @@ function reviewLines(step: ResolvedStep): string[] {
       ? `rounds by complexity: low ${review.roundsByComplexity.low}, mid ${review.roundsByComplexity.mid}, high ${review.roundsByComplexity.high}, max ${review.roundsByComplexity.max}`
       : `rounds: ${review.rounds}`
   const effort = step.effortLevel ?? '<the effort above>'
+  // Rounds after the first drop the spec, and a delta round is narrower still: each has its own arguments, given when
+  // the ticket can have such a round.
+  const shaped = review.rounds !== 1 && review.runs.some((r) => r.delta || r.later.phasesArg !== r.phasesArg)
   const lines = [
     `   ${rounds}. Each round runs these phases, none skipped:`,
     ...subLines(review.phases, 1).map((l) => `   ${l}`),
-    ...(review.runs.some((r) => r.delta || r.later.phasesArg !== r.phasesArg)
+    ...(shaped
       ? [
           `   That is round 1. A full round after the first runs them without the spec (round 1 wrote it once)${review.perDeltaRound ? ', and a delta round runs only the phases its line below gives' : ''}: the review step's "Rounds after the first" says which a round is.`,
         ]
       : []),
-    `   Between rounds: ${review.between.map((b) => `${b.label.toLowerCase()} (${b.teamAgent ? teamWords(b.teamAgent, b.agent) : 'you'})`).join(' -> ')} -> the next round.`,
+    `   Between rounds: ${review.between.map((b) => `${b.label.toLowerCase()} (${b.teamAgent ? teamWords(b.teamAgent, b.agent) : 'you'})`).join(' -> ')} -> the next round; after the last one, the fix check instead.`,
     `   Survives when: ${review.survival}.`,
     "   Each phase above runs the agent its line names, briefed with that agent's Team instructions (`get_project` -> `agents`), the project's `instructions` and the ticket's context; a built-in agent is a role the Team has no agent for, briefed as the review skill briefs a phase with no agent of its own. A phase's span, run report and `agentName` carry its role (its token in `phases=`, `hunt` for every hunt and the reviewer; `intent`), never the Team agent's name, so the board still counts every phase of the round.",
   ]
-  // Rounds after the first drop the spec, and a delta round is narrower still: each has its own arguments.
-  const shaped = review.runs.some((r) => r.delta || r.later.phasesArg !== r.phasesArg)
   const args = (a: { phasesArg: string; agentsArg: string }, extra = '') =>
     `phases=${a.phasesArg} agents=${a.agentsArg} effort=${effort} round=<n>${extra}`
   if (review.runs.length === 1) {
@@ -1021,6 +1022,25 @@ function humanRoundsBudget(workflow: ResolvedWorkflow): string {
 }
 
 /**
+ * The rules that hold in every step of every workflow, said once, above the steps. The ones on tests and speed are for
+ * work with code: a workflow with no git side (Content, a kind without git) has only the time limit.
+ */
+function workRules(workflow: ResolvedWorkflow): string[] {
+  const code = workflow.flow.git || (workflow.kind === 'software' && workflow.base !== 'content')
+  return [
+    'In every step:',
+    '- **Time.** When the work on the ticket passes 4 hours, say on it where the time went and what is left, then drop whatever is not needed to finish.',
+    ...(code
+      ? [
+          '- **Tests.** Run a test once per finished step, not after each edit, and never again on code that has not changed since it passed.',
+          "- **Failing tests.** One your change did not cause is never a question and never blocks the ticket. Find out why it fails and prove it is not yours (it fails on the base branch too, or in another branch's run). Then fix it in this ticket when the fix is small, or run it again once when it is a clear one-off. If it stays, name it in the summary with its cause. Never weaken or skip a test.",
+          "- **Speed.** Measure it only when speed is the ticket's subject or something is visibly slow: once before, once after.",
+        ]
+      : []),
+  ]
+}
+
+/**
  * The workflow as the markdown an agent follows: the numbered steps in order (each with who runs it, its
  * Team agent and effort, what it does, the hand-off to pass on and how it runs), the steps this ticket skips
  * with the reason, and the review's phases per round with the Team agent of each. The hand-off is the
@@ -1060,11 +1080,13 @@ export function renderWorkflowText(
       ? 'Review: none for this ticket.'
       : review.review!.rounds === null
         ? "Review: the rounds depend on the ticket's complexity (below)."
-        : `Review: up to ${plural(review.review!.rounds, 'round')}. A round that goes back to the build step is fixed and re-reviewed until the stop rule ends the cycle (the ceiling is budget plus three rounds).`
+        : `Review: up to ${plural(review.review!.rounds, 'round')}. After the last one its findings are fixed, one agent checks only the fixes, and what stays open is named in the summary.`
   const out: string[] = [
     `# Workflow: ${workflow.label} (${where})`,
     '',
     `Complexity: ${complexity ?? 'not given'}. ${budget} Follow the steps in this order, each one by one. A step names the agent to start (a Team agent of the project: brief it with its Team instructions), its effort (pass it as the Agent tool's \`effort\`), what it does and what to hand to the next step. Locked steps cannot be skipped. Your skill's always-on rules (proof contract, locks, board-keeping, escalation) hold in every step and win over any instruction below.`,
+    '',
+    ...workRules(workflow),
     '',
   ]
   for (const step of workflow.steps) {

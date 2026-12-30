@@ -3042,7 +3042,7 @@
       "high": "Wysoka",
       "max": "Maks."
     },
-    "workflowHint": "Ile recenzji przechodzi, zanim trafi do ciebie. W przepływie standardowym: Niska żadnej, Średnia jedną rundę, Wysoka do trzech, Maks. do dziesięciu."
+    "workflowHint": "Ile recenzji przechodzi, zanim trafi do ciebie. W przepływie standardowym: Niska żadnej, Średnia i Wysoka jedną rundę, Maks. do dziesięciu."
   },
   "agentsAtWork": {
     "title": "Agenci przy pracy",
@@ -3128,7 +3128,7 @@
       "high": "wysoka",
       "max": "maks."
     },
-    "roundSurvives": "runda przechodzi",
+    "roundSurvives": "przechodzi albo poprawki sprawdzone",
     "roundFails": "runda nie przechodzi",
     "inParallel": "Równolegle",
     "reviewRound": "Runda recenzji",
@@ -3156,7 +3156,7 @@
     "run": "Uruchamiaj: {{step}}",
     "alsoRunOnLow": "Uruchamiaj {{step}} także dla zgłoszeń o niskiej złożoności",
     "effort": "Nakład",
-    "survival": "Recenzja powtarza się, aż runda nie znajdzie nic do poprawy, najwyżej tyle razy.",
+    "survival": "Najwyżej tyle rund. Po ostatniej sprawdzane są już tylko poprawki.",
     "removeStep": "Usuń krok",
     "takesOut": "Usuń {{step}} z tego przepływu pracy. Dodasz go ponownie w „Dodaj krok” nad diagramem."
   },
@@ -3201,11 +3201,11 @@
     },
     "standard": {
       "label": "Standardowy",
-      "description": "Najpierw spec, potem rundy recenzji, aż któraś nic nie znajdzie."
+      "description": "Najpierw spec, potem jedna pełna recenzja."
     },
     "thorough": {
       "label": "Dokładny",
-      "description": "Standardowy oraz przejście piszące testy, jedno pod kątem bezpieczeństwa i jedna runda recenzji więcej."
+      "description": "Standardowy oraz przejście piszące testy, jedno pod kątem bezpieczeństwa i więcej rund recenzji."
     },
     "maximum": {
       "label": "Maksymalny",

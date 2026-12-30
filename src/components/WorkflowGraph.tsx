@@ -106,7 +106,7 @@ function Edge({ from, to, label }: { from: string; to: string; label?: string })
         <Arrowhead />
       </div>
       {label && (
-        <span className="absolute top-1/2 left-1/2 ml-3 -translate-y-1/2 text-[11px] whitespace-nowrap text-muted-foreground">
+        <span className="absolute top-1/2 left-1/2 ml-3 w-max max-w-32 -translate-y-1/2 text-[11px] leading-tight text-muted-foreground sm:max-w-none">
           {label}
         </span>
       )}
@@ -387,7 +387,8 @@ function Rows({
 
 /**
  * The review step's round: its phases in order, and, when a round does not survive, the fix pass and the gate
- * with the arrow that goes back up to the start of the round, labelled with the rounds the complexity gets.
+ * with the arrow that goes back up to the start of the round, labelled with the rounds the complexity gets. With one
+ * round nothing goes back: its fixes are checked and the ticket goes on, so there is only the label.
  */
 function Round({
   review,
@@ -406,7 +407,9 @@ function Round({
 }) {
   const { t } = useTranslation()
   const rows = roundRows(review.phases)
-  const label = loopLabel(review.roundsByComplexity[complexity], complexity)
+  const rounds = review.roundsByComplexity[complexity]
+  const label = loopLabel(rounds, complexity)
+  const loops = rounds !== 1
   const last = rows.at(-1)
   return (
     <section
@@ -421,17 +424,22 @@ function Round({
         {t('workflowGraph.reviewRound')}
       </p>
       <div className={cn('pointer-events-none absolute top-7 right-3 bottom-5 left-1/2 sm:right-4', LINE)}>
-        <div
-          data-edge="loop"
-          aria-hidden
-          className="absolute inset-0 rounded-r-2xl border-2 border-l-0 border-current"
-        >
-          <span className="absolute bottom-0 left-0 h-4 w-0.5 -translate-x-1/2 bg-current" />
-          <Stub className="absolute top-0 left-0 h-3 -translate-x-1/2" />
-        </div>
+        {loops && (
+          <div
+            data-edge="loop"
+            aria-hidden
+            className="absolute inset-0 rounded-r-2xl border-2 border-l-0 border-current"
+          >
+            <span className="absolute bottom-0 left-0 h-4 w-0.5 -translate-x-1/2 bg-current" />
+            <Stub className="absolute top-0 left-0 h-3 -translate-x-1/2" />
+          </div>
+        )}
         <span
           data-loop-label
-          className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border bg-background px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-foreground"
+          className={cn(
+            'absolute -translate-y-1/2 rounded-full border bg-background px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-foreground',
+            loops ? 'top-0 left-1/2 -translate-x-1/2' : '-top-2 right-0',
+          )}
         >
           {label}
         </span>

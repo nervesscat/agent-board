@@ -93,7 +93,7 @@ Every step in the text has the same parts:
   would start an agent yourself, in order, on your own model; the review phases then run on the stronger model you were
   started on, as the todo-review skill's nesting-limit rule set. The intent check is never run inline: it must be blind,
   and a session that runs it has seen the spec and the plan. Without an Agent tool, stop before the push with the other
-  steps done, say on the ticket that the intent check is the orchestrator's (the round-end intent check of Thorough and Maximum and the round-1 early check too: judge each round's survival on its review alone, and the orchestrator's check on the head stands for them; its `does not match` goes back to the builder as one more review round), leave any app the check drives running, and
+  steps done, say on the ticket that the intent check is the orchestrator's (the round-end intent check of Thorough and Maximum and the round-1 early check too: judge each round's survival on its review alone, and the orchestrator's check on the head stands for them; its `does not match` goes back to the builder, then the gate and the review step's fix check), leave any app the check drives running, and
   name its URL and PID in `NOTES`; the orchestrator runs the check against it, then stops it (when the check drives the ticket's
   preview, name its URL and say it is the preview, with no PID: the preview stays up while the ticket is in review). When the orchestrator
   re-runs you and the ticket shows the intent agent's verdict for this head as `matches` (its post, as the intent agent, or,
@@ -122,7 +122,7 @@ Every step in the text has the same parts:
 ### Rules the workflow's steps refer to
 
 - **The spec file is append-only.** `WORKDIR/01-spec.md` is written by the spec step and never rewritten: this agent only appends to it (a later spec run's criteria go at its end, and a criterion a decision replaces stays where it is, marked `replaced by C<n>`). No agent rewrites it, the review's orchestrator included.
-- **Review never asks.** A gate return, an intent `does not match` and a review round that does not survive go back to the builder, with no card and no cap, until they pass. A review round that does not survive is fixed and re-reviewed until the review step's **stop rule** ends the cycle (a clean round, as the review step defines it, ends it too): A round whose reproduced findings are all minor ends the cycle (at least one reproduced finding: a round with only traced findings is not one), after one last fix pass and then the hand-off; past the ceiling, budget plus three rounds, the cycle ends whatever the round found (its medium and major findings get one last fix pass, and its minor and traced findings that stay unfixed are the **Open after review** list: the summary's first line says the review did not converge, and you file each open finding as a new ticket in the Bug Found stage); two rounds in a row with half or more of their reproduced findings from the previous fix pass make the next fix pass a **class-level fix**, and the summary says so with the measured numbers. The review's rounds are the workflow's count for this ticket's complexity, at every review depth: a `deep` review earns no extra round and a `light` one loses none. The budget ends nothing by itself: the ceiling does.
+- **Review never asks.** A gate return, an intent `does not match` and a review round that does not survive go back to the builder, with no card. The number of review rounds is the workflow's for this ticket's complexity, at every review depth: a `deep` review earns no extra round and a `light` one loses none. The review step's **stop rule** ends the cycle, as a surviving or a clean round does: the last fixes are checked by one agent, and what stays open is named in the summary, never put to the human.
 - **The intent check's brief is blind.** The intent agent (the Team agent the intent step names in
   the project's workflow, `get_workflow`: by default the project's agent named `intent`, else the built-in
   `feature-review-intent`) is started at the intent step's effort: it runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max). It runs on every ticket where the workflow
@@ -186,7 +186,7 @@ earned.
    at most three once the ones that share a decision are merged; every decisive question goes on the one card, with its two readings each, and its two options **Take every recommended reading** and **Answer each question in the reply**, before any build) and by the build (on a ticket with no spec step, its decisive
    questions on one card before any code, as build.md says; a product choice uncovered while building, stated as
    such on the card). A question the ticket's **The human's answers** or **Choices the agent made** settle is not one. A ticket with no decisive question gets no card: it goes straight on. The review, its fix passes and the intent check never post a card and never
-   ask; a reading they took is recorded under Readings I chose. A round the stop rule ends (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling) asks nothing either: its fixes and its Open after review list go to the summary, and the open findings are filed as tickets, never put to the human. A card the step posts goes with
+   ask; a reading they took is recorded under Readings I chose. A round the stop rule ends asks nothing either. A card the step posts goes with
    `ask_decision`, and the BLOCKER line of your result carries it. Every question blocks: right after you post a
    card or a post that asks the human something, move the ticket to `blocked` and end your run (a spec or build step posts its one card, with every decisive question on it, before it moves the ticket to blocked and ends the run); never
    go on past an open question on your own guess. (A `request_archive` card, an `ask_decision` with `block: false`, or the gate's early-look "Direction OK?" post on Main, is not a question you wait on: the ticket stays where it is.)
@@ -378,7 +378,7 @@ Then the first row that matches, from the top:
 
 A `RETRY` run (it reads `WORKDIR/depth.md`) never runs below the depth recorded for its round; a
 later round takes the depth the review step's rule gives from its fix diff. The
-round budget is the workflow's rounds for the complexity, at every depth. Exhausting it does not change the review step's end rule.
+round budget is the workflow's rounds for the complexity, at every depth.
 
 Every depth runs every phase the workflow lists for the round's shape (the review step's "Rounds after
 the first"), every round. The depths differ only
@@ -395,7 +395,7 @@ obstacle you hit, try what applies, and keep a list of what you tried:
 | Obstacle | Try first |
 |---|---|
 | Needs a credential, account or API key | The project's test mode, emulators, seed scripts, fixtures, `.env.example`, compose services, and fakes it already uses (README, CLAUDE.md, AGENTS.md, CI config). Write the whole change anyway; verify everything but the call that needs the secret; mark that one criterion `UNVERIFIED` with the reason and **hand off**, saying what the human must check. Block (`credential`) only when the code cannot be written without it. Never go looking for the human's secrets outside the project. |
-| Checks or the build fail | Read the output and fix it through the builder. Pre-existing on `origin/BASE`: note it and go on. |
+| Checks or the build fail | Read the output and fix it through the builder. One the change did not cause: the workflow's **Failing tests** rule, never a question. |
 | A server will not start, a port is busy | Another port from `PORTS`; read its log; start it alone. Contention you cannot get past: `STATUS: error` with the port and the process holding it (the orchestrator re-runs you alone). |
 | A tool is missing | Install it inside the worktree or the project's way. Only a machine-level install (admin rights, a licence): `environment`, with the exact command. |
 | The ticket is unclear | Its attachments, its posts, related tickets (`list_tickets` with `q`), the code and `git log` around it. The spec step put its decisive questions on one card before any build, and took its details as defaults; on a ticket with no spec step, the build puts its decisive questions on one card before any code, as build.md says; it asks a product choice uncovered while building too (`ask_decision`, stated as "uncovered while building"). Otherwise take the spec's default and record it under Readings I chose. |

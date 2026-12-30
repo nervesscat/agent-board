@@ -217,7 +217,7 @@ wrote and what was built.
 ## Run report
 
 One report per subagent run, written before the hand-off: it is part of finishing, not a step
-after it. The orchestrator writes none. Its template is `run-reports/intent.md` in the review bundle, beside `agents/` where this file is installed; your brief block carries its full text inline, so you
+after it. The orchestrator writes none for you. Its template is `run-reports/intent.md` in the review bundle, beside `agents/` where this file is installed; your brief block carries its full text inline, so you
 never go looking for the file. It carries the common part (identity, time, brief, what you read and ran, steps, ratings, problems, gaps,
 suggestions) and what this agent adds: what the human asked and how each ask was compared, the likely push-backs, and the counts (the four statuses, which must add up). Fill it
 in with `write_run_report` (`agent: "intent"`, the block's `runId`, the ticket, the round, times,

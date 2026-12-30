@@ -365,7 +365,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   review: {
     id: 'review',
     label: 'Review',
-    what: "Review rounds: /feature-review tries to break the branch in a worktree of its own and posts what each phase found. A round that does not survive goes back to the build step, then the gate, then the next round, until the stop rule ends the cycle: a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds, whatever the round found. On a UI change the review's phase reports must show browser probes done; a report that says `browser probes: not done` is a gate return that consumes no review round.",
+    what: "Review rounds: /feature-review tries to break the branch in a worktree of its own and posts what each phase found. A round that does not survive goes back to the build step, then the gate, then the next round, until the stop rule ends the cycle: the last of the rounds this workflow gives, whatever it found, or a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one). Then one last fix pass, and one agent checks only those fixes. On a UI change the review's phase reports must show browser probes done; a report that says `browser probes: not done` is a gate return that consumes no review round.",
     handoff:
       "Each round's verdict, reproduced and traced findings with their patches, and failed criteria go to the fix pass. A surviving round ends the cycle and the verdict goes into the summary.",
     agent: 'runner',
@@ -412,7 +412,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
     label: 'Intent check',
     what: "The intent check compares what the human asked, in their own words and attachments, with what was built (the running result, its browser script, screenshots and the diff), and says for each thing asked whether it was done as asked, done differently, not done or cannot judge from the result, and names up to three likely push-backs. On a UI ticket it drives the running result at desktop and phone width, light and dark, and uses the feature once; a verdict without that drive is `not checked`, never `matches`. After the spec and before anything is built it also runs once on the plan's readings.",
     handoff:
-      'Brief it with only the human\'s words and the result, never the plan, the spec or the findings; pass the preview URL, the ready browser script and its screenshots. A UI check without the drive is `not checked`: fix the running result or script handoff and run it again, never hand off on it. "matches" goes on to the push; "does not match" goes back to the build step, the gate and one more review, outside the round budget, and the loop repeats until it matches, with no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.',
+      'Brief it with only the human\'s words and the result, never the plan, the spec or the findings; pass the preview URL, the ready browser script and its screenshots. A UI check without the drive is `not checked`: fix the running result or script handoff and run it again, never hand off on it. "matches" goes on to the push; "does not match" goes back to the build step, the gate and a check of those fixes, with no review round added, and the loop repeats until it matches, with no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.',
     agent: 'intent',
     lock: 'above-low',
     lockReason:
@@ -561,7 +561,7 @@ export interface WorkflowPresetDef {
   steps: readonly WorkflowStepId[]
   /** The role of a step where this preset's differs from the catalogue's (a kind's maker builds, not the software builder). */
   roles?: Readonly<Partial<Record<WorkflowStepId, WorkflowAgent>>>
-  /** The review rounds per complexity: the budget of the review step. */
+  /** The review rounds per complexity: the most the review step runs, then the last fixes are checked. */
   rounds: Readonly<Record<Complexity, number>>
   /** The effort a step has before the human sets one; absent is `auto`. Only agent-run steps have one. */
   effort: Readonly<Partial<Record<WorkflowStepId, WorkflowEffort>>>
@@ -736,16 +736,8 @@ const INTENT_WITHOUT_REVIEW_NO_PREVIEW =
   'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. It returns one line per ask (done as asked, done differently (how), not done or cannot judge from the result), up to three likely push-backs and a verdict. This workflow starts no running result for the ticket: on a UI ticket the ticket agent starts the running app from the worktree on a free port from `PORTS` with a copy of the data (never the live data), writes the ready browser script `WORKDIR/intent-drive.mjs` (it opens that URL, drives desktop and phone width, light and dark, uses the feature once and saves screenshots under `WORKDIR/intent-shots/`), and hands the check that URL, the script and its screenshots, keeping the app running for the check and stopping it by PID afterwards; a UI check without that drive is `not checked`, never matches: fix the handoff and run it again. "matches" goes on to the push; "does not match" goes back to the build step and the gate, then the check again, outside the round budget, until it matches; no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.'
 
 /** The intent step's hand-off where the preview step is turned off: for a UI check the ticket agent starts the running app and writes the ready script. */
-const INTENT_COUNTS_AS_ROUND_NO_PREVIEW =
-  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings; pass the review\'s screenshots and, on a UI ticket, the app URL, the ready browser script `WORKDIR/intent-drive.mjs` and its screenshots. This workflow starts no running result, so the ticket agent starts the running app from the worktree on a free port from `PORTS` with a copy of the data (never the live data), writes the script (it opens that URL, drives desktop and phone width, light and dark, uses the feature once and saves screenshots under `WORKDIR/intent-shots/`), keeps the app running for the check and stops it by PID afterwards. It returns one line per ask (done as asked, done differently (how), not done or cannot judge from the result), up to three likely push-backs and a verdict; a UI check without that drive is `not checked`, never matches: fix the app or script handoff and run it again. "matches" goes on to the push; "does not match" goes back to the build step, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.'
-
-/** The intent step's hand-off where the preview step is turned off and an intent return is outside the round budget (Light and Standard). */
 const INTENT_WITH_REVIEW_NO_PREVIEW =
-  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings; pass the review\'s screenshots and, on a UI ticket, the app URL, the ready browser script `WORKDIR/intent-drive.mjs` and its screenshots. This workflow starts no running result, so the ticket agent starts the running app from the worktree on a free port from `PORTS` with a copy of the data (never the live data), writes the script (it opens that URL, drives desktop and phone width, light and dark, uses the feature once and saves screenshots under `WORKDIR/intent-shots/`), keeps the app running for the check and stops it by PID afterwards. It returns one line per ask (done as asked, done differently (how), not done or cannot judge from the result), up to three likely push-backs and a verdict; a UI check without that drive is `not checked`, never matches: fix the app or script handoff and run it again. "matches" goes on to the push; "does not match" goes back to the build step, the gate and one more review, outside the round budget, and the loop repeats until it matches, with no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.'
-
-/** The intent step's hand-off in the presets whose reviews check intent at the end of every round: there a `does not match` is an ordinary round of the budget. */
-const INTENT_COUNTS_AS_ROUND =
-  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings; pass the preview URL, the ready browser script and its screenshots. It returns one line per ask (done as asked, done differently (how), not done or cannot judge from the result), up to three likely push-backs and a verdict; a UI check without the drive is `not checked`, never matches: fix the running result or script handoff and run it again. "matches" goes on to the push; "does not match" goes back to the build step, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.'
+  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings; pass the review\'s screenshots and, on a UI ticket, the app URL, the ready browser script `WORKDIR/intent-drive.mjs` and its screenshots. This workflow starts no running result, so the ticket agent starts the running app from the worktree on a free port from `PORTS` with a copy of the data (never the live data), writes the script (it opens that URL, drives desktop and phone width, light and dark, uses the feature once and saves screenshots under `WORKDIR/intent-shots/`), keeps the app running for the check and stops it by PID afterwards. It returns one line per ask (done as asked, done differently (how), not done or cannot judge from the result), up to three likely push-backs and a verdict; a UI check without that drive is `not checked`, never matches: fix the app or script handoff and run it again. "matches" goes on to the push; "does not match" goes back to the build step, the gate and a check of those fixes, with no review round added, and the loop repeats until it matches, with no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.'
 
 const standardSurvival = (mergeCheck: boolean) =>
   `the verdict is SHIP, the works check is YES${mergeCheck ? ', the base check is NO' : ''} and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past)`
@@ -841,7 +833,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
     description:
       'Build, gate, one review pass, the intent check and the hand-off: no spec step, no setup, no separate passes.',
     steps: STANDARD_STEPS.filter((id) => id !== 'spec'),
-    rounds: { low: 0, mid: 1, high: 2, max: 3 },
+    rounds: { low: 0, mid: 1, high: 1, max: 3 },
     effort: { intent: 'auto' },
     review: {
       phases: [
@@ -860,7 +852,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
     },
     text: {
       review: {
-        what: "One review pass tries to break the branch: it reads the diff against the ticket's instructions and the gate's results and reports what it can reproduce. A round that does not survive goes back to the build step, then the gate, then the next round, until the stop rule ends the cycle: a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds, whatever the round found.",
+        what: "One review pass tries to break the branch: it reads the diff against the ticket's instructions and the gate's results and reports what it can reproduce. A round that does not survive goes back to the build step, then the gate, then the next round, until the stop rule ends the cycle: the last of the rounds this workflow gives, whatever it found, or a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one). Then one last fix pass, and one agent checks only those fixes.",
         handoff:
           'The findings, each with its scenario and its patch, go to the fix pass. A surviving round ends the cycle and the verdict goes into the summary.',
       },
@@ -873,9 +865,9 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
     pickable: true,
     ownWording: false,
     description:
-      'The full cycle: spec, build, gate, then review rounds of setup, criteria check, two independent passes and a disproof; then the intent check, PR, CI, preview and hand-off.',
+      'The full cycle: spec, build, gate, then a review: setup, criteria check, two independent passes and a disproof; then the intent check, PR, CI, preview and hand-off.',
     steps: STANDARD_STEPS,
-    rounds: { low: 0, mid: 1, high: 3, max: 10 },
+    rounds: { low: 0, mid: 1, high: 1, max: 10 },
     effort: { intent: 'auto' },
     review: {
       phases: standardPhases('review', false),
@@ -892,7 +884,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
     pickable: true,
     ownWording: false,
     description:
-      'Standard plus a dedicated test-writing pass, a third pass with the security checklist, the intent check at the end of every review round, and one more review round at every level above low.',
+      'Standard plus a dedicated test-writing pass, a third pass with the security checklist, the intent check at the end of every review round, and more review rounds at every level above low.',
     steps: [
       'claim',
       'spec',
@@ -919,7 +911,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
           : standardSurvival(mergeCheck),
       runs: [{ id: 'review', label: 'Review', phases: thoroughTokens, agentSuffix: null }],
     },
-    text: { intent: { handoff: INTENT_COUNTS_AS_ROUND } },
+    text: {},
   },
   maximum: {
     id: 'maximum',
@@ -989,9 +981,8 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
       ],
     },
     text: {
-      intent: { handoff: INTENT_COUNTS_AS_ROUND },
       review: {
-        what: "Two full reviews of every round: /feature-review runs twice as separate runs under their own agent names, the second never shown the first one's findings, and the ticket agent reconciles both before deciding the round. A round that does not survive goes back to the build step, then the gate, then the next round, until the stop rule ends the cycle: a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds, whatever the round found.",
+        what: "Two full reviews of every round: /feature-review runs twice as separate runs under their own agent names, the second never shown the first one's findings, and the ticket agent reconciles both before deciding the round. A round that does not survive goes back to the build step, then the gate, then the next round, until the stop rule ends the cycle: the last of the rounds this workflow gives, whatever it found, or a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one). Then one last fix pass, and one agent checks only those fixes.",
         handoff:
           "Both reviews' verdicts and the reconciled findings, each with its scenario and its patch, go to the fix pass. A surviving round ends the cycle and both verdicts go into the summary.",
       },
@@ -1726,6 +1717,8 @@ export interface FlowState {
   tests: boolean
   /** The review has rounds for this ticket. */
   review: boolean
+  /** More than one review round can run for this ticket, so the rules of a later round are served. */
+  moreRounds?: boolean
   /** Its rounds end with a merge check (a custom workflow's only, see `withMergeCheck`). */
   mergeCheck?: boolean
   /** The review ends every round with the intent check (Thorough and Maximum) and that check runs. */
@@ -1742,11 +1735,7 @@ export interface FlowState {
 }
 
 /** The text of a step that depends on what else runs for the ticket, else null (its default stands). */
-function flowText(
-  id: WorkflowStepId,
-  flow: FlowState,
-  roundIntentRule = false,
-): { what?: string; handoff?: string } | null {
+function flowText(id: WorkflowStepId, flow: FlowState): { what?: string; handoff?: string } | null {
   switch (id) {
     case 'intent':
       return {
@@ -1773,14 +1762,12 @@ function flowText(
           ? flow.preview
             ? {}
             : {
-                handoff: (() => {
-                  const base = roundIntentRule
-                    ? INTENT_COUNTS_AS_ROUND_NO_PREVIEW
-                    : INTENT_WITH_REVIEW_NO_PREVIEW
-                  return flow.git
-                    ? base
-                    : base.replace('"matches" goes on to the push', '"matches" goes on to the next step')
-                })(),
+                handoff: flow.git
+                  ? INTENT_WITH_REVIEW_NO_PREVIEW
+                  : INTENT_WITH_REVIEW_NO_PREVIEW.replace(
+                      '"matches" goes on to the push',
+                      '"matches" goes on to the next step',
+                    ),
               }
           : {
               handoff: flow.preview
@@ -2814,6 +2801,7 @@ export function resolveWorkflow(
     secondSpec: runs('spec2'),
     tests: runs('tests'),
     review: runs('review'),
+    moreRounds: runs('review') && (complexity ? rounds[complexity] : Math.max(...Object.values(rounds))) > 1,
     mergeCheck: runs('review') && phaseCounts(preset.review.phases).has('merge'),
     roundIntent:
       runs('review') && runs('intent') && preset.review.phases.some((d) => d.id === ROUND_INTENT_ID),
@@ -2847,10 +2835,7 @@ export function resolveWorkflow(
         : stepId === 'handoff'
           ? wording.handoff?.handoff === WORKFLOW_STEPS.handoff.handoff
           : stepId === 'intent' && wording.intent === undefined
-    const flowOwn =
-      preset.ownWording && !softwareStep
-        ? null
-        : flowText(stepId, flow, wording.intent?.handoff === INTENT_COUNTS_AS_ROUND)
+    const flowOwn = preset.ownWording && !softwareStep ? null : flowText(stepId, flow)
     // A mixed default's intent check may come before its preview: then the preview's link goes to the human's review.
     const intentAfterPreview =
       runs('intent') && order.includes('preview') && order.indexOf('intent') > order.indexOf('preview')

@@ -2896,7 +2896,7 @@
       "high": "High",
       "max": "Max"
     },
-    "workflowHint": "How much review it gets before it reaches you. In the Standard workflow: Low none, Mid one round, High up to three, Max up to ten."
+    "workflowHint": "How much review it gets before it reaches you. In the Standard workflow: Low none, Mid and High one round, Max up to ten."
   },
   "agentsAtWork": {
     "title": "Agents at work",
@@ -2974,7 +2974,7 @@
       "high": "high",
       "max": "max"
     },
-    "roundSurvives": "round survives",
+    "roundSurvives": "survives, or fixes checked",
     "roundFails": "round fails",
     "inParallel": "In parallel",
     "reviewRound": "Review round",
@@ -3002,7 +3002,7 @@
     "run": "Run {{step}}",
     "alsoRunOnLow": "Also run {{step}} on low tickets",
     "effort": "Effort",
-    "survival": "Review repeats until a round finds nothing to fix, up to this many rounds.",
+    "survival": "At most this many rounds. After the last one, only the fixes are checked.",
     "removeStep": "Remove step",
     "takesOut": "Takes {{step}} out of this workflow. Add it again from Add a step above the graph."
   },
@@ -3043,11 +3043,11 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "A spec first, then review rounds until one finds nothing."
+      "description": "A spec first, then a full review."
     },
     "thorough": {
       "label": "Thorough",
-      "description": "Standard, plus a pass that writes tests, one for security, and one more review round."
+      "description": "Standard, plus a pass that writes tests, one for security, and more review rounds."
     },
     "maximum": {
       "label": "Maximum",

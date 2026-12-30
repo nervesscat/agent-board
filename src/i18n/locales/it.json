@@ -2896,7 +2896,7 @@
       "high": "Alta",
       "max": "Massima"
     },
-    "workflowHint": "Quanta revisione riceve prima di arrivare a te. Nel workflow Standard: Bassa nessuna, Media un round, Alta fino a tre, Massima fino a dieci."
+    "workflowHint": "Quanta revisione riceve prima di arrivare a te. Nel workflow Standard: Bassa nessuna, Media e Alta un round, Massima fino a dieci."
   },
   "agentsAtWork": {
     "title": "Agenti al lavoro",
@@ -2974,7 +2974,7 @@
       "high": "alta",
       "max": "massima"
     },
-    "roundSurvives": "round superato",
+    "roundSurvives": "superato, o correzioni controllate",
     "roundFails": "round fallito",
     "inParallel": "In parallelo",
     "reviewRound": "Round di revisione",
@@ -3002,7 +3002,7 @@
     "run": "Esegui {{step}}",
     "alsoRunOnLow": "Esegui {{step}} anche sui ticket di complessità bassa",
     "effort": "Impegno",
-    "survival": "La revisione si ripete finché un round non trova nulla da correggere, fino a questo numero di round.",
+    "survival": "Al massimo questo numero di round. Dopo l’ultimo si controllano solo le correzioni.",
     "removeStep": "Rimuovi passo",
     "takesOut": "Togli {{step}} da questo workflow. Riaggiungilo da Aggiungi un passo sopra il grafico."
   },
@@ -3043,11 +3043,11 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "Prima una specifica, poi round di revisione finché uno non trova nulla."
+      "description": "Prima una specifica, poi una revisione completa."
     },
     "thorough": {
       "label": "Accurato",
-      "description": "Standard, più un passaggio che scrive i test, uno per la sicurezza e un round di revisione in più."
+      "description": "Standard, più un passaggio che scrive i test, uno per la sicurezza e più round di revisione."
     },
     "maximum": {
       "label": "Massimo",

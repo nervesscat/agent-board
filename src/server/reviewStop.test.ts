@@ -3,19 +3,13 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import {
-  type ReviewFinding,
-  type ReviewRound,
-  replayReviewCycle,
-  reviewCeiling,
-  reviewStopStep,
-} from './reviewStop'
+import { type ReviewFinding, type ReviewRound, replayReviewCycle, reviewStopStep } from './reviewStop'
 
 /**
- * The workflow's review rounds per complexity (src/lib/workflow.ts, the full-cycle preset):
- * low 0, mid 1, high 3, max 10. The ceiling of each is that budget plus three.
+ * Budgets the presets give (src/lib/workflow.ts): one round for a mid or high ticket of Light and Standard, four for a
+ * high one of Thorough, ten for a max one of Standard. The cycle never runs past the budget.
  */
-const BUDGETS = { low: 0, mid: 1, high: 3, max: 10 } as const
+const BUDGETS = { one: 1, four: 4, ten: 10 } as const
 
 const fixture = JSON.parse(
   fs.readFileSync(path.join(import.meta.dirname, 'fixtures', 'long-review-rounds.json'), 'utf8'),
@@ -73,8 +67,8 @@ describe('the review stop rule over the recorded long review', () => {
     ).toBe(true)
   })
 
-  it('round 4, the second regression in a row, makes the fix pass class-level with the measured numbers (high budget)', () => {
-    const step = reviewStopStep(recorded.slice(0, 4), BUDGETS.high)
+  it('round 4, the second regression in a row, makes the fix pass class-level with the measured numbers', () => {
+    const step = reviewStopStep(recorded.slice(0, 4), BUDGETS.ten)
     expect(step).toEqual({
       step: 'class-level-fix',
       fix: expect.any(Array),
@@ -85,49 +79,25 @@ describe('the review stop rule over the recorded long review', () => {
     })
   })
 
-  it('a high ticket (budget 3, ceiling 6) ends the cycle at round 6: the ceiling, with the open list', () => {
-    expect(reviewCeiling(BUDGETS.high)).toBe(6)
-    const end = replayReviewCycle(recorded, BUDGETS.high)!
-    expect(recorded[end.endedAfter]!.round).toBe(6)
-    expect(end.step.step).toBe('ceiling-final-fix')
-    // Round 6: five medium reproduced, one minor reproduced and one traced; the minor and the traced stay open.
-    expect(end.step).toEqual({
-      step: 'ceiling-final-fix',
-      fix: expect.any(Array),
-      open: expect.any(Array),
-    })
-    if (end.step.step === 'ceiling-final-fix') {
-      expect(end.step.fix).toHaveLength(5)
-      expect(end.step.open).toHaveLength(2)
-    }
+  it.each([
+    ['one round', BUDGETS.one],
+    ['four rounds', BUDGETS.four],
+    ['ten rounds', BUDGETS.ten],
+  ])('a budget of %s ends the cycle at that round, never later', (_name, budget) => {
+    const end = replayReviewCycle(recorded, budget)!
+    expect(recorded[end.endedAfter]!.round).toBe(budget)
+    expect(end.step.step).toBe('last-round-fix')
   })
 
-  it('the recorded review at its own budget (a low ticket, budget 0, ceiling 3) ends at round 3, by round 6 at the latest', () => {
-    // The recorded ticket is a low ticket, so its budget is 0 and its ceiling is budget plus three (3).
-    const end = replayReviewCycle(recorded, BUDGETS.low)!
-    expect(end.step.step).toBe('ceiling-final-fix')
-    expect(recorded[end.endedAfter]!.round).toBe(3)
-    expect(recorded[end.endedAfter]!.round).toBeLessThanOrEqual(6)
-  })
-
-  it('a mid ticket (budget 1, ceiling 4) ends at round 4 and a low one (budget 0, ceiling 3) at round 3, never later', () => {
-    const mid = replayReviewCycle(recorded, BUDGETS.mid)!
-    expect(recorded[mid.endedAfter]!.round).toBe(4)
-    expect(mid.step.step).toBe('ceiling-final-fix')
-    const low = replayReviewCycle(recorded, BUDGETS.low)!
-    expect(recorded[low.endedAfter]!.round).toBe(3)
-    expect(low.step.step).toBe('ceiling-final-fix')
-  })
-
-  it('a max ticket (budget 10, ceiling 13) ends at round 13, before the minor-only round 17 that a longer budget would reach', () => {
-    const max = replayReviewCycle(recorded, BUDGETS.max)!
-    expect(recorded[max.endedAfter]!.round).toBe(13)
-    expect(max.step.step).toBe('ceiling-final-fix')
+  it('the last round has every reproduced finding fixed, the minor one too, and only the traced one open', () => {
+    // Round 6: five medium reproduced, one minor reproduced and one traced.
+    const step = reviewStopStep(recorded.slice(0, 6), 6)
+    expect(step.step === 'last-round-fix' && [step.fix.length, step.open.length]).toEqual([6, 1])
   })
 
   it('a minor-only round ends the cycle at once, with its minor findings fixed in the last pass', () => {
     const at17 = recorded.slice(0, recorded.findIndex((r) => r.round === 17) + 1)
-    const step = reviewStopStep(at17, BUDGETS.max)
+    const step = reviewStopStep(at17, BUDGETS.ten)
     expect(step.step).toBe('minor-final-fix')
     expect(step.step === 'minor-final-fix' && step.fix).toHaveLength(4)
   })
@@ -138,37 +108,35 @@ describe('a round with only traced findings', () => {
     const rounds: ReviewRound[] = [
       { round: 1, findings: [{ id: 'P1', severity: 'major', verdict: 'traced', fromPreviousFix: false }] },
     ]
-    expect(reviewStopStep(rounds, BUDGETS.high)).toEqual({ step: 'fix-and-review', fix: ['P1'] })
-    expect(replayReviewCycle(rounds, BUDGETS.high)).toBeNull()
+    expect(reviewStopStep(rounds, BUDGETS.four)).toEqual({ step: 'fix-and-review', fix: ['P1'] })
+    expect(replayReviewCycle(rounds, BUDGETS.four)).toBeNull()
   })
 })
 
-describe('no cycle runs past the ceiling, for any budget', () => {
+describe('no cycle runs past its budget', () => {
   it.each(Object.entries(BUDGETS))(
-    'budget %s: a generated review of any mix ends by its ceiling',
+    'budget %s: a generated review of any mix ends by its last round',
     (_name, budget) => {
       for (const seed of [1, 7, 42, 1234, 99991]) {
         for (const bias of [0, 0.5, 1]) {
           const rounds = generatedRounds(seed, 60, bias)
           const end = replayReviewCycle(rounds, budget)
           expect(end, `seed ${seed} bias ${bias}`).not.toBeNull()
-          expect(rounds[end!.endedAfter]!.round, `seed ${seed} bias ${bias}`).toBeLessThanOrEqual(
-            reviewCeiling(budget),
-          )
+          expect(rounds[end!.endedAfter]!.round, `seed ${seed} bias ${bias}`).toBeLessThanOrEqual(budget)
         }
       }
     },
   )
 
-  it('a review of only medium findings runs to the ceiling exactly and ends there', () => {
+  it('a review of only medium findings runs to its last round exactly and ends there', () => {
     const rounds: ReviewRound[] = Array.from({ length: 20 }, (_, i) => ({
       round: i + 1,
       findings: [{ id: `M${i + 1}`, severity: 'medium', verdict: 'reproduced', fromPreviousFix: false }],
     }))
     for (const budget of Object.values(BUDGETS)) {
       const end = replayReviewCycle(rounds, budget)!
-      expect(rounds[end.endedAfter]!.round).toBe(reviewCeiling(budget))
-      expect(end.step.step).toBe('ceiling-final-fix')
+      expect(rounds[end.endedAfter]!.round).toBe(budget)
+      expect(end.step.step).toBe('last-round-fix')
     }
   })
 })

@@ -435,7 +435,9 @@ name>"` (e.g. `orch/builder-1`) on every board tool call, so what it posts is fi
   the work timeline in its brief too: the `projectId` and `ticketId`, a `heartbeat` every few minutes,
   `start_wait` / `end_wait` with the reason while it waits (a lock, the builder, the MCP server down).
 - One report per subagent run, written before the hand-off: it is part of finishing, not a step
-  after it, and the orchestrator writes none. Its template ships with the
+  after it. No ticket ends without a report: an agent that builds the change itself, with no builder
+  subagent, writes the builder's (`agent: builder`, the `runId` of its build span), on a low ticket too;
+  an orchestrator that only drives others writes none. Its template ships with the
   review bundle as `run-reports/<agent>.md` for `spec`, `builder`, `runner`, `env`, `verify`, `hunt`,
   `refute` and `intent`; a project agent's own is on the Team page (`get_project` →
   `agents[].reportTemplate`, the common part until the human writes one). The brief carries that
@@ -451,7 +453,7 @@ name>"` (e.g. `orch/builder-1`) on every board tool call, so what it posts is fi
   report written for that run (same ticket, agent and round), and `list_run_reports` reads one kind
   across tickets. Put this in every brief. `update_ticket` → `review` answers with `missingRunReports`
   for each run the work timeline records with no report — a span, a hand-off, or a second run of one
-  agent and round that only one report covers: flagged, not refused; get them written before the
+  agent and round that only one report covers, or a build the agent did itself with no builder's report: flagged, not refused; get them written before the
   hand-off.
   It also answers with `missingReviewPhases` (the phases of the ticket's workflow its last review
   round lacks; run them before the hand-off stands, except a round the build skipped because its head
@@ -563,7 +565,7 @@ phone width, light and dark, and uses the feature once): at the effort its workf
 the human's own words and attachments (the instructions, every post and reply by the human and the human's own answer on a decision card, newest
 last, the latest comment that sent the ticket back weighing most) and the result (the preview link, the ready browser script, its screenshots or recordings, the diff at the current head), never the builder's plan, the spec, the review's findings or the options an agent put on a card (on the plan run it gets only the human's words and the spec's readings). It
 returns one line per ask (`done as asked`, `done differently (how)`, `not done` or `cannot judge from the result`, with its evidence), up to three likely push-backs (`narrow reading`, `wrong at first sight` or `manual step in an automatic flow`, each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise), and a verdict, `matches`, `does not match` or `not checked`; the counts add up: `asks = doneAsAsked + doneDifferently + notDone + cannotJudge`. On a UI ticket it drives the running result at desktop and phone width, light and dark, and uses the feature once; a verdict without that drive is `not checked`, never `matches`, and the ticket agent fixes the running result or browser-script handoff and runs it again. `matches` hands off; `does not match` goes back to the
-builder with its lines as the brief, then the gate, then one more review round of the project's workflow (the numbering continues), then the intent check again. A `does not match` is outside the workflow's round budget unless the workflow says it counts as a round; the loop repeats until the check matches, with no card and no cap. A two-readings point the build took is recorded under Readings I chose and accepted by this check; the check never asks and never posts a card. Its likely push-backs go at the top of the summary under "Check these first".
+builder with its lines as the brief, then the gate and the review step's fix check (no review round is added), then the intent check again; the loop repeats until the check matches, with no card and no cap. A two-readings point the build took is recorded under Readings I chose and accepted by this check; the check never asks and never posts a card. Its likely push-backs go at the top of the summary under "Check these first".
 **When the workflow lists the intent step as skipped for the ticket** (a low ticket with the check turned off on the
 Workflow page; above low it is locked and always runs), no intent check is run and none is required before the
 hand-off or the push, and the summary says it was turned off on the Workflow page.
@@ -759,7 +761,7 @@ none), the project's instructions and the ticket, and name its span, run report 
 step's role, never by the Team agent's name. The review step names none: you run it through the
 /feature-review Skill in your own session, and its phases name their own Team agents. Rules that
 hold in every workflow: a fix pass by the **builder** takes the review's reproduced findings, each with
-the project's checks and a new review; a review round that does not survive goes back to the builder, and a round that confirms bugs is fixed and re-reviewed until the review step's stop rule ends the cycle (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds; the review never asks); the checks return the build after each return, with no card and no cap, until the checks pass and every criterion has evidence; the build goes to hand-off only with evidence for every criterion; the **intent** agent runs at its workflow step's effort (`auto` by default in every preset, which follows the ticket's complexity) before the hand-off. Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult. The agents' thinking effort is each workflow
+the project's checks and a new review; a review round that does not survive goes back to the builder, and a round that confirms bugs is fixed and re-reviewed until the review step's stop rule ends the cycle (the review never asks; what stays open is named in the summary); the checks return the build after each return, with no card and no cap, until the checks pass and every criterion has evidence; the build goes to hand-off only with evidence for every criterion; the **intent** agent runs at its workflow step's effort (`auto` by default in every preset, which follows the ticket's complexity) before the hand-off. Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult. The agents' thinking effort is each workflow
 step's effort, `auto` unless the human set one: `low` for a low ticket, `medium` for mid and high,
 `high` for max; the orchestrator passes it as the Agent tool's `effort` on every agent it starts for the ticket (the ticket agent, the
 spec agent, the builder and the review's phase agents; the intent agent too, at the effort its own step gives, `auto` by default in every preset, which follows the ticket's complexity). `/todo-review` is that

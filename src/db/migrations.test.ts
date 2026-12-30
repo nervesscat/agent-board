@@ -9,6 +9,8 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import { applyMigrations, MIGRATIONS_SEEN, upgradeLegacyMarker } from './migrate'
 
+import { customSource, readCustomWorkflows, readProjectTweaks, resolveWorkflow } from '#/lib/workflow'
+
 /**
  * Migrations that move data, run against a database that has rows: migrate a fresh one up to the
  * migration before, write rows the way the board wrote them then, and apply the rest.
@@ -39,6 +41,12 @@ function databaseAt(lastTag: string, file = ':memory:') {
   migrate(drizzle(sqlite), { migrationsFolder: migrationsUpTo(lastTag) })
   return sqlite
 }
+
+/**
+ * The migrations before 20261230024348_keep_saved_review_rounds, which writes a number into saved rounds: the tests that
+ * compare the workflow columns byte for byte with what an earlier migration left stop there.
+ */
+const beforeRoundsKept = migrationsUpTo('20261229124753_striped_vivisector')
 
 const columns = (sqlite: Database.Database, table: string) =>
   (sqlite.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name)
@@ -2232,7 +2240,7 @@ describe('0066_drop_workflow_instruction_edits', () => {
       unknown
     >[]
 
-    migrate(drizzle(sqlite), { migrationsFolder: folder })
+    migrate(drizzle(sqlite), { migrationsFolder: beforeRoundsKept })
 
     expect(JSON.parse(tweaks(sqlite, mixed)!)).toEqual({
       standard: {
@@ -3102,7 +3110,7 @@ describe('0066_drop_workflow_instruction_edits (from 0065_project_workflow)', ()
       unknown
     >[]
 
-    migrate(drizzle(sqlite), { migrationsFolder: folder })
+    migrate(drizzle(sqlite), { migrationsFolder: beforeRoundsKept })
 
     expect(JSON.parse(tweaks(sqlite, mixed)!)).toEqual({
       standard: {
@@ -3196,7 +3204,7 @@ describe('20261202125431_project_custom_workflows', () => {
       unknown
     >[]
 
-    migrate(drizzle(sqlite), { migrationsFolder: folder })
+    migrate(drizzle(sqlite), { migrationsFolder: beforeRoundsKept })
 
     expect(columns(sqlite, 'projects')).toContain('workflow_custom')
     const after = withoutPrincipal(sqlite.prepare('SELECT * FROM projects ORDER BY id').all()) as Record<
@@ -3635,5 +3643,134 @@ describe('20261229124753_striped_vivisector (agent characters)', () => {
       { id: 3, avatar_id: 7, character: 'ball' },
       { id: 9, avatar_id: null, character: 'pawn' },
     ])
+  })
+})
+
+describe('20261230024348_keep_saved_review_rounds', () => {
+  const order = ['claim', 'build', 'gate', 'review', 'intent', 'push', 'pr', 'summary', 'handoff']
+  const custom = (id: string, base: string, rounds?: object) => {
+    const tweak = { order, ...(rounds && { rounds }) }
+    return { id, name: id, base, tweak, seed: { order }, mergeCheck: false }
+  }
+
+  /** What each workflow of the stored project gives per complexity, as the board reads it. */
+  const roundsOf = (tweaks: unknown, customs: unknown) => ({
+    ...Object.fromEntries(
+      (['light', 'standard', 'thorough'] as const).map((id) => [
+        id,
+        resolveWorkflow(id, readProjectTweaks(tweaks)[id]).rounds,
+      ]),
+    ),
+    ...Object.fromEntries(
+      readCustomWorkflows(customs).map((c) => [c.id, resolveWorkflow(customSource(c), c.tweak).rounds]),
+    ),
+  })
+
+  it('keeps the rounds of every saved workflow, and leaves the presets nobody changed to the new numbers', () => {
+    const sqlite = databaseAt('20261229124753_striped_vivisector')
+    const add = sqlite.prepare(
+      'INSERT INTO projects (name, workflow_preset, workflow_tweaks, workflow_custom, workflow_tags) VALUES (?, ?, ?, ?, ?)',
+    )
+    const customs = [
+      custom('custom-aaaaaaaaaa', 'light'),
+      custom('custom-bbbbbbbbbb', 'standard'),
+      custom('custom-cccccccccc', 'standard', { high: 1 }),
+      custom('custom-dddddddddd', 'standard', { mid: 2 }),
+      custom('custom-eeeeeeeeee', 'thorough'),
+    ]
+    const tweaks = { light: { rounds: { mid: 2 } }, standard: { rounds: { high: 5 } } }
+    const tags = { Bug: 'custom-aaaaaaaaaa' }
+    add.run(
+      'saved',
+      'custom-bbbbbbbbbb',
+      JSON.stringify(tweaks),
+      JSON.stringify(customs),
+      JSON.stringify(tags),
+    )
+    add.run(
+      'other edits',
+      'light',
+      JSON.stringify({ light: { steps: { preview: { enabled: false } } } }),
+      null,
+      null,
+    )
+    add.run('untouched', 'standard', null, null, null)
+    add.run('not json', 'light', 'not json {', '"custom"', null)
+    const snapshot = (more: object) =>
+      JSON.stringify({
+        workflowPreset: 'custom-bbbbbbbbbb',
+        workflowTweaks: tweaks,
+        workflowCustom: customs,
+        ...more,
+      })
+    sqlite
+      .prepare(
+        "INSERT INTO workflow_changes (project_id, old_value, new_value, changed_by, role, state) VALUES (1, ?, ?, 'o', 'orchestrator', 'pending')",
+      )
+      .run(snapshot({ workflowPreset: 'light', workflowTags: null }), snapshot({ workflowTags: tags }))
+    const before = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<
+      string,
+      string | null
+    >[]
+
+    migrate(drizzle(sqlite), { migrationsFolder: folder })
+
+    const after = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<
+      string,
+      string | null
+    >[]
+    const read = (v: string | null) => (v === null ? null : JSON.parse(v))
+    expect(roundsOf(read(after[0]!.workflow_tweaks!), read(after[0]!.workflow_custom!))).toEqual({
+      light: { low: 0, mid: 2, high: 2, max: 3 },
+      standard: { low: 0, mid: 1, high: 5, max: 10 },
+      thorough: { low: 0, mid: 2, high: 4, max: 11 },
+      'custom-aaaaaaaaaa': { low: 0, mid: 1, high: 2, max: 3 },
+      'custom-bbbbbbbbbb': { low: 0, mid: 1, high: 3, max: 10 },
+      'custom-cccccccccc': { low: 0, mid: 1, high: 1, max: 10 },
+      'custom-dddddddddd': { low: 0, mid: 2, high: 3, max: 10 },
+      'custom-eeeeeeeeee': { low: 0, mid: 2, high: 4, max: 11 },
+    })
+    // Reset still returns a copy to what it was made with, and nothing but the rounds is written.
+    const saved = read(after[0]!.workflow_custom!) as ReturnType<typeof custom>[]
+    expect(saved.map((c) => (c.seed as { rounds?: object }).rounds)).toEqual([
+      { high: 2 },
+      { high: 3 },
+      { high: 3 },
+      { high: 3 },
+      undefined,
+    ])
+    expect(
+      saved.map(({ tweak: { order: o }, seed: _s, ...rest }) => ({ ...rest, tweak: { order: o } })),
+    ).toEqual(customs.map(({ tweak: { order: o }, seed: _s, ...rest }) => ({ ...rest, tweak: { order: o } })))
+    expect(after[0]!.workflow_tags).toBe(before[0]!.workflow_tags)
+    expect(after[0]!.workflow_preset).toBe(before[0]!.workflow_preset)
+    expect(after.slice(1)).toEqual(before.slice(1))
+    expect(roundsOf(read(after[1]!.workflow_tweaks!), null).light).toEqual({
+      low: 0,
+      mid: 1,
+      high: 1,
+      max: 3,
+    })
+    expect(roundsOf(null, null).standard).toEqual({ low: 0, mid: 1, high: 1, max: 10 })
+
+    // The history holds the same workflows: the change it records can still be reverted, to the same numbers.
+    const change = sqlite.prepare('SELECT old_value, new_value FROM workflow_changes').get() as {
+      old_value: string
+      new_value: string
+    }
+    expect(change.new_value).toBe(
+      JSON.stringify({
+        workflowPreset: after[0]!.workflow_preset,
+        workflowTweaks: read(after[0]!.workflow_tweaks!),
+        workflowCustom: saved,
+        workflowTags: tags,
+      }),
+    )
+    const old = JSON.parse(change.old_value)
+    expect(old.workflowPreset).toBe('light')
+    expect(roundsOf(old.workflowTweaks, old.workflowCustom)).toEqual(
+      roundsOf(read(after[0]!.workflow_tweaks!), saved),
+    )
+    sqlite.close()
   })
 })

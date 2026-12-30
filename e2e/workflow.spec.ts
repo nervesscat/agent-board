@@ -124,11 +124,11 @@ test('the page offers the five presets with their descriptions, and picking one 
   for (const [i, name] of ['Light', 'Standard', 'Thorough', 'Maximum', 'Content'].entries())
     await expect(buttons.nth(i)).toContainText(name)
   await expect(buttons.nth(0)).toContainText('No spec, and one review pass per round')
-  await expect(buttons.nth(1)).toContainText('review rounds until one finds nothing')
+  await expect(buttons.nth(1)).toContainText('then a full review')
   await expect(buttons.nth(2)).toContainText('one for security')
   await expect(buttons.nth(3)).toContainText('a second review of every round')
   // How many steps and review rounds a card stands for is in its tooltip.
-  await expectTooltip(buttons.nth(1), /^12 steps · review rounds Low\s0, Mid\s1, High\s3, Max\s10$/)
+  await expectTooltip(buttons.nth(1), /^12 steps · review rounds Low\s0, Mid\s1, High\s1, Max\s10$/)
   // Standard is the project's, and the graph shown.
   await expect(buttons.nth(1)).toContainText('Active')
   await expect(buttons.nth(0)).not.toContainText('Active')
@@ -205,7 +205,8 @@ test('Standard at Mid is twelve nodes in the order agents run them, joined top t
   }
   // Every arrow is hidden from assistive technology, and none is a control.
   const edges = page.locator('[data-edge]')
-  expect(await edges.count()).toBe(20)
+  // One round at Mid: no arrow goes back.
+  expect(await edges.count()).toBe(19)
   expect(await edges.evaluateAll((els) => els.every((el) => el.getAttribute('aria-hidden') === 'true'))).toBe(
     true,
   )
@@ -372,9 +373,9 @@ test('the round loops back: the fix pass and the gate lead up to its start, labe
   project,
   human,
 }) => {
-  await open(page, project.id)
+  await open(page, project.id, '?complexity=max')
   const label = page.locator('[data-loop-label]')
-  await expect(label).toHaveText('1 round')
+  await expect(label).toHaveText('10 rounds')
   const loop = await box(page.locator('[data-edge="loop"]'))
   const first = await box(node(page, 'review.spec'))
   const fix = await box(node(page, 'review.fix'))
@@ -390,7 +391,10 @@ test('the round loops back: the fix pass and the gate lead up to its start, labe
 
   // The picker changes the label without a reload.
   await complexityTab(page, 'High').click()
-  await expect(label).toHaveText('3 rounds')
+  await expect(label).toHaveText('1 round')
+  // One round: nothing goes back, the way on says its fixes are checked.
+  await expect(page.locator('[data-edge="loop"]')).toHaveCount(0)
+  await expect(page.getByText('survives, or fixes checked')).toBeVisible()
   await complexityTab(page, 'Max').click()
   await expect(label).toHaveText('10 rounds')
   await complexityTab(page, 'Low').click()
@@ -413,7 +417,7 @@ test('the complexity picker changes what the graph shows: the rounds, and the st
   const picker = page.getByRole('tablist', { name: 'Complexity' })
   await expect(picker.getByRole('tab', { name: 'Mid' })).toHaveAttribute('aria-selected', 'true')
   await complexityTab(page, 'High').click()
-  await expect(page.locator('[data-summary]')).toContainText('review: 3 rounds')
+  await expect(page.locator('[data-summary]')).toContainText('review: 1 round')
   expect((await names(page)).length).toBe(12)
   await complexityTab(page, 'Low').click()
   // Spec and Review are not run: no number, the numbering of the rest closes up.

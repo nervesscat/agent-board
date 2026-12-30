@@ -1,8 +1,8 @@
 Wait for the PR's CI on the final head to finish (`gh pr checks <number> --watch`, in calls under the
 Bash tool's 10-minute limit): CI runs the full unit and end-to-end suites, the part your scoped gate left
 out. CI green on the final head is required before hand-off. A failure
-there goes back to the builder like a gate failure, fixed before you hand off, never waved through as
-flaky without a rerun that passes. A fix commit changes the head{{if intent}}, so the intent check runs again on the
+there goes back to the builder like a gate failure, fixed before you hand off; one the change did not
+cause follows **Failing tests** at the top. A fix commit changes the head{{if intent}}, so the intent check runs again on the
 new head before the hand-off stands{{end}}. The board ticks CI once its checks are green.
 
 **Without CI on pull requests** (no workflow runs on them, or the PR's runs do not start: no checks some
