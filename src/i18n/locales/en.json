@@ -1205,6 +1205,7 @@
     "deleteAll": "Delete all ({{n}})",
     "include": "Include {{name}} in Delete all",
     "retry": "Retry",
+    "trust": "Copy the command that lets git read it (run it as the board's user)",
     "at": {
       "here": "here {{sha}}",
       "there": "{{host}} {{sha}}"
@@ -1276,6 +1277,7 @@
       "holds": "it holds {{path}}",
       "otherBranch": "{{branch}} is checked out in it",
       "plainFolder": "its folder is no worktree of this repo",
+      "owner": "another user owns {{path}}, so git does not trust it",
       "untracked": "no ticket names it",
       "reopened": "the ticket is not closed any more",
       "moved": "{{name}} has new commits",

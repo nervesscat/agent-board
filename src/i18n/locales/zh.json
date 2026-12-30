@@ -1171,6 +1171,7 @@
     "deleteAll": "全部删除（{{n}}）",
     "include": "将 {{name}} 加入全部删除",
     "retry": "重试",
+    "trust": "复制让 git 能读取它的命令（以看板的用户身份运行）",
     "at": {
       "here": "本地 {{sha}}",
       "there": "{{host}} {{sha}}"
@@ -1234,6 +1235,7 @@
       "holds": "其中包含 {{path}}",
       "otherBranch": "其中检出了 {{branch}}",
       "plainFolder": "其文件夹不是此仓库的 worktree",
+      "owner": "{{path}} 属于其他用户，git 不信任它",
       "untracked": "没有工单提到它",
       "reopened": "工单已不再是关闭状态",
       "moved": "{{name}} 有新的提交",

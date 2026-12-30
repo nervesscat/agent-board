@@ -144,12 +144,24 @@ async function inTurn<T>(work: () => Promise<T>): Promise<T> {
 async function git(
   cwd: string,
   args: string[],
-  opts: Pick<RunOptions, 'encoding' | 'input' | 'maxBuffer'> = {},
+  opts: Pick<RunOptions, 'encoding' | 'input' | 'maxBuffer' | 'env'> = {},
 ): Promise<string> {
   const { stdout } = await inTurn(() =>
     run('git', args, { cwd, windowsHide: true, maxBuffer: 8 * 1024 * 1024, ...opts }),
   )
   return stdout.trim()
+}
+
+/**
+ * What a git command in a linked worktree runs with: its git folder named, as `git worktree remove` names it
+ * to look for changes. Git then takes it as asked for and does not refuse a folder another user owns (the
+ * board and the agents may run as two users): the repository that lists the worktree is trusted already.
+ * Nothing for a main checkout, where git keeps its own check.
+ */
+function insideWorktree(worktreePath: string): { env?: NodeJS.ProcessEnv } {
+  const file = path.join(worktreePath, '.git')
+  if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return {}
+  return { env: { ...process.env, GIT_DIR: file, GIT_WORK_TREE: worktreePath } }
 }
 
 /** For one read about many branches: their whole answer in one output. */
@@ -605,7 +617,7 @@ export async function headBranch(worktreePath: string): Promise<string | null> {
 
 /** The commit the worktree is at. */
 export async function headSha(worktreePath: string): Promise<string> {
-  return git(worktreePath, ['rev-parse', 'HEAD'])
+  return git(worktreePath, ['rev-parse', 'HEAD'], insideWorktree(worktreePath))
 }
 
 /** Origin's default branch (`refs/remotes/origin/HEAD`); null when the checkout does not know it. */
@@ -633,24 +645,28 @@ export function isAncestor(repoPath: string, a: string, b: string): Promise<bool
  * edits it never lists, to files marked skip-worktree or assume-unchanged (`markedChanges`).
  */
 export async function worktreeChanges(worktreePath: string): Promise<string[]> {
-  const out = await git(worktreePath, [
-    // A read: no refreshed index written back, so the overrides below never reach it.
-    '--no-optional-locks',
-    // Neither a cache nor a file monitor that missed a change answers for what is there.
-    '-c',
-    'core.untrackedCache=false',
-    '-c',
-    'core.fsmonitor=false',
-    '-c',
-    'core.ignoreStat=false',
-    'status',
-    '--porcelain',
-    // Untracked files whatever status.showUntrackedFiles says. `normal` lists an untracked folder as
-    // one line, not every file in it: one is enough to keep the worktree.
-    '--untracked-files=normal',
-    // Submodules whatever diff.ignoreSubmodules or submodule.<name>.ignore says.
-    '--ignore-submodules=none',
-  ])
+  const out = await git(
+    worktreePath,
+    [
+      // A read: no refreshed index written back, so the overrides below never reach it.
+      '--no-optional-locks',
+      // Neither a cache nor a file monitor that missed a change answers for what is there.
+      '-c',
+      'core.untrackedCache=false',
+      '-c',
+      'core.fsmonitor=false',
+      '-c',
+      'core.ignoreStat=false',
+      'status',
+      '--porcelain',
+      // Untracked files whatever status.showUntrackedFiles says. `normal` lists an untracked folder as
+      // one line, not every file in it: one is enough to keep the worktree.
+      '--untracked-files=normal',
+      // Submodules whatever diff.ignoreSubmodules or submodule.<name>.ignore says.
+      '--ignore-submodules=none',
+    ],
+    insideWorktree(worktreePath),
+  )
   return out ? out.split('\n') : markedChanges(worktreePath)
 }
 
@@ -688,7 +704,7 @@ export async function uncommittedIn(worktreePath: string): Promise<Uncommitted |
       '--untracked-files=all',
       '--ignore-submodules=none',
     ],
-    { maxBuffer: MANY_BUFFER },
+    { maxBuffer: MANY_BUFFER, ...insideWorktree(worktreePath) },
   )
   const listed = out.split('\0').filter((entry) => entry && !entry.startsWith('## '))
   // And the edits git leaves out of its list, in files marked so, `<path> (<mark>)`.
@@ -792,7 +808,7 @@ async function markedChanges(worktreePath: string): Promise<string[]> {
       const child = execFile(
         'git',
         ['hash-object', '--stdin-paths'],
-        { cwd, windowsHide: true, maxBuffer: 8 * 1024 * 1024 },
+        { cwd, windowsHide: true, maxBuffer: 8 * 1024 * 1024, ...insideWorktree(worktreePath) },
         (err, stdout) => (err ? reject(err) : resolve(String(stdout))),
       )
       child.stdin?.end(hashed.map((m) => line(m.file)).join('\n') + '\n')
@@ -850,6 +866,7 @@ function gitEntries(cwd: string, args: string[], each: (entry: Buffer) => void):
       cwd: startDir(cwd),
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
+      ...insideWorktree(cwd),
     })
     // Bytes, as git wrote them: a name need not be UTF-8.
     let rest: Buffer = Buffer.alloc(0)

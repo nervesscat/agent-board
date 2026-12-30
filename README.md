@@ -1374,6 +1374,7 @@ not: work never merged on a cancelled ticket was given up on purpose. The page h
   workspaces whose folder is gone. A folder git still lists but that is gone is dropped from git too.
   A workspace may be a worktree of another clone of the repo on the machine: it goes the same way, with its
   branch in that clone. A clone by itself, or a folder of any other kind, stays.
+  So does a clone another user owns, until git is told to trust it (`safe.directory`): the row has the command.
 - **Left on GitHub**: branches of closed tickets that are only there now. (The page says origin where the
   remote is no GitHub.)
 - **Not deleted**: what stays, and a delete that stopped, each with its reason; Retry goes on from there.

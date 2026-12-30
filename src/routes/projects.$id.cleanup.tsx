@@ -438,6 +438,14 @@ function Cleanup() {
                     ticket={s.kept.ticket}
                     projectId={s.kept.projectId}
                     view={rowView}
+                    action={
+                      s.kept.why.key === 'owner' && (
+                        <CopyAll
+                          label={tr('cleanup.trust')}
+                          commands={[`git config --global --add safe.directory '${s.kept.why.with!.path}'`]}
+                        />
+                      )
+                    }
                   >
                     <KeptParts row={s.kept} view={rowView} />
                   </Row>
@@ -630,16 +638,17 @@ function ConfirmDelete({
   )
 }
 
-/** Copies the commands that bring back what went. */
-function CopyAll({ commands }: { commands: string[] }) {
+/** Copies commands: the ones that bring back what went, unless `label` says another. */
+function CopyAll({ commands, label }: { commands: string[]; label?: string }) {
   const { t: tr } = useTranslation()
+  const name = label ?? tr('cleanup.results.copyAll')
   return (
-    <Tip content={tr('cleanup.results.copyAll')}>
+    <Tip content={name}>
       <Button
         variant="ghost"
         size="icon-sm"
         className="max-sm:size-11"
-        aria-label={tr('cleanup.results.copyAll')}
+        aria-label={name}
         onClick={() => void copyText(commands.join('\n'))}
       >
         <Copy />

@@ -1205,6 +1205,7 @@
     "deleteAll": "Eliminar todo ({{n}})",
     "include": "Incluir {{name}} en Eliminar todo",
     "retry": "Reintentar",
+    "trust": "Copiar el comando que permite a git leerlo (ejecútalo como el usuario del tablero)",
     "at": {
       "here": "aquí {{sha}}",
       "there": "{{host}} {{sha}}"
@@ -1276,6 +1277,7 @@
       "holds": "contiene {{path}}",
       "otherBranch": "tiene {{branch}} en uso",
       "plainFolder": "su carpeta no es un worktree de este repo",
+      "owner": "{{path}} es de otro usuario y git no confía en él",
       "untracked": "ningún ticket lo menciona",
       "reopened": "el ticket ya no está cerrado",
       "moved": "{{name}} tiene commits nuevos",

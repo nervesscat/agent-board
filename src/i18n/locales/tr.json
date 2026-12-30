@@ -1205,6 +1205,7 @@
     "deleteAll": "Tümünü sil ({{n}})",
     "include": "{{name}} Tümünü sil'e dahil et",
     "retry": "Yeniden dene",
+    "trust": "Git'in okumasına izin veren komutu kopyala (panonun kullanıcısıyla çalıştır)",
     "at": {
       "here": "burada {{sha}}",
       "there": "{{host}} {{sha}}"
@@ -1276,6 +1277,7 @@
       "holds": "içinde {{path}} var",
       "otherBranch": "içinde {{branch}} açık",
       "plainFolder": "klasörü bu repo'nun worktree'si değil",
+      "owner": "{{path}} başka bir kullanıcıya ait, git ona güvenmiyor",
       "untracked": "hiçbir ticket belirtmiyor",
       "reopened": "ticket artık kapalı değil",
       "moved": "{{name}} yeni commit'ler aldı",

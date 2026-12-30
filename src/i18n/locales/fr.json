@@ -1205,6 +1205,7 @@
     "deleteAll": "Tout supprimer ({{n}})",
     "include": "Inclure {{name}} dans Tout supprimer",
     "retry": "Réessayer",
+    "trust": "Copier la commande qui permet à git de le lire (à lancer avec l’utilisateur du tableau)",
     "at": {
       "here": "ici {{sha}}",
       "there": "{{host}} {{sha}}"
@@ -1276,6 +1277,7 @@
       "holds": "il contient {{path}}",
       "otherBranch": "{{branch}} y est extraite",
       "plainFolder": "son dossier n’est pas un worktree de ce dépôt",
+      "owner": "{{path}} appartient à un autre utilisateur, git ne lui fait pas confiance",
       "untracked": "aucun ticket ne le mentionne",
       "reopened": "le ticket n’est plus fermé",
       "moved": "{{name}} a de nouveaux commits",

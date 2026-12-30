@@ -1205,6 +1205,7 @@
     "deleteAll": "Alle löschen ({{n}})",
     "include": "{{name}} in „Alle löschen“ aufnehmen",
     "retry": "Erneut versuchen",
+    "trust": "Befehl kopieren, mit dem git es lesen darf (als Benutzer des Boards ausführen)",
     "at": {
       "here": "hier {{sha}}",
       "there": "{{host}} {{sha}}"
@@ -1276,6 +1277,7 @@
       "holds": "darin liegt {{path}}",
       "otherBranch": "{{branch}} ist darin ausgecheckt",
       "plainFolder": "sein Ordner ist kein Worktree dieses Repos",
+      "owner": "{{path}} gehört einem anderen Benutzer, daher vertraut git ihm nicht",
       "untracked": "kein Ticket nennt ihn",
       "reopened": "das Ticket ist nicht mehr geschlossen",
       "moved": "{{name}} hat neue Commits",

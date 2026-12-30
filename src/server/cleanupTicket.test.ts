@@ -798,6 +798,57 @@ describe('work of several tickets, repos and clones', () => {
     expect(fs.existsSync(idea.at)).toBe(true)
   })
 
+  /** The board as another user than the one whose folders these are: git trusts only the ones named. */
+  async function asAnotherUser<T>(trusted: string[], work: () => Promise<T>): Promise<T> {
+    const before = { ...process.env }
+    for (const key of Object.keys(process.env)) if (key.startsWith('GIT_CONFIG_')) delete process.env[key]
+    process.env.GIT_TEST_ASSUME_DIFFERENT_OWNER = '1'
+    process.env.GIT_CONFIG_COUNT = String(trusted.length)
+    trusted.forEach((at, i) => {
+      process.env[`GIT_CONFIG_KEY_${i}`] = 'safe.directory'
+      process.env[`GIT_CONFIG_VALUE_${i}`] = at
+    })
+    try {
+      return await work()
+    } finally {
+      for (const key of Object.keys(process.env)) if (!(key in before)) delete process.env[key]
+      Object.assign(process.env, before)
+    }
+  }
+
+  it.each([true, false])(
+    'reads and removes a worktree another user owns, with changes: %s',
+    async (dirty) => {
+      branch('feat/theirs')
+      const t = ticket('cancelled', 'feat/theirs')
+      const at = worktree(t.id, 'feat/theirs')
+      if (dirty) fs.writeFileSync(path.join(at, 'notes.txt'), 'x')
+      await asAnotherUser([repo, origin], async () => {
+        // Git itself refuses that folder here.
+        expect(() => gitIn(at)('status')).toThrow(/dubious ownership/)
+        const row = await rowOf(t.id)
+        expect(row.worktrees[0]!.changes?.files ?? []).toEqual(dirty ? ['notes.txt'] : [])
+        const [r] = await del([ticketItem(row)])
+        expect(r).toMatchObject({ reason: null, outcome: 'deleted', removed: [at] })
+      })
+      expect([fs.existsSync(at), has('feat/theirs')]).toEqual([false, false])
+    },
+  )
+
+  it('leaves a clone git does not trust, and says so, until the human lets git read it', async () => {
+    const t = ticket('cancelled', '')
+    const idea = cloneWithTree('idea', t.id)
+    await asAnotherUser([repo, origin], async () => {
+      const { pending, kept: stays } = await cards()
+      expect(pending).toEqual([])
+      expect(stays.map((r) => r.why)).toEqual([{ key: 'owner', with: { path: idea.main } }])
+    })
+    await asAnotherUser([repo, origin, idea.main], async () => {
+      expect(await press(t.id)).toMatchObject({ outcome: 'deleted', removed: [idea.at] })
+    })
+    expect(fs.existsSync(idea.at)).toBe(false)
+  })
+
   it('leaves a clone by itself, a worktree of another repository, a folder in a checkout and a plain one', async () => {
     const t = ticket('cancelled', '')
     const alone = path.join(root, 'alone')

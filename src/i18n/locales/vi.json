@@ -1171,6 +1171,7 @@
     "deleteAll": "Xóa tất cả ({{n}})",
     "include": "Đưa {{name}} vào Xóa tất cả",
     "retry": "Thử lại",
+    "trust": "Sao chép lệnh cho phép git đọc nó (chạy bằng người dùng của board)",
     "at": {
       "here": "tại đây {{sha}}",
       "there": "{{host}} {{sha}}"
@@ -1234,6 +1235,7 @@
       "holds": "bên trong có {{path}}",
       "otherBranch": "{{branch}} đang được checkout trong đó",
       "plainFolder": "thư mục của nó không phải worktree của repo này",
+      "owner": "{{path}} thuộc người dùng khác nên git không tin cậy",
       "untracked": "không ticket nào nhắc đến",
       "reopened": "ticket không còn đóng nữa",
       "moved": "{{name}} có commit mới",

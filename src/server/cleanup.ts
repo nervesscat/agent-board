@@ -723,10 +723,22 @@ function openWorkspaces(): { path: string; ticketId: number }[] {
 /**
  * The clone a folder is a worktree of, when that is another clone of one of these repos (the same origin):
  * its main checkout, the repo, and the worktree. Null for a folder of any other kind: a clone by itself, a
- * folder inside a checkout, or no git at all.
+ * folder inside a checkout, or no git at all. `untrusted` is a clone git does not read for the board, since
+ * another user owns it.
  */
-export async function cloneOf(folder: string, repos: RepoRow[]) {
-  const trees = await listWorktrees(folder).catch(() => [])
+export async function cloneOf(
+  folder: string,
+  repos: RepoRow[],
+): Promise<{ main: string; repo: RepoRow; tree: Worktree } | { untrusted: string } | null> {
+  const link = linkedTo(folder)
+  if (!link) return null
+  let trees: Worktree[]
+  try {
+    trees = await listWorktrees(link)
+  } catch (err) {
+    // Git's own check, and the human's to answer: that clone's config would run as the board's user.
+    return /dubious ownership/.test(gitSaid(err)) ? { untrusted: link } : null
+  }
   const tree = trees.slice(1).find((w) => sameFolder(w.path, folder))
   if (!tree) return null
   const main = trees[0]!.path
@@ -734,6 +746,20 @@ export async function cloneOf(folder: string, repos: RepoRow[]) {
   if (!origin) return null
   for (const repo of repos) if ((await originOf(repo.repoPath)) === origin) return { main, repo, tree }
   return null
+}
+
+/** The main checkout a linked worktree is of, by its `.git` file; null for any other folder. */
+function linkedTo(folder: string): string | null {
+  let said: string
+  try {
+    said = fs.readFileSync(path.join(folder, '.git'), 'utf8')
+  } catch {
+    // No `.git`, or a folder: a main checkout.
+    return null
+  }
+  const to = /^gitdir: (.+?)\s*$/m.exec(said)?.[1]
+  if (!to) return null
+  return /^(.*)[\\/]\.git[\\/]worktrees[\\/][^\\/]+$/.exec(path.resolve(folder, to))?.[1] || null
 }
 
 /** The other clones a ticket's workspaces have worktrees of, by their main checkouts. */
@@ -744,7 +770,7 @@ export async function clonesOfTicket(projectId: number, ticketId: number): Promi
     own.filter((w) => w.path && fs.existsSync(w.path)).map((w) => cloneOf(w.path, repos)),
   )
   const mains = found.flatMap((c) =>
-    c && !repos.some((r) => sameFolder(r.repoPath, c.main)) ? [c.main] : [],
+    c && 'main' in c && !repos.some((r) => sameFolder(r.repoPath, c.main)) ? [c.main] : [],
   )
   return [...new Set(mains)]
 }
@@ -1184,11 +1210,12 @@ async function leftoversOf(
           .filter((w) => w.path && !known(w.path) && fs.existsSync(w.path))
           .map(async (w) => ({ w, at: await cloneOf(w.path, repos) })),
       )
-      const elsewhere = [...new Set(strays.flatMap(({ at }) => (at ? [at.main] : [])))].map((main) => {
-        const mine = strays.filter(({ at }) => at?.main === main)
-        const { repo } = mine[0]!.at!
+      const placed = strays.flatMap(({ w, at }) => (at && 'main' in at ? [{ w, at }] : []))
+      const elsewhere = [...new Set(placed.map(({ at }) => at.main))].map((main) => {
+        const mine = placed.filter(({ at }) => at.main === main)
+        const { repo } = mine[0]!.at
         // A workspace that names no branch is on the one its worktree has.
-        const spaces = mine.map(({ w, at }) => ({ ...w, branch: w.branch || at!.tree.branch || '' }))
+        const spaces = mine.map(({ w, at }) => ({ ...w, branch: w.branch || at.tree.branch || '' }))
         return {
           repoId: repo.id,
           branch: '',
@@ -1498,7 +1525,11 @@ async function leftoversOf(
           let stays: Why | null = null
           if (at)
             stays ??= at.main ? why('mainCheckout') : why('otherBranch', { branch: at.tree.branch ?? '?' })
-          else if (w.path && fs.existsSync(w.path)) stays ??= why('plainFolder')
+          else if (w.path && fs.existsSync(w.path)) {
+            const stray = strays.find((x) => x.w.id === w.id)?.at
+            stays =
+              stray && 'untrusted' in stray ? why('owner', { path: stray.untrusted }) : why('plainFolder')
+          }
           return { id: w.id, name: w.name, path: w.path, stays }
         })
       // One branch of the origin seen from two clones: its copy there is listed once, with what is here.

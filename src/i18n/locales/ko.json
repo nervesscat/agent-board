@@ -1171,6 +1171,7 @@
     "deleteAll": "모두 삭제({{n}})",
     "include": "{{name}}도 모두 삭제에 포함",
     "retry": "다시 시도",
+    "trust": "git이 읽을 수 있게 하는 명령 복사(보드 사용자로 실행하세요)",
     "at": {
       "here": "여기 {{sha}}",
       "there": "{{host}} {{sha}}"
@@ -1234,6 +1235,7 @@
       "holds": "안에 {{path}}이(가) 있음",
       "otherBranch": "안에서 {{branch}} 사용 중",
       "plainFolder": "폴더가 이 저장소의 워크트리가 아님",
+      "owner": "{{path}}은(는) 다른 사용자의 것이라 git이 신뢰하지 않음",
       "untracked": "어떤 티켓에도 없음",
       "reopened": "티켓이 더 이상 닫혀 있지 않음",
       "moved": "{{name}}에 새 커밋이 있음",

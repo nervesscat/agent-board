@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm'
 import { db, schema } from '#/db'
 import { isClosed } from '#/lib/stages'
 import {
+  gitSaid,
   aheadBehind,
   aheadBehindOf,
   fetchOrigin,
@@ -251,12 +252,10 @@ export function fetchRepo(repoPath: string, opts: { force?: boolean } = {}): Pro
   return s.fetching
 }
 
-/** git's own last word on why a fetch failed (the first line is the command), or the timeout. */
+/** git's own word on why a fetch failed: its error lines, not the advice after them; or the timeout. */
 function fetchError(err: unknown): string {
-  const e = err as { killed?: boolean; stderr?: string; message?: string }
-  if (e.killed) return `git fetch gave up after ${FETCH_TIMEOUT / 1000} s`
-  const said = (e.stderr || e.message || String(err)).trim().split('\n').filter(Boolean)
-  return said.at(-1) ?? 'git fetch failed'
+  if ((err as { killed?: boolean }).killed) return `git fetch gave up after ${FETCH_TIMEOUT / 1000} s`
+  return gitSaid(err)
 }
 
 /** Whether origin was fetched into the checkout lately, and how the board's last try went. */

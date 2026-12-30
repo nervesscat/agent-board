@@ -1171,6 +1171,7 @@
     "deleteAll": "Hapus semua ({{n}})",
     "include": "Sertakan {{name}} di Hapus semua",
     "retry": "Coba lagi",
+    "trust": "Salin perintah agar git bisa membacanya (jalankan sebagai pengguna board)",
     "at": {
       "here": "di sini {{sha}}",
       "there": "{{host}} {{sha}}"
@@ -1234,6 +1235,7 @@
       "holds": "berisi {{path}}",
       "otherBranch": "{{branch}} sedang dipakai di dalamnya",
       "plainFolder": "foldernya bukan worktree repo ini",
+      "owner": "{{path}} milik pengguna lain, jadi git tidak memercayainya",
       "untracked": "tidak ada tiket yang menyebutnya",
       "reopened": "tiket ini tidak lagi tertutup",
       "moved": "{{name}} punya commit baru",
