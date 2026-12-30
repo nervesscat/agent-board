@@ -2738,7 +2738,7 @@ describe('the cleanup_delete tool', () => {
     ])
     expect(items.items.required).toEqual(expect.arrayContaining(['ticketId', 'branch', 'kind', 'sha']))
     expect(entry.description).toContain("closed tickets' (done, cancelled or archived) landed local branches")
-    expect(entry.description).toContain('as for the human')
+    expect(entry.description).toContain("by stricter rules than the human's")
     expect(entry.description).toContain('Never a worktree, never origin')
     expect(entry.description).toContain('restore')
     expect(entry.description).toContain('Post the deleted branch @ sha lines on the ticket')

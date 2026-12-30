@@ -408,6 +408,17 @@ describe('deleting a row', () => {
     expect(fs.existsSync(made[2]!.at)).toBe(true)
   })
 
+  it('takes a branch and worktree two tickets name once, and calls the second’s gone', async () => {
+    branch('feat/two')
+    const one = ticket('cancelled', 'feat/two')
+    const two = ticket('cancelled', 'feat/two')
+    const at = worktree(one.id, 'feat/two')
+    features.addWorkspace(two.id, { name: 'same', branch: 'feat/two', path: at }, 'claude')
+    const items = (await cards()).pending.map(ticketItem)
+    expect((await del(items)).map((r) => r.outcome)).toEqual(['deleted', 'gone'])
+    expect(await cards()).toEqual({ pending: [], github: [], kept: [] })
+  })
+
   it('drops a worktree whose folder is gone from git, with its branch', async () => {
     branch('feat/ghost')
     const t = ticket('cancelled', 'feat/ghost')

@@ -1000,7 +1000,7 @@ test('a truncated path or URL shows in full in its tooltip, wrapped on screen', 
 
   await page.goto(`/projects/${project.id}/cleanup`)
   const cell = page
-    .getByRole('row')
+    .getByRole('listitem')
     .filter({ hasText: 'Left a worktree' })
     .locator('div[data-slot="tooltip-trigger"]')
     .filter({ hasText: folder })

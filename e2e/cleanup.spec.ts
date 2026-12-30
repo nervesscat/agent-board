@@ -2,18 +2,12 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import type { CleanupReport, DailyPayload, JobState, TicketFull } from '#/lib/api'
-import { AGENT, commitFile, e2eEnv, git } from './env'
+import type { APIRequestContext, Page } from '@playwright/test'
+
+import type { CleanupReport, DailyPayload, DeleteItem, JobState, TicketFull } from '#/lib/api'
+import { AGENT, e2eEnv } from './env'
 import { expect, expectTooltip, ok, test } from './fixtures'
 
-const hasRef = (ref: string) => {
-  try {
-    git('show-ref', '--verify', '--quiet', ref)
-    return true
-  } catch {
-    return false
-  }
-}
 /** The local day of `d`, as `/api/daily` takes it. */
 const localDay = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -46,253 +40,207 @@ function ownRepo(dir: string) {
   return { git: run, hasRef: has }
 }
 
-test('the human removes a worked branch with its worktree, after a dialog listing exactly that', async ({
+/** A project of a test's own on a repository of its own (`ownRepo`), and what it is filled with. */
+async function ownProject(human: APIRequestContext, name: string) {
+  const { id } = await ok<{ id: number }>(human.post('/api/projects', { data: { name } }))
+  const dir = path.join(e2eEnv().root, `cleanup-${id}`)
+  const repo = ownRepo(dir)
+  const row = await ok<{ id: number }>(
+    human.post('/api/repos', { data: { projectId: id, repoPath: dir, name: 'repo' } }),
+  )
+  /** A branch with a file of its own, merged nowhere. */
+  const work = (branch: string, opts: { pushed?: boolean } = {}) => {
+    const file = path.join(dir, 'work.txt')
+    fs.writeFileSync(file, branch)
+    const blob = repo.git('hash-object', '-w', file)
+    fs.rmSync(file)
+    const tree = execFileSync('git', ['mktree'], {
+      cwd: dir,
+      encoding: 'utf8',
+      input: `100644 blob ${blob}\t${branch}.txt\n`,
+    }).trim()
+    const sha = repo.git('commit-tree', tree, '-p', 'main', '-m', `${branch} work`)
+    repo.git('update-ref', `refs/heads/${branch}`, sha)
+    if (opts.pushed) repo.git('push', '-q', 'origin', branch)
+    return sha
+  }
+  const ticket = (title: string, status: string, branch = '') =>
+    ok<TicketFull>(
+      human.post(`/api/projects/${id}/tickets`, { data: { title, status, branch, baseBranch: 'main' } }),
+    )
+  const workspace = (t: TicketFull, name: string, branch: string, at: string) =>
+    ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name, branch, path: at } }))
+  const worktree = async (t: TicketFull, branch: string) => {
+    const at = path.join(e2eEnv().root, `wt-${id}-${branch}`)
+    repo.git('worktree', 'add', '-q', at, branch)
+    await workspace(t, `wt-${branch}`, branch, at)
+    return at
+  }
+  const onOrigin = (branch: string) => repo.git('ls-remote', 'origin', `refs/heads/${branch}`) !== ''
+  return { id, dir, repoId: row.id, repo, work, ticket, workspace, worktree, onOrigin }
+}
+
+/** What each request to delete asked for. */
+function requests(page: Page) {
+  const sent: DeleteItem[][] = []
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().endsWith('/cleanup/delete'))
+      sent.push((r.postDataJSON() as { items: DeleteItem[] }).items)
+  })
+  return sent
+}
+const card = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
+const deleteAll = (page: Page, name: string) => card(page, name).getByRole('button', { name: /^Delete all/ })
+const confirm = (page: Page) =>
+  page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click()
+
+test('a closed ticket is one row that goes whole, after a dialog that says what; warned rows wait for a tick', async ({
   page,
-  project,
   human,
 }) => {
-  // Branches of this test alone, in the run's repo: their work landed in a base of their own, so main
-  // never moves under the other tests.
-  const name = (what: string) => `e2e-${project.id}-${what}`
-  const done = commitFile('main', 'done.txt', 'done\n', 'done work')
-  const free = commitFile(done, 'free.txt', 'free\n', 'free work')
-  const unique = commitFile('main', 'kept.txt', 'kept\n', 'work that never landed')
-  git('update-ref', `refs/heads/${name('base')}`, free)
-  git('update-ref', `refs/heads/${name('done')}`, done)
-  git('update-ref', `refs/heads/${name('free')}`, free)
-  git('update-ref', `refs/heads/${name('kept')}`, unique)
-  const tree = path.join(e2eEnv().root, `wt-${project.id}`)
-  git('worktree', 'add', '-q', tree, name('done'))
-  // git lists worktree paths with forward slashes, also on Windows.
-  const listed = tree.replace(/\\/g, '/')
+  const p = await ownProject(human, 'Three cards')
+  // Given up: never merged, with a worktree, its copy on origin and an old workspace.
+  const sha = p.work('given-up', { pushed: true })
+  const gaveUp = await p.ticket('Given up', 'cancelled', 'given-up')
+  const tree = await p.worktree(gaveUp, 'given-up')
+  await p.workspace(gaveUp, 'long gone', '', path.join(e2eEnv().root, `none-${p.id}`))
+  // Done, but never merged: something may have been forgotten.
+  p.work('forgotten')
+  const forgot = await p.ticket('Forgotten', 'done', 'forgotten')
+  // Only on origin, and a base branch a closed ticket names.
+  p.work('only-there', { pushed: true })
+  p.repo.git('update-ref', '-d', 'refs/heads/only-there')
+  await p.ticket('Only there', 'cancelled', 'only-there')
+  await p.ticket('Names main', 'done', 'main')
 
-  const ticket = (title: string, branch: string) =>
-    ok<TicketFull>(
-      human.post(`/api/projects/${project.id}/tickets`, {
-        data: { title, status: 'done', branch, baseBranch: name('base') },
-      }),
-    )
-  const withTree = await ticket('Done with a worktree', name('done'))
-  await ok(
-    human.post(`/api/tickets/${withTree.id}/workspaces`, {
-      data: { name: 'wt', branch: name('done'), path: tree },
-    }),
+  const sent = requests(page)
+  await page.goto(`/projects/${p.id}/cleanup`)
+  const pending = card(page, 'Pending to delete')
+  await expect(pending.getByRole('listitem')).toHaveCount(2)
+  const row = pending.getByRole('listitem').filter({ hasText: 'Given up' })
+  await expect(row).toContainText('given-up+ origin')
+  await expect(row).toContainText('1 old workspace')
+  await expect(row.getByRole('checkbox')).toHaveCount(0)
+  await expect(pending.getByRole('listitem').filter({ hasText: 'Forgotten' })).toContainText(
+    'Never merged: 1 commit',
   )
-  const plain = await ticket('Done, branch only', name('free'))
-  await ticket('Never landed', name('kept'))
-  const report = await ok<CleanupReport>(human.get(`/api/projects/${project.id}/cleanup`))
-  expect(report.tickets).toHaveLength(3)
+  // The remote is no GitHub here, so the page does not say so.
+  await expect(card(page, 'Left on origin').getByRole('listitem')).toContainText('only-there')
+  await expect(card(page, 'Not deleted').getByRole('listitem')).toContainText('a base branch')
+  await expect(card(page, 'Not deleted').getByRole('button', { name: /Delete|Retry/ })).toHaveCount(0)
 
-  // The leftovers are the Cleanup module's: the Ongoing features page shows no line about them.
-  await page.goto(`/projects/${project.id}/features?view=board`)
-  await expect(page.getByRole('link', { name: /closed ticket/ })).toHaveCount(0)
-
-  const sent: unknown[] = []
-  page.on('request', (r) => {
-    if (r.method() === 'POST' && r.url().endsWith('/cleanup/delete')) sent.push(r.postDataJSON())
-  })
-  await page.goto(`/projects/${project.id}/cleanup`)
-  const row = (what: string) => page.locator(`tr[data-branch="${name(what)}"]`)
-
-  // Work that never landed offers nothing to press, only why it stays.
-  await expect(row('kept')).toContainText('Kept: 1 commit of its own')
-  await expect(row('kept').getByRole('button', { name: /Delete|Remove/ })).toHaveCount(0)
-
-  const removeButton = row('done').getByRole('button', { name: 'Remove worktree + branch' })
+  // Escape and Keep send nothing, and the focus goes back to the row's button.
+  const remove = row.getByRole('button', { name: `Delete what #${gaveUp.id} left` })
   const dialog = page.getByRole('alertdialog')
-  await removeButton.click()
-  await expect(dialog).toContainText('Remove the worktrees of 1 branch, and the branches?')
-  await expect(dialog).toContainText(`#${withTree.id} Done with a worktree`)
-  await expect(dialog).toContainText(`${name('done')} @ ${done.slice(0, 7)} local`)
-  await expect(dialog).toContainText(`worktree ${listed}`)
-  await expect(dialog).not.toContainText(name('free'))
-
-  // Escape and Keep send nothing.
+  await remove.focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog).toContainText(`Delete what #${gaveUp.id} left?`)
+  await expect(dialog).toContainText('On origin it goes for everyone.')
+  await expect(dialog.getByRole('listitem')).toHaveCount(1)
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
-  await removeButton.click()
+  await expect(remove).toBeFocused()
+  await remove.click()
   await dialog.getByRole('button', { name: 'Keep' }).click()
-  await expect(dialog).toBeHidden()
   expect(sent).toEqual([])
-  expect(fs.existsSync(tree)).toBe(true)
 
-  await removeButton.click()
-  await dialog.getByRole('button', { name: 'Remove worktrees and delete 1 branch' }).click()
+  // Delete all leaves the warned row out, and says so.
+  await expect(deleteAll(page, 'Pending to delete')).toHaveText('Delete all (1)')
+  await deleteAll(page, 'Pending to delete').click()
+  await expect(dialog).toContainText('1 with a warning is left out')
+  await expect(dialog).not.toContainText('Forgotten')
+  await confirm(page)
   const results = page.getByRole('region', { name: 'Deletion results' })
-  await expect(results.locator('[data-outcome="deleted"]')).toHaveCount(1)
-  await expect(results).toContainText(`git branch ${name('done')} ${done}`)
-  await expect(
-    results.getByRole('button', { name: `Copy: git branch ${name('done')} ${done}` }),
-  ).toBeVisible()
-  expect(sent).toEqual([
-    {
-      items: [
-        { ticketId: withTree.id, branch: name('done'), kind: 'worktrees', sha: done, worktrees: [listed] },
-      ],
-    },
+  await expect(results.getByRole('status')).toHaveText('1 deleted')
+  for (const command of [`git branch given-up ${sha}`, `git push origin ${sha}:refs/heads/given-up`])
+    await expect(results.getByRole('button', { name: `Copy: ${command}` })).toBeVisible()
+  await expect(row).toHaveCount(0)
+  expect(sent).toHaveLength(1)
+  expect(sent[0]!.map((i) => [i.ticketId, i.kind])).toEqual([[gaveUp.id, 'ticket']])
+  expect([fs.existsSync(tree), p.repo.hasRef('refs/heads/given-up'), p.onOrigin('given-up')]).toEqual([
+    false,
+    false,
+    false,
   ])
-  expect(fs.existsSync(tree)).toBe(false)
-  expect(hasRef(`refs/heads/${name('done')}`)).toBe(false)
-  await expect(row('done')).toHaveCount(0)
+  const left = await ok<TicketFull>(human.get(`/api/tickets/${gaveUp.id}`))
+  expect(left.workspaces).toEqual([])
 
-  // Every eligible local branch at once: only the one that landed, listed before anything goes.
-  await page.getByRole('button', { name: /^Delete 1 local branch$/ }).click()
-  await expect(dialog).toContainText(`#${plain.id} Done, branch only`)
-  await expect(dialog).toContainText(`${name('free')} @ ${free.slice(0, 7)} local`)
-  await expect(dialog).not.toContainText(name('kept'))
-  await dialog.getByRole('button', { name: 'Delete 1 local branch' }).click()
-  await expect(results.locator('[data-outcome="deleted"]')).toHaveCount(1)
-  await expect(results).toContainText(`git branch ${name('free')} ${free}`)
-  expect(sent).toHaveLength(2)
-  expect(sent[1]).toEqual({
-    items: [{ ticketId: plain.id, branch: name('free'), kind: 'local', sha: free }],
-  })
-  expect(hasRef(`refs/heads/${name('free')}`)).toBe(false)
-  expect(hasRef(`refs/heads/${name('kept')}`)).toBe(true)
+  // Ticked with the keyboard, it goes with Delete all too.
+  await expect(deleteAll(page, 'Pending to delete')).toHaveCount(0)
+  await pending.getByRole('checkbox', { name: `Include #${forgot.id} in Delete all` }).focus()
+  await page.keyboard.press('Space')
+  await deleteAll(page, 'Pending to delete').click()
+  await expect(dialog).toContainText('Never merged: 1 commit')
+  await confirm(page)
+  await expect(pending).toHaveCount(0)
+  expect(p.repo.hasRef('refs/heads/forgotten')).toBe(false)
+
+  // The second card, then the empty state, with what stays still said.
+  await deleteAll(page, 'Left on origin').click()
+  await expect(dialog).toContainText('Delete 1 branch on origin?')
+  await confirm(page)
+  await expect(page.getByText('Nothing to delete. Every closed ticket is cleaned up.')).toBeVisible()
+  await expect(card(page, 'Not deleted')).toBeVisible()
+  expect(p.onOrigin('only-there')).toBe(false)
+  expect(p.repo.hasRef('refs/heads/main')).toBe(true)
+})
+
+test('changes never committed are a warning, read again just before the delete', async ({ page, human }) => {
+  const p = await ownProject(human, 'The only copy')
+  p.work('draft')
+  const t = await p.ticket('A draft', 'cancelled', 'draft')
+  const tree = await p.worktree(t, 'draft')
+  await page.goto(`/projects/${p.id}/cleanup`)
+  const row = page.locator(`[data-row="ticket:${t.id}"]`)
+  await expect(row).toBeVisible()
+  await expect(row).not.toContainText('Never committed')
+  // Written after the page was read: refused, with nothing touched and the reason on its row.
+  fs.writeFileSync(path.join(tree, 'only-copy.txt'), 'x')
+  await deleteAll(page, 'Pending to delete').click()
+  await confirm(page)
+  const kept = card(page, 'Not deleted')
+  await expect(kept.locator('[data-outcome="refused"]')).toContainText('changes that were never committed')
+  await expect(kept).toContainText('Never committed: 1 file')
+  expect(fs.existsSync(path.join(tree, 'only-copy.txt'))).toBe(true)
+  // Retry asks first now: it would take more than was agreed to.
+  await kept.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.getByRole('alertdialog')).toContainText('cannot be brought back')
+  await confirm(page)
+  await expect(kept).toHaveCount(0)
+  expect([fs.existsSync(tree), p.repo.hasRef('refs/heads/draft')]).toEqual([false, false])
 })
 
 test('the dialog names a server linked on this machine at the worktree, which its removal stops', async ({
   page,
-  project,
   human,
 }) => {
-  const branch = `e2e-${project.id}-linked`
-  const sha = commitFile('main', 'linked.txt', 'linked\n', 'linked work')
-  git('update-ref', `refs/heads/${branch}`, sha)
-  git('update-ref', `refs/heads/${branch}-base`, sha)
-  const tree = path.join(e2eEnv().root, `wt-linked-${project.id}`)
-  git('worktree', 'add', '-q', tree, branch)
-  const t = await ok<TicketFull>(
-    human.post(`/api/projects/${project.id}/tickets`, {
-      data: { title: 'Done, served from its worktree', status: 'done', branch, baseBranch: `${branch}-base` },
-    }),
-  )
+  const p = await ownProject(human, 'Served from its worktree')
+  p.work('linked')
+  const t = await p.ticket('Served', 'cancelled', 'linked')
+  const tree = path.join(path.dirname(p.dir), `${path.basename(p.dir)}-linked`)
+  p.repo.git('worktree', 'add', '-q', tree, 'linked')
   const space = (name: string, previewUrl: string) =>
-    ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name, branch, path: tree, previewUrl } }))
+    ok(
+      human.post(`/api/tickets/${t.id}/workspaces`, {
+        data: { name, branch: 'linked', path: tree, previewUrl },
+      }),
+    )
   await space('dev', 'http://127.0.0.1:8360')
   // Off this machine: nothing the board could stop.
   await space('deployed', 'https://linked.example.com')
 
-  await page.goto(`/projects/${project.id}/cleanup`)
-  await page
-    .locator(`tr[data-branch="${branch}"]`)
-    .getByRole('button', { name: 'Remove worktree + branch' })
-    .click()
+  await page.goto(`/projects/${p.id}/cleanup`)
+  await page.getByRole('button', { name: `Delete what #${t.id} left` }).click()
   const dialog = page.getByRole('alertdialog')
-  // git lists worktree paths with forward slashes, also on Windows.
-  await expect(dialog).toContainText(`worktree ${tree.replace(/\\/g, '/')}`)
-  await expect(dialog).toContainText('stops the server on :8360 if it runs from this worktree')
-  await expect(dialog.getByText(/stops the server/)).toHaveCount(1)
+  await expect(dialog).toContainText(tree.replace(/\\/g, '/'))
+  await expect(dialog.getByText('stops the server on :8360 if it runs from this worktree')).toHaveCount(1)
   await expect(dialog).not.toContainText('linked.example.com')
   await dialog.getByRole('button', { name: 'Keep' }).click()
   await expect(dialog).toBeHidden()
   expect(fs.existsSync(tree)).toBe(true)
 })
 
-test('a reason that names the branch does not say it twice', async ({ page, human }) => {
-  // A repository of the test's own: no other test's ref listing is cached for it.
-  const { id } = await ok<{ id: number }>(
-    human.post('/api/projects', { data: { name: 'A branch that moved' } }),
-  )
-  const dir = path.join(e2eEnv().root, `moved-repo-${id}`)
-  const repo = ownRepo(dir)
-  await ok(human.post('/api/repos', { data: { projectId: id, repoPath: dir, name: 'repo' } }))
-  const branch = 'moved-work'
-  const base = 'moved-base'
-  const sha = repo.git('commit-tree', 'main^{tree}', '-p', 'main', '-m', 'moved work')
-  repo.git('update-ref', `refs/heads/${base}`, sha)
-  repo.git('update-ref', `refs/heads/${branch}`, sha)
-  await ok<TicketFull>(
-    human.post(`/api/projects/${id}/tickets`, {
-      data: { title: 'Moved after the page read it', status: 'done', branch, baseBranch: base },
-    }),
-  )
-
-  await page.goto(`/projects/${id}/cleanup`)
-  // The page has read the branch as it is: its delete button is there.
-  const sweep = page.getByRole('button', { name: /^Delete \d+ local branch(es)?$/ })
-  await expect(sweep).toBeVisible()
-  // The branch moves after that read: deleting it is refused, and the reason names the branch.
-  const moved = repo.git('commit-tree', 'main^{tree}', '-p', sha, '-m', 'more work')
-  repo.git('update-ref', `refs/heads/${branch}`, moved)
-  expect(repo.git('rev-parse', `refs/heads/${branch}`)).toBe(moved)
-  // The board lists the refs again before a delete, but reuses a listing a few seconds old.
-  await page.waitForTimeout(3_500)
-  await sweep.click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete 1 local branch' }).click()
-
-  const results = page.getByRole('region', { name: 'Deletion results' })
-  await expect(results.locator('[data-outcome="refused"]')).toHaveCount(1)
-  await expect(results).toContainText('moved since: now at')
-  await expect(results).toContainText('Refresh, then confirm again on the new commit.')
-  // The branch is named once, on its own line, not again at the start of the reason.
-  const text = await results.innerText()
-  expect(text.match(new RegExp(branch, 'g'))).toHaveLength(1)
-})
-
-test('the last deletion says a shared reason once and lists every ticket it kept', async ({
-  page,
-  human,
-}) => {
-  // A repository of the test's own: it adds a worktree, which races no other test's listing.
-  const { id } = await ok<{ id: number }>(
-    human.post('/api/projects', { data: { name: 'Last deletion, one reason' } }),
-  )
-  const dir = path.join(e2eEnv().root, `shared-repo-${id}`)
-  const repo = ownRepo(dir)
-  await ok(human.post('/api/repos', { data: { projectId: id, repoPath: dir, name: 'repo' } }))
-
-  // One branch that landed, a worktree on it, and three tickets naming it: each is a leftover that
-  // stays for the very same reason.
-  const branch = 'shared-work'
-  const base = 'shared-base'
-  const sha = repo.git('commit-tree', 'main^{tree}', '-p', 'main', '-m', 'shared work')
-  repo.git('update-ref', `refs/heads/${base}`, sha)
-  repo.git('update-ref', `refs/heads/${branch}`, sha)
-  const tree = path.join(e2eEnv().root, `wt-shared-${id}`)
-  repo.git('worktree', 'add', '-q', tree, branch)
-  const ids: number[] = []
-  for (const title of ['Lane one', 'Lane two', 'Lane three']) {
-    const t = await ok<TicketFull>(
-      human.post(`/api/projects/${id}/tickets`, {
-        data: { title, status: 'done', branch, baseBranch: base },
-      }),
-    )
-    ids.push(t.id)
-    await ok(
-      human.post(`/api/tickets/${t.id}/workspaces`, {
-        data: { name: `wt-${t.id}`, branch, path: tree },
-      }),
-    )
-  }
-
-  await page.goto(`/projects/${id}/cleanup`)
-  // A file turns up in the worktree after the page read it: the page offers the removal, the board
-  // refuses it, and all three items stay for that one reason.
-  fs.writeFileSync(path.join(tree, 'untracked.txt'), 'x\n')
-  await page.getByRole('button', { name: /^Remove worktrees and delete \d+ branch(es)?$/ }).click()
-  const dialog = page.getByRole('alertdialog')
-  await dialog.getByRole('button', { name: 'Remove worktrees and delete 3 branches' }).click()
-
-  const results = page.getByRole('region', { name: 'Deletion results' })
-  const kept = results.locator('[data-outcome="refused"]')
-  // One line for all three: the branch and its kind once, with every ticket it kept.
-  await expect(kept).toHaveCount(1)
-  await expect(kept).toContainText(branch)
-  await expect(kept).toContainText(`#${ids[0]}`)
-  await expect(kept).toContainText(`#${ids[ids.length - 1]}`)
-  // The reason reads once, not once per item, with what to do about it.
-  await expect(results.getByText(/has changes or untracked files/)).toHaveCount(1)
-  await expect(results).toContainText('Commit or stash them in the worktree, then refresh.')
-  // Nothing was removed.
-  expect(fs.existsSync(path.join(tree, 'untracked.txt'))).toBe(true)
-  expect(repo.hasRef(`refs/heads/${branch}`)).toBe(true)
-})
-
-test('a ticket over two repos has the branch of each on its own row, and each is deleted in its repo', async ({
-  page,
-  human,
-}) => {
+test('a ticket over two repos is one row, and goes from both', async ({ page, human }) => {
   const { id } = await ok<{ id: number }>(human.post('/api/projects', { data: { name: 'Two repos' } }))
   const branch = 'both-work'
   const [front, back] = await Promise.all(
@@ -305,10 +253,10 @@ test('a ticket over two repos has the branch of each on its own row, and each is
       const row = await ok<{ id: number }>(
         human.post('/api/repos', { data: { projectId: id, repoPath: dir, name } }),
       )
-      return { ...repo, id: row.id, sha: repo.git('rev-parse', branch) }
+      return { ...repo, id: row.id }
     }),
   )
-  const t = await ok<TicketFull>(
+  await ok<TicketFull>(
     human.post(`/api/projects/${id}/tickets`, {
       data: {
         title: 'In both repos',
@@ -320,326 +268,156 @@ test('a ticket over two repos has the branch of each on its own row, and each is
       },
     }),
   )
-  const sent: unknown[] = []
-  page.on('request', (r) => {
-    if (r.method() === 'POST' && r.url().endsWith('/cleanup/delete')) sent.push(r.postDataJSON())
-  })
-
   await page.goto(`/projects/${id}/cleanup`)
-  const rows = page.locator(`tr[data-branch="${branch}"]`)
-  await expect(rows).toHaveCount(2)
-  await rows.filter({ hasText: 'back' }).getByRole('button', { name: 'Delete branch', exact: true }).click()
-  const dialog = page.getByRole('alertdialog')
-  await expect(dialog.getByRole('listitem')).toHaveText(new RegExp(`· back.*${back!.sha.slice(0, 7)}`))
-  await dialog.getByRole('button', { name: 'Delete 1 local branch' }).click()
+  const rows = card(page, 'Pending to delete').getByRole('listitem')
   await expect(rows).toHaveCount(1)
-  expect(sent).toEqual([
-    { items: [{ ticketId: t.id, branch, kind: 'local', sha: back!.sha, repoId: back!.id }] },
-  ])
-  expect(back!.hasRef(`refs/heads/${branch}`)).toBe(false)
-  expect(front!.hasRef(`refs/heads/${branch}`)).toBe(true)
+  await expect(rows.getByText(branch, { exact: true })).toHaveCount(2)
+  await expect(rows).toContainText('back')
+  await rows.getByRole('button', { name: /^Delete what/ }).click()
+  await confirm(page)
+  await expect(rows).toHaveCount(0)
+  expect([front, back].map((r) => r!.hasRef(`refs/heads/${branch}`))).toEqual([false, false])
 })
 
-test('a removal that fails part-way keeps the worktree it removed and its restore command', async ({
+test('a delete that stops half-way keeps its row with what is left, after a reload too, and Retry goes on', async ({
   page,
   human,
 }) => {
-  // A repository of the test's own: it adds worktrees, which race no other test's listing.
-  const { id } = await ok<{ id: number }>(
-    human.post('/api/projects', { data: { name: 'Removal that fails part-way' } }),
+  const p = await ownProject(human, 'Stops half-way')
+  const sha = p.work('half', { pushed: true })
+  const t = await p.ticket('Half gone', 'cancelled', 'half')
+  const tree = await p.worktree(t, 'half')
+  // Git here refuses to delete the branch itself, the last step: origin's copy and the worktree are gone by then.
+  const hook = path.join(p.dir, '.git', 'hooks', 'reference-transaction')
+  fs.mkdirSync(path.dirname(hook), { recursive: true })
+  fs.writeFileSync(
+    hook,
+    '#!/bin/sh\n[ "$1" = prepared ] || exit 0\nif grep -q " 0000000000000000000000000000000000000000 refs/heads/half$"; then exit 1; fi\nexit 0\n',
+    { mode: 0o755 },
   )
-  const dir = path.join(e2eEnv().root, `partial-repo-${id}`)
-  const repo = ownRepo(dir)
-  await ok(human.post('/api/repos', { data: { projectId: id, repoPath: dir, name: 'repo' } }))
+  const sent = requests(page)
+  await page.goto(`/projects/${p.id}/cleanup`)
+  await deleteAll(page, 'Pending to delete').click()
+  await confirm(page)
+  const kept = card(page, 'Not deleted')
+  await expect(kept.locator('[data-outcome="failed"]')).toHaveCount(1)
+  await expect(card(page, 'Pending to delete')).toHaveCount(0)
+  const results = page.getByRole('region', { name: 'Deletion results' })
+  await expect(results.getByRole('status')).toHaveText('0 deleted, 1 kept')
+  // What did go can be brought back all the same.
+  await expect(
+    results.getByRole('button', { name: `Copy: git push origin ${sha}:refs/heads/half` }),
+  ).toBeVisible()
+  await expect(results.getByRole('button', { name: /^Copy: git worktree add/ })).toBeVisible()
+  expect([p.onOrigin('half'), fs.existsSync(tree), p.repo.hasRef('refs/heads/half')]).toEqual([
+    false,
+    false,
+    true,
+  ])
 
-  const branch = 'partial-work'
-  const base = 'partial-base'
-  const sha = repo.git('commit-tree', 'main^{tree}', '-p', 'main', '-m', 'partial work')
-  repo.git('update-ref', `refs/heads/${base}`, sha)
-  repo.git('update-ref', `refs/heads/${branch}`, sha)
-  // The branch's worktree, then a detached one at the same commit: one item, two worktrees.
-  const wtA = path.join(e2eEnv().root, `wt-partial-a-${id}`)
-  const wtB = path.join(e2eEnv().root, `wt-partial-b-${id}`)
-  repo.git('worktree', 'add', '-q', wtA, branch)
-  repo.git('worktree', 'add', '-q', '--detach', wtB, sha)
-  const t = await ok<TicketFull>(
-    human.post(`/api/projects/${id}/tickets`, {
-      data: { title: 'Two worktrees', status: 'done', branch, baseBranch: base },
-    }),
-  )
-  for (const [name, worktree] of [
-    ['a', wtA],
-    ['b', wtB],
-  ] as const)
-    await ok(
-      human.post(`/api/tickets/${t.id}/workspaces`, {
-        data: { name: `wt-${name}`, branch, path: worktree },
-      }),
-    )
-
-  // Root ignores a folder's mode, so a `0500` folder does not stop `git worktree remove` there: an
-  // immutable folder (`chattr +i`) does, as no process may delete it until the flag is cleared.
-  const asRoot = process.getuid?.() === 0
-  const lockFolder = (folder: string) =>
-    asRoot ? execFileSync('chattr', ['+i', folder]) : fs.chmodSync(folder, 0o500)
-  const unlockFolder = (folder: string) =>
-    asRoot ? execFileSync('chattr', ['-i', folder]) : fs.chmodSync(folder, 0o700)
-
-  // Git reports nothing changed in wtB (the folder is ignored), but it still cannot delete it there:
-  // the board removes wtA, then fails on wtB, and wtA is really gone.
-  fs.writeFileSync(path.join(dir, '.git', 'info', 'exclude'), 'locked/\n')
-  const locked = path.join(wtB, 'locked')
-  fs.mkdirSync(locked)
-  fs.writeFileSync(path.join(locked, 'file'), 'x\n')
-  try {
-    lockFolder(locked)
-  } catch (error) {
-    // Only a filesystem that has no immutable folders (tmpfs, Windows, macOS) may skip this test. Any other
-    // failure (no chattr on PATH, a refused +i) is a broken runner and must fail the test, not hide it.
-    const message = error instanceof Error ? error.message : String(error)
-    if (!/Inappropriate ioctl|Operation not supported/i.test(message)) throw error
-    test.skip(true, 'this filesystem has no immutable folders: the part-way removal cannot be staged as root')
-  }
-
-  try {
-    await page.goto(`/projects/${id}/cleanup`)
-    await page.getByRole('button', { name: /^Remove worktrees and delete \d+ branch(es)?$/ }).click()
-    const dialog = page.getByRole('alertdialog')
-    await dialog.getByRole('button', { name: 'Remove worktrees and delete 1 branch' }).click()
-
-    const results = page.getByRole('region', { name: 'Deletion results' })
-    // The failed item still says what did go, with the command that puts it back.
-    await expect(results.locator('[data-outcome="failed"]')).toHaveCount(1)
-    await expect(results).toContainText(`removed ${wtA.replace(/\\/g, '/')}`)
-    const restore = results.getByRole('button', { name: /^Copy: git worktree add/ })
-    await expect(restore).toHaveCount(1)
-    expect(await restore.getAttribute('aria-label')).toContain(wtA.replace(/\\/g, '/'))
-    // The worktree that could not go is the one the reason names.
-    await expect(results).toContainText(wtB.replace(/\\/g, '/'))
-    expect(fs.existsSync(wtA)).toBe(false)
-    expect(fs.existsSync(wtB)).toBe(true)
-    expect(repo.hasRef(`refs/heads/${branch}`)).toBe(true)
-  } finally {
-    unlockFolder(locked)
-    fs.rmSync(wtB, { recursive: true, force: true })
-    repo.git('worktree', 'prune')
-  }
+  await page.reload()
+  await expect(kept.locator('[data-outcome="failed"]')).toHaveCount(1)
+  fs.rmSync(hook)
+  // Less than was agreed to: no second question.
+  await kept.getByRole('button', { name: 'Retry' }).click()
+  await expect(kept).toHaveCount(0)
+  expect(sent).toHaveLength(2)
+  expect(p.repo.hasRef('refs/heads/half')).toBe(false)
+  // Dismissed, the last deletion is gone, also from the top bar's list of jobs.
+  await results.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(results).toHaveCount(0)
+  expect(await ok<JobState[]>(human.get(`/api/projects/${p.id}/jobs`))).toEqual([])
 })
 
-test('the bulk delete is a job: determinate progress, and the report refreshed by itself', async ({
+test('Delete all is a job: progress, the report read again by itself, and more rows than one page', async ({
   page,
   human,
 }) => {
   // The wait for the job to finish is 60 s on its own, so this test's budget covers it.
   test.setTimeout(90_000)
-  // A project on a repository of its own, with its branches' work landed in bases of their own.
-  const { id } = await ok<{ id: number }>(
-    human.post('/api/projects', { data: { name: 'A delete with progress' } }),
-  )
-  const dir = path.join(e2eEnv().root, `job-repo-${id}`)
-  const repo = ownRepo(dir)
-  await ok(human.post('/api/repos', { data: { projectId: id, repoPath: dir, name: 'repo' } }))
-  const landed = (branch: string) => {
-    const sha = repo.git('commit-tree', 'main^{tree}', '-p', 'main', '-m', `${branch} work`)
-    repo.git('update-ref', `refs/heads/${branch}`, sha)
-    repo.git('update-ref', `refs/heads/${branch}-base`, sha)
-    return sha
-  }
-  const done = (title: string, branch: string) =>
-    ok<TicketFull>(
-      human.post(`/api/projects/${id}/tickets`, {
-        data: { title, status: 'done', branch, baseBranch: `${branch}-base` },
-      }),
-    )
-
-  const BULK = 24
+  const p = await ownProject(human, 'A delete with progress')
+  const BULK = 12
   const names = Array.from({ length: BULK }, (_, i) => `bulk-${i}`)
   for (const name of names) {
-    landed(name)
-    await done(name, name)
+    p.work(name)
+    await p.ticket(name, 'cancelled', name)
   }
-  // One with a worktree: the job deletes local branches, so its removal is another kind of work and
-  // stays usable while the job runs.
-  const treeName = 'bulk-tree'
-  landed(treeName)
-  const tree = path.join(e2eEnv().root, `wt-bulk-${id}`)
-  repo.git('worktree', 'add', '-q', tree, treeName)
-  await done('Kept in a worktree', treeName)
-  // Each deletion takes git a moment, so the run outlasts the page's 500 ms poll of its job and the bar is seen on
-  // the way with its item: on a fast machine all of them finished inside one poll, and the item never rendered.
-  const hooks = path.join(dir, '.git', 'hooks')
+  // And only old workspaces, so that the card holds more than it draws at once.
+  const OLD = 45
+  for (let i = 0; i < OLD; i++) {
+    const t = await p.ticket(`Old ${i}`, 'done')
+    await p.workspace(t, `old-${i}`, '', path.join(e2eEnv().root, `none-${p.id}-${i}`))
+  }
+  // Each deletion takes git a moment, so the run outlasts the page's 500 ms poll of its job.
+  const hooks = path.join(p.dir, '.git', 'hooks')
   fs.mkdirSync(hooks, { recursive: true })
   fs.writeFileSync(path.join(hooks, 'reference-transaction'), '#!/bin/sh\nsleep 0.05\n', { mode: 0o755 })
 
-  await page.goto(`/projects/${id}/cleanup`)
-  const row = (branch: string) => page.locator(`tr[data-branch="${branch}"]`)
-  const bulk = page.getByRole('button', {
-    name: `Delete ${BULK} local branches`,
-  })
-  await expect(bulk).toBeVisible()
-  await bulk.click()
-  const dialog = page.getByRole('alertdialog')
-  await dialog.getByRole('button', { name: `Delete ${BULK} local branches` }).click()
+  await page.goto(`/projects/${p.id}/cleanup`)
+  const pending = card(page, 'Pending to delete')
+  await expect(pending.getByRole('listitem')).toHaveCount(50)
+  await pending.getByRole('button', { name: /^Show more/ }).click()
+  await expect(pending.getByRole('listitem')).toHaveCount(BULK + OLD)
+  await deleteAll(page, 'Pending to delete').click()
+  await expect(page.getByRole('alertdialog')).toContainText(`Delete what ${BULK + OLD} tickets left?`)
+  await confirm(page)
 
-  // Determinate progress, with the item being handled, in the page's own bulk area.
   const progress = page.getByRole('region', { name: 'Delete progress' })
-  const bar = progress.getByRole('progressbar')
-  await expect(bar).toHaveAttribute('aria-valuemax', String(BULK))
-  await expect(progress).toContainText(new RegExp(`\\d+ of ${BULK}`))
-  await expect(progress).toContainText(/#\d+ \S+: (deleted|refused|failed|gone)/)
-  // Only the job's own items are off meanwhile: another kind's removal and Refresh stay usable.
+  await expect(progress.getByRole('progressbar')).toHaveAttribute('aria-valuemax', String(BULK + OLD))
+  await expect(progress).toContainText(new RegExp(`\\d+ of ${BULK + OLD}`))
+  await expect(progress).toContainText(/#\d+( \S+)?: (deleted|refused|failed|gone)/)
+  // Nothing else is deleted meanwhile; Refresh stays usable.
+  await expect(deleteAll(page, 'Pending to delete')).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Refresh' })).toBeEnabled()
-  await expect(row(treeName).getByRole('button', { name: 'Remove worktree + branch' })).toBeEnabled()
 
-  // It ends on its own, and what it did is read in counts rather than raw items.
-  const status = progress.getByRole('status')
-  await expect(status).toContainText(`${BULK} of ${BULK}`, { timeout: 60_000 })
-  await expect(status).toContainText('Succeeded')
-  await expect(status).toContainText(`${BULK} deleted`)
-  await expect(status).not.toContainText('kept')
-  // The running indicator is gone, and the outcomes read as they did before.
-  await expect(progress.getByRole('progressbar')).toHaveCount(0)
-  const results = page.getByRole('region', { name: 'Deletion results' })
-  await expect(results.locator('[data-outcome="deleted"]')).toHaveCount(BULK)
-  await expect(results.getByRole('button', { name: /^Copy: git branch / }).first()).toBeVisible()
-
-  // No Refresh pressed: the deleted ones are gone from the report by itself…
-  for (const name of names) await expect(row(name)).toHaveCount(0)
-  // …the worktree's ticket is still there, and the rows are the report's own.
-  await expect(row(treeName)).toHaveCount(1)
-  const report = await ok<CleanupReport>(human.get(`/api/projects/${id}/cleanup`))
-  const shown = await page
-    .locator('tr[data-branch]')
-    .evaluateAll((rows) => rows.map((r) => r.getAttribute('data-branch')))
-  expect(shown.sort()).toEqual(report.tickets.flatMap((t) => t.branches.map((b) => b.name)).sort())
-  // The landed branches are really gone, and the worktree's branch is still where it was.
-  for (const name of names) expect(repo.hasRef(`refs/heads/${name}`)).toBe(false)
-  expect(repo.hasRef(`refs/heads/${treeName}`)).toBe(true)
+  const status = page.getByRole('region', { name: 'Deletion results' }).getByRole('status')
+  await expect(status).toHaveText(`${BULK + OLD} deleted`, { timeout: 60_000 })
+  await expect(progress).toHaveCount(0)
+  // No Refresh pressed.
+  await expect(pending).toHaveCount(0)
+  expect((await ok<CleanupReport>(human.get(`/api/projects/${p.id}/cleanup`))).tickets).toEqual([])
+  for (const name of names) expect(p.repo.hasRef(`refs/heads/${name}`)).toBe(false)
 })
 
-test('the toast and the top-bar card say the counts, and both retries send only the kept items', async ({
+test('the toast and the top-bar card say the counts, and the card retries what was kept as it was asked', async ({
   page,
   human,
 }) => {
-  const { id } = await ok<{ id: number }>(
-    human.post('/api/projects', { data: { name: 'Kept items, retried' } }),
-  )
-  const dir = path.join(e2eEnv().root, `kept-repo-${id}`)
-  const repo = ownRepo(dir)
-  await ok(human.post('/api/repos', { data: { projectId: id, repoPath: dir, name: 'repo' } }))
-  const landed = (branch: string) => {
-    const sha = repo.git('commit-tree', 'main^{tree}', '-p', 'main', '-m', `${branch} work`)
-    repo.git('update-ref', `refs/heads/${branch}`, sha)
-    repo.git('update-ref', `refs/heads/${branch}-base`, sha)
-    return sha
-  }
-  const ticket = (title: string, branch: string) =>
-    ok<TicketFull>(
-      human.post(`/api/projects/${id}/tickets`, {
-        data: { title, status: 'done', branch, baseBranch: `${branch}-base` },
-      }),
-    )
-
-  const deletedName = 'kept-deleted'
-  const deletedSha = landed(deletedName)
-  const deletedTicket = await ticket('One that goes', deletedName)
-  const movedName = 'kept-moved'
-  const movedSeen = landed(movedName)
-  const movedTicket = await ticket('One that moved', movedName)
-
-  const sent: { items: { ticketId: number; branch: string; kind: string; sha: string }[] }[] = []
-  page.on('request', (r) => {
-    if (r.method() === 'POST' && r.url().endsWith('/cleanup/delete'))
-      sent.push(r.postDataJSON() as (typeof sent)[number])
-  })
-  await page.goto(`/projects/${id}/cleanup`)
-  const bulk = page.getByRole('button', { name: /^Delete 2 local branches$/ })
-  // The page has read the report: both branches are there to be asked for.
-  await expect(bulk).toBeVisible()
-  const moved = repo.git('commit-tree', 'main^{tree}', '-p', movedSeen, '-m', 'more work')
-  repo.git('update-ref', `refs/heads/${movedName}`, moved)
-  // The board lists the refs again before a delete, but reuses a listing a few seconds old.
-  await page.waitForTimeout(3_500)
-
-  await bulk.click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete 2 local branches' }).click()
-
-  const progress = page.getByRole('region', { name: 'Delete progress' })
-  await expect(progress.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '2')
-  const status = progress.getByRole('status')
-  await expect(status).toContainText('2 of 2', { timeout: 60_000 })
-  await expect(status).toContainText('1 deleted, 1 kept')
-  // A toast states both counts.
+  const p = await ownProject(human, 'Kept items, retried')
+  p.work('goes')
+  const goes = await p.ticket('One that goes', 'cancelled', 'goes')
+  const seen = p.work('moves')
+  const moves = await p.ticket('One that moved', 'cancelled', 'moves')
+  const sent = requests(page)
+  await page.goto(`/projects/${p.id}/cleanup`)
+  await expect(deleteAll(page, 'Pending to delete')).toHaveText('Delete all (2)')
+  // Moved after the page was read.
+  const moved = p.repo.git('commit-tree', 'main^{tree}', '-p', seen, '-m', 'more work')
+  p.repo.git('update-ref', 'refs/heads/moves', moved)
+  await deleteAll(page, 'Pending to delete').click()
+  await confirm(page)
   await expect(
     page.locator('[data-sonner-toast]').filter({ hasText: '1 deleted, 1 kept' }).first(),
   ).toBeVisible()
-  // The results list what went and what stayed, and offer the kept one again.
-  const results = page.getByRole('region', { name: 'Deletion results' })
-  await expect(results.locator('[data-outcome="deleted"]')).toHaveCount(1)
-  await expect(results.locator('[data-outcome="refused"]')).toHaveCount(1)
-  expect(sent).toHaveLength(1)
-  expect(sent[0]!.items).toHaveLength(2)
-  expect(sent[0]!.items).toEqual(
-    expect.arrayContaining([
-      { ticketId: deletedTicket.id, branch: deletedName, kind: 'local', sha: deletedSha },
-      { ticketId: movedTicket.id, branch: movedName, kind: 'local', sha: movedSeen },
-    ]),
-  )
+  await expect(card(page, 'Not deleted')).toContainText('moves has new commits')
+  expect(sent[0]!.map((i) => i.ticketId).sort()).toEqual([goes.id, moves.id].sort())
 
-  // The page's retry: exactly the item that was kept, as it was asked for.
-  await results.getByRole('button', { name: 'Retry kept items' }).click()
-  await expect.poll(() => sent.length).toBe(2)
-  expect(sent[1]).toEqual({
-    items: [{ ticketId: movedTicket.id, branch: movedName, kind: 'local', sha: movedSeen }],
-  })
-  // That is a job of its own, and the page follows it the same way.
-  await expect(status).toContainText('1 of 1', { timeout: 60_000 })
-  await expect(status).toContainText('0 deleted, 1 kept')
-  await expect(results.locator('[data-outcome="refused"]')).toHaveCount(1)
-
-  // The top bar's card of the finished run says the same, and its retry sends the same one item.
   const bell = page.getByRole('button', { name: 'Notifications' })
   await bell.click()
   const panel = page.getByRole('dialog')
-  const card = panel.getByRole('listitem').filter({ hasText: 'Delete 2 branches' }).first()
-  const cardStatus = card.getByRole('status')
-  await expect(cardStatus).toContainText('Succeeded')
-  await expect(cardStatus).toContainText('1 deleted, 1 kept')
-  await expect(card.getByRole('link', { name: 'Delete 2 branches' })).toHaveAttribute(
-    'href',
-    `/projects/${id}/cleanup`,
-  )
-  await card.getByRole('button', { name: 'Retry kept items' }).click()
-  await expect.poll(() => sent.length).toBe(3)
-  expect(sent[2]).toEqual({
-    items: [{ ticketId: movedTicket.id, branch: movedName, kind: 'local', sha: movedSeen }],
-  })
+  const entry = panel.getByRole('listitem').filter({ hasText: 'Clean up after 2 tickets' }).first()
+  await expect(entry.getByRole('status')).toContainText('1 deleted, 1 kept')
+  await entry.getByRole('button', { name: 'Retry kept items' }).click()
+  await expect.poll(() => sent.length).toBe(2)
+  // The commit it saw, not the new one: the branch stays until the page's own Retry asks about that.
+  expect(sent[1]).toEqual(sent[0]!.filter((i) => i.ticketId === moves.id))
   await page.keyboard.press('Escape')
   await expect(panel).toHaveCount(0)
-
-  // With every item deleted, both say the deleted count alone and nothing offers a retry.
-  await page.reload()
-  await page.getByRole('button', { name: /^Delete 1 local branch$/ }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete 1 local branch' }).click()
-  const last = page.getByRole('region', { name: 'Delete progress' })
-  await expect(last.getByRole('status')).toContainText('1 of 1', { timeout: 60_000 })
-  await expect(last.getByRole('status')).toContainText('Succeeded · 1 deleted')
-  await expect(last.getByRole('status')).not.toContainText('kept')
-  await expect(page.locator('[data-sonner-toast]').filter({ hasText: '1 deleted' }).first()).toBeVisible()
-  await expect(
-    page.getByRole('region', { name: 'Deletion results' }).getByRole('button', { name: 'Retry kept items' }),
-  ).toHaveCount(0)
-  await bell.click()
-  const newest = page.getByRole('dialog').getByRole('listitem').first()
-  await expect(newest.getByRole('status')).toContainText('Succeeded')
-  await expect(newest.getByRole('status')).toContainText('1 deleted')
-  await expect(newest.getByRole('status')).not.toContainText('kept')
-  await expect(newest.getByRole('button', { name: 'Retry kept items' })).toHaveCount(0)
-
-  // The kept item went on the second run of the page's retry; the first one was deleted.
-  expect(repo.hasRef(`refs/heads/${deletedName}`)).toBe(false)
-  expect(repo.hasRef(`refs/heads/${movedName}`)).toBe(false)
-  expect(deletedTicket.id).not.toBe(movedTicket.id)
+  expect(p.repo.git('rev-parse', 'refs/heads/moves')).toBe(moved)
+  await card(page, 'Not deleted').getByRole('button', { name: 'Retry' }).click()
+  await confirm(page)
+  await expect(card(page, 'Not deleted')).toHaveCount(0)
+  expect(p.repo.hasRef('refs/heads/moves')).toBe(false)
 })
 
 test('an agent deletes landed local branches alone: a request with a worktree or a branch on origin is 403 whole', async ({
@@ -700,6 +478,22 @@ test('an agent deletes landed local branches alone: a request with a worktree or
     expect(res.status()).toBe(403)
     expect(await res.json()).toEqual({ error: 'only the human removes worktrees, from the Cleanup page' })
   }
+  // Nor by the ticket's stage alone, as the page asks for the human.
+  const seen = {
+    branches: [{ repoId: 1, name: branch, local: sha, remote: sha }],
+    worktrees: [],
+    entries: [],
+    prs: [],
+  }
+  for (const item of [
+    { ticketId: t.id, branch, kind: 'ticket', sha: null, seen, accept: ['unmerged', 'uncommitted'] },
+    { ticketId: t.id, branch, kind: 'github', sha, repoId: 1, seen, accept: ['unmerged'] },
+  ])
+    for (const items of [[item], [local, item]]) {
+      const res = await agent.post(`/api/projects/${id}/cleanup/delete`, { data: { items } })
+      expect(res.status()).toBe(403)
+      expect(await res.json()).toEqual({ error: expect.stringMatching(/^only the human deletes/) })
+    }
   expect(repo.git('rev-parse', `refs/heads/${branch}`)).toBe(sha)
   expect(repo.git('ls-remote', 'origin', `refs/heads/${branch}`)).toContain(sha)
   expect(fs.existsSync(path.join(tree, '.git'))).toBe(true)
@@ -740,6 +534,6 @@ test('an agent deletes landed local branches alone: a request with a worktree or
   await page.goto(`/projects/${id}/cleanup`)
   await expectTooltip(
     page.getByRole('button', { name: 'About Cleanup' }),
-    /^Agents may delete local branches that landed \(cleanup_delete\); removing worktrees and deleting branches on origin stay yours/,
+    /^Agents may delete local branches that landed \(cleanup_delete\)\. Everything else goes only from this page, by you\.$/,
   )
 })

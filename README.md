@@ -97,9 +97,10 @@ screenshots and recordings → threads); the project's notes, short shared facts
 rule, a reminder) the human and every agent read and add to; the PR reviews your agents record; and a day-by-day log with
 the report each project asks for: one per period (each workday or each week, due at the end of the
 project's shift), written by hand, by an agent or by claude from the project's prompt and template,
-tracked period by period. GitHub is **read-only**, and so is git, but for the finished branches
-and worktrees the human deletes from the Cleanup page, and the landed local branches agents delete
-with MCP `cleanup_delete` (worktrees and branches on origin stay the human's).
+tracked period by period. GitHub is **read-only**, and so is git, but for what the human
+deletes from the Cleanup page (closed tickets' worktrees and branches, here and on GitHub, where an open
+PR of one is closed with it), and the landed local branches agents delete with MCP `cleanup_delete`
+(everything else stays the human's).
 
 - TanStack Start (Router + Query + server routes), shadcn (base-nova), Tailwind 4
 - SQLite via Drizzle in `data/board.db`; uploads in `data/uploads/`, and the
@@ -1365,12 +1366,36 @@ work should have landed, and origin's copy by its own commits against origin's c
 ticket that spans several repos has the branches of each listed and judged in that repo, against its
 base there.
 
-From that page the human deletes what landed: a local branch, a branch on origin, or a branch with
-its worktrees, one row or every eligible row at once, each after a dialog that lists exactly what
-will go. Agents may delete the local branches alone, never a worktree nor a branch on origin
-(below). Just before it acts, the board checks every item again on fresh git state (origin fetched
-first; when it cannot be reached, a local branch or a worktree is judged as of the last fetch, and
-nothing on origin is deleted), the same for whoever asked:
+**By the ticket's stage, for the human.** What a done or cancelled ticket left behind can go, merged or
+not: work never merged on a cancelled ticket was given up on purpose. The page has three cards:
+
+- **Pending to delete**: what is on this machine, one row per ticket. Its one Delete takes the ticket's
+  worktrees and local branches, each branch's copy on GitHub (with an open PR of it closed) and the
+  workspaces whose folder is gone. A folder git still lists but that is gone is dropped from git too.
+- **Left on GitHub**: branches of closed tickets that are only there now. (The page says origin where the
+  remote is no GitHub.)
+- **Not deleted**: what stays, and a delete that stopped, each with its reason; Retry goes on from there.
+
+A row warns, and is left out of Delete all until it is ticked, when a ticket that is not cancelled has work
+no merge took (a merged PR's head, or a commit behind it, counts as merged), and when a worktree has changes
+that were never committed: they are the only copy. These stay whatever the stage: a base branch by what it is
+(a repo's base branch, origin's default branch as origin says it at the delete, a branch GitHub protects, one
+any ticket is or was based on, but for a closed lane on its parent's branch, and the base of an open PR), the
+main checkout and its branch, the folder the board runs from, a locked or busy worktree, and what a ticket in
+work uses, in any project on the repository.
+
+The request carries all the row showed, and just before it acts the board reads everything again: a ticket
+reopened, a branch that moved or that other work took up, a new worktree, a PR it did not name, a file edited
+since or a new warning is refused, with nothing touched. Then it goes in the order that keeps a way back
+longest: the PR is closed, the branch on GitHub deleted, the worktrees removed (those with uncommitted changes
+last), the local branch deleted, the old workspaces unregistered, the ticket's stage read again before each.
+The first step that fails ends the row, with what is left and the commands that restore what went
+(`src/server/cleanupTicket.ts`, `src/lib/cleanupCards.ts`).
+
+**By where the work got, for agents** (MCP `cleanup_delete`, and the API's `local`, `remote` and `worktrees`,
+the last two the human's alone). Just before it acts, the board checks every item again on fresh git state
+(origin fetched first; when it cannot be reached, a local branch or a worktree is judged as of the last
+fetch, and nothing on origin is deleted), the same for whoever asked:
 
 - the ticket is done, cancelled or archived;
 - the work landed: merged, rebased or edited in, or for origin's copy a merged PR whose head is that
@@ -1387,7 +1412,7 @@ nothing on origin is deleted), the same for whoever asked:
   would delete the branch it points at.
 
 A worktree goes only when git lists no changes or untracked files in it (ignored files such as
-`node_modules` go with it): never with `--force`, never the main checkout or a locked one, nor one
+`node_modules` go with it; by the stage, the changes the human was shown go too): never the main checkout or a locked one, nor one
 in the middle of a rebase or a bisect. Nor one that holds what git would delete with it: another
 worktree git lists, a folder the board keeps (its own, a repo's checkout, a workspace registered on a
 ticket in work), any `.git` below its top (a repository, or a worktree of any repository), or a bare
@@ -1693,7 +1718,7 @@ one (`\t`, `\n`, `\r`, `\b`, `\f`) the string silently changes. `\u005c` survive
 | GET          | `/api/tickets/:id/git`                                                                                              | branch + workspaces, live from git (`repos[]`: each repo of the ticket, the primary first, with its `branch`, `baseBranch`, `info` and `pr`; each workspace with its `repo`), each with `reach` (merged/rebased/edited/unique vs its base chain; unique too while a change made in one of its merge commits is in no base) and `push`; `includes[]` (only with `?includes=1`): open tickets whose unmerged work its branch holds (their commits, or a copy of them) but that git cannot prove are theirs, so the board added no need for them (the ticket page shows each as a row with "Add as a need"; the answer is kept until a branch or a ticket changes)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | GET/POST     | `/api/projects/:id/push` · `/api/projects/:id/push/refresh`                                                         | whether each ticket in work has its branch on origin (`push`: below), one batch of git per repo · fetch origin now, then the same                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | GET          | `/api/projects/:id/cleanup?reach=0`                                                                                 | closed tickets still holding workspaces, branches, worktrees or running previews, each branch with its `repo`, `reach`, `remoteReach`, `landed` (all its work is in a base), `protected` and `can` (what may be deleted: `local` by the human or an agent, `worktrees` and `remote` by the human alone); `reach=0` skips the merge checks and the uploads (`uploads: null`); `repos` says which git could not read; `uploads` counts the unattached ones                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| POST         | `/api/projects/:id/cleanup/delete` `{items: [{ticketId, branch, kind, sha, repoId?, worktrees?}]}`                           | delete closed tickets' worked branches, `kind` `local`, `remote` (on origin) or `worktrees` (its worktrees, then the local branch), `sha` the commit seen, `repoId` the branch's repo (the ticket's first when left out): an agent may ask for `local` alone, and a request of theirs with anything else in it is 403 whole, as an unknown project is 404, both before anything runs; each item is checked again first, the same for agents (MCP `cleanup_delete` waits for the answer) and logged under whoever asked. Answers `202` with the running job at once (`kind` `cleanup-delete`, `total` the items, `href` the Cleanup page): it reports each item as it lands (`done`, `step` `#12 lane/47: deleted`) and ends `succeeded` with the items' outcomes in the order asked as its `result`, or `failed` with the reason; follow it with `GET /api/projects/:id/jobs` |
+| POST         | `/api/projects/:id/cleanup/delete` `{items: [{ticketId, branch, kind, sha, repoId?, worktrees?, seen?, accept?}]}`            | delete what closed tickets left: by the ticket's stage, the human's alone, `kind` `ticket` (all of it) or `github` (a branch only there), with `seen` what the page showed and `accept` the warnings agreed to; or their worked branches, `kind` `local`, `remote` (on origin) or `worktrees` (its worktrees, then the local branch), `sha` the commit seen, `repoId` the branch's repo (the ticket's first when left out): an agent may ask for `local` alone, and a request of theirs with anything else in it is 403 whole, as an unknown project is 404, both before anything runs; each item is checked again first, the same for agents (MCP `cleanup_delete` waits for the answer) and logged under whoever asked. Answers `202` with the running job at once (`kind` `cleanup-delete`, `total` the items, `href` the Cleanup page): it reports each item as it lands (`done`, `step` `#12 lane/47: deleted`) and ends `succeeded` with the items' outcomes in the order asked as its `result`, or `failed` with the reason; follow it with `GET /api/projects/:id/jobs` |
 | GET          | `/api/projects/:id/jobs`                                                                                            | the project's in-memory jobs, newest first: `{id, kind, title, projectId, actor, total, done, state, step, reason, startedAt, finishedAt, href, result}`; `state` is `running`, `succeeded` or `failed`; the human sees every job of the project, an agent only its own there; finished ones stay ten minutes and at most twenty stand a project (the oldest finished make room); reads only; a Cleanup delete's job (`kind` `cleanup-delete`) carries the items' `{ok, outcome, reason, removed, unlinked, restore}`, in the order asked, as its `result` |
 | DELETE       | `/api/jobs/:id`                                                                                                     | dismiss one job for every caller (a running one is hidden, its work goes on): `{ok: true}`; 404 for an unknown job or one the caller may not see (another project's or another agent's)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | GET          | `/api/projects/:id/notifications`                                                                                   | the bell's one list, newest first: the project's jobs, agent cards and active alerts as items `{key, source: job\|tracked\|notice\|alert, id, type?, severity: info\|warning\|problem, title, body?, href?, at, isNew, buttons, progress?, state?, group?, details?, dismissible, snoozeOptions, mutable}`, a job or card also carrying itself as `job` or `card`; an alert is on show while it is not resolved, dismissed, snoozed or muted in the project, a board-wide one included. An agent gets its own jobs and cards and no alerts; reads only |
@@ -1943,7 +1968,7 @@ was merged and the branch deleted; a branch cut from the base and never committe
 `remote-only` (only on origin, e.g. after cleanup) or `none` (no branch, or it exists nowhere). It is
 read from the checkout's `origin/*` refs, so the board fetches each repo in the background at most
 every 5 minutes (never prompting, never holding up a request); `checkedAt` is the last fetch, and
-the refresh action fetches at once. The board pushes nothing but the origin deletions the human
+the refresh action fetches at once. The board pushes nothing but the deletions on GitHub the human
 confirms on the Cleanup page.
 
 **Phases the board ticks.** A top-level task named Pushed, PR, CI, Preview, Summary or Merged
