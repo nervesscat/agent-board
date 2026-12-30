@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeftToLine,
   ArrowRightToLine,
-  ChevronDown,
-  ChevronUp,
+  ArrowDown,
+  ArrowUp,
   EyeOff,
   GripVertical,
   LayoutDashboard,
@@ -455,7 +455,7 @@ function Tile({
             onClick={() => onMove('up')}
             aria-label={t('layoutEditor.moveUpIn', { name, where })}
           >
-            <ChevronUp className="size-3.5" />
+            <ArrowUp className="size-3.5" />
           </button>
         </Tip>
         <Tip content={t('layoutEditor.moveDown')}>
@@ -467,7 +467,7 @@ function Tile({
             onClick={() => onMove('down')}
             aria-label={t('layoutEditor.moveDownIn', { name, where })}
           >
-            <ChevronDown className="size-3.5" />
+            <ArrowDown className="size-3.5" />
           </button>
         </Tip>
         {onColumn && (

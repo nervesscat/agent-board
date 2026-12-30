@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Plus, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -99,7 +99,7 @@ export function ListInput({
                         onClick={() => move(i, 'up')}
                         aria-label={t('lists.moveItemUp', { item })}
                       >
-                        <ChevronUp className="size-3.5" />
+                        <ArrowUp className="size-3.5" />
                       </button>
                     </Tip>
                     <Tip content={t('lists.moveDown')}>
@@ -111,7 +111,7 @@ export function ListInput({
                         onClick={() => move(i, 'down')}
                         aria-label={t('lists.moveItemDown', { item })}
                       >
-                        <ChevronDown className="size-3.5" />
+                        <ArrowDown className="size-3.5" />
                       </button>
                     </Tip>
                   </>

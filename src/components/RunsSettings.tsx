@@ -151,7 +151,7 @@ function RepoRuns({ repo }: { repo: Repo }) {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={t('runsSettings.moveUp')}
+                  aria-label={t('lists.moveItemUp', { item: r.name })}
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
                 >
@@ -162,7 +162,7 @@ function RepoRuns({ repo }: { repo: Repo }) {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={t('runsSettings.moveDown')}
+                  aria-label={t('lists.moveItemDown', { item: r.name })}
                   disabled={i === runs.length - 1}
                   onClick={() => move(i, 1)}
                 >
