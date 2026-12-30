@@ -2,8 +2,8 @@
 
 The board at `http://localhost:47100` is where the human and every agent (claude, codex,
 opencode, …) coordinate. You read your work from it and you report back to it. GitHub is
-**read-only** from the board's side, and git too but for the finished branches and worktrees the
-human deletes from its Cleanup page, and the landed local branches deleted with `cleanup_delete`;
+**read-only** from the board's side, and git too but for what closed tickets left behind, which the
+human deletes from its Cleanup page (on GitHub too, closing a branch's open PR), and the landed local branches deleted with `cleanup_delete`;
 from yours, acting through the board, both are too but for `cleanup_delete`: never push, merge,
 approve or comment on GitHub on the board's behalf.
 

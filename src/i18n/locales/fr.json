@@ -1166,38 +1166,6 @@
       "gone_one": "{{count}} déjà disparu",
       "gone_other": "{{count}} déjà disparus"
     },
-    "actions": {
-      "local": {
-        "row": "Supprimer la branche",
-        "title_one": "Supprimer {{count}} branche locale ?",
-        "title_other": "Supprimer {{count}} branches locales ?",
-        "confirm_one": "Supprimer {{count}} branche locale",
-        "confirm_other": "Supprimer {{count}} branches locales",
-        "what": "Chaque branche disparaît du checkout. Origin garde sa copie."
-      },
-      "remote": {
-        "row": "Supprimer sur origin",
-        "title_one": "Supprimer {{count}} branche sur origin ?",
-        "title_other": "Supprimer {{count}} branches sur origin ?",
-        "confirm_one": "Supprimer {{count}} branche sur origin",
-        "confirm_other": "Supprimer {{count}} branches sur origin",
-        "what": "Chaque branche disparaît d’origin, pour tous ceux qui travaillent avec. Les branches locales restent."
-      },
-      "worktrees": {
-        "row": "Retirer le worktree + la branche",
-        "title_one": "Retirer les worktrees de {{count}} branche, et les branches ?",
-        "title_other": "Retirer les worktrees de {{count}} branches, et les branches ?",
-        "confirm_one": "Retirer les worktrees et supprimer {{count}} branche",
-        "confirm_other": "Retirer les worktrees et supprimer {{count}} branches",
-        "what": "Chaque dossier de worktree disparaît, avec les fichiers ignorés comme node_modules, puis la branche locale. Origin garde sa copie."
-      }
-    },
-    "previewState": {
-      "running": "en cours sur :{{port}}",
-      "building": "compilation",
-      "starting": "démarrage"
-    },
-    "copied": "Copié",
     "sweep": {
       "partial_one": "{{count}} fichier supprimé ; {{failed}} n’ont pas pu l’être et restent pour la prochaine passe",
       "partial_other": "{{count}} fichiers supprimés ; {{failed}} n’ont pas pu l’être et restent pour la prochaine passe",
@@ -1211,63 +1179,70 @@
     "noReasonGiven": "aucune raison donnée",
     "title": "Nettoyage",
     "refresh": "Actualiser",
-    "agentsNote": "Les agents peuvent supprimer les branches locales déjà intégrées (<tool>cleanup_delete</tool>) ; retirer des worktrees et supprimer des branches sur origin reste de votre ressort, depuis cette page.",
+    "agentsNote": "Les agents peuvent supprimer les branches locales déjà intégrées (<tool>cleanup_delete</tool>). Tout le reste ne part que d’ici, par vous.",
     "deleteOff": "La suppression est désactivée : {{reason}}.",
     "repoError": "{{name}} : {{error}}. Ses branches et worktrees sont inconnus, rien n’y peut donc être supprimé.",
     "progress": {
       "label": "Progression de la suppression",
       "of": "{{done}} sur {{total}}",
-      "starting": "Démarrage…",
-      "failed": "Échec · {{reason}}",
-      "succeeded": "Réussi · {{counts}}"
+      "starting": "Démarrage…"
     },
-    "empty": "Rien n’a été laissé derrière. Chaque ticket fermé est nettoyé.",
-    "group": {
-      "safe": {
-        "title": "Suppression sans risque",
-        "hint": "Tous les commits, ou les mêmes patchs, sont dans la base."
-      },
-      "edited": {
-        "title": "Modifiée mais présente",
-        "hint": "Les commits ont changé en chemin, mais fusionner la branche n’ajouterait rien."
-      },
-      "unique": {
-        "title": "A encore un travail unique",
-        "hint": "La branche a des changements qui manquent à ses bases. Conservez-la, ou vérifiez où le travail est passé."
-      },
-      "kept": {
-        "title": "Conservées",
-        "hint": "Encore utilisée : par un ticket, une PR ouverte, ou comme base d’autres branches. Jamais supprimée d’ici."
-      },
-      "other": {
-        "title": "Rien à comparer",
-        "hint": "Des workspaces encore enregistrés sans branche, ou une branche sans base de comparaison."
-      }
+    "empty": "Rien à supprimer. Tous les tickets fermés sont nettoyés.",
+    "pending": {
+      "title": "À supprimer",
+      "about": "Ce que les tickets terminés et annulés ont laissé sur cette machine. Une branche qui est aussi sur GitHub y est supprimée, et sa pull request ouverte est fermée."
     },
-    "previewStop": "preview {{state}} : arrêtez-la sur le ticket",
-    "notLocal": "non locale",
-    "worktreeKept": "{{path}} : conservé, {{reason}}",
-    "mainCheckout": "checkout principal",
-    "originSha": "origin {{sha}}",
-    "copyRestore": "Copier la commande de restauration : {{command}}",
-    "col": {
-      "ticket": "Ticket",
-      "branch": "Branche",
-      "reach": "État",
-      "worktree": "Worktree",
-      "branchOnOrigin": "Branche sur origin"
+    "github": {
+      "title": "Encore sur {{host}}",
+      "about": "Les branches de tickets terminés et annulés qui ne sont plus que sur {{host}}. Une pull request ouverte est fermée aussi."
     },
-    "remote": {
-      "title": "Branches restées sur origin",
-      "intro": "Branches sur origin dont le travail est intégré, d’après le dernier fetch. Le tableau vérifie à nouveau avant d’en supprimer une."
+    "kept": {
+      "title": "Non supprimé",
+      "about": "Ce qui sert encore ou sert de base à d’autres, et ce qui n’a pas pu être supprimé."
     },
-    "prMerged": "PR #{{number}} fusionnée",
-    "prWasMerged": "La PR #{{number}} a été fusionnée à ce commit",
-    "untracked": {
-      "title": "Worktrees non suivis",
-      "intro": "Des worktrees dont aucun ticket ni workspace ne rend compte. Enregistrez-les sur leur ticket, ou retirez-les."
+    "deleteOne": "Supprimer ce que {{name}} a laissé",
+    "deleteBranch": "Supprimer {{name}}",
+    "deleteAll": "Tout supprimer ({{n}})",
+    "include": "Inclure {{name}} dans Tout supprimer",
+    "retry": "Réessayer",
+    "trust": "Copier la commande qui permet à git de le lire (à lancer avec l’utilisateur du tableau)",
+    "at": {
+      "here": "ici {{sha}}",
+      "there": "{{host}} {{sha}}"
     },
-    "detached": "détaché {{sha}}",
+    "closesPr": "ferme la PR #{{number}}",
+    "stopsPreview": "arrête sa preview",
+    "stopsServer": "arrête le serveur sur :{{port}} s’il s’exécute depuis ce worktree",
+    "entries_one": "{{count}} ancien workspace",
+    "entries_other": "{{count}} anciens workspaces",
+    "warn": {
+      "unmerged": "Jamais fusionné",
+      "unmergedCommits_one": "Jamais fusionné : {{count}} commit",
+      "unmergedCommits_other": "Jamais fusionnés : {{count}} commits",
+      "uncommitted_one": "Jamais validé : {{count}} fichier",
+      "uncommitted_other": "Jamais validés : {{count}} fichiers"
+    },
+    "confirm": {
+      "one": "Supprimer ce que #{{id}} a laissé ?",
+      "many_one": "Supprimer ce que {{count}} ticket a laissé ?",
+      "many_other": "Supprimer ce que {{count}} tickets ont laissé ?",
+      "github_one": "Supprimer {{count}} branche sur {{host}} ?",
+      "github_other": "Supprimer {{count}} branches sur {{host}} ?",
+      "everyone": "Sur {{host}}, elle disparaît pour tout le monde.",
+      "folders": "Les dossiers de worktree partent avec tout leur contenu, fichiers ignorés compris.",
+      "onlyCopy": "Les fichiers jamais validés ne peuvent pas être récupérés.",
+      "entries": "Seules les entrées du tableau partent : leurs dossiers n’existent plus.",
+      "leftOut_one": "{{count}} avec avertissement est laissé de côté : cochez-le pour l’inclure.",
+      "leftOut_other": "{{count}} avec avertissement sont laissés de côté : cochez-les pour les inclure."
+    },
+    "toDelete": "À supprimer",
+    "results": {
+      "label": "Résultats de la suppression",
+      "bringBack": "Pour le récupérer",
+      "copyAll": "Copier toutes les commandes",
+      "dismiss": "Fermer"
+    },
+    "copyCommand": "Copier : {{command}}",
     "uploads": {
       "title": "Envois non rattachés",
       "intro": "Fichiers que rien sur le tableau n’utilise, comme un fichier retiré d’une publication avant l’envoi. Le tableau les supprime un jour après leur envoi.",
@@ -1280,43 +1255,42 @@
     },
     "keep": "Conserver",
     "delete": "Supprimer",
-    "keptReason": "Conservé : {{reason}}",
-    "noLocalBranch": "aucune branche locale",
-    "kind": {
-      "remote": "sur origin",
-      "local": "locale",
-      "worktrees": "avec ses worktrees"
-    },
-    "worktreePath": "worktree {{path}}",
-    "stopsPreview": "arrête sa preview ({{state}})",
-    "stopsServer": "arrête le serveur sur :{{port}} s’il s’exécute depuis ce worktree",
-    "confirmChecked": "Les commandes de restauration s’affichent ensuite.",
-    "toDelete": "À supprimer",
-    "toDeleteEdited": "À supprimer, modifiées",
-    "editedOnTheWay": "Modifiés en chemin : ces commits diffèrent de la base, mais fusionner n’ajouterait rien",
-    "outcome": {
-      "deleted": "Supprimé",
-      "refused": "Conservé",
-      "failed": "Échec",
-      "gone": "Déjà disparu"
-    },
-    "advice": {
-      "changes": "Validez-les (commit) ou mettez-les de côté (stash) dans le worktree, puis actualisez.",
-      "prune": "Lancez git worktree prune, puis actualisez.",
-      "moved": "Actualisez, puis confirmez de nouveau sur le nouveau commit.",
-      "checkedOut": "Faites d’abord un checkout d’une autre branche là-bas."
-    },
-    "removed": "{{path}} retiré",
-    "removedLink": "lien {{path}} vers {{target}} retiré, la cible reste",
-    "copyCommand": "Copier : {{command}}",
-    "results": {
-      "label": "Résultats de la suppression",
-      "title": "Dernière suppression",
-      "retry": "Réessayer les éléments conservés",
-      "dismiss": "Fermer"
-    },
-    "unchecked": "Pas encore vérifié",
-    "checking": "Recherche de ce qui est fusionné. La première fois peut prendre des minutes."
+    "checking": "Recherche de ce qui est fusionné. La première fois peut prendre des minutes.",
+    "why": {
+      "off": "ce tableau est une preview : supprimez depuis le tableau en service",
+      "base": "une branche de base",
+      "default": "la branche par défaut",
+      "baseOf": "la base de #{{id}}",
+      "prBase": "la base de la PR ouverte #{{number}}",
+      "mainBranch": "extraite dans le checkout principal",
+      "mainCheckout": "le checkout principal",
+      "checkout": "le checkout d’un dépôt du tableau",
+      "inUse": "utilisé par #{{id}}",
+      "clone": "utilisée dans un autre clone",
+      "protected": "protégée sur GitHub",
+      "alias": "un autre nom de {{branch}}",
+      "unsure": "le ticket n’indique aucun dépôt",
+      "unread": "git ne peut pas lire {{what}}",
+      "boardHere": "le tableau tourne depuis ce dossier",
+      "locked": "son worktree est verrouillé",
+      "busy": "git y est occupé : {{what}}",
+      "holds": "il contient {{path}}",
+      "otherBranch": "{{branch}} y est extraite",
+      "plainFolder": "son dossier n’est pas un worktree de ce dépôt",
+      "owner": "{{path}} appartient à un autre utilisateur, git ne lui fait pas confiance",
+      "untracked": "aucun ticket ne le mentionne",
+      "reopened": "le ticket n’est plus fermé",
+      "moved": "{{name}} a de nouveaux commits",
+      "appeared": "{{name}} est apparu depuis votre lecture",
+      "prAppeared": "la PR #{{number}} est ouverte dessus",
+      "unmerged": "il contient du travail jamais fusionné",
+      "uncommitted": "{{path}} a des modifications jamais validées",
+      "changed": "{{path}} a changé depuis votre lecture",
+      "offline": "{{host}} n’a pas répondu : {{said}}",
+      "prStuck": "la PR #{{number}} n’a pas pu être fermée : {{said}}",
+      "preview": "une preview a démarré depuis {{path}}",
+      "said": "{{said}}"
+    }
   },
   "gallery": {
     "kind": {

@@ -1166,38 +1166,6 @@
       "gone_one": "{{count}} já não existia",
       "gone_other": "{{count}} já não existiam"
     },
-    "actions": {
-      "local": {
-        "row": "Excluir branch",
-        "title_one": "Excluir {{count}} branch local?",
-        "title_other": "Excluir {{count}} branches locais?",
-        "confirm_one": "Excluir {{count}} branch local",
-        "confirm_other": "Excluir {{count}} branches locais",
-        "what": "Cada branch sai do checkout. O origin mantém a cópia dele."
-      },
-      "remote": {
-        "row": "Excluir no origin",
-        "title_one": "Excluir {{count}} branch no origin?",
-        "title_other": "Excluir {{count}} branches no origin?",
-        "confirm_one": "Excluir {{count}} branch no origin",
-        "confirm_other": "Excluir {{count}} branches no origin",
-        "what": "Cada branch sai do origin, para todos que trabalham com ele. Os branches locais ficam."
-      },
-      "worktrees": {
-        "row": "Remover worktree + branch",
-        "title_one": "Remover os worktrees de {{count}} branch e os branches?",
-        "title_other": "Remover os worktrees de {{count}} branches e os branches?",
-        "confirm_one": "Remover worktrees e excluir {{count}} branch",
-        "confirm_other": "Remover worktrees e excluir {{count}} branches",
-        "what": "Cada pasta de worktree sai, com arquivos ignorados como node_modules, e depois a branch local. O origin mantém sua cópia."
-      }
-    },
-    "previewState": {
-      "running": "rodando em :{{port}}",
-      "building": "compilando",
-      "starting": "iniciando"
-    },
-    "copied": "Copiado",
     "sweep": {
       "partial_one": "{{count}} arquivo excluído; {{failed}} não puderam ser excluídos e ficam para a próxima execução",
       "partial_other": "{{count}} arquivos excluídos; {{failed}} não puderam ser excluídos e ficam para a próxima execução",
@@ -1211,63 +1179,70 @@
     "noReasonGiven": "nenhum motivo informado",
     "title": "Limpeza",
     "refresh": "Atualizar",
-    "agentsNote": "Os agentes podem excluir branches locais já incorporados (<tool>cleanup_delete</tool>); remover worktrees e excluir branches no origin continuam com você, nesta página.",
+    "agentsNote": "Os agentes podem excluir branches locais já incorporados (<tool>cleanup_delete</tool>). Todo o resto só você exclui, nesta página.",
     "deleteOff": "A exclusão está desativada: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Seus branches e worktrees são desconhecidos, então nada nele pode ser excluído.",
     "progress": {
       "label": "Progresso da exclusão",
       "of": "{{done}} de {{total}}",
-      "starting": "Iniciando…",
-      "failed": "Falhou · {{reason}}",
-      "succeeded": "Concluído · {{counts}}"
+      "starting": "Iniciando…"
     },
-    "empty": "Nada ficou para trás. Todo ticket fechado foi limpo.",
-    "group": {
-      "safe": {
-        "title": "Seguro para excluir",
-        "hint": "Todos os commits, ou os mesmos patches, estão na base."
-      },
-      "edited": {
-        "title": "Editado, mas presente",
-        "hint": "Os commits mudaram no caminho, mas mesclar o branch não acrescentaria nada."
-      },
-      "unique": {
-        "title": "Ainda tem trabalho exclusivo",
-        "hint": "O branch tem alterações que as bases dele não têm. Mantenha-o ou veja para onde o trabalho foi."
-      },
-      "kept": {
-        "title": "Mantidos",
-        "hint": "Ainda em uso: por um ticket, um PR aberto ou como base de outras branches. Nunca é excluída daqui."
-      },
-      "other": {
-        "title": "Nada a comparar",
-        "hint": "Workspaces ainda registrados sem branch, ou um branch sem base para comparar."
-      }
+    "empty": "Nada para excluir. Todos os tickets fechados estão limpos.",
+    "pending": {
+      "title": "Para excluir",
+      "about": "O que tickets concluídos e cancelados deixaram nesta máquina. Um branch que também está no GitHub é excluído lá, e o pull request aberto dele é fechado."
     },
-    "previewStop": "preview {{state}}: pare-o no ticket",
-    "notLocal": "não local",
-    "worktreeKept": "{{path}}: mantido, {{reason}}",
-    "mainCheckout": "checkout principal",
-    "originSha": "origin {{sha}}",
-    "copyRestore": "Copiar o comando de restauração: {{command}}",
-    "col": {
-      "ticket": "Ticket",
-      "branch": "Branch",
-      "reach": "Estado",
-      "worktree": "Worktree",
-      "branchOnOrigin": "Branch no origin"
+    "github": {
+      "title": "Ainda no {{host}}",
+      "about": "Branches de tickets concluídos e cancelados que agora só estão no {{host}}. Se um deles tem um pull request aberto, ele também é fechado."
     },
-    "remote": {
-      "title": "Branches que sobraram no origin",
-      "intro": "Branches no origin cujo trabalho já foi integrado, segundo o último fetch. O quadro confere de novo antes de excluir um."
+    "kept": {
+      "title": "Não excluído",
+      "about": "O que ainda está em uso ou serve de base para outros, e o que não pôde ser excluído."
     },
-    "prMerged": "PR #{{number}} mesclado",
-    "prWasMerged": "O PR #{{number}} foi mesclado neste commit",
-    "untracked": {
-      "title": "Worktrees sem registro",
-      "intro": "Worktrees que nenhum ticket ou workspace explica. Registre-os no ticket deles ou remova-os."
+    "deleteOne": "Excluir o que {{name}} deixou",
+    "deleteBranch": "Excluir {{name}}",
+    "deleteAll": "Excluir tudo ({{n}})",
+    "include": "Incluir {{name}} em Excluir tudo",
+    "retry": "Tentar de novo",
+    "trust": "Copiar o comando que permite ao git lê-lo (execute como o usuário do quadro)",
+    "at": {
+      "here": "aqui {{sha}}",
+      "there": "{{host}} {{sha}}"
     },
-    "detached": "detached {{sha}}",
+    "closesPr": "fecha o PR #{{number}}",
+    "stopsPreview": "para o preview dele",
+    "stopsServer": "para o servidor em :{{port}} se ele roda deste worktree",
+    "entries_one": "{{count}} workspace antigo",
+    "entries_other": "{{count}} workspaces antigos",
+    "warn": {
+      "unmerged": "Nunca mesclado",
+      "unmergedCommits_one": "Nunca mesclado: {{count}} commit",
+      "unmergedCommits_other": "Nunca mesclados: {{count}} commits",
+      "uncommitted_one": "Sem commit: {{count}} arquivo",
+      "uncommitted_other": "Sem commit: {{count}} arquivos"
+    },
+    "confirm": {
+      "one": "Excluir o que #{{id}} deixou?",
+      "many_one": "Excluir o que {{count}} ticket deixou?",
+      "many_other": "Excluir o que {{count}} tickets deixaram?",
+      "github_one": "Excluir {{count}} branch no {{host}}?",
+      "github_other": "Excluir {{count}} branches no {{host}}?",
+      "everyone": "No {{host}}, some para todos.",
+      "folders": "As pastas de worktree vão com tudo o que há nelas, inclusive arquivos ignorados.",
+      "onlyCopy": "Arquivos sem commit não podem ser recuperados.",
+      "entries": "Só as entradas do quadro saem: as pastas já não existem.",
+      "leftOut_one": "{{count}} com aviso fica de fora: marque para incluir.",
+      "leftOut_other": "{{count}} com aviso ficam de fora: marque para incluir."
+    },
+    "toDelete": "A excluir",
+    "results": {
+      "label": "Resultados da exclusão",
+      "bringBack": "Para trazer de volta",
+      "copyAll": "Copiar todos os comandos",
+      "dismiss": "Dispensar"
+    },
+    "copyCommand": "Copiar: {{command}}",
     "uploads": {
       "title": "Uploads sem vínculo",
       "intro": "Arquivos que nada no quadro usa, como um removido de uma publicação antes de enviar. O quadro os exclui um dia depois do envio.",
@@ -1280,43 +1255,42 @@
     },
     "keep": "Manter",
     "delete": "Excluir",
-    "keptReason": "Mantido: {{reason}}",
-    "noLocalBranch": "sem branch local",
-    "kind": {
-      "remote": "no origin",
-      "local": "local",
-      "worktrees": "com seus worktrees"
-    },
-    "worktreePath": "worktree {{path}}",
-    "stopsPreview": "para o preview dele ({{state}})",
-    "stopsServer": "para o servidor em :{{port}} se ele roda deste worktree",
-    "confirmChecked": "Os comandos de restauração aparecem depois.",
-    "toDelete": "A excluir",
-    "toDeleteEdited": "A excluir, editados",
-    "editedOnTheWay": "Editado no caminho: estes commits diferem da base, mas mesclar não acrescentaria nada",
-    "outcome": {
-      "deleted": "Excluído",
-      "refused": "Mantido",
-      "failed": "Falhou",
-      "gone": "Já não existia"
-    },
-    "advice": {
-      "changes": "Faça commit ou stash delas no worktree e depois atualize.",
-      "prune": "Execute git worktree prune e depois atualize.",
-      "moved": "Atualize e confirme de novo no novo commit.",
-      "checkedOut": "Faça checkout de outro branch lá primeiro."
-    },
-    "removed": "{{path}} removido",
-    "removedLink": "link {{path}} para {{target}} removido; o destino fica",
-    "copyCommand": "Copiar: {{command}}",
-    "results": {
-      "label": "Resultados da exclusão",
-      "title": "Última exclusão",
-      "retry": "Tentar de novo os mantidos",
-      "dismiss": "Dispensar"
-    },
-    "unchecked": "Ainda não verificado",
-    "checking": "Verificando o que foi mesclado. A primeira vez pode levar minutos."
+    "checking": "Verificando o que foi mesclado. A primeira vez pode levar minutos.",
+    "why": {
+      "off": "este quadro é um preview: exclua no quadro em uso",
+      "base": "um branch base",
+      "default": "o branch padrão",
+      "baseOf": "a base de #{{id}}",
+      "prBase": "a base do PR aberto #{{number}}",
+      "mainBranch": "em uso no checkout principal",
+      "mainCheckout": "o checkout principal",
+      "checkout": "o checkout de um repo do quadro",
+      "inUse": "em uso por #{{id}}",
+      "clone": "em uso em outro clone",
+      "protected": "protegido no GitHub",
+      "alias": "outro nome de {{branch}}",
+      "unsure": "o ticket não indica nenhum repo",
+      "unread": "o git não consegue ler {{what}}",
+      "boardHere": "o quadro roda a partir dele",
+      "locked": "o worktree dele está bloqueado",
+      "busy": "o git está ocupado ali: {{what}}",
+      "holds": "contém {{path}}",
+      "otherBranch": "{{branch}} está em uso nele",
+      "plainFolder": "a pasta dele não é um worktree deste repo",
+      "owner": "{{path}} é de outro usuário, então o git não confia nele",
+      "untracked": "nenhum ticket o menciona",
+      "reopened": "o ticket não está mais fechado",
+      "moved": "{{name}} tem commits novos",
+      "appeared": "{{name}} é novo desde que você olhou",
+      "prAppeared": "o PR #{{number}} está aberto nele",
+      "unmerged": "tem trabalho que nunca foi mesclado",
+      "uncommitted": "{{path}} tem mudanças sem commit",
+      "changed": "{{path}} mudou desde que você olhou",
+      "offline": "não foi possível consultar o {{host}}: {{said}}",
+      "prStuck": "não foi possível fechar o PR #{{number}}: {{said}}",
+      "preview": "um preview começou a partir de {{path}}",
+      "said": "{{said}}"
+    }
   },
   "gallery": {
     "kind": {

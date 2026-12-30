@@ -1166,38 +1166,6 @@
       "gone_one": "{{count}} ఇప్పటికే లేదు",
       "gone_other": "{{count}} ఇప్పటికే లేవు"
     },
-    "actions": {
-      "local": {
-        "row": "branch తొలగించు",
-        "title_one": "{{count}} లోకల్ branchను తొలగించాలా?",
-        "title_other": "{{count}} లోకల్ branchలను తొలగించాలా?",
-        "confirm_one": "{{count}} లోకల్ branch తొలగించు",
-        "confirm_other": "{{count}} లోకల్ branchలు తొలగించు",
-        "what": "ప్రతి branch checkout నుండి పోతుంది. origin తన కాపీని ఉంచుతుంది."
-      },
-      "remote": {
-        "row": "originలో తొలగించు",
-        "title_one": "originలో {{count}} branchను తొలగించాలా?",
-        "title_other": "originలో {{count}} branchలను తొలగించాలా?",
-        "confirm_one": "originలో {{count}} branch తొలగించు",
-        "confirm_other": "originలో {{count}} branchలు తొలగించు",
-        "what": "ప్రతి branch origin నుండి, దానితో పనిచేసే అందరికీ పోతుంది. లోకల్ branchలు ఉంటాయి."
-      },
-      "worktrees": {
-        "row": "worktree + branch తీసివేయి",
-        "title_one": "{{count}} branch worktreeలను, branchలను తీసివేయాలా?",
-        "title_other": "{{count}} branchల worktreeలను, branchలను తీసివేయాలా?",
-        "confirm_one": "worktreeలు తీసివేసి {{count}} branch తొలగించు",
-        "confirm_other": "worktreeలు తీసివేసి {{count}} branchలు తొలగించు",
-        "what": "ప్రతి worktree ఫోల్డర్, node_modules వంటి విస్మరించిన ఫైల్‌లతో సహా పోతుంది, తర్వాత లోకల్ branch. origin తన కాపీని ఉంచుతుంది."
-      }
-    },
-    "previewState": {
-      "running": ":{{port}}పై నడుస్తోంది",
-      "building": "బిల్డ్ అవుతోంది",
-      "starting": "మొదలవుతోంది"
-    },
-    "copied": "కాపీ అయింది",
     "sweep": {
       "partial_one": "{{count}} ఫైల్ తొలగించబడింది; {{failed}} తొలగించలేకపోయాం, తదుపరి రన్ వరకు ఉంటాయి",
       "partial_other": "{{count}} ఫైల్‌లు తొలగించబడ్డాయి; {{failed}} తొలగించలేకపోయాం, తదుపరి రన్ వరకు ఉంటాయి",
@@ -1211,63 +1179,70 @@
     "noReasonGiven": "కారణం ఇవ్వలేదు",
     "title": "క్లీనప్",
     "refresh": "రిఫ్రెష్",
-    "agentsNote": "ఏజెంట్లు చేరిన లోకల్ branchలను తొలగించవచ్చు (<tool>cleanup_delete</tool>); worktreeలను తీసివేయడం, originలో branchలను తొలగించడం మీ చేతిలోనే, ఈ పేజీ నుండి.",
+    "agentsNote": "ఏజెంట్లు చేరిన లోకల్ branchలను తొలగించవచ్చు (<tool>cleanup_delete</tool>). మిగతావన్నీ మీరు మాత్రమే, ఈ పేజీ నుండి తొలగిస్తారు.",
     "deleteOff": "తొలగింపు ఆఫ్‌లో ఉంది: {{reason}}.",
     "repoError": "{{name}}: {{error}}. దాని branchలు, worktreeలు తెలియవు, కాబట్టి అందులో ఏదీ తొలగించలేరు.",
     "progress": {
       "label": "తొలగింపు పురోగతి",
       "of": "{{total}}లో {{done}}",
-      "starting": "మొదలవుతోంది…",
-      "failed": "విఫలమైంది · {{reason}}",
-      "succeeded": "విజయవంతం · {{counts}}"
+      "starting": "మొదలవుతోంది…"
     },
-    "empty": "ఏదీ మిగల్లేదు. మూసిన ప్రతి ticket శుభ్రమైంది.",
-    "group": {
-      "safe": {
-        "title": "తొలగించడం సురక్షితం",
-        "hint": "ప్రతి commit, లేదా అవే ప్యాచ్‌లు, బేస్‌లో ఉన్నాయి."
-      },
-      "edited": {
-        "title": "మారింది కానీ ఉంది",
-        "hint": "commitలు దారిలో మారాయి, కానీ branchను merge చేస్తే ఏదీ జోడించదు."
-      },
-      "unique": {
-        "title": "ఇంకా ప్రత్యేకమైన పని ఉంది",
-        "hint": "branchలో దాని బేస్‌లలో లేని మార్పులు ఉన్నాయి. దాన్ని ఉంచండి, లేదా ఆ పని ఎక్కడికి వెళ్లిందో చూడండి."
-      },
-      "kept": {
-        "title": "ఉంచబడినవి",
-        "hint": "ఇంకా వాడుకలో: ఒక ticket, తెరిచిన PR, లేదా ఇతర branchల ఆధారంగా. ఇక్కడి నుండి ఎప్పుడూ తొలగించబడదు."
-      },
-      "other": {
-        "title": "పోల్చడానికి ఏదీ లేదు",
-        "hint": "branch లేకుండా ఇంకా నమోదైన workspaces, లేదా సరిచూడటానికి బేస్ లేని branch."
-      }
+    "empty": "తొలగించడానికి ఏమీ లేదు. మూసిన ticketలన్నీ శుభ్రంగా ఉన్నాయి.",
+    "pending": {
+      "title": "తొలగించాల్సినవి",
+      "about": "పూర్తయిన, రద్దైన ticketలు ఈ కంప్యూటర్‌లో వదిలినవి. GitHubలో కూడా ఉన్న branch అక్కడా తొలగుతుంది, దాని తెరిచిన pull request మూసుకుంటుంది."
     },
-    "previewStop": "preview {{state}}: ticketలో ఆపండి",
-    "notLocal": "లోకల్ కాదు",
-    "worktreeKept": "{{path}}: ఉంచబడింది, {{reason}}",
-    "mainCheckout": "main checkout",
-    "originSha": "origin {{sha}}",
-    "copyRestore": "రీస్టోర్ కమాండ్ కాపీ: {{command}}",
-    "col": {
-      "ticket": "Ticket",
-      "branch": "Branch",
-      "reach": "స్థితి",
-      "worktree": "Worktree",
-      "branchOnOrigin": "originలో branch"
+    "github": {
+      "title": "{{host}}లో మిగిలినవి",
+      "about": "పూర్తయిన, రద్దైన ticketల branchలు, ఇప్పుడు {{host}}లో మాత్రమే ఉన్నవి. వాటి తెరిచిన pull request కూడా మూసుకుంటుంది."
     },
-    "remote": {
-      "title": "originలో మిగిలిన branchలు",
-      "intro": "చివరి fetch ప్రకారం, పని చేరిపోయిన origin branchలు. తొలగించే ముందు బోర్డ్ మళ్లీ చూస్తుంది."
+    "kept": {
+      "title": "తొలగించనివి",
+      "about": "ఇంకా వాడుకలో ఉన్నవి లేదా ఇతరులకు బేస్ అయినవి, తొలగించలేకపోయినవి."
     },
-    "prMerged": "PR #{{number}} merge అయింది",
-    "prWasMerged": "PR #{{number}} ఈ commit వద్ద merge అయింది",
-    "untracked": {
-      "title": "ట్రాక్ కాని worktreeలు",
-      "intro": "ఏ ticket లేదా workspace లెక్కించని worktreeలు. వాటిని వాటి ticketలో నమోదు చేయండి, లేదా తీసివేయండి."
+    "deleteOne": "{{name}} వదిలినవి తొలగించండి",
+    "deleteBranch": "{{name}} తొలగించండి",
+    "deleteAll": "అన్నీ తొలగించండి ({{n}})",
+    "include": "{{name}}ని అన్నీ తొలగించులో చేర్చండి",
+    "retry": "మళ్లీ ప్రయత్నించండి",
+    "trust": "git దీన్ని చదవగలిగే కమాండ్‌ను కాపీ చేయండి (బోర్డ్ వినియోగదారుగా నడపండి)",
+    "at": {
+      "here": "ఇక్కడ {{sha}}",
+      "there": "{{host}} {{sha}}"
     },
-    "detached": "detached {{sha}}",
+    "closesPr": "PR #{{number}}ని మూసివేస్తుంది",
+    "stopsPreview": "దాని preview ఆగుతుంది",
+    "stopsServer": "ఈ worktree నుండి నడుస్తుంటే :{{port}}పై సర్వర్ ఆగుతుంది",
+    "entries_one": "{{count}} పాత workspace",
+    "entries_other": "{{count}} పాత workspaces",
+    "warn": {
+      "unmerged": "ఎప్పుడూ merge కాలేదు",
+      "unmergedCommits_one": "ఎప్పుడూ merge కాలేదు: {{count}} commit",
+      "unmergedCommits_other": "ఎప్పుడూ merge కాలేదు: {{count}} commits",
+      "uncommitted_one": "ఎప్పుడూ commit కాలేదు: {{count}} ఫైల్",
+      "uncommitted_other": "ఎప్పుడూ commit కాలేదు: {{count}} ఫైల్‌లు"
+    },
+    "confirm": {
+      "one": "#{{id}} వదిలినవి తొలగించాలా?",
+      "many_one": "{{count}} ticket వదిలినవి తొలగించాలా?",
+      "many_other": "{{count}} ticketలు వదిలినవి తొలగించాలా?",
+      "github_one": "{{host}}లో {{count}} branchని తొలగించాలా?",
+      "github_other": "{{host}}లో {{count}} branchలను తొలగించాలా?",
+      "everyone": "{{host}}లో ఇది అందరికీ పోతుంది.",
+      "folders": "worktree ఫోల్డర్‌లు లోపలి అన్నిటితో పోతాయి, విస్మరించిన ఫైల్‌లు కూడా.",
+      "onlyCopy": "commit కాని ఫైల్‌లను తిరిగి తేలేరు.",
+      "entries": "బోర్డ్‌లోని ఎంట్రీలు మాత్రమే పోతాయి: వాటి ఫోల్డర్‌లు ఇప్పటికే లేవు.",
+      "leftOut_one": "హెచ్చరిక ఉన్న {{count}} వదిలివేయబడింది: చేర్చడానికి టిక్ చేయండి.",
+      "leftOut_other": "హెచ్చరిక ఉన్న {{count}} వదిలివేయబడ్డాయి: చేర్చడానికి టిక్ చేయండి."
+    },
+    "toDelete": "తొలగించేవి",
+    "results": {
+      "label": "తొలగింపు ఫలితాలు",
+      "bringBack": "తిరిగి తేవడానికి",
+      "copyAll": "అన్ని కమాండ్‌లు కాపీ చేయండి",
+      "dismiss": "మూసివేయి"
+    },
+    "copyCommand": "కాపీ: {{command}}",
     "uploads": {
       "title": "జోడించని అప్‌లోడ్‌లు",
       "intro": "బోర్డ్‌లో ఎక్కడా వాడని ఫైల్‌లు, ఉదాహరణకు పంపే ముందు పోస్ట్ నుండి తీసేసినది. అప్‌లోడ్ చేసిన ఒక రోజు తర్వాత బోర్డ్ వాటిని తొలగిస్తుంది.",
@@ -1280,43 +1255,42 @@
     },
     "keep": "ఉంచు",
     "delete": "తొలగించు",
-    "keptReason": "ఉంచబడింది: {{reason}}",
-    "noLocalBranch": "లోకల్ branch లేదు",
-    "kind": {
-      "remote": "originలో",
-      "local": "లోకల్",
-      "worktrees": "దాని worktreeలతో"
-    },
-    "worktreePath": "worktree {{path}}",
-    "stopsPreview": "దాని preview ఆగుతుంది ({{state}})",
-    "stopsServer": "ఈ worktree నుండి నడుస్తుంటే :{{port}}పై సర్వర్ ఆగుతుంది",
-    "confirmChecked": "రీస్టోర్ కమాండ్‌లు తర్వాత చూపబడతాయి.",
-    "toDelete": "తొలగించేవి",
-    "toDeleteEdited": "తొలగించేవి, మారినవి",
-    "editedOnTheWay": "దారిలో మారినవి: ఈ commitలు బేస్ నుండి భిన్నం, కానీ merge చేస్తే ఏదీ జోడించదు",
-    "outcome": {
-      "deleted": "తొలగించబడింది",
-      "refused": "ఉంచబడింది",
-      "failed": "విఫలమైంది",
-      "gone": "ఇప్పటికే లేదు"
-    },
-    "advice": {
-      "changes": "worktreeలో వాటిని commit లేదా stash చేసి, రిఫ్రెష్ చేయండి.",
-      "prune": "git worktree prune నడిపి, రిఫ్రెష్ చేయండి.",
-      "moved": "రిఫ్రెష్ చేసి, కొత్త commitపై మళ్లీ నిర్ధారించండి.",
-      "checkedOut": "ముందు అక్కడ వేరే branchను checkout చేయండి."
-    },
-    "removed": "{{path}} తీసివేయబడింది",
-    "removedLink": "{{target}}కు ఉన్న లింక్ {{path}} తీసివేయబడింది, అది ఉంటుంది",
-    "copyCommand": "కాపీ: {{command}}",
-    "results": {
-      "label": "తొలగింపు ఫలితాలు",
-      "title": "చివరి తొలగింపు",
-      "retry": "ఉంచినవాటిని మళ్లీ ప్రయత్నించు",
-      "dismiss": "మూసివేయి"
-    },
-    "unchecked": "ఇంకా తనిఖీ చేయలేదు",
-    "checking": "ఏవి విలీనమయ్యాయో తెలుసుకుంటోంది. మొదటిసారి కొన్ని నిమిషాలు పట్టవచ్చు."
+    "checking": "ఏవి విలీనమయ్యాయో తెలుసుకుంటోంది. మొదటిసారి కొన్ని నిమిషాలు పట్టవచ్చు.",
+    "why": {
+      "off": "ఈ బోర్డ్ ఒక preview: అసలు బోర్డ్ నుండి తొలగించండి",
+      "base": "ఒక బేస్ branch",
+      "default": "డిఫాల్ట్ branch",
+      "baseOf": "#{{id}} బేస్",
+      "prBase": "తెరిచిన PR #{{number}} బేస్",
+      "mainBranch": "main checkoutలో తెరిచి ఉంది",
+      "mainCheckout": "main checkout",
+      "checkout": "బోర్డ్‌లోని ఒక repo checkout",
+      "inUse": "#{{id}} వాడుతోంది",
+      "clone": "మరో cloneలో వాడుకలో ఉంది",
+      "protected": "GitHubలో రక్షితం",
+      "alias": "{{branch}}కి మరో పేరు",
+      "unsure": "ticketలో repo లేదు",
+      "unread": "git {{what}}ని చదవలేకపోతోంది",
+      "boardHere": "బోర్డ్ ఇక్కడి నుండే నడుస్తోంది",
+      "locked": "దాని worktree లాక్ అయింది",
+      "busy": "git అక్కడ పనిలో ఉంది: {{what}}",
+      "holds": "దీనిలో {{path}} ఉంది",
+      "otherBranch": "దీనిలో {{branch}} తెరిచి ఉంది",
+      "plainFolder": "దీని ఫోల్డర్ ఈ repo worktree కాదు",
+      "owner": "{{path}} వేరే వినియోగదారుడిది, కాబట్టి git దాన్ని నమ్మదు",
+      "untracked": "ఏ ticketలోనూ దీని పేరు లేదు",
+      "reopened": "ticket ఇప్పుడు మూసి లేదు",
+      "moved": "{{name}}లో కొత్త commits ఉన్నాయి",
+      "appeared": "మీరు చూసిన తర్వాత {{name}} వచ్చింది",
+      "prAppeared": "దీనిపై PR #{{number}} తెరిచి ఉంది",
+      "unmerged": "ఎప్పుడూ merge కాని పని ఉంది",
+      "uncommitted": "{{path}}లో commit కాని మార్పులు ఉన్నాయి",
+      "changed": "మీరు చూసిన తర్వాత {{path}} మారింది",
+      "offline": "{{host}} స్పందించలేదు: {{said}}",
+      "prStuck": "PR #{{number}}ని మూసివేయలేకపోయాం: {{said}}",
+      "preview": "{{path}} నుండి ఒక preview మొదలైంది",
+      "said": "{{said}}"
+    }
   },
   "gallery": {
     "kind": {

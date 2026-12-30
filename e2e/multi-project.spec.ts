@@ -470,7 +470,6 @@ for (const [path, seed] of Object.entries(OPENED_FROM))
     const { a, b, tickets, pair } = await three(human, project)
     await seed(human, b, tickets.b)
     await page.goto(`/projects/${pair}/${path}`)
-    // Cleanup draws each row twice, one for a phone: the one on screen.
     await main(page)
       .locator(`a[href="/projects/${b.id}/features/${tickets.b.id}"]`)
       .filter({ visible: true })
@@ -948,12 +947,14 @@ test('cleanup shows the rows at once, and nothing to delete until what is merged
   await page.goto(`/projects/${pair}/cleanup`)
   await expect(page.getByRole('link', { name: t.title }).first()).toBeVisible()
   await expect(page.getByText('Working out what is merged')).toBeVisible()
-  await expect(page.getByRole('heading', { name: /^Not checked yet/ })).toBeVisible()
   await expect(main(page).getByRole('button', { name: /^(Delete|Remove)/ })).toHaveCount(0)
   answer()
   await expect(page.getByText('Working out what is merged')).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: /^Not checked yet/ })).toHaveCount(0)
   await expect(page.getByRole('link', { name: t.title }).first()).toBeVisible()
+  await expect(main(page).getByRole('button', { name: `Delete what #${t.id} left` })).toBeEnabled()
+  // The row names its project, and nothing deletes in several at once.
+  await expect(main(page).getByRole('listitem').getByTestId('row-project')).toHaveText(a.name)
+  await expect(main(page).getByRole('button', { name: /^Delete all/ })).toHaveCount(0)
 })
 
 test('a project that could not be read is named, and the others show', async ({ page, project, human }) => {

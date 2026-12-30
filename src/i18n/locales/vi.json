@@ -1134,32 +1134,6 @@
       "kept_other": "giữ {{count}}",
       "gone_other": "{{count}} đã mất sẵn"
     },
-    "actions": {
-      "local": {
-        "row": "Xóa branch",
-        "title_other": "Xóa {{count}} branch cục bộ?",
-        "confirm_other": "Xóa {{count}} branch cục bộ",
-        "what": "Mỗi branch bị xóa khỏi checkout. Origin vẫn giữ bản của nó."
-      },
-      "remote": {
-        "row": "Xóa trên origin",
-        "title_other": "Xóa {{count}} branch trên origin?",
-        "confirm_other": "Xóa {{count}} branch trên origin",
-        "what": "Mỗi branch bị xóa khỏi origin, với tất cả những ai làm việc với nó. Các branch cục bộ vẫn còn."
-      },
-      "worktrees": {
-        "row": "Gỡ worktree + branch",
-        "title_other": "Gỡ worktree của {{count}} branch, và các branch?",
-        "confirm_other": "Gỡ worktree và xóa {{count}} branch",
-        "what": "Mỗi thư mục worktree bị xóa, cùng các tệp bị bỏ qua như node_modules, rồi đến branch cục bộ. Origin giữ bản sao của nó."
-      }
-    },
-    "previewState": {
-      "running": "đang chạy trên :{{port}}",
-      "building": "đang build",
-      "starting": "đang khởi động"
-    },
-    "copied": "Đã sao chép",
     "sweep": {
       "partial_other": "Đã xóa {{count}} tệp; {{failed}} tệp không xóa được và còn lại cho lần chạy sau",
       "done_other": "Đã xóa {{count}} tệp ({{size}})"
@@ -1171,63 +1145,64 @@
     "noReasonGiven": "không nêu lý do",
     "title": "Dọn dẹp",
     "refresh": "Làm mới",
-    "agentsNote": "Agent có thể xóa các branch cục bộ đã vào gốc (<tool>cleanup_delete</tool>); gỡ worktree và xóa branch trên origin vẫn là việc của bạn, từ trang này.",
+    "agentsNote": "Agent có thể xóa các branch cục bộ đã vào gốc (<tool>cleanup_delete</tool>). Mọi thứ khác chỉ bạn xóa, từ trang này.",
     "deleteOff": "Xóa đang tắt: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Không biết các branch và worktree của nó, nên không thể xóa gì trong đó.",
     "progress": {
       "label": "Tiến độ xóa",
       "of": "{{done}} trên {{total}}",
-      "starting": "Đang bắt đầu…",
-      "failed": "Thất bại · {{reason}}",
-      "succeeded": "Thành công · {{counts}}"
+      "starting": "Đang bắt đầu…"
     },
-    "empty": "Không còn gì sót lại. Mọi ticket đã đóng đều được dọn.",
-    "group": {
-      "safe": {
-        "title": "An toàn để xóa",
-        "hint": "Mọi commit, hoặc các patch tương đương, đã có trong branch gốc."
-      },
-      "edited": {
-        "title": "Đã sửa nhưng vẫn có",
-        "hint": "Các commit đã thay đổi khi vào, nhưng merge branch sẽ không thêm gì."
-      },
-      "unique": {
-        "title": "Còn công việc riêng",
-        "hint": "Branch có những thay đổi mà các branch gốc của nó chưa có. Hãy giữ lại, hoặc kiểm tra công việc đã đi đâu."
-      },
-      "kept": {
-        "title": "Được giữ",
-        "hint": "Vẫn đang dùng: bởi một ticket, một PR đang mở, hoặc làm nền cho branch khác. Không bao giờ bị xóa từ đây."
-      },
-      "other": {
-        "title": "Không có gì để so sánh",
-        "hint": "Workspace vẫn đăng ký nhưng không có branch, hoặc branch không có branch gốc để đối chiếu."
-      }
+    "empty": "Không có gì để xóa. Mọi ticket đã đóng đều gọn gàng.",
+    "pending": {
+      "title": "Chờ xóa",
+      "about": "Những gì ticket đã xong và đã hủy để lại trên máy này. Branch cũng có trên GitHub sẽ bị xóa ở đó, và pull request đang mở của nó được đóng."
     },
-    "previewStop": "preview {{state}}: hãy dừng nó trên ticket",
-    "notLocal": "không phải cục bộ",
-    "worktreeKept": "{{path}}: được giữ, {{reason}}",
-    "mainCheckout": "checkout chính",
-    "originSha": "origin {{sha}}",
-    "copyRestore": "Sao chép lệnh khôi phục: {{command}}",
-    "col": {
-      "ticket": "Ticket",
-      "branch": "Branch",
-      "reach": "Trạng thái",
-      "worktree": "Worktree",
-      "branchOnOrigin": "Branch trên origin"
+    "github": {
+      "title": "Còn trên {{host}}",
+      "about": "Branch của ticket đã xong và đã hủy nay chỉ còn trên {{host}}. Pull request đang mở của nó cũng được đóng."
     },
-    "remote": {
-      "title": "Branch còn lại trên origin",
-      "intro": "Các branch trên origin đã được gộp, theo lần fetch cuối. Board kiểm tra lại trước khi xóa."
+    "kept": {
+      "title": "Không xóa",
+      "about": "Những gì còn được dùng hoặc làm gốc cho việc khác, và những gì xóa không được."
     },
-    "prMerged": "PR #{{number}} đã merge",
-    "prWasMerged": "PR #{{number}} đã được merge tại commit này",
-    "untracked": {
-      "title": "Worktree không được theo dõi",
-      "intro": "Các worktree không ticket hay workspace nào ghi nhận. Hãy đăng ký chúng vào ticket của chúng, hoặc gỡ đi."
+    "deleteOne": "Xóa những gì {{name}} để lại",
+    "deleteBranch": "Xóa {{name}}",
+    "deleteAll": "Xóa tất cả ({{n}})",
+    "include": "Đưa {{name}} vào Xóa tất cả",
+    "retry": "Thử lại",
+    "trust": "Sao chép lệnh cho phép git đọc nó (chạy bằng người dùng của board)",
+    "at": {
+      "here": "tại đây {{sha}}",
+      "there": "{{host}} {{sha}}"
     },
-    "detached": "detached {{sha}}",
+    "closesPr": "đóng PR #{{number}}",
+    "stopsPreview": "dừng preview của nó",
+    "stopsServer": "dừng máy chủ trên :{{port}} nếu nó chạy từ worktree này",
+    "entries_other": "{{count}} workspace cũ",
+    "warn": {
+      "unmerged": "Chưa từng merge",
+      "unmergedCommits_other": "Chưa từng merge: {{count}} commit",
+      "uncommitted_other": "Chưa từng commit: {{count}} tệp"
+    },
+    "confirm": {
+      "one": "Xóa những gì #{{id}} để lại?",
+      "many_other": "Xóa những gì {{count}} ticket để lại?",
+      "github_other": "Xóa {{count}} branch trên {{host}}?",
+      "everyone": "Trên {{host}}, nó mất với tất cả mọi người.",
+      "folders": "Thư mục worktree bị xóa cùng mọi thứ bên trong, cả tệp bị bỏ qua.",
+      "onlyCopy": "Tệp chưa từng commit không thể lấy lại.",
+      "entries": "Chỉ xóa mục trên board: thư mục của chúng không còn nữa.",
+      "leftOut_other": "{{count}} mục có cảnh báo được để lại: đánh dấu để đưa vào."
+    },
+    "toDelete": "Sẽ xóa",
+    "results": {
+      "label": "Kết quả xóa",
+      "bringBack": "Để lấy lại",
+      "copyAll": "Sao chép mọi lệnh",
+      "dismiss": "Đóng"
+    },
+    "copyCommand": "Sao chép: {{command}}",
     "uploads": {
       "title": "Tệp tải lên chưa gắn",
       "intro": "Tệp không gì trên board dùng tới, như tệp bị bỏ khỏi bài đăng trước khi gửi. Board xóa chúng một ngày sau khi tải lên.",
@@ -1238,43 +1213,42 @@
     },
     "keep": "Giữ",
     "delete": "Xóa",
-    "keptReason": "Được giữ: {{reason}}",
-    "noLocalBranch": "không có branch cục bộ",
-    "kind": {
-      "remote": "trên origin",
-      "local": "cục bộ",
-      "worktrees": "cùng worktree của chúng"
-    },
-    "worktreePath": "worktree {{path}}",
-    "stopsPreview": "dừng preview của nó ({{state}})",
-    "stopsServer": "dừng máy chủ trên :{{port}} nếu nó chạy từ worktree này",
-    "confirmChecked": "Các lệnh khôi phục hiện sau đó.",
-    "toDelete": "Sẽ xóa",
-    "toDeleteEdited": "Sẽ xóa, đã sửa",
-    "editedOnTheWay": "Đã sửa khi vào: các commit này khác với branch gốc, nhưng merge sẽ không thêm gì",
-    "outcome": {
-      "deleted": "Đã xóa",
-      "refused": "Được giữ",
-      "failed": "Thất bại",
-      "gone": "Đã mất sẵn"
-    },
-    "advice": {
-      "changes": "Hãy commit hoặc stash chúng trong worktree, rồi làm mới.",
-      "prune": "Hãy chạy git worktree prune, rồi làm mới.",
-      "moved": "Hãy làm mới, rồi xác nhận lại trên commit mới.",
-      "checkedOut": "Hãy checkout branch khác ở đó trước."
-    },
-    "removed": "đã gỡ {{path}}",
-    "removedLink": "đã gỡ liên kết {{path}} tới {{target}}, nơi này vẫn còn",
-    "copyCommand": "Sao chép: {{command}}",
-    "results": {
-      "label": "Kết quả xóa",
-      "title": "Lần xóa gần nhất",
-      "retry": "Thử lại các mục được giữ",
-      "dismiss": "Đóng"
-    },
-    "unchecked": "Chưa kiểm tra",
-    "checking": "Đang xác định những gì đã được gộp. Lần đầu có thể mất vài phút."
+    "checking": "Đang xác định những gì đã được gộp. Lần đầu có thể mất vài phút.",
+    "why": {
+      "off": "board này là preview: hãy xóa từ board đang chạy thật",
+      "base": "một branch gốc",
+      "default": "branch mặc định",
+      "baseOf": "gốc của #{{id}}",
+      "prBase": "gốc của PR đang mở #{{number}}",
+      "mainBranch": "đang được checkout ở checkout chính",
+      "mainCheckout": "checkout chính",
+      "checkout": "checkout của một repo trên board",
+      "inUse": "#{{id}} đang dùng",
+      "clone": "đang được dùng ở bản clone khác",
+      "protected": "được bảo vệ trên GitHub",
+      "alias": "tên khác của {{branch}}",
+      "unsure": "ticket không nêu repo nào",
+      "unread": "git không đọc được {{what}}",
+      "boardHere": "board đang chạy từ đó",
+      "locked": "worktree của nó bị khóa",
+      "busy": "git đang bận ở đó: {{what}}",
+      "holds": "bên trong có {{path}}",
+      "otherBranch": "{{branch}} đang được checkout trong đó",
+      "plainFolder": "thư mục của nó không phải worktree của repo này",
+      "owner": "{{path}} thuộc người dùng khác nên git không tin cậy",
+      "untracked": "không ticket nào nhắc đến",
+      "reopened": "ticket không còn đóng nữa",
+      "moved": "{{name}} có commit mới",
+      "appeared": "{{name}} mới xuất hiện từ lúc bạn xem",
+      "prAppeared": "PR #{{number}} đang mở trên nó",
+      "unmerged": "có công việc chưa từng merge",
+      "uncommitted": "{{path}} có thay đổi chưa commit",
+      "changed": "{{path}} đã thay đổi từ lúc bạn xem",
+      "offline": "không hỏi được {{host}}: {{said}}",
+      "prStuck": "không đóng được PR #{{number}}: {{said}}",
+      "preview": "một preview đã chạy từ {{path}}",
+      "said": "{{said}}"
+    }
   },
   "gallery": {
     "kind": {

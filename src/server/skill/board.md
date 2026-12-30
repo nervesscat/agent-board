@@ -688,7 +688,7 @@ worked:
   it first, the link alone).
 - A closed ticket's (done, cancelled or archived) landed local branches: `cleanup_delete` deletes
   them, items as `cleanup_report` gives them (`kind` `local`, the `sha` it shows, `repoId` the
-  branch's `repo.id`). The board checks each one again first, as for the human (landed, not
+  branch's `repo.id`). The board checks each one again first (landed, not
   protected, not moved since, held by no worktree) and answers each with its `restore` command; post those `branch @ sha` lines as above.
   It takes no worktree and no branch on origin.
 - Branches on origin: never delete them (git and GitHub stay read-only for you). List the ones

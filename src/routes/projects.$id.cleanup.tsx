@@ -1,18 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, createFileRoute } from '@tanstack/react-router'
-import type { TFunction } from 'i18next'
-import { Copy, FolderGit2, GitBranch, Layers, Paperclip, RefreshCw, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { createFileRoute } from '@tanstack/react-router'
+import { Copy, Paperclip, RefreshCw, X } from 'lucide-react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import {
+  CleanupCard,
+  GithubParts,
+  KeptParts,
+  PendingParts,
+  RetryButton,
+  Row,
+  type RowView,
+  whyText,
+} from '#/components/CleanupRows'
 import { Empty } from '#/components/Empty'
 import { TitleTip } from '#/components/TitleTip'
 import { DelayedLoading } from '#/components/Loading'
-import { CutPath, PathText } from '#/components/PathText'
-import { ReachBadge } from '#/components/ReachBadge'
 import { RefreshButton } from '#/components/RefreshButton'
-import { LeftOut, RowProjectName, ScopeErrors } from '#/components/Scope'
+import { LeftOut, ScopeErrors } from '#/components/Scope'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -26,10 +33,9 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
+import { Checkbox } from '#/components/ui/checkbox'
 import { Progress } from '#/components/ui/progress'
 import { Skeleton } from '#/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '#/components/ui/table'
 import { Tip } from '#/components/ui/tooltip'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import {
@@ -39,114 +45,74 @@ import {
   post,
   type CleanupReport,
   type DeleteItem,
-  type DeleteKind,
   type DeleteResult,
   type JobState,
 } from '#/lib/api'
-import { shared } from '#/i18n'
-import { countsOf, deleteResults, keptItems } from '#/lib/cleanupResults'
-import { fileSize, shortSha } from '#/lib/format'
+import {
+  asksNoMore,
+  cardsOf,
+  goesOnGithub,
+  githubItem,
+  type GithubRow,
+  itemKey,
+  type KeptRow,
+  type PendingRow,
+  ticketItem,
+} from '#/lib/cleanupCards'
+import { CLEANUP_DELETE_JOB, countsOf, deleteResults } from '#/lib/cleanupResults'
+import { copyText } from '#/lib/copyText'
+import { fileSize } from '#/lib/format'
 import { headOf, isCombined } from '#/lib/combined'
 import { useScopeView } from '#/lib/scopeView'
 import { stageOf } from '#/lib/stages'
 
 export const Route = createFileRoute('/projects/$id/cleanup')({ component: Cleanup })
 
-type Leftover = CleanupReport['tickets'][number]
-type Branch = Leftover['branches'][number]
-type Row = { ticket: Leftover; branch: Branch | null }
-type Target = { ticket: Leftover; branch: Branch }
-/** What the confirmation dialog asks about: one action on the branches listed, nothing else. */
-type Pending = { kind: DeleteKind; targets: Target[] }
+/** A row the human may delete, of either of the first two cards, with the request it makes. */
+type Offer = { key: string; item: DeleteItem } & (
+  | { card: 'pending'; row: PendingRow }
+  | { card: 'github'; row: GithubRow }
+)
+/** A row of the third card: what stays, or an offer whose delete stopped. */
+type Stayed =
+  | { key: string; kept: KeptRow }
+  | { key: string; offer: Offer; result: DeleteResult }
+  /** One whose row is gone since, with what brings back the part that went. */
+  | { key: string; left: DeleteResult }
 
-const GROUPS = [
-  { key: 'safe' },
-  { key: 'edited' },
-  { key: 'unique' },
-  { key: 'kept' },
-  { key: 'other' },
-] as const
-
-/** Every row, while what is merged is being worked out. */
-const UNCHECKED = [{ key: 'unchecked' }] as const
-
-const groupOf = (r: Row): (typeof GROUPS)[number]['key'] => {
-  if (r.branch?.protected) return 'kept'
-  const state = r.branch?.reach?.state
-  // Its patches are in the base but not all of its content (a fix made in a merge commit, white space).
-  if (state === 'rebased' && !r.branch?.landed) return 'unique'
-  if (state === 'merged' || state === 'rebased') return 'safe'
-  if (state === 'edited' || state === 'unique') return state
-  return 'other'
+const pendingOffer = (row: PendingRow): Offer => {
+  const item = ticketItem(row)
+  return { key: itemKey(item), item, card: 'pending', row }
+}
+const githubOffer = (row: GithubRow): Offer => {
+  const item = githubItem(row)
+  return { key: itemKey(item), item, card: 'github', row }
 }
 
-/** "Remove worktrees and delete 12 branches" is wider than a small phone in some languages: it folds there. */
-const ALL_BUTTON =
-  'max-w-full max-sm:h-auto max-sm:min-h-7 max-sm:py-1 max-sm:text-left max-sm:whitespace-normal'
+/** The offer again, with the PR its delete found open on a branch: the dialog then says it closes. */
+function withPr(offer: Offer, result: DeleteResult): Offer {
+  if (result.why?.key !== 'prAppeared') return offer
+  const { number, name, repoId } = result.why.with as { number: number; name: string; repoId: number }
+  const add = <B extends PendingRow['branches'][number]>(b: B): B =>
+    b.name !== name || b.repo?.id !== repoId || b.openPrs.some((pr) => pr.number === number)
+      ? b
+      : { ...b, openPrs: [...b.openPrs, { number, url: '' }] }
+  return offer.card === 'pending'
+    ? pendingOffer({ ...offer.row, branches: offer.row.branches.map(add) })
+    : githubOffer({ ...offer.row, branch: add(offer.row.branch) })
+}
 
-/** Each action's words: on a row, for every eligible row at once and on the dialog's button, and in the dialog. */
-const actionsOf = (
-  tr: TFunction,
-): Record<
-  DeleteKind,
-  { row: string; title: (n: number) => string; confirm: (n: number) => string; what: string }
-> => ({
-  local: {
-    row: tr('cleanup.actions.local.row'),
-    title: (count) => tr('cleanup.actions.local.title', { count }),
-    confirm: (count) => tr('cleanup.actions.local.confirm', { count }),
-    what: tr('cleanup.actions.local.what'),
-  },
-  remote: {
-    row: tr('cleanup.actions.remote.row'),
-    title: (count) => tr('cleanup.actions.remote.title', { count }),
-    confirm: (count) => tr('cleanup.actions.remote.confirm', { count }),
-    what: tr('cleanup.actions.remote.what'),
-  },
-  worktrees: {
-    row: tr('cleanup.actions.worktrees.row'),
-    title: (count) => tr('cleanup.actions.worktrees.title', { count }),
-    confirm: (count) => tr('cleanup.actions.worktrees.confirm', { count }),
-    what: tr('cleanup.actions.worktrees.what'),
-  },
-})
-
-/** An active preview's state as a phrase: "running on :47101", "building". */
-const previewState = (p: { status: string; port: number | null }, tr: TFunction): string =>
-  p.status === 'running'
-    ? tr('cleanup.previewState.running', { port: p.port })
-    : p.status === 'building'
-      ? tr('cleanup.previewState.building')
-      : p.status === 'starting'
-        ? tr('cleanup.previewState.starting')
-        : p.status
-
-/** A branch's repo when it is not its ticket's first, which goes without saying; null then. */
-const otherRepo = (ticket: Leftover, branch: Branch | null) =>
-  branch?.repo && branch.repo.id !== ticket.repo?.id ? branch.repo : null
-const rowKey = (ticket: Leftover, branch: Branch | null) =>
-  `${ticket.id}:${branch?.repo?.id ?? ''}:${branch?.name ?? ''}`
-
-const itemOf = (kind: DeleteKind, { ticket, branch }: Target): DeleteItem => ({
-  ticketId: ticket.id,
-  branch: branch.name,
-  kind,
-  sha: kind === 'remote' ? branch.remote : branch.local,
-  ...(otherRepo(ticket, branch) ? { repoId: branch.repo!.id } : {}),
-  ...(kind === 'worktrees' ? { worktrees: branch.worktrees.filter((w) => !w.main).map((w) => w.path) } : {}),
-})
-
-const copy = (text: string) =>
-  navigator.clipboard.writeText(text).then(
-    () => toast.success(shared.t('cleanup.copied')),
-    (err) => toast.error(errorMessage(err)),
-  )
+/** What this page's deletes answered, of a finished job; null for an agent's or one still running. */
+const answersOf = (job: JobState) => {
+  const results = job.kind === CLEANUP_DELETE_JOB ? deleteResults(job.result) : null
+  return results?.some((r) => r.kind === 'ticket' || r.kind === 'github') ? results : null
+}
 
 function Cleanup() {
   const { t: tr } = useTranslation()
-  const ACTIONS = actionsOf(tr)
   const { id } = Route.useParams()
   const view = useScopeView(id)
+  const queryClient = useQueryClient()
   const full = useQuery({
     queryKey: ['cleanup', id],
     queryFn: () => get<CleanupReport>(`/api/projects/${id}/cleanup`),
@@ -166,14 +132,6 @@ function Cleanup() {
   const head = headOf(data)
   // A refresh that is quick, or one that keeps the rows, shows no spinner.
   const spinning = useDelayedFlag(isFetching)
-  const rows = (data?.tickets ?? []).flatMap<Row>((ticket) =>
-    ticket.branches.length
-      ? ticket.branches.map((branch) => ({ ticket, branch }))
-      : [{ ticket, branch: null }],
-  )
-  const targets = rows.filter((r): r is Target => !!r.branch)
-  const eligible = (kind: DeleteKind) => targets.filter((t) => t.branch.can[kind].ok)
-  const remote = targets.filter((r) => r.branch.remote)
   const uploads = data?.uploads
   const [confirmSweep, setConfirmSweep] = useState(false)
   const sweep = useMutation({
@@ -186,91 +144,208 @@ function Cleanup() {
     onError: (err) => toast.error(errorMessage(err)),
   })
 
-  const [pending, setPending] = useState<Pending | null>(null)
-  const [results, setResults] = useState<DeleteResult[] | null>(null)
-  const ask = (kind: DeleteKind, chosen: Target[]) => {
-    if (chosen.length) setPending({ kind, targets: chosen })
-  }
-  // The deletion the page is following: the job its request answered, with the items it asked for
-  // (the job itself does not carry them), and the poll's latest word on it.
-  const [run, setRun] = useState<{ projectId: number; job: JobState; items: DeleteItem[] } | null>(null)
-  /** The poll that has seen the job at all: a read from before the request is not a job that vanished. */
-  const seenJob = useRef(false)
-  /** The job whose end was already told, so a poll of a finished job does not say it twice. */
-  const handled = useRef<number | null>(null)
-  const queryClient = useQueryClient()
-  const remove = useMutation({
-    mutationFn: ({ projectId, items }: { projectId: number; items: DeleteItem[] }) =>
-      post<JobState>(`/api/projects/${projectId}/cleanup/delete`, { items }),
-    onSuccess: (job, { projectId, items }) => {
-      seenJob.current = false
-      setRun({ projectId, job, items })
-      void queryClient.invalidateQueries({ queryKey: ['jobs', String(projectId)] })
-    },
-    onError: (err) => toast.error(errorMessage(err)),
-  })
-  // The job's progress: read from the same list the top bar polls, twice a second while it runs, so a
-  // short deletion is followed as it lands instead of being read a whole second late.
-  const jobsOf = run ? String(run.projectId) : id
+  // The project whose deletes are followed: this one, or of several the one a row was deleted in last.
+  const [runIn, setRunIn] = useState<string | null>(null)
+  const jobsOf = combined ? runIn : id
   const jobs = useQuery({
     queryKey: ['jobs', jobsOf],
     queryFn: () => get<JobState[]>(`/api/projects/${jobsOf}/jobs`),
-    enabled: !!run,
+    enabled: !!jobsOf,
+    // Twice a second while one runs, so a short deletion is followed as it lands.
     refetchInterval: (query) =>
-      query.state.data?.some((job) => job.id === run?.job.id && job.state === 'running') ? 500 : false,
+      query.state.data?.some((job) => job.kind === CLEANUP_DELETE_JOB && job.state === 'running')
+        ? 500
+        : false,
   })
-  const polled = run ? (jobs.data?.find((job) => job.id === run.job.id) ?? null) : null
-  const job = polled ?? run?.job ?? null
-  const running = job?.state === 'running' ? job : null
-  // Only a read of the list that holds the job says it is there: the request's own copy does not, so a
-  // list read from before the request cannot be taken for a job that vanished.
+  const remove = useMutation({
+    mutationFn: ({ projectId, items }: { projectId: number; items: DeleteItem[] }) =>
+      post<JobState>(`/api/projects/${projectId}/cleanup/delete`, { items }),
+    onSuccess: (job, { projectId }) => {
+      const key = ['jobs', String(projectId)]
+      setRunIn(String(projectId))
+      // In the list at once, so its progress shows before the next read of it.
+      queryClient.setQueryData<JobState[]>(key, (list) => [
+        job,
+        ...(list ?? []).filter((j) => j.id !== job.id),
+      ])
+      void queryClient.invalidateQueries({ queryKey: key })
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  })
+  const deletions = useMemo(
+    () => (jobs.data ?? []).filter((job) => job.kind === CLEANUP_DELETE_JOB),
+    [jobs.data],
+  )
+  const running = deletions.find((job) => job.state === 'running') ?? null
+  const last = deletions.find((job) => job.state === 'failed' || answersOf(job)) ?? null
+  /** The jobs seen running here: their end is told once, and the report read again. */
+  const following = useRef(new Set<number>())
   useEffect(() => {
-    if (polled) seenJob.current = true
-  }, [polled])
-  useEffect(() => {
-    if (!job || job.state === 'running') return
-    if (handled.current === job.id) return
-    handled.current = job.id
-    // The job keeps what it did as its result: the last deletion, as the route used to answer it.
-    if (job.state === 'succeeded') {
-      const done = deleteResults(job.result)
-      if (done) setResults(done)
-      const counts = countsOf(done ?? [])
-      if (counts.kept) toast.error(tr('cleanup.toast.keptSee', { counts: counts.text }))
-      else toast.success(counts.text)
-    } else
-      toast.error(
-        tr('cleanup.toast.jobFailed', {
-          title: job.title,
-          reason: job.reason ?? tr('cleanup.noReasonGiven'),
-        }),
-      )
-    void refetch()
-  }, [job, refetch, tr])
-  useEffect(() => {
-    if (!run || !jobs.data || polled || !seenJob.current) return
+    for (const job of deletions) {
+      if (job.state === 'running') {
+        following.current.add(job.id)
+        continue
+      }
+      if (!following.current.delete(job.id)) continue
+      if (job.state === 'succeeded') {
+        const counts = countsOf(deleteResults(job.result) ?? [])
+        if (counts.kept) toast.error(tr('cleanup.toast.keptSee', { counts: counts.text }))
+        else toast.success(counts.text)
+      } else
+        toast.error(
+          tr('cleanup.toast.jobFailed', {
+            title: job.title,
+            reason: job.reason ?? tr('cleanup.noReasonGiven'),
+          }),
+        )
+      void refetch()
+    }
     // Dismissed from the top bar while it ran: nothing left to follow, and the report is read again.
-    seenJob.current = false
-    setRun(null)
-    void refetch()
-  }, [run, polled, jobs.data, refetch])
-  const actionsOff = data?.deleteOff ?? null
-  /** The items of the deletion being followed: their controls stay off until it ends. */
-  const inRun = ({ ticket, branch }: Target, kind: DeleteKind) =>
-    !!running &&
-    run?.projectId === ticket.projectId &&
-    run.items.some((item) => item.branch === branch.name && item.kind === kind)
-  const busy = (target: Target, kind: DeleteKind) => remove.isPending || inRun(target, kind)
-  const busyAll = (kind: DeleteKind) => eligible(kind).some((t) => busy(t, kind))
-  // What cannot be undone is not done to several projects at once, nor before what is merged is known.
-  const bulk = !actionsOff && !combined
-  const rowActions = !actionsOff && !unchecked
-  const retry = results ? keptItems(results) : []
-  /** The stage a ticket was closed in, when it is not a Done one: that is where nearly all of them are. */
-  const closedAs = (t: Leftover) => {
-    const stages = view.stagesOf(t.projectId)
-    const stage = stages.length ? stageOf(stages, t.status) : null
-    return stage && stage.kind !== 'done' ? stage.name : ''
+    for (const job of following.current)
+      if (jobs.data && !deletions.some((d) => d.id === job)) {
+        following.current.delete(job)
+        void refetch()
+      }
+  }, [deletions, jobs.data, refetch, tr])
+  const dismiss = useMutation({
+    mutationFn: () =>
+      Promise.all(
+        deletions.filter((j) => j.state === 'failed' || answersOf(j)).map((j) => del(`/api/jobs/${j.id}`)),
+      ),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['jobs'] })
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] })
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  })
+
+  const cards = useMemo(() => cardsOf(data ?? { tickets: [], untracked: [] }), [data])
+  // One that stopped is in the third card until it goes, whatever became of the job that ran it.
+  const answers = new Map((data?.stopped ?? []).map((r) => [itemKey(r), r]))
+  const offers = [...cards.pending.map(pendingOffer), ...cards.github.map(githubOffer)]
+  const stopped = (o: Offer) => answers.get(o.key) ?? null
+  const pending = offers.filter((o) => o.card === 'pending' && !stopped(o))
+  const github = offers.filter((o) => o.card === 'github' && !stopped(o))
+  const stayed: Stayed[] = [
+    ...offers.flatMap((offer) => {
+      const result = stopped(offer)
+      return result ? [{ key: offer.key, offer: withPr(offer, result), result }] : []
+    }),
+    ...[...answers].flatMap(([key, left]) =>
+      left.restore.length && !offers.some((o) => o.key === key) ? [{ key, left }] : [],
+    ),
+    ...cards.kept.map((kept) => ({ key: kept.id, kept })),
+  ]
+
+  const ticketOf = (r: DeleteResult) => data?.tickets.find((t) => t.id === r.ticketId) ?? null
+
+  const [asking, setAsking] = useState<{ offers: Offer[]; leftOut: number } | null>(null)
+  /** The rows with a warning the human ticked, for Delete all. */
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
+  const send = (chosen: Offer[]) =>
+    remove.mutate({ projectId: chosen[0]!.row.ticket.projectId, items: chosen.map((o) => o.item) })
+  const off = data?.deleteOff ?? null
+  const busy = remove.isPending || !!running
+  /** Whether a row's controls are there: not before what is merged is known. */
+  const acts = !unchecked
+
+  const rowView: RowView = {
+    // The stage a ticket was closed in, when it is not a Done one: that is where nearly all of them are.
+    closedAs: (t) => {
+      const stages = view.stagesOf(t.projectId)
+      const stage = stages.length ? stageOf(stages, t.status) : null
+      return stage && stage.kind !== 'done' ? stage.name : ''
+    },
+    nameOf: (projectId) => view.nameOf(projectId),
+    hostOf: (b) => (data?.repos.find((r) => r.id === b.repo?.id)?.github === false ? 'origin' : 'GitHub'),
+  }
+  const hosts = new Set(github.map((o) => (o.card === 'github' ? rowView.hostOf(o.row.branch) : '')))
+  const host = hosts.size === 1 ? [...hosts][0]! : 'GitHub'
+
+  const offerRow = (o: Offer, warned: boolean) => {
+    const { ticket, warnings } = o.row
+    const name = o.card === 'github' ? o.row.branch.name : `#${ticket.id}`
+    const label = tr(o.card === 'github' ? 'cleanup.deleteBranch' : 'cleanup.deleteOne', { name })
+    return (
+      <Row
+        key={o.key}
+        data-row={o.key}
+        ticket={ticket}
+        projectId={ticket.projectId}
+        view={rowView}
+        before={
+          warned &&
+          (warnings.length ? (
+            <Tip content={tr('cleanup.include', { name })}>
+              <Checkbox
+                className="mt-0.5"
+                aria-label={tr('cleanup.include', { name })}
+                checked={ticked.has(o.key)}
+                disabled={!!off}
+                onCheckedChange={(on) =>
+                  setTicked((was) => {
+                    const next = new Set(was)
+                    if (on) next.add(o.key)
+                    else next.delete(o.key)
+                    return next
+                  })
+                }
+              />
+            </Tip>
+          ) : (
+            <span aria-hidden className="size-4 shrink-0" />
+          ))
+        }
+        action={
+          acts && (
+            <Tip content={label}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="shrink-0 max-sm:size-11"
+                aria-label={label}
+                disabled={!!off || busy}
+                onClick={() => setAsking({ offers: [o], leftOut: 0 })}
+              >
+                <TrashIcon />
+              </Button>
+            </Tip>
+          )
+        }
+      >
+        <Parts offer={o} view={rowView} />
+      </Row>
+    )
+  }
+  /** One of the first two cards. Its Delete all takes the rows with no warning, and the ones ticked. */
+  const offerCard = (heading: string, about: string, items: Offer[]) => {
+    if (!items.length) return null
+    // What cannot be undone is not done to several projects at once, nor before what is merged is known.
+    const bulk = acts && !combined
+    const chosen = items.filter((o) => !o.row.warnings.length || ticked.has(o.key))
+    const warned = bulk && items.some((o) => o.row.warnings.length)
+    return (
+      <CleanupCard
+        heading={heading}
+        about={about}
+        items={items}
+        action={
+          bulk &&
+          chosen.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!!off || busy}
+              onClick={() => setAsking({ offers: chosen, leftOut: items.length - chosen.length })}
+            >
+              <TrashIcon data-icon="inline-start" /> {tr('cleanup.deleteAll', { n: chosen.length })}
+            </Button>
+          )
+        }
+      >
+        {(o) => offerRow(o, warned)}
+      </CleanupCard>
+    )
   }
 
   return (
@@ -297,9 +372,9 @@ function Cleanup() {
           {tr('cleanup.checking')}
         </p>
       )}
-      {actionsOff && (
+      {off && (
         <p className="rounded-lg border bg-muted/40 p-3 text-sm">
-          {tr('cleanup.deleteOff', { reason: actionsOff })}
+          {tr('cleanup.deleteOff', { reason: off })}
         </p>
       )}
       {data?.repos
@@ -309,57 +384,25 @@ function Cleanup() {
             {tr('cleanup.repoError', { name: r.name, error: r.error })}
           </p>
         ))}
-      {job && (
-        <section aria-label={tr('cleanup.progress.label')} className="space-y-1.5 rounded-lg border p-3">
-          {job.state === 'running' ? (
-            <>
-              <Progress
-                value={job.done}
-                max={Math.max(1, job.total)}
-                getAriaValueText={(formatted) =>
-                  tr('cleanup.progress.of', { done: formatted, total: job.total })
-                }
-                className="gap-1.5"
-              >
-                <span className="text-xs font-medium">{job.title}</span>
-                <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-                  {tr('cleanup.progress.of', { done: job.done, total: job.total })}
-                </span>
-              </Progress>
-              <p className="text-xs text-muted-foreground" aria-live="polite">
-                {job.step ?? tr('cleanup.progress.starting')}
-              </p>
-            </>
-          ) : (
-            <p
-              role="status"
-              className={
-                job.state === 'failed'
-                  ? 'text-xs text-destructive'
-                  : 'text-xs text-emerald-700 dark:text-emerald-400'
-              }
-            >
-              {tr('cleanup.progress.of', { done: job.done, total: job.total })} ·{' '}
-              {job.state === 'failed'
-                ? tr('cleanup.progress.failed', { reason: job.reason ?? tr('cleanup.noReasonGiven') })
-                : tr('cleanup.progress.succeeded', {
-                    counts: countsOf(deleteResults(job.result) ?? []).text,
-                  })}
-            </p>
-          )}
-        </section>
-      )}
-      {results && (
-        <Results
-          results={results}
-          onClose={() => {
-            setResults(null)
-            setRun(null)
-          }}
-          onRetry={
-            retry.length && run ? () => remove.mutate({ projectId: run.projectId, items: retry }) : null
-          }
-        />
+      {running ? (
+        <Running job={running} />
+      ) : (
+        last && (
+          <LastDeletion
+            job={last}
+            // Of every delete still listed: a Retry does not take away what the one before offered.
+            answers={deletions.flatMap((job) => answersOf(job) ?? [])}
+            // What stopped and still has a row says why there; one whose row is gone says it here.
+            unlisted={(answersOf(last) ?? []).filter(
+              (r) =>
+                !r.ok &&
+                !full.isFetching &&
+                !answers.has(itemKey(r)) &&
+                !offers.some((o) => o.key === itemKey(r)),
+            )}
+            onClose={() => dismiss.mutate()}
+          />
+        )
       )}
       {isLoading ? (
         <DelayedLoading label={tr('loading.cleanup')}>
@@ -378,412 +421,90 @@ function Cleanup() {
             </div>
           </div>
         </DelayedLoading>
-      ) : !rows.length && !data?.untracked.length ? (
-        <Empty>{tr('cleanup.empty')}</Empty>
       ) : (
         <>
-          {bulk && (eligible('local').length > 0 || eligible('worktrees').length > 0) && (
-            <div className="flex flex-wrap gap-2">
-              {(['worktrees', 'local'] as const).map(
-                (kind) =>
-                  eligible(kind).length > 0 && (
-                    <Button
-                      key={kind}
-                      variant="outline"
-                      size="sm"
-                      className={ALL_BUTTON}
-                      disabled={busyAll(kind)}
-                      onClick={() => ask(kind, eligible(kind))}
-                    >
-                      <TrashIcon data-icon="inline-start" /> {ACTIONS[kind].confirm(eligible(kind).length)}
-                    </Button>
-                  ),
-              )}
-            </div>
+          {data && !offers.length && !head?.errors.length && !data.repos.some((r) => r.error) && (
+            <Empty>{tr('cleanup.empty')}</Empty>
           )}
-          {(unchecked ? UNCHECKED : GROUPS).map((g) => {
-            const title = g.key === 'unchecked' ? tr('cleanup.unchecked') : tr(`cleanup.group.${g.key}.title`)
-            const items = g.key === 'unchecked' ? rows : rows.filter((r) => groupOf(r) === g.key)
-            if (!items.length) return null
-            // A column with nothing in it is not drawn.
-            const trees = items.some((r) => r.branch?.worktrees.length)
-            return (
-              <section key={g.key} className="space-y-1.5">
-                {g.key === 'unchecked' ? (
-                  <h2 className="text-sm font-medium">
-                    {title} <span className="text-muted-foreground">· {items.length}</span>
-                  </h2>
-                ) : (
-                  <TitleTip
-                    heading={title}
-                    count={items.length}
-                    about={tr(`cleanup.group.${g.key}.hint`)}
-                    className="text-sm font-medium"
-                  />
-                )}
-                <div className="space-y-2 md:hidden">
-                  {items.map(({ ticket: t, branch: b }) => (
-                    <Card key={rowKey(t, b)} size="sm">
-                      <CardHeader>
-                        <CardTitle className="flex items-start gap-1.5 text-sm">
-                          {t.parentId && <Layers className="mt-0.5 size-3 shrink-0 text-muted-foreground" />}
-                          <Link
-                            to="/projects/$id/features/$ticketId"
-                            params={{ id: String(t.projectId), ticketId: String(t.id) }}
-                            className="min-w-0 hover:underline"
-                          >
-                            <span className="text-muted-foreground">#{t.id}</span> {t.title}
-                          </Link>
-                        </CardTitle>
-                        {closedAs(t) && <CardDescription>{closedAs(t)}</CardDescription>}
-                      </CardHeader>
-                      <CardContent className="space-y-2 text-xs">
-                        <RowProjectName name={view.nameOf(t.projectId)} />
-                        {t.previews.map((p) => (
-                          <div key={p.workspaceId} className="text-amber-700 dark:text-amber-400">
-                            {tr('cleanup.previewStop', { state: previewState(p, tr) })}
-                          </div>
-                        ))}
-                        <div className="flex flex-wrap items-center gap-2">
-                          {b ? (
-                            <>
-                              <BranchName branch={b} repo={otherRepo(t, b)?.name} />
-                              {b.reach && <ReachBadge reach={b.reach} />}
-                            </>
-                          ) : (
-                            <span className="text-muted-foreground">
-                              {t.workspaces.map((w) => w.name).join(', ')}
-                            </span>
-                          )}
-                        </div>
-                        {b?.worktrees.map((w) => (
-                          <Tip
-                            key={w.path}
-                            content={
-                              w.protected
-                                ? tr('cleanup.worktreeKept', { path: w.path, reason: w.protected })
-                                : w.path
-                            }
-                          >
-                            <div className="flex items-center gap-1 truncate font-mono text-[11px]">
-                              <FolderGit2 className="size-3 shrink-0 text-muted-foreground" />
-                              {w.main ? (
-                                <span className="truncate">{tr('cleanup.mainCheckout')}</span>
-                              ) : (
-                                <CutPath path={w.path} />
-                              )}
-                            </div>
-                          </Tip>
-                        ))}
-                        <div className="flex flex-wrap items-center justify-end gap-1">
-                          {b?.restore && (
-                            <Tip content={tr('cleanup.copyRestore', { command: b.restore })}>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={tr('cleanup.copyRestore', { command: b.restore })}
-                                onClick={() => copy(b.restore!)}
-                              >
-                                <Copy />
-                              </Button>
-                            </Tip>
-                          )}
-                          {b && rowActions && (
-                            <RowActions
-                              branch={b}
-                              busy={(kind) => busy({ ticket: t, branch: b }, kind)}
-                              onAsk={(kind) => ask(kind, [{ ticket: t, branch: b }])}
-                            />
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-                <div className="hidden overflow-x-auto rounded-lg border md:block">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{tr('cleanup.col.ticket')}</TableHead>
-                        <TableHead>{tr('cleanup.col.branch')}</TableHead>
-                        <TableHead>{tr('cleanup.col.reach')}</TableHead>
-                        {trees && <TableHead>{tr('cleanup.col.worktree')}</TableHead>}
-                        <TableHead className="w-8" />
-                        <TableHead />
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {items.map(({ ticket: t, branch: b }) => (
-                        <TableRow key={rowKey(t, b)} data-branch={b?.name}>
-                          <TableCell className="max-w-72">
-                            <Link
-                              to="/projects/$id/features/$ticketId"
-                              params={{ id: String(t.projectId), ticketId: String(t.id) }}
-                              className="flex items-center gap-1 truncate font-medium hover:underline"
-                            >
-                              {t.parentId && <Layers className="size-3 shrink-0 text-muted-foreground" />}
-                              <span className="truncate">
-                                <span className="text-muted-foreground">#{t.id}</span> {t.title}
-                              </span>
-                            </Link>
-                            {closedAs(t) && (
-                              <div className="text-xs text-muted-foreground">{closedAs(t)}</div>
-                            )}
-                            <RowProjectName name={view.nameOf(t.projectId)} />
-                            {t.previews.map((p) => (
-                              <div key={p.workspaceId} className="text-xs text-amber-700 dark:text-amber-400">
-                                {tr('cleanup.previewStop', { state: previewState(p, tr) })}
-                              </div>
-                            ))}
-                          </TableCell>
-                          <TableCell>
-                            {b ? (
-                              <BranchName branch={b} repo={otherRepo(t, b)?.name} />
-                            ) : (
-                              <span className="text-xs text-muted-foreground">
-                                {t.workspaces.map((w) => w.name).join(', ')}
-                              </span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            {b?.reach ? (
-                              <ReachBadge reach={b.reach} />
-                            ) : (
-                              <span className="text-xs text-muted-foreground">—</span>
-                            )}
-                          </TableCell>
-                          {trees && (
-                            <TableCell className="max-w-64">
-                              {b?.worktrees.map((w) => (
-                                <Tip
-                                  key={w.path}
-                                  content={
-                                    w.protected
-                                      ? tr('cleanup.worktreeKept', { path: w.path, reason: w.protected })
-                                      : w.path
-                                  }
-                                >
-                                  <div className="flex items-center gap-1 truncate font-mono text-[11px]">
-                                    <FolderGit2 className="size-3 shrink-0 text-muted-foreground" />
-                                    {w.main ? (
-                                      <span className="truncate">{tr('cleanup.mainCheckout')}</span>
-                                    ) : (
-                                      <CutPath path={w.path} />
-                                    )}
-                                  </div>
-                                </Tip>
-                              ))}
-                            </TableCell>
-                          )}
-                          <TableCell>
-                            {b?.restore && (
-                              <Tip content={tr('cleanup.copyRestore', { command: b.restore })}>
-                                <button
-                                  type="button"
-                                  aria-label={tr('cleanup.copyRestore', { command: b.restore })}
-                                  onClick={() => copy(b.restore!)}
-                                  className="text-muted-foreground hover:text-foreground"
-                                >
-                                  <Copy className="size-3.5" />
-                                </button>
-                              </Tip>
-                            )}
-                          </TableCell>
-                          <TableCell className="max-w-64">
-                            {b && rowActions && (
-                              <RowActions
-                                branch={b}
-                                busy={(kind) => busy({ ticket: t, branch: b }, kind)}
-                                onAsk={(kind) => ask(kind, [{ ticket: t, branch: b }])}
-                              />
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </section>
-            )
-          })}
-          {remote.length > 0 && (
-            <section className="space-y-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <TitleTip
-                  heading={tr('cleanup.remote.title')}
-                  count={remote.length}
-                  about={tr('cleanup.remote.intro')}
-                  className="text-sm font-medium"
-                />
-                {bulk && eligible('remote').length > 0 && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className={ALL_BUTTON}
-                    disabled={busyAll('remote')}
-                    onClick={() => ask('remote', eligible('remote'))}
+          {offerCard(tr('cleanup.pending.title'), tr('cleanup.pending.about'), pending)}
+          {offerCard(tr('cleanup.github.title', { host }), tr('cleanup.github.about', { host }), github)}
+          {stayed.length > 0 && (
+            <CleanupCard heading={tr('cleanup.kept.title')} about={tr('cleanup.kept.about')} items={stayed}>
+              {(s) =>
+                'kept' in s ? (
+                  <Row
+                    key={s.key}
+                    data-row={s.key}
+                    ticket={s.kept.ticket}
+                    projectId={s.kept.projectId}
+                    view={rowView}
+                    action={
+                      s.kept.why.key === 'owner' && (
+                        <CopyAll
+                          label={tr('cleanup.trust')}
+                          commands={[`git config --global --add safe.directory '${s.kept.why.with!.path}'`]}
+                        />
+                      )
+                    }
                   >
-                    <TrashIcon data-icon="inline-start" /> {ACTIONS.remote.confirm(eligible('remote').length)}
-                  </Button>
-                )}
-              </div>
-              <div className="space-y-2 md:hidden">
-                {remote.map(({ ticket: t, branch: b }) => (
-                  <Card key={rowKey(t, b)} size="sm">
-                    <CardHeader>
-                      <CardTitle className="text-sm">
-                        <span className="text-muted-foreground">#{t.id}</span> {t.title}
-                      </CardTitle>
-                      <CardDescription>
-                        <OriginBranch branch={b} repo={otherRepo(t, b)?.name} />
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-2 text-xs">
-                      <RowProjectName name={view.nameOf(t.projectId)} />
-                      <div>
-                        {b.mergedPr ? (
-                          <span>{tr('cleanup.prMerged', { number: b.mergedPr.number })}</span>
-                        ) : b.remoteReach ? (
-                          <ReachBadge reach={b.remoteReach} />
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
+                    <KeptParts row={s.kept} view={rowView} />
+                  </Row>
+                ) : 'left' in s ? (
+                  <Row
+                    key={s.key}
+                    data-row={s.key}
+                    ticket={ticketOf(s.left)}
+                    projectId={ticketOf(s.left)?.projectId ?? Number(id)}
+                    view={rowView}
+                    action={<CopyAll commands={s.left.restore} />}
+                  >
+                    <p className="font-mono text-xs break-words">
+                      {ticketOf(s.left) ? s.left.branch : `#${s.left.ticketId} ${s.left.branch}`}
+                    </p>
+                    <Reason result={s.left} />
+                  </Row>
+                ) : (
+                  <Row
+                    key={s.key}
+                    data-row={s.key}
+                    ticket={s.offer.row.ticket}
+                    projectId={s.offer.row.ticket.projectId}
+                    view={rowView}
+                    action={
+                      <div className="flex shrink-0">
+                        {s.result.restore.length > 0 && <CopyAll commands={s.result.restore} />}
+                        {acts && (
+                          <RetryButton
+                            pending={!!off || busy}
+                            // Only what is left, already agreed to: no second question. Anything more is asked.
+                            onClick={() =>
+                              asksNoMore(s.result, s.offer.item)
+                                ? send([s.offer])
+                                : setAsking({ offers: [s.offer], leftOut: 0 })
+                            }
+                          />
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center justify-end gap-1">
-                        {b.restoreRemote && (
-                          <Tip content={tr('cleanup.copyRestore', { command: b.restoreRemote })}>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-sm"
-                              aria-label={tr('cleanup.copyRestore', { command: b.restoreRemote })}
-                              onClick={() => copy(b.restoreRemote!)}
-                            >
-                              <Copy />
-                            </Button>
-                          </Tip>
-                        )}
-                        {rowActions &&
-                          (b.can.remote.ok ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={busy({ ticket: t, branch: b }, 'remote')}
-                              onClick={() => ask('remote', [{ ticket: t, branch: b }])}
-                            >
-                              {ACTIONS.remote.row}
-                            </Button>
-                          ) : (
-                            <Kept reason={b.can.remote.reason} />
-                          ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-              <div className="hidden overflow-x-auto rounded-lg border md:block">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{tr('cleanup.col.ticket')}</TableHead>
-                      <TableHead>{tr('cleanup.col.branchOnOrigin')}</TableHead>
-                      <TableHead>{tr('cleanup.col.reach')}</TableHead>
-                      <TableHead className="w-8" />
-                      <TableHead />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {remote.map(({ ticket: t, branch: b }) => (
-                      <TableRow key={rowKey(t, b)} data-origin-branch={b.name}>
-                        <TableCell className="max-w-72 truncate font-medium">
-                          <span className="text-muted-foreground">#{t.id}</span> {t.title}
-                          <RowProjectName name={view.nameOf(t.projectId)} className="flex" />
-                        </TableCell>
-                        <TableCell>
-                          <OriginBranch branch={b} repo={otherRepo(t, b)?.name} />
-                        </TableCell>
-                        <TableCell>
-                          {b.mergedPr ? (
-                            <span className="text-xs">
-                              {tr('cleanup.prMerged', { number: b.mergedPr.number })}
-                            </span>
-                          ) : b.remoteReach ? (
-                            <ReachBadge reach={b.remoteReach} />
-                          ) : (
-                            <span className="text-xs text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {b.restoreRemote && (
-                            <Tip content={tr('cleanup.copyRestore', { command: b.restoreRemote })}>
-                              <button
-                                type="button"
-                                aria-label={tr('cleanup.copyRestore', { command: b.restoreRemote })}
-                                onClick={() => copy(b.restoreRemote!)}
-                                className="text-muted-foreground hover:text-foreground"
-                              >
-                                <Copy className="size-3.5" />
-                              </button>
-                            </Tip>
-                          )}
-                        </TableCell>
-                        <TableCell className="max-w-64">
-                          {rowActions &&
-                            (b.can.remote.ok ? (
-                              <Button
-                                variant="outline"
-                                size="xs"
-                                disabled={busy({ ticket: t, branch: b }, 'remote')}
-                                onClick={() => ask('remote', [{ ticket: t, branch: b }])}
-                              >
-                                {ACTIONS.remote.row}
-                              </Button>
-                            ) : (
-                              <Kept reason={b.can.remote.reason} />
-                            ))}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </section>
-          )}
-          {!!data?.untracked.length && (
-            <section className="space-y-1.5">
-              <TitleTip
-                heading={tr('cleanup.untracked.title')}
-                count={data.untracked.length}
-                about={tr('cleanup.untracked.intro')}
-                className="text-sm font-medium"
-              />
-              <ul className="space-y-1 rounded-lg border p-3">
-                {data.untracked.map((w) => (
-                  <li key={w.path} className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                    <RowProjectName name={view.nameOf(w.projectId)} className="font-sans" />
-                    <span className="text-muted-foreground">{w.repo}</span>
-                    <PathText path={w.path} />
-                    <span className="text-muted-foreground">
-                      {w.branch ?? (w.head ? tr('cleanup.detached', { sha: shortSha(w.head) }) : '')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
+                    }
+                  >
+                    <Parts offer={s.offer} view={rowView} />
+                    <Reason result={s.result} />
+                  </Row>
+                )
+              }
+            </CleanupCard>
           )}
         </>
       )}
       <ConfirmDelete
-        pending={pending}
-        onClose={() => setPending(null)}
-        onConfirm={(p) => {
-          setPending(null)
-          // One project's: the bulk actions, the only ones over many rows, are on a project's own page.
-          remove.mutate({
-            projectId: p.targets[0]!.ticket.projectId,
-            items: p.targets.map((t) => itemOf(p.kind, t)),
-          })
+        asking={asking}
+        view={rowView}
+        host={host}
+        onClose={() => setAsking(null)}
+        onConfirm={(chosen) => {
+          setAsking(null)
+          setTicked(new Set())
+          send(chosen)
         }}
       />
       {!!uploads?.count && (
@@ -833,171 +554,83 @@ function Cleanup() {
   )
 }
 
-/** A branch by its name, with the commits it points at here and on origin in the tooltip; whether it is gone from here is said, and its repo when it is not the ticket's first. */
-function BranchName({ branch: b, repo }: { branch: Branch; repo?: string }) {
+const Parts = ({ offer, view }: { offer: Offer; view: RowView }) =>
+  offer.card === 'pending' ? (
+    <PendingParts row={offer.row} view={view} />
+  ) : (
+    <GithubParts row={offer.row} view={view} />
+  )
+
+/** Why a delete stopped, in the page's language where the board has the words. */
+function Reason({ result: r }: { result: DeleteResult }) {
   const { t: tr } = useTranslation()
-  const at = [b.local && shortSha(b.local), b.remote && tr('cleanup.originSha', { sha: shortSha(b.remote) })]
   return (
-    <div className="flex flex-wrap items-center gap-x-2">
-      <Tip content={at.filter(Boolean).join('\n')}>
-        <span className="inline-flex items-center gap-1 font-mono text-xs">
-          <GitBranch className="size-3 shrink-0" /> {b.name}
-        </span>
-      </Tip>
-      {!b.local && <span className="text-[11px] text-muted-foreground">{tr('cleanup.notLocal')}</span>}
-      {repo && <span className="text-[11px] text-muted-foreground">{repo}</span>}
-    </div>
+    <p data-outcome={r.outcome} className="text-xs break-words text-destructive">
+      {r.why ? whyText(r.why, tr) : r.reason || tr('cleanup.noReasonGiven')}
+    </p>
   )
 }
 
-/** A branch on origin by its name, with the commit it points at in the tooltip. */
-const OriginBranch = ({ branch: b, repo }: { branch: Branch; repo?: string }) => (
-  <>
-    <Tip content={shortSha(b.remote!)}>
-      <span className="font-mono text-xs">{b.name}</span>
-    </Tip>
-    {repo && <span className="text-[11px] text-muted-foreground"> · {repo}</span>}
-  </>
-)
-
-/** Why something stays: no control, only the reason. */
-function Kept({ reason }: { reason: string | null }) {
-  const { t: tr } = useTranslation()
-  return <div className="text-[11px] text-muted-foreground">{tr('cleanup.keptReason', { reason })}</div>
-}
-
-/**
- * What a row may do: remove its worktrees with the branch, or delete the branch alone; when neither,
- * why it stays. `busy` is per kind, since a delete of one kind leaves the other free.
- */
-function RowActions({
-  branch: b,
-  busy,
-  onAsk,
-}: {
-  branch: Branch
-  busy: (kind: DeleteKind) => boolean
-  onAsk: (kind: DeleteKind) => void
-}) {
-  const { t: tr } = useTranslation()
-  const ACTIONS = actionsOf(tr)
-  const hasTrees = b.worktrees.some((w) => !w.main)
-  const kinds = (['worktrees', 'local'] as const).filter((k) => b.can[k].ok)
-  if (!kinds.length) {
-    if (!b.local && !hasTrees) return null
-    return <Kept reason={b.protected ?? (hasTrees ? b.can.worktrees.reason : b.can.local.reason)} />
-  }
-  return (
-    <div className="flex flex-wrap gap-1">
-      {kinds.map((k) => (
-        <Button key={k} variant="outline" size="xs" disabled={busy(k)} onClick={() => onAsk(k)}>
-          {ACTIONS[k].row}
-        </Button>
-      ))}
-    </div>
-  )
-}
-
-/** Every item exactly as it will go; nothing is sent until the action's own button is pressed. */
+/** The rows exactly as they will go; nothing is sent until the button is pressed. */
 function ConfirmDelete({
-  pending,
+  asking,
+  view,
+  host,
   onClose,
   onConfirm,
 }: {
-  pending: Pending | null
+  asking: { offers: Offer[]; leftOut: number } | null
+  view: RowView
+  host: string
   onClose: () => void
-  onConfirm: (p: Pending) => void
+  onConfirm: (offers: Offer[]) => void
 }) {
   const { t: tr } = useTranslation()
-  const ACTIONS = actionsOf(tr)
-  const kind = pending?.kind ?? 'local'
-  const all = pending?.targets ?? []
-  // A branch edited on the way in differs from its base: listed apart, with the commits that differ.
-  const edited = all.filter(
-    (t) => (kind === 'remote' ? t.branch.remoteReach : t.branch.reach)?.state === 'edited',
-  )
-  const plain = all.filter((t) => !edited.includes(t))
-  const item = (t: Target) => {
-    const b = t.branch
-    const sha = kind === 'remote' ? b.remote : b.local
-    const reach = kind === 'remote' ? b.remoteReach : b.reach
-    const trees = b.worktrees.filter((w) => !w.main)
-    return (
-      <li key={rowKey(t.ticket, b)} className="space-y-0.5 rounded-md border p-2">
-        <div className="truncate font-medium">
-          #{t.ticket.id} {t.ticket.title}
-          {b.repo && <span className="font-normal text-muted-foreground"> · {b.repo.name}</span>}
-        </div>
-        <div className="font-mono">
-          {b.name} @ {sha ? shortSha(sha) : tr('cleanup.noLocalBranch')}{' '}
-          <span className="text-muted-foreground">
-            {kind === 'remote' ? tr('cleanup.kind.remote') : tr('cleanup.kind.local')}
-          </span>
-        </div>
-        {kind === 'remote' && b.mergedPr && (
-          <div className="text-muted-foreground">
-            {tr('cleanup.prWasMerged', { number: b.mergedPr.number })}
-          </div>
-        )}
-        {reach?.state === 'edited' && (
-          <ul className="text-muted-foreground">
-            {reach.unique.map((c) => (
-              <li key={c.sha} className="font-mono">
-                {shortSha(c.sha)} {c.subject}
-              </li>
-            ))}
-          </ul>
-        )}
-        {kind === 'worktrees' &&
-          trees.map((w) => (
-            <div key={w.path} className="flex items-center gap-1 font-mono">
-              <FolderGit2 className="size-3 shrink-0 text-muted-foreground" />{' '}
-              {tr('cleanup.worktreePath', { path: w.path })}
-              {w.previews.map((p) => (
-                <span key={p.workspaceId} className="font-sans text-amber-700 dark:text-amber-400">
-                  {' '}
-                  · {tr('cleanup.stopsPreview', { state: previewState(p, tr) })}
-                </span>
-              ))}
-              {w.linkedPreviews.map((l) => (
-                <span key={`link-${l.workspaceId}`} className="font-sans text-amber-700 dark:text-amber-400">
-                  {' '}
-                  · {tr('cleanup.stopsServer', { port: l.port })}
-                </span>
-              ))}
-            </div>
-          ))}
-      </li>
-    )
-  }
+  // The last one asked about, so the words stay while the dialog leaves.
+  const [shown, setShown] = useState(asking)
+  if (asking && asking !== shown) setShown(asking)
+  const offers = shown?.offers ?? []
+  const count = offers.length
+  const only = count === 1 ? offers[0]! : null
+  const there = offers[0]?.card === 'github'
+  const branches = offers.flatMap((o) => (o.card === 'pending' ? o.row.branches : [o.row.branch]))
+  const trees = offers.flatMap((o) => (o.card === 'pending' ? o.row.worktrees : []))
+  const facts: ReactNode[] = [
+    ...(branches.some(goesOnGithub) ? [tr('cleanup.confirm.everyone', { host })] : []),
+    ...(trees.length ? [tr('cleanup.confirm.folders')] : []),
+    ...(trees.some((w) => w.changes) ? [tr('cleanup.confirm.onlyCopy')] : []),
+    ...(shown?.leftOut ? [tr('cleanup.confirm.leftOut', { count: shown.leftOut })] : []),
+  ]
   return (
-    <AlertDialog open={!!pending} onOpenChange={(open) => !open && onClose()}>
+    <AlertDialog open={!!asking} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent className="data-[size=default]:sm:max-w-2xl">
         <AlertDialogHeader>
-          <AlertDialogTitle>{ACTIONS[kind].title(all.length)}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {ACTIONS[kind].what} {tr('cleanup.confirmChecked')}
+          <AlertDialogTitle>
+            {there
+              ? tr('cleanup.confirm.github', { count, host })
+              : only
+                ? tr('cleanup.confirm.one', { id: only.row.ticket.id })
+                : tr('cleanup.confirm.many', { count })}
+          </AlertDialogTitle>
+          <AlertDialogDescription render={<div />} className="space-y-1">
+            {facts.length ? facts.map((f, i) => <p key={i}>{f}</p>) : <p>{tr('cleanup.confirm.entries')}</p>}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <div className="max-h-[50vh] space-y-3 overflow-y-auto text-xs">
-          {plain.length > 0 && (
-            <ul aria-label={tr('cleanup.toDelete')} className="space-y-1.5">
-              {plain.map(item)}
-            </ul>
-          )}
-          {edited.length > 0 && (
-            <div className="space-y-1.5">
-              <p className="font-medium">{tr('cleanup.editedOnTheWay')}</p>
-              <ul aria-label={tr('cleanup.toDeleteEdited')} className="space-y-1.5">
-                {edited.map(item)}
-              </ul>
-            </div>
-          )}
-        </div>
+        <ul
+          aria-label={tr('cleanup.toDelete')}
+          tabIndex={0}
+          className="max-h-[50vh] min-w-0 divide-y overflow-y-auto rounded-md border px-3 py-2.5 text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          {offers.map((o) => (
+            <Row key={o.key} ticket={o.row.ticket} projectId={o.row.ticket.projectId} view={view}>
+              <Parts offer={o} view={view} />
+            </Row>
+          ))}
+        </ul>
         <AlertDialogFooter>
           <AlertDialogCancel>{tr('cleanup.keep')}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={() => pending && onConfirm(pending)}>
-            {ACTIONS[kind].confirm(all.length)}
+          <AlertDialogAction variant="destructive" onClick={() => asking && onConfirm(asking.offers)}>
+            {tr('cleanup.delete')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -1005,219 +638,85 @@ function ConfirmDelete({
   )
 }
 
-const OUTCOME: Record<DeleteResult['outcome'], { className: string; dot: string }> = {
-  deleted: {
-    className: 'text-emerald-700 dark:text-emerald-400',
-    dot: 'bg-emerald-600 dark:bg-emerald-400',
-  },
-  refused: {
-    className: 'text-amber-700 dark:text-amber-400',
-    dot: 'bg-amber-600 dark:bg-amber-400',
-  },
-  failed: { className: 'text-destructive', dot: 'bg-destructive' },
-  gone: { className: 'text-muted-foreground', dot: 'bg-muted-foreground/60' },
-}
-
-/** What went first, then what stayed and why, then what could not be done, then what was gone already. */
-const OUTCOME_ORDER: DeleteResult['outcome'][] = ['deleted', 'refused', 'failed', 'gone']
-
-const kindLabel = (kind: DeleteKind, tr: TFunction) =>
-  kind === 'remote'
-    ? tr('cleanup.kind.remote')
-    : kind === 'worktrees'
-      ? tr('cleanup.kind.worktrees')
-      : tr('cleanup.kind.local')
-
-/** The next step for the reasons this page can name; null when the reason already says it. */
-function advice(reason: string, tr: TFunction): string | null {
-  if (/has changes or untracked files: /.test(reason)) return tr('cleanup.advice.changes')
-  if (reason.endsWith(' is gone: git worktree prune drops it')) return tr('cleanup.advice.prune')
-  if (/ moved since: now at /.test(reason)) return tr('cleanup.advice.moved')
-  if (reason.startsWith('checked out in ')) return tr('cleanup.advice.checkedOut')
-  return null
-}
-
-/** Ticket ids as they read best: a run of three or more as a range, the rest in full. */
-function idsText(ids: number[]): string {
-  const sorted = [...new Set(ids)].sort((a, b) => a - b)
-  const parts: string[] = []
-  for (let i = 0; i < sorted.length; ) {
-    let j = i
-    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j]! + 1) j++
-    const run = sorted.slice(i, j + 1)
-    parts.push(run.length >= 3 ? `#${run[0]}–#${run.at(-1)}` : run.map((id) => `#${id}`).join(', '))
-    i = j + 1
-  }
-  return parts.join(', ')
-}
-
-/** One line's worth of a group: a branch and a kind read once, with every item that stayed for it. */
-type Bucket = { branch: string; kind: DeleteKind; items: DeleteResult[] }
-
-function bucketsOf(items: DeleteResult[]): Bucket[] {
-  const buckets = new Map<string, Bucket>()
-  for (const r of items) {
-    const key = `${r.branch}\u0000${r.kind}`
-    const found = buckets.get(key)
-    if (found) found.items.push(r)
-    else buckets.set(key, { branch: r.branch, kind: r.kind, items: [r] })
-  }
-  return [...buckets.values()]
-}
-
-/** The items that stayed for the very same reason, so it reads once for all of them. */
-function groupsOf(items: DeleteResult[], tr: TFunction) {
-  const groups = new Map<string, DeleteResult[]>()
-  for (const r of items) {
-    const key = r.reason ?? ''
-    const found = groups.get(key)
-    if (found) found.push(r)
-    else groups.set(key, [r])
-  }
-  return [...groups].map(([key, list]) => {
-    const buckets = bucketsOf(list)
-    // A message that opens with its own branch says it again below: the branch line keeps the fact.
-    const only = buckets.length === 1 ? buckets[0] : null
-    const branch = only?.branch ?? ''
-    const prefix = branch
-      ? [`${branch}: `, `${branch} `, `origin's ${branch}: `, `origin's ${branch} `].find(
-          (p) => key.length > p.length && key.startsWith(p),
-        )
-      : undefined
-    return {
-      key,
-      reason: prefix ? key.slice(prefix.length) : key,
-      // The patterns read the message whole: the branch and its space are part of what they look for.
-      advice: advice(key, tr),
-      buckets,
-    }
-  })
-}
-
-/** What an item took with it, each fact once: the paths removed, the links, and how to put them back. */
-function Facts({ items }: { items: DeleteResult[] }) {
+/** Copies commands: the ones that bring back what went, unless `label` says another. */
+function CopyAll({ commands, label }: { commands: string[]; label?: string }) {
   const { t: tr } = useTranslation()
-  const removed = [...new Set(items.flatMap((r) => r.removed))]
-  const unlinked = [
-    ...new Map(items.flatMap((r) => r.unlinked).map((l) => [`${l.path}\u0000${l.target}`, l])).values(),
-  ]
-  const restore = [...new Set(items.flatMap((r) => r.restore))]
-  if (!removed.length && !unlinked.length && !restore.length) return null
+  const name = label ?? tr('cleanup.results.copyAll')
   return (
-    <div className="space-y-1">
-      {removed.map((p) => (
-        <p key={p} className="break-all font-mono text-[11px] text-muted-foreground">
-          {tr('cleanup.removed', { path: p })}
-        </p>
-      ))}
-      {unlinked.map((l) => (
-        <p key={`${l.path}:${l.target}`} className="break-all font-mono text-[11px] text-muted-foreground">
-          {tr('cleanup.removedLink', { path: l.path, target: l.target })}
-        </p>
-      ))}
-      {restore.map((cmd) => (
-        <div key={cmd} className="flex items-center gap-2 rounded bg-muted/40 px-2 py-1">
-          <code className="flex-1 overflow-x-auto font-mono">{cmd}</code>
-          <Tip content={tr('cleanup.copyCommand', { command: cmd })}>
-            <button
-              type="button"
-              aria-label={tr('cleanup.copyCommand', { command: cmd })}
-              onClick={() => copy(cmd)}
-              className="shrink-0 text-muted-foreground hover:text-foreground"
-            >
-              <Copy className="size-3.5" />
-            </button>
-          </Tip>
-        </div>
-      ))}
-    </div>
+    <Tip content={name}>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="max-sm:size-11"
+        aria-label={name}
+        onClick={() => void copyText(commands.join('\n'))}
+      >
+        <Copy />
+      </Button>
+    </Tip>
   )
 }
 
-/** The items that stayed, each reason once, and under it the branches, tickets and what it took with it. */
-function Groups({ outcome, items }: { outcome: DeleteResult['outcome']; items: DeleteResult[] }) {
+/** A delete under way: how far it is, and what it did last. */
+function Running({ job }: { job: JobState }) {
   const { t: tr } = useTranslation()
   return (
-    <ul className="space-y-2">
-      {groupsOf(items, tr).map((g) => (
-        <li key={g.key} className="space-y-1">
-          <div className="space-y-0.5">
-            <p className="break-words text-muted-foreground">{g.reason || tr('cleanup.noReasonGiven')}</p>
-            {g.advice && <p className="break-words text-muted-foreground">→ {g.advice}</p>}
-          </div>
-          <ul className="space-y-1 pl-2">
-            {g.buckets.map((b) => (
-              <li key={`${b.branch}:${b.kind}`} data-outcome={outcome} className="space-y-1">
-                <div className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-mono">{b.branch}</span>
-                  <span className="text-muted-foreground">{kindLabel(b.kind, tr)}</span>
-                  <span className="text-muted-foreground">{idsText(b.items.map((r) => r.ticketId))}</span>
-                </div>
-                <Facts items={b.items} />
-              </li>
-            ))}
-          </ul>
-        </li>
-      ))}
-    </ul>
+    <section aria-label={tr('cleanup.progress.label')} className="space-y-1.5 rounded-lg border p-3">
+      <Progress
+        value={job.done}
+        max={Math.max(1, job.total)}
+        getAriaValueText={(formatted) => tr('cleanup.progress.of', { done: formatted, total: job.total })}
+        className="gap-1.5"
+      >
+        <span className="text-xs font-medium">{job.title}</span>
+        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+          {tr('cleanup.progress.of', { done: job.done, total: job.total })}
+        </span>
+      </Progress>
+      <p className="text-xs break-words text-muted-foreground" aria-live="polite">
+        {job.step ?? tr('cleanup.progress.starting')}
+      </p>
+    </section>
   )
 }
 
-/** The items that went, each with what it took and the commands that put it back. */
-function Deleted({ items }: { items: DeleteResult[] }) {
-  const { t: tr } = useTranslation()
-  return (
-    <ul className="space-y-1.5">
-      {items.map((r, i) => (
-        <li key={`${r.ticketId}:${r.branch}:${r.kind}:${i}`} data-outcome={r.outcome} className="space-y-1">
-          <div className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-mono">{r.branch}</span>
-            <span className="text-muted-foreground">
-              {kindLabel(r.kind, tr)} · #{r.ticketId}
-            </span>
-          </div>
-          <Facts items={[r]} />
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-/**
- * What the last deletion did, each item once, with what was kept and why, and what puts back what went.
- * When something was kept, `onRetry` resends exactly those items (the page's own retry; the top bar's
- * card offers the same for a job it holds).
- */
-function Results({
-  results,
+/** What the last delete did, with the commands that bring it back. */
+function LastDeletion({
+  job,
+  answers,
+  unlisted,
   onClose,
-  onRetry,
 }: {
-  results: DeleteResult[]
+  job: JobState
+  answers: DeleteResult[]
+  unlisted: DeleteResult[]
   onClose: () => void
-  onRetry: (() => void) | null
 }) {
   const { t: tr } = useTranslation()
-  const sections = OUTCOME_ORDER.map((outcome) => ({
-    outcome,
-    items: results.filter((r) => r.outcome === outcome),
-  })).filter((s) => s.items.length)
+  const results = answersOf(job) ?? []
+  // Newest first, and a row once: its later answer has the commands of the ones before.
+  const latest = new Map<string, DeleteResult>()
+  for (const r of answers) if (!latest.has(itemKey(r))) latest.set(itemKey(r), r)
+  const back = [...latest.values()].filter((r) => r.restore.length)
+  const commands = back.flatMap((r) => r.restore)
   return (
-    <section className="space-y-1.5" aria-label={tr('cleanup.results.label')}>
+    <section aria-label={tr('cleanup.results.label')} className="space-y-2 rounded-lg border p-3 text-xs">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-medium">
-          {tr('cleanup.results.title')} <span className="text-muted-foreground">· {results.length}</span>
-        </h2>
-        <div className="flex items-center gap-1">
-          {onRetry && (
-            <Button variant="outline" size="sm" onClick={onRetry}>
-              <RefreshCw data-icon="inline-start" /> {tr('cleanup.results.retry')}
-            </Button>
-          )}
+        <p role="status" className={job.state === 'failed' ? 'text-destructive' : 'font-medium'}>
+          {job.state === 'failed'
+            ? tr('cleanup.toast.jobFailed', {
+                title: job.title,
+                reason: job.reason ?? tr('cleanup.noReasonGiven'),
+              })
+            : countsOf(results).text}
+        </p>
+        <div className="flex shrink-0 items-center gap-1">
+          {commands.length > 1 && <CopyAll commands={commands} />}
           <Tip content={tr('cleanup.results.dismiss')} hoverOnly>
             <Button
               variant="ghost"
               size="icon-sm"
+              className="max-sm:size-11"
               aria-label={tr('cleanup.results.dismiss')}
               onClick={onClose}
             >
@@ -1226,18 +725,43 @@ function Results({
           </Tip>
         </div>
       </div>
-      <div className="divide-y rounded-lg border px-3 text-xs">
-        {sections.map(({ outcome, items }) => (
-          <section key={outcome} aria-label={tr(`cleanup.outcome.${outcome}`)} className="space-y-1.5 py-3">
-            <h3 className={`flex items-center gap-1.5 font-medium ${OUTCOME[outcome].className}`}>
-              <span className={`size-1.5 shrink-0 rounded-full ${OUTCOME[outcome].dot}`} aria-hidden />
-              {tr(`cleanup.outcome.${outcome}`)}{' '}
-              <span className="font-normal text-muted-foreground">· {items.length}</span>
-            </h3>
-            {outcome === 'deleted' ? <Deleted items={items} /> : <Groups outcome={outcome} items={items} />}
-          </section>
-        ))}
-      </div>
+      {unlisted.map((r) => (
+        <div key={itemKey(r)} className="flex flex-wrap gap-x-2">
+          <span className="text-muted-foreground">#{r.ticketId}</span>
+          <Reason result={r} />
+        </div>
+      ))}
+      {back.length > 0 && (
+        <div className="space-y-1.5">
+          <h2 className="text-muted-foreground">{tr('cleanup.results.bringBack')}</h2>
+          <ul className="max-h-64 space-y-1.5 overflow-y-auto">
+            {back.map((r) => (
+              <li key={itemKey(r)} data-outcome={r.outcome} className="flex min-w-0 gap-2">
+                <span className="shrink-0 py-1 text-muted-foreground">#{r.ticketId}</span>
+                <div className="min-w-0 flex-1 space-y-1">
+                  {r.restore.map((cmd) => (
+                    <div key={cmd} className="flex items-center gap-2 rounded bg-muted/40 px-2 py-1">
+                      <code className="min-w-0 flex-1 overflow-x-auto font-mono whitespace-nowrap">
+                        {cmd}
+                      </code>
+                      <Tip content={tr('cleanup.copyCommand', { command: cmd })}>
+                        <button
+                          type="button"
+                          aria-label={tr('cleanup.copyCommand', { command: cmd })}
+                          onClick={() => void copyText(cmd)}
+                          className="relative shrink-0 text-muted-foreground after:absolute after:-inset-2 hover:text-foreground"
+                        >
+                          <Copy className="size-3.5" />
+                        </button>
+                      </Tip>
+                    </div>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   )
 }

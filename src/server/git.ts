@@ -8,9 +8,9 @@ import { HttpError } from './http'
 import { nextTurn, slices } from './turns'
 
 /**
- * The board never writes to GitHub, and writes to git only for the human's Cleanup actions:
- * `removeWorktree`, `deleteLocalBranch` and `deleteOriginBranch`, each run once the human confirmed it
- * on the Cleanup page and the server checked again that the work landed (`cleanupActions.ts`), and for a
+ * The board writes to git and GitHub only for the Cleanup deletes: `removeWorktree`, `deleteLocalBranch`,
+ * `deleteOriginBranch` and `closePr`, each run once the human confirmed it on the Cleanup page (an agent may
+ * ask for a landed local branch alone) and the server checked it all again (`cleanupActions.ts`), and for a
  * branch preview (`branchPreview.ts`): `fetchOriginBranch`, `addDetachedWorktree` and `checkoutDetached`,
  * which only ever make or move a detached worktree of the board's own and never a branch. Every
  * other command here is a read, but for `fetchOrigin`, which only refreshes the checkout's copy of
@@ -144,12 +144,24 @@ async function inTurn<T>(work: () => Promise<T>): Promise<T> {
 async function git(
   cwd: string,
   args: string[],
-  opts: Pick<RunOptions, 'encoding' | 'input' | 'maxBuffer'> = {},
+  opts: Pick<RunOptions, 'encoding' | 'input' | 'maxBuffer' | 'env'> = {},
 ): Promise<string> {
   const { stdout } = await inTurn(() =>
     run('git', args, { cwd, windowsHide: true, maxBuffer: 8 * 1024 * 1024, ...opts }),
   )
   return stdout.trim()
+}
+
+/**
+ * What a git command in a linked worktree runs with: its git folder named, as `git worktree remove` names it
+ * to look for changes. Git then takes it as asked for and does not refuse a folder another user owns (the
+ * board and the agents may run as two users): the repository that lists the worktree is trusted already.
+ * Nothing for a main checkout, where git keeps its own check.
+ */
+function insideWorktree(worktreePath: string): { env?: NodeJS.ProcessEnv } {
+  const file = path.join(worktreePath, '.git')
+  if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return {}
+  return { env: { ...process.env, GIT_DIR: file, GIT_WORK_TREE: worktreePath } }
 }
 
 /** For one read about many branches: their whole answer in one output. */
@@ -605,7 +617,7 @@ export async function headBranch(worktreePath: string): Promise<string | null> {
 
 /** The commit the worktree is at. */
 export async function headSha(worktreePath: string): Promise<string> {
-  return git(worktreePath, ['rev-parse', 'HEAD'])
+  return git(worktreePath, ['rev-parse', 'HEAD'], insideWorktree(worktreePath))
 }
 
 /** Origin's default branch (`refs/remotes/origin/HEAD`); null when the checkout does not know it. */
@@ -633,25 +645,84 @@ export function isAncestor(repoPath: string, a: string, b: string): Promise<bool
  * edits it never lists, to files marked skip-worktree or assume-unchanged (`markedChanges`).
  */
 export async function worktreeChanges(worktreePath: string): Promise<string[]> {
-  const out = await git(worktreePath, [
-    // A read: no refreshed index written back, so the overrides below never reach it.
-    '--no-optional-locks',
-    // Neither a cache nor a file monitor that missed a change answers for what is there.
-    '-c',
-    'core.untrackedCache=false',
-    '-c',
-    'core.fsmonitor=false',
-    '-c',
-    'core.ignoreStat=false',
-    'status',
-    '--porcelain',
-    // Untracked files whatever status.showUntrackedFiles says. `normal` lists an untracked folder as
-    // one line, not every file in it: one is enough to keep the worktree.
-    '--untracked-files=normal',
-    // Submodules whatever diff.ignoreSubmodules or submodule.<name>.ignore says.
-    '--ignore-submodules=none',
-  ])
+  const out = await git(
+    worktreePath,
+    [
+      // A read: no refreshed index written back, so the overrides below never reach it.
+      '--no-optional-locks',
+      // Neither a cache nor a file monitor that missed a change answers for what is there.
+      '-c',
+      'core.untrackedCache=false',
+      '-c',
+      'core.fsmonitor=false',
+      '-c',
+      'core.ignoreStat=false',
+      'status',
+      '--porcelain',
+      // Untracked files whatever status.showUntrackedFiles says. `normal` lists an untracked folder as
+      // one line, not every file in it: one is enough to keep the worktree.
+      '--untracked-files=normal',
+      // Submodules whatever diff.ignoreSubmodules or submodule.<name>.ignore says.
+      '--ignore-submodules=none',
+    ],
+    insideWorktree(worktreePath),
+  )
   return out ? out.split('\n') : markedChanges(worktreePath)
+}
+
+/** What was never committed in a worktree: its only copy. */
+export interface Uncommitted {
+  /** How many files, each file of an untracked folder counted. */
+  count: number
+  /** The first few, as git names them. */
+  files: string[]
+  /** Which files, and each one's size and time: another edit since gives another key. */
+  key: string
+}
+
+/** How many changed files are looked at on disk for the key, and how many are named. */
+const KEYED_FILES = 5000
+const NAMED_FILES = 5
+
+/** What removing a worktree would lose (`worktreeChanges`), counted and named; null when nothing. */
+export async function uncommittedIn(worktreePath: string): Promise<Uncommitted | null> {
+  if (!(await worktreeChanges(worktreePath)).length) return null
+  const out = await git(
+    worktreePath,
+    [
+      '--no-optional-locks',
+      ...['core.untrackedCache=false', 'core.fsmonitor=false', 'core.ignoreStat=false'].flatMap((c) => [
+        '-c',
+        c,
+      ]),
+      'status',
+      '--porcelain',
+      '-z',
+      // A first line that is no file: the output is trimmed, and a file's may start with a space.
+      '--branch',
+      '--no-renames',
+      '--untracked-files=all',
+      '--ignore-submodules=none',
+    ],
+    { maxBuffer: MANY_BUFFER, ...insideWorktree(worktreePath) },
+  )
+  const listed = out.split('\0').filter((entry) => entry && !entry.startsWith('## '))
+  // And the edits git leaves out of its list, in files marked so, `<path> (<mark>)`.
+  const marked = await markedChanges(worktreePath)
+  const entries = [...listed, ...marked]
+  const names = [...listed.map((e) => e.slice(3)), ...marked.map((e) => e.replace(/ \([^()]*\)$/, ''))]
+  const hash = createHash('sha1')
+  entries.forEach((entry, i) => {
+    hash.update(`${entry}\0`)
+    if (i >= KEYED_FILES) return
+    try {
+      const at = fs.lstatSync(`${worktreePath}/${names[i]}`)
+      hash.update(`${at.size} ${at.mtimeMs}\0`)
+    } catch {
+      hash.update('gone\0')
+    }
+  })
+  return { count: entries.length, files: names.slice(0, NAMED_FILES), key: hash.digest('hex') }
 }
 
 /** How many files marked skip-worktree or assume-unchanged that are there a removal checks, at most. */
@@ -737,7 +808,7 @@ async function markedChanges(worktreePath: string): Promise<string[]> {
       const child = execFile(
         'git',
         ['hash-object', '--stdin-paths'],
-        { cwd, windowsHide: true, maxBuffer: 8 * 1024 * 1024 },
+        { cwd, windowsHide: true, maxBuffer: 8 * 1024 * 1024, ...insideWorktree(worktreePath) },
         (err, stdout) => (err ? reject(err) : resolve(String(stdout))),
       )
       child.stdin?.end(hashed.map((m) => line(m.file)).join('\n') + '\n')
@@ -795,6 +866,7 @@ function gitEntries(cwd: string, args: string[], each: (entry: Buffer) => void):
       cwd: startDir(cwd),
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
+      ...insideWorktree(cwd),
     })
     // Bytes, as git wrote them: a name need not be UTF-8.
     let rest: Buffer = Buffer.alloc(0)
@@ -901,13 +973,19 @@ export async function commitsBrought(
 // --- writes: the human's Cleanup actions, nothing else ---
 
 /**
- * Removes a worktree and its folder, never with `--force`: git refuses one with changed or untracked
- * files (ignored ones, such as node_modules, go with it), a locked one and the main checkout. On
- * Windows git deletes through a directory junction in it, as through a folder: the caller removes its
- * links first, each the link alone (`worktreeLinks.ts`).
+ * Removes a worktree and its folder: git refuses one with changed or untracked files (ignored ones,
+ * such as node_modules, go with it), a locked one and the main checkout; one whose folder is gone
+ * already is dropped from git's list. `withChanges` takes the changed files too (`--force`, once: a
+ * locked one is refused all the same), for the human who was shown them. On Windows git deletes through
+ * a directory junction in it, as through a folder: the caller removes its links first, each the link
+ * alone (`worktreeLinks.ts`).
  */
-export async function removeWorktree(repoPath: string, worktreePath: string): Promise<void> {
-  await git(repoPath, ['worktree', 'remove', '--', worktreePath])
+export async function removeWorktree(
+  repoPath: string,
+  worktreePath: string,
+  opts: { withChanges?: boolean } = {},
+): Promise<void> {
+  await git(repoPath, ['worktree', 'remove', ...(opts.withChanges ? ['--force'] : []), '--', worktreePath])
 }
 
 /**
@@ -947,6 +1025,89 @@ export async function originSymref(
 }
 
 /**
+ * Origin's default branch as origin says it now, not as the checkout last heard (`originHead`); null
+ * when its HEAD names no branch. Throws when origin cannot be asked.
+ */
+export async function originDefault(repoPath: string, timeoutMs: number): Promise<string | null> {
+  const { stdout } = await run('git', ['ls-remote', '--symref', 'origin', 'HEAD'], {
+    cwd: repoPath,
+    windowsHide: true,
+    timeout: timeoutMs,
+    maxBuffer: 8 * 1024 * 1024,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' },
+  })
+  return /^ref: refs\/heads\/(\S+)\tHEAD\r?$/m.exec(stdout)?.[1] ?? null
+}
+
+/** An open PR a branch is the head or the base of. */
+export interface BranchPr {
+  number: number
+  url: string
+}
+
+/**
+ * The open PRs on GitHub from `branch` (`head`) and into it (`base`), as they are now. A fork's PR from a
+ * branch of the same name is not one from this branch: `owner` is whose repository origin is (null when
+ * its address does not say, and then a PR from any fork is left out). Throws when GitHub cannot be asked.
+ */
+export async function openPrsOn(
+  repoPath: string,
+  branch: string,
+  opts: { repo: string | null; owner: string | null },
+): Promise<{ head: BranchPr[]; base: BranchPr[] }> {
+  type Row = BranchPr &
+    Pick<GhPr, 'headRefName' | 'baseRefName' | 'headRepositoryOwner' | 'isCrossRepository'>
+  const list = (side: '--head' | '--base') =>
+    gh<Row[]>(repoPath, [
+      'pr',
+      'list',
+      ...(opts.repo ? ['--repo', opts.repo] : []),
+      '--state',
+      'open',
+      `${side}=${branch}`,
+      '--limit',
+      String(OPEN_LIMIT),
+      '--json',
+      'number,url,headRefName,baseRefName,headRepositoryOwner,isCrossRepository',
+    ])
+  const [head, base] = await Promise.all([list('--head'), list('--base')])
+  const ours = (pr: Row) =>
+    opts.owner
+      ? pr.headRepositoryOwner?.login.toLowerCase() === opts.owner.toLowerCase()
+      : !pr.isCrossRepository
+  const plain = ({ number, url }: Row) => ({ number, url })
+  return {
+    head: head.filter((pr) => pr.headRefName === branch && ours(pr)).map(plain),
+    base: base.filter((pr) => pr.baseRefName === branch).map(plain),
+  }
+}
+
+/**
+ * Whether GitHub protects the branch from being deleted, by its own rules; false when it does not say (a
+ * token that may not read it, a repository without the feature): GitHub refuses the push all the same.
+ */
+export async function protectedOnGithub(repoPath: string, repo: string, branch: string): Promise<boolean> {
+  return gh<boolean>(repoPath, [
+    'api',
+    `repos/${repo}/branches/${encodeURIComponent(branch)}`,
+    '--jq',
+    '.protected',
+  ]).then(
+    (answer) => answer === true,
+    () => false,
+  )
+}
+
+/** Closes a PR without merging it; its branch stays (`gh pr reopen` brings it back while it does). */
+export async function closePr(repoPath: string, number: number, repo: string | null): Promise<void> {
+  await run('gh', ['pr', 'close', String(number), ...(repo ? ['--repo', repo] : [])], {
+    cwd: repoPath,
+    windowsHide: true,
+    timeout: 60_000,
+  })
+}
+
+/**
  * Deletes the branch on origin, only while origin still has it at `sha` (`--force-with-lease`): one
  * someone pushed to since is left alone. A symbolic ref on origin is not deleted here: the caller
  * refuses it first (`originSymref`). Never prompts for credentials, gives up after `timeoutMs`.
@@ -968,10 +1129,19 @@ export async function deleteOriginBranch(
       timeout: timeoutMs,
       env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' },
     },
-  ).catch((err: { stdout?: string }) => {
+  ).catch((err: { stdout?: string; stderr?: string }) => {
     // --porcelain says why on stdout; a lease that no longer holds reads "stale info".
     if (err.stdout?.includes('(stale info)'))
       throw new Error(`origin's ${branch} is no longer at ${sha.slice(0, 7)}`)
+    // Refused over there: its own words, not git's "failed to push some refs".
+    const rejected = /\[remote rejected\] \((.+)\)/.exec(err.stdout ?? '')?.[1]
+    if (rejected) {
+      const said = (err.stderr ?? '')
+        .split('\n')
+        .flatMap((l) => /^remote:\s*(\S.*?)\s*$/.exec(l)?.[1] ?? [])
+        .slice(0, 2)
+      throw new Error([...said, rejected].join(': '))
+    }
     throw err
   })
 }
