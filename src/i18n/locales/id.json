@@ -1744,7 +1744,7 @@
     "workflow": "Alur kerja",
     "needsRepo": "Tambahkan repositori dulu: folder berisi kode proyek ini. Tidak ada kode di sini? <kinds>Ubah kegunaan proyek ini</kinds>.",
     "startOver": "Mulai dari awal",
-    "partOf": "Bagian dari <parent>{{title}}</parent>."
+    "partOf": "Bagian dari <parent>{{title}}</parent>"
   },
   "notes": {
     "title": "Catatan",

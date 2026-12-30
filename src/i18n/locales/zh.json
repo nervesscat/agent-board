@@ -1744,7 +1744,7 @@
     "workflow": "工作流",
     "needsRepo": "请先添加仓库：存放此项目代码的文件夹。这里没有代码？<kinds>更改项目的用途</kinds>。",
     "startOver": "重新开始",
-    "partOf": "<parent>{{title}}</parent> 的一部分。"
+    "partOf": "<parent>{{title}}</parent> 的一部分"
   },
   "notes": {
     "title": "笔记",

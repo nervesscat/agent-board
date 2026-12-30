@@ -1894,7 +1894,7 @@
     "workflow": "Процесс",
     "needsRepo": "Сначала добавьте репозиторий: папку с кодом этого проекта. Здесь нет кода? <kinds>Измените, для чего этот проект</kinds>.",
     "startOver": "Начать заново",
-    "partOf": "Часть: <parent>{{title}}</parent>."
+    "partOf": "Часть: <parent>{{title}}</parent>"
   },
   "notes": {
     "title": "Заметки",

@@ -1794,7 +1794,7 @@
     "workflow": "वर्कफ्लो",
     "needsRepo": "आधी एक रिपॉझिटरी जोडा: या प्रोजेक्टचा कोड असलेले फोल्डर. इथे कोड नाही? <kinds>प्रोजेक्ट कशासाठी आहे ते बदला</kinds>.",
     "startOver": "नव्याने सुरू करा",
-    "partOf": "<parent>{{title}}</parent> चा एक भाग."
+    "partOf": "<parent>{{title}}</parent> चा एक भाग"
   },
   "notes": {
     "title": "नोट्स",

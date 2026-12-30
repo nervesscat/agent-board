@@ -1744,7 +1744,7 @@
     "workflow": "ワークフロー",
     "needsRepo": "先にリポジトリを追加してください。このプロジェクトのコードがあるフォルダです。コードがない場合は、<kinds>プロジェクトの用途を変更</kinds>してください。",
     "startOver": "最初からやり直す",
-    "partOf": "<parent>{{title}}</parent>の一部です。"
+    "partOf": "<parent>{{title}}</parent>の一部です"
   },
   "notes": {
     "title": "ノート",

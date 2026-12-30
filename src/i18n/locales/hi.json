@@ -1794,7 +1794,7 @@
     "workflow": "Workflow",
     "needsRepo": "पहले एक रिपॉज़िटरी जोड़ें: वह फ़ोल्डर जिसमें इस प्रोजेक्ट का कोड है। यहाँ कोड नहीं है? <kinds>बदलें कि प्रोजेक्ट किस लिए है</kinds>।",
     "startOver": "नए सिरे से शुरू करें",
-    "partOf": "<parent>{{title}}</parent> का एक हिस्सा।"
+    "partOf": "<parent>{{title}}</parent> का एक हिस्सा"
   },
   "notes": {
     "title": "नोट",

@@ -1794,7 +1794,7 @@
     "workflow": "Workflow",
     "needsRepo": "Füge zuerst ein Repository hinzu: den Ordner mit dem Code dieses Projekts. Hier gibt es keinen Code? <kinds>Ändere, wofür das Projekt da ist</kinds>.",
     "startOver": "Neu beginnen",
-    "partOf": "Teil von <parent>{{title}}</parent>."
+    "partOf": "Teil von <parent>{{title}}</parent>"
   },
   "notes": {
     "title": "Notizen",

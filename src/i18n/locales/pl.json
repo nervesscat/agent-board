@@ -1894,7 +1894,7 @@
     "workflow": "Przepływ pracy",
     "needsRepo": "Najpierw dodaj repozytorium: folder z kodem tego projektu. Nie ma tu kodu? <kinds>Zmień, do czego służy projekt</kinds>.",
     "startOver": "Zacznij od nowa",
-    "partOf": "Część: <parent>{{title}}</parent>."
+    "partOf": "Część: <parent>{{title}}</parent>"
   },
   "notes": {
     "title": "Notatki",

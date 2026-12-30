@@ -1794,7 +1794,7 @@
     "workflow": "İş akışı",
     "needsRepo": "Önce bir repo ekle: bu projenin kodunun olduğu klasör. Burada kod yok mu? <kinds>Projenin ne için olduğunu değiştir</kinds>.",
     "startOver": "Baştan başla",
-    "partOf": "<parent>{{title}}</parent> içinden bir parça."
+    "partOf": "<parent>{{title}}</parent> içinden bir parça"
   },
   "notes": {
     "title": "Notlar",

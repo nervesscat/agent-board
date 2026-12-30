@@ -1794,7 +1794,7 @@
     "workflow": "Workflow",
     "needsRepo": "Ajoutez d’abord un dépôt : le dossier qui contient le code de ce projet. Pas de code ici ? <kinds>Changez à quoi sert le projet</kinds>.",
     "startOver": "Recommencer",
-    "partOf": "Partie de <parent>{{title}}</parent>."
+    "partOf": "Partie de <parent>{{title}}</parent>"
   },
   "notes": {
     "title": "Notes",

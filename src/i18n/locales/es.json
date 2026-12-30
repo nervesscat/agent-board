@@ -1794,7 +1794,7 @@
     "workflow": "Flujo de trabajo",
     "needsRepo": "Añade antes un repositorio: la carpeta con el código de este proyecto. ¿Aquí no hay código? <kinds>Cambia para qué es el proyecto</kinds>.",
     "startOver": "Empezar de nuevo",
-    "partOf": "Parte de <parent>{{title}}</parent>."
+    "partOf": "Parte de <parent>{{title}}</parent>"
   },
   "notes": {
     "title": "Notas",

@@ -1744,7 +1744,7 @@
     "workflow": "Quy trình",
     "needsRepo": "Hãy thêm repo trước: thư mục chứa mã của dự án này. Ở đây không có mã? <kinds>Đổi mục đích của dự án</kinds>.",
     "startOver": "Làm lại từ đầu",
-    "partOf": "Một phần của <parent>{{title}}</parent>."
+    "partOf": "Một phần của <parent>{{title}}</parent>"
   },
   "notes": {
     "title": "Ghi chú",
