@@ -96,7 +96,7 @@ function FileTile({ file: f, project }: { file: GalleryFile; project: string | u
             params={ticket}
             className="truncate underline-offset-4 hover:underline"
           >
-            {name}
+            <span className="text-muted-foreground">#{f.ticket.id}</span> {f.ticket.title}
           </Link>
         </Tip>
         {lane && (

@@ -954,9 +954,13 @@ function Row({
           params={{ id: projectId, ticketId: String(row.id) }}
           className="flex min-w-0 items-baseline gap-2 hover:underline"
         >
-          <span className="shrink-0 font-mono text-xs text-muted-foreground">#{row.id}</span>
+          <span className={`shrink-0 text-muted-foreground ${lane ? 'text-[13px]' : 'text-sm'}`}>
+            #{row.id}
+          </span>
           <Tip content={row.title}>
-            <span className={`line-clamp-2 min-w-0 wrap-anywhere ${lane ? 'text-[13px]' : 'font-medium'}`}>
+            <span
+              className={`line-clamp-2 min-w-0 wrap-anywhere ${lane ? 'text-[13px]' : 'text-sm font-medium'}`}
+            >
               {row.title}
             </span>
           </Tip>
@@ -971,7 +975,7 @@ function Row({
           {children}
           {total > 0 && (
             <Tip content={tr('roadmap.progress', { done, total })}>
-              <span className="ml-auto font-mono tabular-nums">
+              <span className="ml-auto tabular-nums">
                 {done}/{total}
               </span>
             </Tip>
