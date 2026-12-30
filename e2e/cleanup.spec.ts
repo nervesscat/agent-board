@@ -484,7 +484,7 @@ test('an agent deletes landed local branches alone: a request with a worktree or
   }
   // Nor by the ticket's stage alone, as the page asks for the human.
   const seen = {
-    branches: [{ repoId: 1, name: branch, local: sha, remote: sha }],
+    branches: [{ repoId: 1, path: dir, name: branch, local: sha, remote: sha }],
     worktrees: [],
     entries: [],
     prs: [],
