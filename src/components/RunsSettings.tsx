@@ -294,12 +294,10 @@ function RunForm({
     placeholder = '',
     about = '',
   ) => (
-    <div className="space-y-1">
+    <div className="space-y-2">
       <span className="flex items-center gap-1">
-        <Label htmlFor={id(slug)} className="text-xs text-muted-foreground">
-          {label}
-        </Label>
-        {about && <InfoTip label={t('infoTip.about', { name: label })} text={about} className="-my-1.5" />}
+        <Label htmlFor={id(slug)}>{label}</Label>
+        {about && <InfoTip label={t('infoTip.about', { name: label })} text={about} />}
       </span>
       <Input
         id={id(slug)}
@@ -329,10 +327,8 @@ function RunForm({
     >
       <div className="grid gap-3 sm:grid-cols-2">
         {field('Name', t('runsSettings.name'), name, setName, 'Web')}
-        <div className="space-y-1">
-          <Label htmlFor={id('Type')} className="text-xs text-muted-foreground">
-            {t('runsSettings.type')}
-          </Label>
+        <div className="space-y-2">
+          <Label htmlFor={id('Type')}>{t('runsSettings.type')}</Label>
           <Select
             value={type}
             onValueChange={(v) => v && setType(v as RunType)}
@@ -370,13 +366,12 @@ function RunForm({
           )}
         </div>
       )}
-      <div className="space-y-1.5">
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+      <div className="space-y-2">
+        <div className="flex items-center gap-1 text-sm leading-none font-medium">
           {t('runsSettings.variables')}
           <InfoTip
             label={t('infoTip.about', { name: t('runsSettings.variables') })}
             text={preview ? t('runsSettings.envPreview') : t('runsSettings.env')}
-            className="-my-1.5"
           />
         </div>
         {env.map((e, i) => (
@@ -421,13 +416,10 @@ function RunForm({
       <div className="flex items-center gap-2">
         <Switch id={id('copy')} checked={copyData} onCheckedChange={(v) => setCopyData(v)} />
         <span className="flex items-center gap-1">
-          <Label htmlFor={id('copy')} className="text-xs">
-            {t('runsSettings.withData')}
-          </Label>
+          <Label htmlFor={id('copy')}>{t('runsSettings.withData')}</Label>
           <InfoTip
             label={t('infoTip.about', { name: t('runsSettings.withData') })}
             text={t('runsSettings.copyData')}
-            className="-my-1.5"
           />
         </span>
       </div>

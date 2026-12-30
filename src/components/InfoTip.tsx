@@ -88,8 +88,9 @@ export function InfoTip({
       onClick={() => {
         if (!empty) setOpen(true)
       }}
+      // No taller than the words beside it, so a label with an icon stands as far over its field as one without.
       className={cn(
-        'relative inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 before:absolute before:-inset-2.5 before:content-[""]',
+        'relative -my-1.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 before:absolute before:-inset-2.5 before:content-[""]',
         className,
       )}
     >

@@ -333,7 +333,7 @@ function WaitingLong({ projectId, saved }: { projectId: string; saved: number })
     >
       <h2 className={SECTION_TITLE}>{t('projectSettings.waitingLong.title')}</h2>
       <form
-        className="space-y-1"
+        className="space-y-2"
         onSubmit={(e) => {
           e.preventDefault()
           if (dirty && !save.isPending) save.mutate(days)
@@ -406,7 +406,7 @@ function StallMinutes({ projectId, saved }: { projectId: string; saved: number }
     >
       <h2 className={SECTION_TITLE}>{t('projectSettings.stall.title')}</h2>
       <form
-        className="space-y-1"
+        className="space-y-2"
         onSubmit={(e) => {
           e.preventDefault()
           if (dirty && !save.isPending) save.mutate(minutes)

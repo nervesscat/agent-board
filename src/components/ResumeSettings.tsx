@@ -112,7 +112,7 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
           if (dirty && !problem && timeoutOk && !save.isPending) save.mutate()
         }}
       >
-        <div className="space-y-1">
+        <div className="space-y-2">
           <div className="flex items-center gap-1.5">
             <Label htmlFor="resume-command">{t('resumeSettings.command')}</Label>
             <InfoTip
@@ -130,7 +130,7 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
             onChange={(e) => setCommand(e.target.value)}
           />
         </div>
-        <div className="space-y-1">
+        <div className="space-y-2">
           <Label htmlFor="resume-timeout">{t('resumeSettings.timeout')}</Label>
           <div className="flex flex-wrap items-center gap-2">
             <Input
