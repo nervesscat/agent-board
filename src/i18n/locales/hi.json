@@ -2722,8 +2722,6 @@
     "attaching": "जुड़ रहा है…",
     "attach": "जोड़ें",
     "instructionsPlaceholder": "क्या करना है, कैसे जानें कि हो गया, क्या कभी नहीं करना।",
-    "showLess": "कम दिखाएँ",
-    "showFull": "पूरे निर्देश दिखाएँ",
     "removeNamed": "{{name}} हटाएँ",
     "otherReposTip": "प्रोजेक्ट के दूसरे रेपो में ticket का काम, हर एक अपनी branch पर: वे branch और रन में दिखते हैं",
     "otherRepos": "अन्य रिपॉज़िटरी",

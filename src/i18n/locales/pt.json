@@ -2722,8 +2722,6 @@
     "attaching": "Anexando…",
     "attach": "Anexar",
     "instructionsPlaceholder": "O que fazer, como saber que está pronto, o que nunca fazer.",
-    "showLess": "Mostrar menos",
-    "showFull": "Mostrar as instruções completas",
     "removeNamed": "Remover {{name}}",
     "otherReposTip": "O trabalho do ticket em outros repositórios do projeto, cada um em seu branch: aparecem em Branch e Execuções",
     "otherRepos": "Outros repositórios",

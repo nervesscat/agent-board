@@ -2722,8 +2722,6 @@
     "attaching": "Ekleniyor…",
     "attach": "Ekle",
     "instructionsPlaceholder": "Ne yapılacak, bittiği nasıl anlaşılacak, asla ne yapılmayacak.",
-    "showLess": "Daha az göster",
-    "showFull": "Tüm talimatları göster",
     "removeNamed": "Kaldır: {{name}}",
     "otherReposTip": "Ticket'ın projenin diğer repolarındaki işi, her biri kendi branch'inde: Branch ve Çalıştırmalar'da görünür",
     "otherRepos": "Diğer repolar",

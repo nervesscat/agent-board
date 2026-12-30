@@ -63,6 +63,7 @@ import { WorkflowSelect, useWorkflowChoices } from '#/components/WorkflowSelect'
 import { RichEditor } from '#/components/RichEditor'
 import { AssigneeSelect } from '#/components/AssigneeSelect'
 import { BranchSelect } from '#/components/BranchSelect'
+import { ShowMore } from '#/components/ShowMore'
 import { StatusSelect } from '#/components/StatusSelect'
 import { SendBackDialog } from '#/components/SendBackDialog'
 import { Attachments } from '#/components/Attachments'
@@ -1615,15 +1616,7 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
             </div>
           </Tip>
           {t.body.length > 600 && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="mt-2 md:hidden"
-              onClick={() => setExpanded(!expanded)}
-            >
-              {expanded ? tr('ticketPage.showLess') : tr('ticketPage.showFull')}
-            </Button>
+            <ShowMore open={expanded} onToggle={() => setExpanded(!expanded)} className="mt-2 md:hidden" />
           )}
         </>
       ) : (

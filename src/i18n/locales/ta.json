@@ -2722,8 +2722,6 @@
     "attaching": "இணைக்கிறது…",
     "attach": "இணை",
     "instructionsPlaceholder": "என்ன செய்ய வேண்டும், முடிந்ததை எப்படி அறிவது, எதைச் செய்யவே கூடாது.",
-    "showLess": "குறைவாகக் காட்டு",
-    "showFull": "முழு வழிமுறைகளையும் காட்டு",
     "removeNamed": "{{name}}-ஐ நீக்கு",
     "otherReposTip": "திட்டத்தின் பிற repo-களில் இந்த ticket-இன் வேலை, ஒவ்வொன்றும் அதன் branch-இல்: Branch மற்றும் Runs-இல் தெரியும்",
     "otherRepos": "பிற repo-கள்",

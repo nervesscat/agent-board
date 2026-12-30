@@ -51,7 +51,8 @@ test('the instructions, the timeline and the stage history of a ticket stay unfo
   // A move, so the timeline has a story to unfold.
   await ok(human.patch(`/api/tickets/${t.id}`, { data: { status: 'in_progress' } }))
   await page.goto(`/projects/${project.id}/features/${t.id}`)
-  await page.getByRole('button', { name: 'Show full instructions' }).click()
+  const instructions = page.getByRole('region', { name: 'Instructions', exact: true })
+  await instructions.getByRole('button', { name: 'Show more' }).click()
   for (const name of ['Timeline', 'Stage history']) {
     const card = page.getByRole('region', { name, exact: true })
     await card.getByRole('button', { name: 'Show more' }).click()

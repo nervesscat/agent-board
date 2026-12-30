@@ -2652,8 +2652,6 @@
     "attaching": "Đang đính kèm…",
     "attach": "Đính kèm",
     "instructionsPlaceholder": "Việc cần làm, cách biết là xong, điều không bao giờ được làm.",
-    "showLess": "Hiện ít hơn",
-    "showFull": "Hiện đầy đủ hướng dẫn",
     "removeNamed": "Gỡ {{name}}",
     "otherReposTip": "Công việc của ticket ở các repo khác của dự án, mỗi repo một branch: hiện trong Branch và Lượt chạy",
     "otherRepos": "Các repo khác",

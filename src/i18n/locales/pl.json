@@ -2860,8 +2860,6 @@
     "attaching": "Dołączanie…",
     "attach": "Dołącz",
     "instructionsPlaceholder": "Co zrobić, po czym poznać, że jest zrobione, czego nigdy nie robić.",
-    "showLess": "Pokaż mniej",
-    "showFull": "Pokaż pełne instrukcje",
     "removeNamed": "Usuń {{name}}",
     "otherReposTip": "Praca zgłoszenia w innych repozytoriach projektu, każda na własnej gałęzi: widać ją w Gałęzi i Uruchomieniach",
     "otherRepos": "Inne repozytoria",

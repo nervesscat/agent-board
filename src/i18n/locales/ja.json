@@ -2652,8 +2652,6 @@
     "attaching": "添付中…",
     "attach": "添付",
     "instructionsPlaceholder": "やること、完了の判断基準、してはいけないこと。",
-    "showLess": "閉じる",
-    "showFull": "指示の全文を表示",
     "removeNamed": "{{name}} を削除",
     "otherReposTip": "プロジェクトの他のリポジトリでのこのチケットの作業で、それぞれ専用のブランチにあります。ブランチと実行に表示されます",
     "otherRepos": "他のリポジトリ",

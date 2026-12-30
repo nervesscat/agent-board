@@ -2652,8 +2652,6 @@
     "attaching": "첨부 중…",
     "attach": "첨부",
     "instructionsPlaceholder": "할 일, 끝났는지 아는 방법, 절대 하지 말아야 할 것.",
-    "showLess": "간단히 보기",
-    "showFull": "지침 전체 보기",
     "removeNamed": "{{name}} 제거",
     "otherReposTip": "프로젝트의 다른 저장소에서 하는 티켓 작업이며 각각 자체 브랜치를 가져요. 브랜치와 실행에 표시돼요",
     "otherRepos": "다른 저장소",

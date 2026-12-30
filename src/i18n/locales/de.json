@@ -2722,8 +2722,6 @@
     "attaching": "Hänge an…",
     "attach": "Anhängen",
     "instructionsPlaceholder": "Was zu tun ist, woran man erkennt, dass es fertig ist, was nie geschehen darf.",
-    "showLess": "Weniger zeigen",
-    "showFull": "Alle Anweisungen zeigen",
     "removeNamed": "{{name}} entfernen",
     "otherReposTip": "Die Arbeit des Tickets in anderen Repos des Projekts, je auf eigenem Branch: Sie erscheinen unter Branch und Runs",
     "otherRepos": "Weitere Repositories",

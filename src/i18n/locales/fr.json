@@ -2723,8 +2723,6 @@
     "attaching": "Ajout en cours…",
     "attach": "Joindre",
     "instructionsPlaceholder": "Quoi faire, comment savoir que c’est fini, ce qu’il ne faut jamais faire.",
-    "showLess": "Afficher moins",
-    "showFull": "Afficher toutes les instructions",
     "removeNamed": "Retirer {{name}}",
     "otherReposTip": "Le travail du ticket dans les autres dépôts du projet, chacun sur sa propre branche : ils apparaissent dans Branche et Exécutions",
     "otherRepos": "Autres dépôts",

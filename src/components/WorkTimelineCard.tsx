@@ -3,16 +3,15 @@ import { memo } from 'react'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown } from 'lucide-react'
 
 import { ClaimedActor } from '#/components/Actor'
 import { Markdown } from '#/components/Markdown'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { RanOn, latestFacts } from '#/components/RunFacts'
 import { RunReportsWindow } from '#/components/RunReportsWindow'
+import { ShowMore } from '#/components/ShowMore'
 import { WorkTimelineBar } from '#/components/WorkTimeline'
 import { LastNote, WorkLine, WorkSummary } from '#/components/WorkStatus'
-import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import {
   errorMessage,
@@ -80,21 +79,7 @@ export const WorkTimelineCard = memo(function WorkTimelineCard({ t }: { t: Ticke
           />
           {begun && (
             <div className="space-y-3">
-              {/* Its words start where the card's text does: the button's own padding stands outside. */}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="-ml-2.5"
-                aria-expanded={more}
-                aria-controls="timeline-story"
-                onClick={() => setMore(!more)}
-              >
-                {more ? tr('workTimeline.card.showLess') : tr('workTimeline.card.showMore')}
-                <ChevronDown
-                  className={`size-3.5 transition-transform ${more ? 'rotate-180' : ''}`}
-                  aria-hidden
-                />
-              </Button>
+              <ShowMore open={more} onToggle={() => setMore(!more)} controls="timeline-story" />
               {more && (
                 <div id="timeline-story" className="space-y-4">
                   {!!totals && totals.workingMs + totals.waitingMs > 0 && <WorkSummary totals={totals} />}

@@ -2722,8 +2722,6 @@
     "attaching": "Allegato in corso…",
     "attach": "Allega",
     "instructionsPlaceholder": "Cosa fare, come capire che è finito, cosa non fare mai.",
-    "showLess": "Mostra meno",
-    "showFull": "Mostra le istruzioni complete",
     "removeNamed": "Rimuovi {{name}}",
     "otherReposTip": "Il lavoro del ticket in altri repository del progetto, ciascuno sul proprio branch: compaiono in Branch ed Esecuzioni",
     "otherRepos": "Altri repository",

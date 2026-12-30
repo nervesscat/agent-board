@@ -2652,8 +2652,6 @@
     "attaching": "Melampirkan…",
     "attach": "Lampirkan",
     "instructionsPlaceholder": "Apa yang dikerjakan, bagaimana tahu sudah selesai, apa yang tidak boleh dilakukan.",
-    "showLess": "Tampilkan lebih sedikit",
-    "showFull": "Tampilkan instruksi lengkap",
     "removeNamed": "Hapus {{name}}",
     "otherReposTip": "Pekerjaan tiket di repo lain proyek, masing-masing di branch sendiri: tampil di Branch dan Eksekusi",
     "otherRepos": "Repositori lain",

@@ -2722,8 +2722,6 @@
     "attaching": "Adjuntando…",
     "attach": "Adjuntar",
     "instructionsPlaceholder": "Qué hacer, cómo saber que está hecho, qué no hacer nunca.",
-    "showLess": "Mostrar menos",
-    "showFull": "Mostrar las instrucciones completas",
     "removeNamed": "Quitar {{name}}",
     "otherReposTip": "El trabajo del ticket en otros repositorios del proyecto, cada uno en su propio branch: aparecen en Branch y Ejecuciones",
     "otherRepos": "Otros repositorios",

@@ -2722,8 +2722,6 @@
     "attaching": "সংযুক্ত হচ্ছে…",
     "attach": "সংযুক্ত করুন",
     "instructionsPlaceholder": "কী করতে হবে, শেষ হলো কীভাবে বুঝবেন, কখনও কী করবেন না।",
-    "showLess": "কম দেখান",
-    "showFull": "পূর্ণ নির্দেশনা দেখান",
     "removeNamed": "{{name}} সরান",
     "otherReposTip": "প্রজেক্টের অন্য repo-তে ticket-এর কাজ, প্রতিটি নিজস্ব branch-এ: সেগুলো Branch ও রানে দেখা যায়",
     "otherRepos": "অন্য রিপোজিটরি",

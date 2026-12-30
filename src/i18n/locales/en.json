@@ -2722,8 +2722,6 @@
     "attaching": "Attaching…",
     "attach": "Attach",
     "instructionsPlaceholder": "What to do, how to know it is done, what never to do.",
-    "showLess": "Show less",
-    "showFull": "Show full instructions",
     "removeNamed": "Remove {{name}}",
     "otherReposTip": "The ticket's work in other repos of the project, each on its own branch: they show in Branch and Runs",
     "otherRepos": "Other repositories",
