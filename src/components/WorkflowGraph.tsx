@@ -106,7 +106,7 @@ function Edge({ from, to, label }: { from: string; to: string; label?: string })
         <Arrowhead />
       </div>
       {label && (
-        <span className="absolute top-1/2 left-1/2 ml-3 w-max max-w-38 -translate-y-1/2 text-[11px] leading-tight text-muted-foreground sm:max-w-none">
+        <span className="absolute top-1/2 left-1/2 ml-3 w-max max-w-32 -translate-y-1/2 text-[11px] leading-tight text-muted-foreground sm:max-w-none">
           {label}
         </span>
       )}
