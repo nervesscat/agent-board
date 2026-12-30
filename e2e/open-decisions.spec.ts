@@ -132,13 +132,13 @@ test("a lane's open decision comes first when lane posts are included, and is no
   await expectFeed(page, ['Parent note.'])
   await expect(page.getByRole('group', { name: 'Decision' })).toHaveCount(0)
 
-  await page.getByText('include lane posts').click()
+  await page.getByText('Include lane posts').click()
   await expectFeed(page, ['Split the lane?', 'Parent note.'])
   const first = rows(page).first()
   await expect(first.getByRole('group', { name: 'Decision' })).toContainText('Your decision is needed')
   await expect(first.getByRole('link', { name: 'One part' })).toBeVisible()
 
-  await page.getByText('include lane posts').click()
+  await page.getByText('Include lane posts').click()
   await expectFeed(page, ['Parent note.'])
   await openTab(page, 'Agents')
   await expectFeed(page, ['Parent step.'])

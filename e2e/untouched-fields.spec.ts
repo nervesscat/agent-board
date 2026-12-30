@@ -62,7 +62,7 @@ test('saving the instructions untouched keeps the instructions an agent wrote me
   const t = await api.ticket({ title: 'Untouched instructions', body: 'Old text' })
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const instructions = page.locator('#instructions')
-  await instructions.getByText('edit', { exact: true }).click()
+  await instructions.getByText('Edit', { exact: true }).click()
   await expect(instructions.getByRole('textbox', { name: 'Instructions' })).toBeVisible()
 
   await ok(human.patch(`/api/tickets/${t.id}`, { data: { body: 'New text by agent' } }))

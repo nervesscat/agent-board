@@ -576,7 +576,7 @@ test("Retry asks for the ticket with its lanes' posts when the page shows them",
   for (const t of [first, second])
     await ok(human.post(`/api/projects/${project.id}/tickets`, { data: { title: 'A lane', parentId: t.id } }))
   await page.goto(`/projects/${project.id}/features/${first.id}`)
-  await page.getByRole('switch', { name: 'include lane posts' }).click()
+  await page.getByRole('switch', { name: 'Include lane posts' }).click()
   await expect(step(page)).toBeVisible()
   let broken = true
   await page.route(`**/api/tickets/${second.id}?lanes=1`, (route) =>

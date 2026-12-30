@@ -71,6 +71,8 @@ test('the human adds, changes and removes the folders of a project with no softw
   // Said in the form, under its fields, and gone once the path is changed.
   await expect(section.getByRole('alert')).toContainText('absolute path')
   await section.getByRole('button', { name: 'Cancel' }).click()
+  // What was typed is not lost to a press: it asks.
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Discard' }).click()
   expect(await folders()).toHaveLength(1)
 
   // Removed: it leaves the list and the project stays.
@@ -219,6 +221,8 @@ test('the Add and Edit folder forms show Browse beside the path field, and a cho
   expect(Math.abs((fieldBox?.y ?? 0) - (browseBox?.y ?? 0))).toBeLessThan(12)
   await field.fill(masters)
   await section.getByRole('button', { name: 'Cancel' }).click()
+  // What was typed is not lost to a press: it asks.
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Discard' }).click()
 
   // Edit: the same button; the picker opens at the folder the field names, and a chosen folder fills it.
   await section.getByRole('button', { name: 'Add folder' }).click()
@@ -306,6 +310,8 @@ test('a folder name is up to 80 characters as the server counts them: 80 emoji a
     section.getByRole('alert').filter({ hasText: 'give the folder a name: 1 to 80 characters' }),
   ).toBeVisible()
   await section.getByRole('button', { name: 'Cancel' }).click()
+  // What was typed is not lost to a press: it asks.
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Discard' }).click()
   expect(await folders()).toHaveLength(1)
 })
 

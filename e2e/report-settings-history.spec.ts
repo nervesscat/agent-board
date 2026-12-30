@@ -31,7 +31,7 @@ test('the human edits the prompt and the template on the Daily page; both stay a
   await expect(template).toContainText('the default')
   for (const h of ['Done', 'In progress', 'Blocked / needs you', 'Pushed today', 'Next'])
     await expect(template).toContainText(`## ${h}`)
-  await template.getByRole('button', { name: 'edit' }).click()
+  await template.getByRole('button', { name: 'Edit' }).click()
   await template
     .getByRole('textbox', { name: 'Report template' })
     .fill('## Shipped\n\n## Risks\n\n## Next week\n')
@@ -54,7 +54,7 @@ test('the human edits the prompt and the template on the Daily page; both stay a
   // Back to the default.
   await settings
     .getByRole('group', { name: 'Template', exact: true })
-    .getByRole('button', { name: 'edit' })
+    .getByRole('button', { name: 'Edit' })
     .click()
   await settings.getByRole('button', { name: 'Use the default' }).click()
   await settings

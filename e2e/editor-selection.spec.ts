@@ -56,7 +56,7 @@ test('a heading on the selected word of a reply makes only that word a heading',
   const post = page.getByRole('article')
   const actions = post.getByRole('group', { name: 'Post actions' })
   await actions.hover()
-  await actions.getByRole('button', { name: 'reply', exact: true }).click()
+  await actions.getByRole('button', { name: 'Reply', exact: true }).click()
   const reply = post.getByRole('textbox', { name: 'Reply' })
   await reply.click()
   await page.keyboard.type('Hello brave world')

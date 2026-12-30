@@ -15,7 +15,7 @@ async function editing(page: Page, ticket: { projectId: number; id: number }) {
   const box = page.getByRole('region', { name: 'Instructions' })
   const text = box.getByRole('textbox', { name: 'Instructions' })
   const open = async () => {
-    await box.getByRole('button', { name: 'edit', exact: true }).click()
+    await box.getByRole('button', { name: 'Edit', exact: true }).click()
     // Not a click: the editor can hear of the place it was at after the key moved the caret.
     await text.focus()
     await page.keyboard.press('ControlOrMeta+End')

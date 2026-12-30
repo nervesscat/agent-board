@@ -222,7 +222,7 @@ test('a rewrite of the summary drops a reply begun under the old version: nothin
   await page.goto(`/projects/${t.projectId}/features/${t.id}`)
   const card = page.getByRole('article', { name: 'Summary' })
   await card.getByRole('group', { name: 'Summary actions' }).getByRole('button', { name: '1 reply' }).click()
-  await card.getByRole('group', { name: 'Reply actions' }).getByRole('button', { name: 'reply' }).click()
+  await card.getByRole('group', { name: 'Reply actions' }).getByRole('button', { name: 'Reply' }).click()
   await expect(card.getByText(/^replying to claude/)).toBeVisible()
   await card.getByRole('textbox', { name: 'Reply' }).fill('Begun under version one.')
 
@@ -235,7 +235,7 @@ test('a rewrite of the summary drops a reply begun under the old version: nothin
 
   // The draft and its reply-to were v1's: the card holds neither, and a reply from it goes under v2.
   await expect(card.getByText(/^replying to/)).toHaveCount(0)
-  await card.getByRole('group', { name: 'Summary actions' }).getByRole('button', { name: 'reply' }).click()
+  await card.getByRole('group', { name: 'Summary actions' }).getByRole('button', { name: 'Reply' }).click()
   await expect(card.getByRole('textbox', { name: 'Reply' })).toHaveText('')
   await card.getByRole('textbox', { name: 'Reply' }).fill('Under version two.')
   await card.getByRole('button', { name: 'Reply', exact: true }).click()

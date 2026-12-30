@@ -606,7 +606,7 @@ test('edits the project instructions with the rich editor', async ({ page, proje
 
   // Unsaved changes are not dropped by accident: Cancel asks first; Keep editing keeps them, Discard
   // goes back to the saved text.
-  await section.getByRole('button', { name: 'edit' }).click()
+  await section.getByRole('button', { name: 'Edit' }).click()
   await expect(editor).toBeFocused()
   await page.keyboard.type(' Always.')
   await section.getByRole('button', { name: 'Cancel' }).click()

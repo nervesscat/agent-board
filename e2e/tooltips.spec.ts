@@ -230,16 +230,16 @@ test(`${HOVER}: a ticket page`, async ({ page, api, human, project }) => {
   const post = page.getByRole('article').filter({ hasText: 'A post to act on.' })
   const actions = post.getByRole('group', { name: 'Post actions' })
   expect(await actions.getByRole('button').evaluateAll((all) => all.map((b) => b.ariaLabel))).toEqual([
-    'reply',
-    'mark progress',
-    'edit',
-    'delete',
+    'Reply',
+    'Mark progress',
+    'Edit',
+    'Delete',
   ])
   for (const [name, tip] of [
-    ['reply', 'Reply'],
-    ['mark progress', 'Mark as progress'],
-    ['edit', 'Edit'],
-    ['delete', 'Delete'],
+    ['Reply', 'Reply'],
+    ['Mark progress', 'Mark as progress'],
+    ['Edit', 'Edit'],
+    ['Delete', 'Delete'],
   ])
     await expectTooltip(actions.getByRole('button', { name, exact: true }), tip)
 
@@ -254,10 +254,10 @@ test(`${HOVER}: a ticket page`, async ({ page, api, human, project }) => {
   // A task's remove button is named by its task (the tooltip says what it removes).
   const removeTask = sectionOf('Tasks').getByRole('button', { name: 'Remove One task', exact: true })
   await expect(removeTask).toHaveAccessibleName('Remove One task')
-  await expectTooltip(removeTask, 'remove')
-  const removeWorkspace = sectionOf('Workspaces').getByRole('button', { name: 'remove', exact: true })
-  await expect(removeWorkspace).toHaveAccessibleName('remove')
-  await expectTooltip(removeWorkspace, 'remove')
+  await expectTooltip(removeTask, 'Remove')
+  const removeWorkspace = sectionOf('Workspaces').getByRole('button', { name: 'Remove', exact: true })
+  await expect(removeWorkspace).toHaveAccessibleName('Remove')
+  await expectTooltip(removeWorkspace, 'Remove')
 })
 
 test(`${HOVER}: a ticket opened by an agent`, async ({ page, agent, project }) => {
@@ -279,8 +279,8 @@ test(`${HOVER}: the project's agents page`, async ({ page, human, project }) => 
   // The project's agents: icon buttons named as their tooltips say.
   const name = DEFAULT_AGENT_NAMES[0]
   await page.goto(`/projects/${project.id}/agents`)
-  const edit = page.getByRole('button', { name: 'Edit', exact: true }).first()
-  await expect(edit).toHaveAccessibleName('Edit')
+  const edit = page.getByRole('button', { name: `Edit ${name}`, exact: true })
+  await expect(edit).toHaveAccessibleName(`Edit ${name}`)
   await expectTooltip(edit, 'Edit')
   const remove = page.getByRole('button', { name: `Remove ${name}` })
   await expect(remove).toHaveAccessibleName(`Remove ${name}`)
@@ -340,11 +340,11 @@ test('keyboard focus opens the same tooltip as hover, and leaving or Escape clos
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await page.keyboard.press('Tab')
   const actions = page.getByRole('group', { name: 'Post actions' })
-  const edit = actions.getByRole('button', { name: 'edit', exact: true })
+  const edit = actions.getByRole('button', { name: 'Edit', exact: true })
   await edit.focus()
   await expect(tooltip(page)).toHaveText('Edit')
   await page.keyboard.press('Tab')
-  await expect(actions.getByRole('button', { name: 'delete', exact: true })).toBeFocused()
+  await expect(actions.getByRole('button', { name: 'Delete', exact: true })).toBeFocused()
   await expect(tooltip(page)).toHaveText('Delete')
   await page.keyboard.press('Tab')
   await expect(tooltip(page)).toHaveCount(0)
@@ -458,7 +458,7 @@ test(`${ALSO}: a post's delete, and the gallery's close`, async ({ page, api, hu
 
   // A post's delete.
   await page.goto(`/projects/${project.id}/features/${t.id}`)
-  const remove = page.getByRole('group', { name: 'Post actions' }).getByRole('button', { name: 'delete' })
+  const remove = page.getByRole('group', { name: 'Post actions' }).getByRole('button', { name: 'Delete' })
   await expectTooltip(remove, 'Delete')
   await remove.click()
   await expect(page.getByRole('alertdialog')).toContainText('Delete this post?')
@@ -1675,8 +1675,8 @@ test('the Attach button in the Instructions header and a stage move arrow show t
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const attach = page
     .getByRole('region', { name: 'Instructions' })
-    .getByRole('button', { name: 'attach', exact: true })
-  await expectTooltip(attach, 'attach')
+    .getByRole('button', { name: 'Attach', exact: true })
+  await expectTooltip(attach, 'Attach')
 
   await page.goto(`/projects/${project.id}/settings`)
   const later = page.getByRole('button', { name: /^Move .+ later$/ }).first()

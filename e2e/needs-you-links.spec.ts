@@ -596,7 +596,7 @@ test("a lane's post linked on its parent shows with the lanes' posts folded in",
     ).id
   })
   await page.goto(`/projects/${project.id}/features/${t.id}#post-${lanePost}`)
-  await expect(page.getByRole('switch', { name: 'include lane posts' })).toBeChecked()
+  await expect(page.getByRole('switch', { name: 'Include lane posts' })).toBeChecked()
   await expectRevealed(page, post(page, lanePost))
   await expect(post(page, lanePost)).toContainText('Found in the lane.')
 })
@@ -612,7 +612,7 @@ test('an anchor that matches nothing leaves the page as it is', async ({ page, p
   await page.goto(`/projects/${project.id}/features/${t.id}#post-999999999`)
   await feedDrawn(page)
   // Not among the ticket's posts, so the lanes' posts are folded in once to look there; still nothing.
-  const lanes = page.getByRole('switch', { name: 'include lane posts' })
+  const lanes = page.getByRole('switch', { name: 'Include lane posts' })
   await expect(lanes).toBeChecked()
   await page.waitForTimeout(3_000)
   await expect(lanes).toBeChecked()

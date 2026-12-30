@@ -10,7 +10,7 @@ test('when saving ticket instructions fails, the editor stays open with the text
   await page.goto(`/projects/${project.id}/features/${ticket.id}`)
   const card = page.locator('#instructions')
   await expect(card).toContainText('Old instructions.')
-  await card.getByText('edit', { exact: true }).click()
+  await card.getByText('Edit', { exact: true }).click()
   await card.getByRole('textbox', { name: 'Instructions' }).fill('A new brief I wrote for ten minutes.')
 
   // The save does not reach the board, as while it restarts.
@@ -69,7 +69,7 @@ test('while an instructions save is on its way the editor is locked, so text typ
   const ticket = await api.ticket({ title: 'Saving ticket', body: 'Old instructions.' })
   await page.goto(`/projects/${project.id}/features/${ticket.id}`)
   const card = page.locator('#instructions')
-  await card.getByText('edit', { exact: true }).click()
+  await card.getByText('Edit', { exact: true }).click()
   const editor = card.getByRole('textbox', { name: 'Instructions' })
   await editor.fill('Old. First part.')
 

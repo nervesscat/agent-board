@@ -54,7 +54,7 @@ test('inline code renders as a tinted chip without backticks; a code block keeps
   expect(code.padding).toBe('0px')
 
   // The editor shows inline code the same way.
-  await instructions.getByRole('button', { name: 'edit' }).click()
+  await instructions.getByRole('button', { name: 'Edit' }).click()
   const edited = instructions.getByRole('textbox', { name: 'Instructions' }).locator('p code')
   await expect(edited).toHaveText('pnpm dev')
   const inEditor = await look(edited)
@@ -143,7 +143,7 @@ test('lines typed with Enter sit a line apart in the editor, are saved as paragr
   expectSameSpacing(typed, rendered, 'rendered as typed')
 
   // Edited again, the editor sets them as they render.
-  await instructions.getByRole('button', { name: 'edit' }).click()
+  await instructions.getByRole('button', { name: 'Edit' }).click()
   const edited = instructions.getByRole('textbox', { name: 'Instructions' })
   await expect(edited.locator('p')).toHaveText(['line 1', 'line 2', 'line 3'])
   expectSameSpacing(rendered, await paragraphs(edited), 'in the editor on the ticket')

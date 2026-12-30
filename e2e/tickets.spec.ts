@@ -213,7 +213,7 @@ test('edits the title, tags and instructions in place', async ({ page, api }) =>
 
   // Instructions: the rich editor, with a toolbar button, saved with Ctrl+Enter.
   const instructions = page.getByRole('region', { name: 'Instructions' })
-  await instructions.getByRole('button', { name: 'edit' }).click()
+  await instructions.getByRole('button', { name: 'Edit' }).click()
   const editor = instructions.getByRole('textbox', { name: 'Instructions' })
   await expect(editor).toBeFocused()
   await page.keyboard.press('ControlOrMeta+a')

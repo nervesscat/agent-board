@@ -61,7 +61,7 @@ test('posts on a ticket, replies, edits and deletes', async ({ page, api, human 
   const header = authorRow(post)
   const actions = post.getByRole('group', { name: 'Post actions' })
   await actions.hover()
-  await actions.getByRole('button', { name: 'edit', exact: true }).click()
+  await actions.getByRole('button', { name: 'Edit', exact: true }).click()
   const box = post.getByRole('textbox', { name: 'Edit text' })
   await expect(box).toBeFocused()
   await page.keyboard.press('ControlOrMeta+a')
@@ -72,11 +72,11 @@ test('posts on a ticket, replies, edits and deletes', async ({ page, api, human 
   await expect(header.getByText('edited', { exact: true })).toBeVisible()
 
   // Reply under it.
-  await actions.getByRole('button', { name: 'reply', exact: true }).click()
+  await actions.getByRole('button', { name: 'Reply', exact: true }).click()
   await post.getByRole('textbox', { name: 'Reply' }).fill('Yes, off by default.')
   await post.getByRole('button', { name: 'Reply', exact: true }).click()
   await expect(post.getByText('Yes, off by default.')).toBeVisible()
-  await expect(actions.getByRole('button', { name: 'hide replies' })).toBeVisible()
+  await expect(actions.getByRole('button', { name: 'Hide replies' })).toBeVisible()
 
   const [saved] = (await api.getTicket(t.id)).updates
   expect(saved).toMatchObject({ body: 'Should this ship behind a feature flag?', author: 'enrique' })
@@ -88,7 +88,7 @@ test('posts on a ticket, replies, edits and deletes', async ({ page, api, human 
 
   // Delete it, after confirming: its replies go with it.
   await actions.hover()
-  await actions.getByRole('button', { name: 'delete', exact: true }).click()
+  await actions.getByRole('button', { name: 'Delete', exact: true }).click()
   const confirm = page.getByRole('alertdialog')
   await expect(confirm).toContainText('Delete this post?')
   await confirm.getByRole('button', { name: 'Delete' }).click()
@@ -270,10 +270,10 @@ test("a post's actions are icons in a row under its text and files, shown on hov
   await expect(header.getByRole('button')).toHaveCount(0)
 
   const button = (name: string) => post.getByRole('button', { name, exact: true })
-  const reply = button('reply')
-  const progress = button('mark progress')
-  const edit = button('edit')
-  const remove = button('delete')
+  const reply = button('Reply')
+  const progress = button('Mark progress')
+  const edit = button('Edit')
+  const remove = button('Delete')
   await expectIcon(reply, 'Reply')
   await expectIcon(progress, 'Mark as progress')
   await expectIcon(edit, 'Edit')
@@ -282,7 +282,7 @@ test("a post's actions are icons in a row under its text and files, shown on hov
   // Below the text and the picture, all of them in the one row.
   const body = await box(post.getByText('A post with a picture.'))
   const picture = await box(post.getByRole('img', { name: 'shot.png' }))
-  for (const name of ['reply', 'mark progress', 'edit', 'delete']) {
+  for (const name of ['Reply', 'Mark progress', 'Edit', 'Delete']) {
     const at = await box(actions.getByRole('button', { name, exact: true }))
     expect(at.y).toBeGreaterThanOrEqual(body.y + body.height)
     expect(at.y).toBeGreaterThanOrEqual(picture.y + picture.height)
@@ -376,17 +376,17 @@ test('the progress toggle flips a post both ways, with its own icon for each', a
     await expect.poll(async () => (await api.getTicket(t.id)).updates[0]!.progress).toBe(progress)
   }
 
-  const not = post.getByRole('button', { name: 'not progress', exact: true })
+  const not = post.getByRole('button', { name: 'Not progress', exact: true })
   await expectIcon(not, 'Not progress: make it a plain post')
   await expect(not.locator('svg')).toHaveClass(/\blucide-flag-off\b/)
-  await flip('not progress', 'mark progress', false)
+  await flip('Not progress', 'Mark progress', false)
   await expect(post).toHaveClass(/bg-muted\/30/)
-  const mark = post.getByRole('button', { name: 'mark progress', exact: true })
+  const mark = post.getByRole('button', { name: 'Mark progress', exact: true })
   await expectIcon(mark, 'Mark as progress')
   await expect(mark.locator('svg')).toHaveClass(/\blucide-flag\b/)
   await expect(mark.locator('svg')).not.toHaveClass(/\blucide-flag-off\b/)
 
-  await flip('mark progress', 'not progress', true)
+  await flip('Mark progress', 'Not progress', true)
   await expect(post).not.toHaveClass(/bg-muted\/30/)
 
   // Among the human's own posts it is news, and says so.
@@ -432,18 +432,18 @@ test('a lane post on its parent keeps only the reply toggle, in the row under it
   )
   await ok(agent.post(`/api/tickets/${lane.id}/updates`, { data: { body: 'Done in the lane.' } }))
   await page.goto(`/projects/${project.id}/features/${parent.id}`)
-  await page.getByText('include lane posts').click()
+  await page.getByText('Include lane posts').click()
   await openFeedTab(page, 'Agents')
 
   const post = page.locator('article:not([aria-label="Summary"])').filter({ hasText: 'Done in the lane.' })
   await expect(authorRow(post).getByRole('link', { name: 'One part' })).toBeVisible()
   await expect(authorRow(post).getByRole('button')).toHaveCount(0)
   await post.hover()
-  for (const name of ['edit', 'delete', 'mark progress', 'not progress'])
+  for (const name of ['Edit', 'Delete', 'Mark progress', 'Not progress'])
     await expect(post.getByRole('button', { name, exact: true })).toHaveCount(0)
   const actions = post.getByRole('group', { name: 'Post actions' })
   await expect(actions.getByRole('button')).toHaveCount(1)
-  await expectIcon(actions.getByRole('button', { name: 'reply', exact: true }), 'Reply')
+  await expectIcon(actions.getByRole('button', { name: 'Reply', exact: true }), 'Reply')
 })
 
 test('the reply toggle shows the count, opens the thread right under its row and closes it', async ({
@@ -465,7 +465,7 @@ test('the reply toggle shows the count, opens the thread right under its row and
   await expectIcon(toggle, 'Show 1 reply', '1')
   await toggle.click()
   await expect(post.getByText('The reply.')).toBeVisible()
-  const hide = actions.getByRole('button', { name: 'hide replies', exact: true })
+  const hide = actions.getByRole('button', { name: 'Hide replies', exact: true })
   await expectIcon(hide, 'Hide replies')
   await expect(hide).toHaveAttribute('aria-expanded', 'true')
 
@@ -532,25 +532,25 @@ test('a reply in a thread has its actions as icons under its own text, before it
   await below(nested.getByText('Agreed, then tests.'), nested.getByRole('group', { name: 'Reply actions' }))
 
   const button = (c: Locator, name: string) => c.getByRole('button', { name, exact: true })
-  await expectIcon(button(first, 'reply'), 'Reply')
-  await expectIcon(button(first, 'edit'), 'Edit')
-  await expectIcon(button(first, 'delete'), 'Delete')
-  await expect(button(nested, 'reply')).toHaveCount(0)
-  await expectIcon(button(nested, 'edit'), 'Edit')
-  await expectIcon(button(nested, 'delete'), 'Delete')
+  await expectIcon(button(first, 'Reply'), 'Reply')
+  await expectIcon(button(first, 'Edit'), 'Edit')
+  await expectIcon(button(first, 'Delete'), 'Delete')
+  await expect(button(nested, 'Reply')).toHaveCount(0)
+  await expectIcon(button(nested, 'Edit'), 'Edit')
+  await expectIcon(button(nested, 'Delete'), 'Delete')
 
   // Hovering a reply shows its own edit and delete, not the other's; reply always shows.
-  expect(await shown(button(first, 'reply'))).toBe(1)
-  expect(await shown(button(first, 'edit'))).toBe(0)
+  expect(await shown(button(first, 'Reply'))).toBe(1)
+  expect(await shown(button(first, 'Edit'))).toBe(0)
   await first.getByText('The parser first.').hover()
-  await expect.poll(() => shown(button(first, 'edit'))).toBe(1)
-  expect(await shown(button(nested, 'edit'))).toBe(0)
+  await expect.poll(() => shown(button(first, 'Edit'))).toBe(1)
+  expect(await shown(button(nested, 'Edit'))).toBe(0)
   await nested.getByText('Agreed, then tests.').hover()
-  await expect.poll(() => shown(button(nested, 'edit'))).toBe(1)
-  await expect.poll(() => shown(button(first, 'edit'))).toBe(0)
+  await expect.poll(() => shown(button(nested, 'Edit'))).toBe(1)
+  await expect.poll(() => shown(button(first, 'Edit'))).toBe(0)
 
   // Edit the nested one.
-  await button(nested, 'edit').click()
+  await button(nested, 'Edit').click()
   const editor = post.getByRole('textbox', { name: 'Edit text' })
   await expect(editor).toBeFocused()
   await page.keyboard.press('ControlOrMeta+a')
@@ -563,9 +563,9 @@ test('a reply in a thread has its actions as icons under its own text, before it
   expect(edited!.editedAt).not.toBeNull()
 
   // Reply to the first: the form says to whom, and the reply lands under it.
-  await button(first, 'reply').click()
+  await button(first, 'Reply').click()
   await expect(post.getByText(`replying to ${AGENT} ·`)).toBeVisible()
-  await expect(post.getByRole('button', { name: 'cancel', exact: true })).toBeVisible()
+  await expect(post.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible()
   await post.getByRole('textbox', { name: 'Reply' }).fill('And docs.')
   await post.getByRole('button', { name: 'Reply', exact: true }).click()
   await expect(post.getByText('And docs.')).toBeVisible()
@@ -576,13 +576,13 @@ test('a reply in a thread has its actions as icons under its own text, before it
   const docs = comment('And docs.')
   const confirm = page.getByRole('alertdialog')
   await docs.hover()
-  await button(docs, 'delete').click()
+  await button(docs, 'Delete').click()
   await expect(confirm).toContainText('Delete this reply?')
   await confirm.getByRole('button', { name: 'Cancel' }).click()
   await expect(confirm).toBeHidden()
   await expect(post.getByText('And docs.')).toBeVisible()
   await docs.hover()
-  await button(docs, 'delete').click()
+  await button(docs, 'Delete').click()
   await confirm.getByRole('button', { name: 'Delete' }).click()
   await expect(post.getByText('And docs.')).toHaveCount(0)
   const left = await ok<CommentRow[]>(human.get(thread))
@@ -607,11 +607,11 @@ test("hovering a reply or the thread's Reply box shows the reply's actions, not 
   await actions.getByRole('button', { name: '3 replies', exact: true }).click()
   await page.mouse.move(0, 0)
 
-  const own = ['not progress', 'edit', 'delete'].map((name) =>
+  const own = ['Not progress', 'Edit', 'Delete'].map((name) =>
     actions.getByRole('button', { name, exact: true }),
   )
   const reply = post.locator('.group\\/comment').filter({ hasText: 'First reply.' })
-  const replyEdit = reply.getByRole('button', { name: 'edit', exact: true })
+  const replyEdit = reply.getByRole('button', { name: 'Edit', exact: true })
   for (const b of [...own, replyEdit]) await expect.poll(() => shown(b)).toBe(0)
 
   // A reply: its own edit shows, the post's actions stay hidden.

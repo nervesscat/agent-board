@@ -212,7 +212,7 @@ test('the toolbar attach spins while its files upload, with no text, and is a pa
   const t = await api.ticket({ title: 'Busy attach', body: 'Instructions.' })
   await page.goto(`/projects/${t.projectId}/features/${t.id}`)
   const instructions = page.getByRole('region', { name: 'Instructions' })
-  await instructions.getByRole('button', { name: 'edit' }).click()
+  await instructions.getByRole('button', { name: 'Edit' }).click()
   const editor = instructions.getByRole('textbox', { name: 'Instructions' })
   const attach = toolbarOf(editor).getByRole('button').first()
   await expect(attach).toHaveAccessibleName('Attach files')
@@ -394,7 +394,7 @@ test('every rich editor puts its text before its toolbar: ticket instructions an
   await page.goto(`/projects/${t.projectId}/features/${t.id}`)
 
   const instructions = page.getByRole('region', { name: 'Instructions' })
-  await instructions.getByRole('button', { name: 'edit' }).click()
+  await instructions.getByRole('button', { name: 'Edit' }).click()
   const editor = instructions.getByRole('textbox', { name: 'Instructions' })
   await expect(editor).toBeFocused()
   await expectToolbarAbove(editor)
@@ -408,7 +408,7 @@ test('every rich editor puts its text before its toolbar: ticket instructions an
   const post = page.getByRole('article')
   const actions = post.getByRole('group', { name: 'Post actions' })
   await actions.hover()
-  await actions.getByRole('button', { name: 'reply', exact: true }).click()
+  await actions.getByRole('button', { name: 'Reply', exact: true }).click()
   const reply = post.getByRole('textbox', { name: 'Reply' })
   await reply.click()
   await expect(reply).toBeFocused()
@@ -433,7 +433,7 @@ test('the ticket instructions have attach in the editor toolbar while editing, a
   // Not editing: no editor, and attach in the header attaches to the ticket at once.
   await expect(instructions.getByRole('toolbar')).toHaveCount(0)
   await expect(attach).toHaveCount(1)
-  await expect(instructions.getByRole('button', { name: 'edit' })).toBeVisible()
+  await expect(instructions.getByRole('button', { name: 'Edit' })).toBeVisible()
   let chooser = page.waitForEvent('filechooser')
   await attach.click()
   await (await chooser).setFiles({ name: 'from-header.png', mimeType: 'image/png', buffer: png() })
@@ -442,7 +442,7 @@ test('the ticket instructions have attach in the editor toolbar while editing, a
   await expect.poll(attached).toEqual(['from-header.png'])
 
   // Editing: the one attach is the toolbar's, between the text and Bold.
-  await instructions.getByRole('button', { name: 'edit' }).click()
+  await instructions.getByRole('button', { name: 'Edit' }).click()
   const editor = instructions.getByRole('textbox', { name: 'Instructions' })
   await expect(editor).toBeFocused()
   await page.keyboard.type(' More.')
@@ -505,7 +505,7 @@ test('editors without an attach of their own have none in the toolbar; posts and
   // New post and Reply: one attach each, the toolbar's, adding to that form's files.
   const actions = page.getByRole('article').getByRole('group', { name: 'Post actions' })
   await actions.hover()
-  await actions.getByRole('button', { name: 'reply', exact: true }).click()
+  await actions.getByRole('button', { name: 'Reply', exact: true }).click()
   for (const [name, file] of [
     ['New post', 'for-the-post.png'],
     ['Reply', 'for-the-reply.png'],
@@ -545,7 +545,7 @@ const formOf = (page: Page, text: Locator) => page.locator('form').filter({ has:
 async function openReply(page: Page) {
   const actions = page.getByRole('article').getByRole('group', { name: 'Post actions' })
   await actions.hover()
-  await actions.getByRole('button', { name: 'reply', exact: true }).click()
+  await actions.getByRole('button', { name: 'Reply', exact: true }).click()
   return page.getByRole('textbox', { name: 'Reply', exact: true })
 }
 
