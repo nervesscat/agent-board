@@ -2849,7 +2849,7 @@
       "high": "高",
       "max": "最大"
     },
-    "workflowHint": "あなたに届く前に行うレビューの量です。Standardワークフローでは、低はなし、中は1回、高は3回まで、最大は10回まで。"
+    "workflowHint": "あなたに届く前に行うレビューの量です。Standardワークフローでは、低はなし、中と高は1回、最大は10回まで。"
   },
   "agentsAtWork": {
     "title": "稼働中のエージェント",
@@ -2951,7 +2951,7 @@
     "run": "{{step}}を実行",
     "alsoRunOnLow": "低のチケットでも{{step}}を実行",
     "effort": "労力",
-    "survival": "直すところが見つからなくなるまで、最大でこの回数だけレビューを繰り返します。",
+    "survival": "レビューは最大でこの回数です。最後の回のあとは、修正だけを確認します。",
     "removeStep": "ステップを削除",
     "takesOut": "{{step}} をこのワークフローから外します。グラフ上の「ステップを追加」から再び追加できます。"
   },
@@ -2989,11 +2989,11 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "まずspecを書き、何も見つからなくなるまでレビューラウンドを重ねます。"
+      "description": "まずspecを書き、そのあと全体を1回レビューします。"
     },
     "thorough": {
       "label": "Thorough",
-      "description": "Standardに、テストを書く工程、セキュリティの確認、もう1回のレビューラウンドを加えます。"
+      "description": "Standardに、テストを書く工程、セキュリティの確認、より多くのレビューラウンドを加えます。"
     },
     "maximum": {
       "label": "Maximum",

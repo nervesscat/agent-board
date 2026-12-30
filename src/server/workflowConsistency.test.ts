@@ -405,13 +405,10 @@ describe('the served workflow text for every preset, complexity and tweak', () =
         )
         expect(intent.handoff).not.toMatch(/review/)
       }
-    // With a review the preset's own line stands.
-    expect(
-      resolveWorkflow('thorough', undefined, 'mid').steps.find((s) => s.id === 'intent')!.handoff,
-    ).toContain('an ordinary round of the budget in this workflow')
-    expect(
-      resolveWorkflow('standard', undefined, 'mid').steps.find((s) => s.id === 'intent')!.handoff,
-    ).toContain('one more review, outside the round budget')
+    for (const preset of ['standard', 'thorough'] as const)
+      expect(
+        resolveWorkflow(preset, undefined, 'mid').steps.find((s) => s.id === 'intent')!.handoff,
+      ).toContain('the gate and a check of those fixes, with no review round added')
   })
 
   it('gives the second spec the spec itself to write when the first spec is off', () => {
@@ -579,6 +576,11 @@ describe('the rule words are the same in every text that carries the rule', () =
     'rounds are used up',
     'Open questions for the author',
     'decisive open question',
+    'budget plus three',
+    'did not converge',
+    'then one more review round',
+    'ONE more',
+    'whatever the round count',
   ]
 
   it('each file where the rule applies carries its words, and no text carries a removed phrase', () => {

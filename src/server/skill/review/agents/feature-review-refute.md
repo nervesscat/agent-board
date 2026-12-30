@@ -119,7 +119,7 @@ The Verdict column holds `reproduced`, `traced`, `refuted` or `depends on intent
 ## Run report
 
 One report per subagent run, written before the hand-off: it is part of finishing, not a step
-after it. The orchestrator writes none. Its template is `run-reports/refute.md`; your brief block carries its full text inline, so you
+after it. The orchestrator writes none for you. Its template is `run-reports/refute.md`; your brief block carries its full text inline, so you
 never go looking for the file. It carries the common part (identity, time, brief, what you read and ran, steps, ratings, problems, gaps,
 suggestions) and what this agent adds. Fill it in with `write_run_report` (`agent: "refute"`, the
 block's `runId`, the ticket, the round, times, steps, counts and sections) before you return; the

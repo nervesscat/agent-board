@@ -2849,7 +2849,7 @@
       "high": "Cao",
       "max": "Tối đa"
     },
-    "workflowHint": "Mức độ review trước khi đến tay bạn. Trong quy trình Chuẩn: Thấp không có, Vừa một vòng, Cao đến ba vòng, Tối đa đến mười vòng."
+    "workflowHint": "Mức độ review trước khi đến tay bạn. Trong quy trình Chuẩn: Thấp không có, Vừa và Cao một vòng, Tối đa đến mười vòng."
   },
   "agentsAtWork": {
     "title": "Agent đang làm việc",
@@ -2951,7 +2951,7 @@
     "run": "Chạy {{step}}",
     "alsoRunOnLow": "Chạy {{step}} cả với ticket mức thấp",
     "effort": "Effort",
-    "survival": "Review lặp lại cho đến khi một vòng không tìm thấy gì cần sửa, nhiều nhất là số vòng này.",
+    "survival": "Nhiều nhất là số vòng này. Sau vòng cuối, chỉ kiểm tra các chỗ đã sửa.",
     "removeStep": "Bỏ bước",
     "takesOut": "Bỏ {{step}} khỏi quy trình này. Thêm lại từ \"Thêm bước\" phía trên biểu đồ."
   },
@@ -2989,11 +2989,11 @@
     },
     "standard": {
       "label": "Chuẩn",
-      "description": "Viết spec trước, rồi các vòng review cho đến khi một vòng không tìm thấy gì."
+      "description": "Viết spec trước, rồi một lượt review đầy đủ."
     },
     "thorough": {
       "label": "Kỹ lưỡng",
-      "description": "Chuẩn, thêm một lượt viết test, một lượt về bảo mật và thêm một vòng review."
+      "description": "Chuẩn, thêm một lượt viết test, một lượt về bảo mật và nhiều vòng review hơn."
     },
     "maximum": {
       "label": "Tối đa",

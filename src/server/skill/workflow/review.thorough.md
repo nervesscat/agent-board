@@ -1,7 +1,5 @@
 {{if roundIntent}}**This workflow's review adds two things to every round.**{{else}}**This workflow's review adds one thing to every round.**{{end}}
 
-**The stop rule of this review, as the review step gives it:** A round whose reproduced findings are all minor ends the cycle (at least one reproduced finding: a round with only traced findings is not one), after one last fix pass and then the hand-off. The ceiling is budget plus three rounds (a round an intent check sends back counts in it): past it the cycle ends whatever the round found, with one last fix pass for its medium and major findings, and the rest in the Open after review list, the summary's first line saying the review did not converge. A class-level fix is the next fix pass when two rounds in a row each have half or more of their reproduced findings from the previous fix pass, measured in the summary.
-
 - **A third hunt with the security checklist.** Besides hunts A and B, one more hunt runs in every round
   (`hunt-security` in `phases=`), briefed to look only at security: authentication and authorisation of
   every route and tool the change touches, injection (SQL, shell, path, template), unsafe or unvalidated
@@ -32,9 +30,8 @@
   result`), up to three likely push-backs with their evidence (a screenshot on a UI result run, a
   file:line or excerpt on a non-UI result run), and a verdict (`matches`, `does not match` or `not
   checked`). A `does not match` makes the
-  round not survive: its lines go to the builder as the round's findings, and the next round is an
-  ordinary round of the budget and of the ceiling, and always a full round, never a delta round (the review step's "Rounds
-  after the first"). **This is the budget rule in this workflow**: it replaces the intent step's
-  rule that a `does not match` is outside the budget (and the review step's sentence about an intent
-  return); the intent step's loop rule (no card, until it matches) still holds. The round survives only when the
+  round not survive: its lines go to the builder as the round's findings, and the next round, when one is left, is an
+  ordinary round of the budget, and always a full round, never a delta round (the review step's "Rounds
+  after the first"). After the last round they go to the last fix pass, and the intent step's own check
+  before the hand-off reads the result. The round survives only when the
   review's survival rule holds and the intent check matches.{{end}}

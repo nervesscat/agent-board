@@ -2849,7 +2849,7 @@
       "high": "Tinggi",
       "max": "Maks"
     },
-    "workflowHint": "Seberapa banyak tinjauan sebelum sampai ke Anda. Di alur kerja Standard: Low tanpa tinjauan, Mid satu putaran, High hingga tiga, Max hingga sepuluh."
+    "workflowHint": "Seberapa banyak tinjauan sebelum sampai ke Anda. Di alur kerja Standard: Low tanpa tinjauan, Mid dan High satu putaran, Max hingga sepuluh."
   },
   "agentsAtWork": {
     "title": "Agen bekerja",
@@ -2951,7 +2951,7 @@
     "run": "Jalankan {{step}}",
     "alsoRunOnLow": "Jalankan {{step}} juga pada tiket low",
     "effort": "Effort",
-    "survival": "Tinjauan diulang sampai satu putaran tidak menemukan yang perlu diperbaiki, paling banyak sejumlah ini.",
+    "survival": "Paling banyak sejumlah putaran ini. Setelah yang terakhir, hanya perbaikannya yang diperiksa.",
     "removeStep": "Hapus langkah",
     "takesOut": "Keluarkan {{step}} dari alur kerja ini. Tambahkan lagi lewat Tambah langkah di atas grafik."
   },
@@ -2989,11 +2989,11 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "Spec dulu, lalu putaran tinjauan sampai satu putaran tidak menemukan apa-apa."
+      "description": "Spec dulu, lalu satu tinjauan penuh."
     },
     "thorough": {
       "label": "Teliti",
-      "description": "Standard, ditambah satu tahap menulis tes, satu untuk keamanan, dan satu putaran tinjauan lagi."
+      "description": "Standard, ditambah satu tahap menulis tes, satu untuk keamanan, dan lebih banyak putaran tinjauan."
     },
     "maximum": {
       "label": "Maksimum",

@@ -22,8 +22,7 @@ From the worktree:
    result is not required before hand-off{{end}}. A failure goes back to the builder with its output. {{if review}}A gate return uses up no review
    round. {{end}}Each return sends the builder back again, with no card and no cap, until the checks
    pass{{if !review}} (and, for a ticket with no review, until every criterion has evidence, below){{end}}: never a decision
-   card, never a stop. A
-   failure that also happens on `origin/BASE` is pre-existing: confirm it there, note it, go on.
+   card, never a stop. A failure the change did not cause follows **Failing tests** at the top.
    The end-to-end run is the gate's one build: hold the slot for it (holder `#<TICKET> gate <ISO time>`),
    release it when the run ends{{if review}}, and when it passes write `WORKDIR/02-build.md` with the head SHA
    (`git -C <worktree> rev-parse HEAD`), the artifact path (`<worktree>/.output-e2e`) and the ISO time, so
@@ -65,8 +64,8 @@ the probes are rerun.
    says how).{{end}}{{end}} Before each next round and before the hand-off, read every reply under the
    post: they are the human's words, like a decision answer. A reply that changes the ask is
    handled before that round: it goes to the fix pass's brief as the human's words{{if intent}} and to the intent
-   check's brief{{end}}; when round 1 survived and no round follows, it gets a fix pass, the gate and one more
-   review round, outside the round budget. A project with no preview setup skips the post, and the
+   check's brief{{end}}; when no round follows, it gets a fix pass, the gate and the review step's
+   fix check. A project with no preview setup skips the post, and the
    summary says why.
 {{else}}
 {{if intent}}

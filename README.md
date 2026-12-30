@@ -1256,14 +1256,14 @@ current, escalation) and how to read a step. It is for software projects: a proj
 answers 400.
 
 - **Presets.** Five: Light (build, one reviewer, hand-off; no spec agent, no environment, no separate
-  hunts), Standard (the full cycle: spec, build, gate, review rounds with spec, environment, verify,
+  hunts), Standard (the full cycle: spec, build, gate, a review with spec, environment, verify,
   two independent hunts and refute, then the intent check, PR, CI, preview and hand-off;
   the default, and what a board that never opens the page runs), Thorough (Standard plus a
   test-writing pass, a security hunt and the intent check at the end of every round (on the plan after
   the spec, and on the result with the running result driven on a UI ticket — the preview, or the app
   the ticket agent starts from the worktree when no preview runs before the check; its likely push-backs
-  carry their evidence, a screenshot on a UI result or a file line or excerpt otherwise), and one more
-  round at every level above low) and Maximum (Thorough plus a second, independent spec, a second full review
+  carry their evidence, a screenshot on a UI result or a file line or excerpt otherwise), and more
+  rounds at every level above low) and Maximum (Thorough plus a second, independent spec, a second full review
   of every round by a different agent, and high effort on every agent). The project has one active
   preset, set on the project's Workflow page (the menu entry after Team): a vertical graph of nodes,
   one for every step, joined by arrows from top to bottom. The review step opens into its round: its
@@ -1276,6 +1276,11 @@ answers 400.
   sheet on a phone: the Team agent (not for the review step, whose phases have theirs), the effort, the switch and Move up and Move down of a step, the round
   counts of the review, and the read-only text of what it does and, folded, what it hands on; a review phase has only its
   Team agent.
+- **Review rounds.** The number is the most a ticket gets. Light and Standard: none for low, one for mid and
+  high, 3 (Light) or 10 (Standard) for max; Thorough and Maximum have more. After the last round the
+  confirmed findings are fixed and one agent checks only those fixes; what stays open is named in the
+  ticket's summary. The text agents read opens with the rules that hold in every step: the time limit
+  and, for work with code, when to run a test, what to do with a failing one and when to measure speed.
 - **Tweakable, per preset.** The order of the steps, which steps run, each step's effort (`auto`, which
   follows the ticket's complexity, or `low`, `medium`, `high`), the Team agent each agent-starting step and
   each review phase runs, and the review rounds per complexity (0 to 12). A tweak is saved per project and per

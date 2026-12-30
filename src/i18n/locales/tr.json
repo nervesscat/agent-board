@@ -2922,7 +2922,7 @@
       "high": "Yüksek",
       "max": "Maks"
     },
-    "workflowHint": "Sana gelmeden önce ne kadar incelendiği. Standart iş akışında: Düşük hiç, Orta bir tur, Yüksek en fazla üç, Maks en fazla on."
+    "workflowHint": "Sana gelmeden önce ne kadar incelendiği. Standart iş akışında: Düşük hiç, Orta ve Yüksek bir tur, Maks en fazla on."
   },
   "agentsAtWork": {
     "title": "Çalışan ajanlar",
@@ -3028,7 +3028,7 @@
     "run": "Çalıştır: {{step}}",
     "alsoRunOnLow": "Düşük ticket'larda da çalıştır: {{step}}",
     "effort": "Efor",
-    "survival": "İnceleme, bir tur düzeltilecek bir şey bulmayana kadar, en fazla bu kadar tur tekrarlanır.",
+    "survival": "En fazla bu kadar tur. Sonuncusundan sonra yalnızca düzeltmeler kontrol edilir.",
     "removeStep": "Adımı kaldır",
     "takesOut": "{{step}} adımını bu iş akışından çıkar. Grafiğin üstündeki Adım ekle'den tekrar ekleyebilirsin."
   },
@@ -3069,11 +3069,11 @@
     },
     "standard": {
       "label": "Standart",
-      "description": "Önce bir spec, sonra biri hiçbir şey bulmayana kadar inceleme turları."
+      "description": "Önce bir spec, sonra tam bir inceleme."
     },
     "thorough": {
       "label": "Kapsamlı",
-      "description": "Standart; ayrıca testleri yazan bir geçiş, güvenlik için bir geçiş ve bir inceleme turu daha."
+      "description": "Standart; ayrıca testleri yazan bir geçiş, güvenlik için bir geçiş ve daha fazla inceleme turu."
     },
     "maximum": {
       "label": "Maksimum",

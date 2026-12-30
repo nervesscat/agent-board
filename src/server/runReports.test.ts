@@ -1151,7 +1151,53 @@ describe('the hand-off flag', () => {
     const driven = await needs.changeTicket(onlyOrchestrator.id, { status: 'review' }, HUMAN, {
       agent: false,
     })
-    expect(driven.missingRunReports).toEqual([])
+    expect(driven.missingRunReports).toEqual([
+      { agent: 'builder', round: null, runs: 1, spans: 1, reports: 0, since: expect.any(String) },
+    ])
+  })
+
+  it('flags the work of an agent that worked alone until one report is written, and asks nothing of a ticket with no work', async () => {
+    const pid = newProject()
+    const untouched = newTicket(pid, 'nothing recorded')
+    const none = await needs.changeTicket(untouched.id, { status: 'review' }, HUMAN, { agent: false })
+    expect(none.missingRunReports).toEqual([])
+    const t = newTicket(pid, 'worked alone')
+    const { runId } = work.startSpan(pid, t.id, { phase: 'build', agent: 'solo' }, AGENT)
+    work.endSpan(pid, t.id, { agent: 'solo' }, AGENT)
+    const flagged = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
+    expect(flagged.missingRunReports).toMatchObject([{ agent: 'builder', runs: 1, reports: 0 }])
+    // The builder's report, naming the agent's own build span, clears it.
+    const written = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId,
+      agent: 'builder',
+      sections: { brief: 'Asked for a small fix.' },
+      counts: {
+        criteria: 1,
+        findingsFixed: 0,
+        tests: 1,
+        appliedAsProposed: 0,
+        adapted: 0,
+        writtenAnew: 0,
+        discarded: 0,
+      },
+    })
+    expect(written.error).toBeUndefined()
+    expect((await call('GET', `/api/tickets/${t.id}`)).body.missingRunReports).toEqual([])
+  })
+
+  it('counts a check of the last fixes, recorded with the last round’s number, as no new round', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'fixes checked')
+    for (const agent of ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute'])
+      closedSpan(pid, t.id, agent, 1, 90)
+    closedSpan(pid, t.id, 'verify', 1, 10)
+    const moved = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
+    expect(moved.missingReviewPhases).toEqual([])
+    expect(moved.missingRunReports).toContainEqual(
+      expect.objectContaining({ agent: 'verify', round: 1, runs: 2 }),
+    )
   })
 
   it('flags a round with more recorded runs than reports', async () => {
@@ -2416,7 +2462,8 @@ describe('the templates', () => {
       expect(text).toMatch(/one report per subagent run/i)
       expect(text).toMatch(/written before the hand-off/i)
       expect(text).toMatch(/part of\s+finishing/i)
-      expect(text).toMatch(/orchestrator writes none/i)
+      expect(text).toMatch(/orchestrator that only drives others writes none/i)
+      expect(text).toMatch(/No ticket ends without a report/)
       expect(text).toContain('run-reports/')
     }
     const served = await handle(

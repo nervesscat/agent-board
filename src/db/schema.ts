@@ -317,7 +317,7 @@ export const tickets = sqliteTable(
     // Where it was placed in its stage's column (its siblings in that stage): placed tickets come first,
     // lowest rank first, then the rest last updated first. Null until placed; any change of stage clears it.
     rank: integer(),
-    // How much review the ticket gets: low none, mid one round, high three, max up to ten
+    // How much review the ticket gets: low none, mid and high one round, max up to ten
     // (COMPLEXITIES).
     complexity: text().$type<Complexity>().notNull().default(DEFAULT_COMPLEXITY),
     // The workflow this ticket follows instead of its project's (a preset's id or one of the project's own

@@ -418,9 +418,14 @@ function runOf(
         : events.find((e) => e.kind === 'handoff' && e.id === ev.refId)
   // The run's subject is the agent its hand-off named, else its span's agent (a span started with a hand-off is
   // that hand-off's run, whichever agent the span names).
-  const subject = handEv ? handEv.toAgent : ev.agent
+  const named = handEv ? handEv.toAgent : ev.agent
+  const reported = runKindOf(agent, known) ?? runNameSegment(agent)
+  // An agent that builds the change itself, with no builder subagent, has its build span under its own name: that run is
+  // the builder's (the maker's, in a project with no software), and its report says so.
+  const alone = !handEv && runKindOf(named, known) === null && ['builder', 'maker'].includes(reported)
+  const subject = alone ? agent : named
   const kind = runKindOf(subject, known) ?? runNameSegment(subject)
-  if (kind !== (runKindOf(agent, known) ?? runNameSegment(agent)))
+  if (kind !== reported)
     throw new HttpError(400, `run ${runId} is a run of ${subject}, not of ${agent}`)
   const keyOf = runKeyOf(events)
   const span = spanEv ? timeline.spans.find((s) => s.id === spanEv.id) : undefined
@@ -670,7 +675,9 @@ const handBacks = (handoffs: { id: number; from: string; to: string }[]) => {
  * one report each: a report from before it never does. A report covers the run its runId names; a report
  * with no runId covers a span's run of its agent and round, or a hand-off's run of its agent written after
  * it, one apiece. A group is flagged when it has fewer reports than runs. The orchestrator's own spans name
- * no such agent, so a ticket worked only by the orchestrator has an empty list. The records of a round's
+ * no such agent: a ticket with work on its timeline, none of it a subagent's, and no report at all is flagged as one
+ * run of the agent that builds (`builder`, or `maker` in a project with no software), since no ticket ends without a
+ * report. Any report on the ticket clears that, whoever wrote it. The records of a round's
  * shape (`REVIEW_ROUND_RECORDS`, matched by phase and trimmed note as `missingReviewPhases` matches them) are
  * no run, whatever the name they are written under: a review's orchestrator named like a run kind (a
  * `runner`) owes no report for them. The one such span that stays a run is a phase agent's own, a
@@ -721,7 +728,6 @@ export function missingReports(ticketId: number): MissingRunReport[] {
     if (!kind || runs.has(h.id) || returns.has(h.id)) continue
     runs.set(h.id, { kind, span: null, start: h.at, cycle: cycleOf(h.at), round: null, covered: false })
   }
-  if (!runs.size) return []
   const rows = db
     .select({
       id: schema.runReports.id,
@@ -734,6 +740,12 @@ export function missingReports(ticketId: number): MissingRunReport[] {
     .from(schema.runReports)
     .where(eq(schema.runReports.ticketId, ticketId))
     .all()
+  if (!runs.size) {
+    const first = timeline.spans.map((s) => s.start).sort()[0]
+    if (first === undefined || rows.length) return []
+    const agent = hasGitSide(getProject(t.projectId).kinds) ? 'builder' : 'maker'
+    return [{ agent, round: null, runs: 1, spans: 1, reports: 0, since: first }]
+  }
   // A report that names a run covers it; one that names none is kept for the runs left uncovered.
   const unnamed: { kind: string; round: number | null; cycle: number; at: string }[] = []
   for (const r of countedReports(rows, keyOf)) {

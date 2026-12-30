@@ -1676,7 +1676,7 @@ describe('a custom workflow stored while the presets had a merge check', () => {
   it('serves the check with an agent and instructions, whether or not the Team has a merge agent', async () => {
     const pid = await newProject()
     storeOld(pid)
-    const text = async () => flat((await effective(pid, `?preset=${OLD}&complexity=high`)).text)
+    const text = async () => flat((await effective(pid, `?preset=${OLD}&complexity=max`)).text)
     const bare = await text()
     expect(bare).toContain('5.7 Merge check - built-in `merge`')
     expect(bare).toContain(

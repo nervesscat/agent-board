@@ -7,8 +7,10 @@ Merged itself as their facts hold (a tick by hand is refused); you tick Implemen
 1. Implementation and its subtasks ticked (`set_task_done`); the workspace registered.
 2. `update_ticket` to `review`, and read its answer: `missingRunReports` names each subagent run the
    timeline recorded without its report — a span, a hand-off, or one run too many for the reports of that
-   agent and round — so get those reports written before the hand-off stands. The phase agents write
-   theirs; you write none of your own. {{if review}}Also read `missingReviewPhases`: each entry is a review phase the last round lacks (`round`, `phase`, `expected`, `found`;
+   agent and round — so get those reports written before the hand-off stands. **No ticket ends without a run report**, a low one
+   included: the agents you started write theirs, and when you built the change yourself you write the builder's
+   (`write_run_report` with `agent: builder` and the `runId` of your build span) after the last change and
+   before this move, one to three plain sentences per section. {{if review}}Also read `missingReviewPhases`: each entry is a review phase the last round lacks (`round`, `phase`, `expected`, `found`;
    `expected` is how many runs of that phase this workflow's round needs). Run each missing phase, with a
    fix round through the builder if it needs code, and write its report, before the hand-off stands, while
    the ticket stays in review: moving it out of a review stage, to any other stage, restarts the count

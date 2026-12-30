@@ -11,7 +11,7 @@ import { shared } from '#/i18n'
  * the sections of that agent).
  */
 
-/** The default subagents that write one report per run. The orchestrator writes none. */
+/** The default subagents that write one report per run. An agent that works alone writes the builder's. */
 export const RUN_REPORT_AGENTS = [
   'spec',
   'builder',

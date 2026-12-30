@@ -136,7 +136,7 @@ describe('a project that never opened the workflow (B2)', () => {
     expect(effective.preset).toBe('standard')
     expect(effective.source).toBe('project')
     expect(ids(effective.steps)).toEqual(STANDARD)
-    expect(effective.rounds).toEqual({ low: 0, mid: 1, high: 3, max: 10 })
+    expect(effective.rounds).toEqual({ low: 0, mid: 1, high: 1, max: 10 })
   })
 })
 
@@ -160,7 +160,7 @@ describe('the project workflow routes (C1 to C5)', () => {
       expect(p.description).toBeTruthy()
     }
     const standard = res.body.presets.find((p: { id: string }) => p.id === 'standard')
-    expect(standard.rounds).toEqual({ low: 0, mid: 1, high: 3, max: 10 })
+    expect(standard.rounds).toEqual({ low: 0, mid: 1, high: 1, max: 10 })
     expect(standard.steps.map((s: { id: string }) => s.id)).toEqual(STANDARD)
     const review = standard.steps.find((s: { id: string }) => s.id === 'review')
     expect(review.review.phases.map((p: { id: string }) => p.id)).toEqual([
@@ -331,13 +331,13 @@ describe('the project workflow routes (C1 to C5)', () => {
 })
 
 describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
-  it('the review header of a mid ticket says a round that goes back is fixed and re-reviewed until the stop rule ends the cycle', async () => {
+  it('the review header says what follows the last round: the fixes, one check of them, and what stays open in the summary', async () => {
     const pid = await newProject()
     const t = ticket(pid, 'mid')
     const w = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body
     expect(w.text).toContain('Review: up to 1 round.')
     expect(w.text).toContain(
-      'A round that goes back to the build step is fixed and re-reviewed until the stop rule ends the cycle (the ceiling is budget plus three rounds).',
+      'After the last one its findings are fixed, one agent checks only the fixes, and what stays open is named in the summary.',
     )
   })
 
@@ -365,7 +365,7 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
       'high',
       own.id,
     ])
-    expect(b.steps.find((s: { id: string }) => s.id === 'review').review.rounds).toBe(2)
+    expect(b.steps.find((s: { id: string }) => s.id === 'review').review.rounds).toBe(1)
     expect(ids(b.steps)).not.toContain('spec')
     const c = await get(low.id)
     expect(c.steps.filter((s: { skipped: unknown }) => s.skipped).map((s: { id: string }) => s.id)).toEqual([
@@ -700,7 +700,9 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
       '5.6 Refute - built-in `refute`',
     ])
       expect(w.text).toContain(phase)
-    expect(w.text).toContain('Between rounds: fix pass (built-in `builder`) -> gate (you) -> the next round.')
+    expect(w.text).toContain(
+      'Between rounds: fix pass (built-in `builder`) -> gate (you) -> the next round; after the last one, the fix check instead.',
+    )
     expect(w.text).toContain(
       'phases=spec,env,verify,hunt,hunt,refute agents=spec,env,verify,hunt,hunt,refute effort=medium round=<n>',
     )
@@ -736,7 +738,7 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
       'missingReviewPhases',
       'ledger.jsonl',
       'The change **survives** a round when',
-      'ONE more full review round',
+      '**The fix check**',
       'post_review_result',
     ])
       expect(w.text, phrase).toContain(phrase)
@@ -956,25 +958,22 @@ describe('the served step texts of the Thorough and Maximum reviews, and of the 
     expect(standard).not.toContain('adds two things to every round')
   })
 
-  it('states one budget rule for the round-end intent check, and says in the intent step which applies where (C6)', async () => {
+  it('counts a round-end intent check as a round where the workflow has one, and adds no round for an intent return elsewhere (C6)', async () => {
     const pid = await newProject()
+    const counts =
+      "A round-end intent check that does not match counts as a round, as this workflow's review text below says."
+    const adds = 'is no review round: it gets its own fix pass, your gate and the fix check'
     for (const preset of ['thorough', 'maximum']) {
       const text = flat(await effective(pid, `preset=${preset}&complexity=mid`))
-      expect(text, preset).toContain(
-        "**This is the budget rule in this workflow**: it replaces the intent step's rule that a `does not match` is outside the budget",
-      )
-      expect(text, preset).toContain('the next round is an ordinary round of the budget')
-      // The intent step and the review's budget paragraph name when the round-end rule replaces theirs.
-      expect(text, preset).toContain(
-        'where it says the round-end intent check counts as a round (Thorough and Maximum say so)',
-      )
-      expect(text, preset).toContain(
-        "Where this workflow's review text below says its round-end intent check counts as a round (Thorough and Maximum), that text replaces this sentence",
-      )
+      expect(text, preset).toContain('the next round, when one is left, is an ordinary round of the budget')
+      expect(text, preset).toContain(counts)
+      expect(text, preset).not.toContain(adds)
     }
-    const standard = flat(await effective(pid, 'preset=standard&complexity=mid'))
-    expect(standard).not.toContain('**This is the budget rule in this workflow**')
-    expect(standard).toContain("is outside the complexity's round budget")
+    for (const preset of ['light', 'standard']) {
+      const text = flat(await effective(pid, `preset=${preset}&complexity=mid`))
+      expect(text, preset).toContain(adds)
+      expect(text, preset).not.toContain(counts)
+    }
   })
 
   it('has the head start its preview before the round-end intent check, reuses it at the preview step, and keeps the order (C3)', async () => {
@@ -1069,22 +1068,12 @@ describe('the served step texts of the Thorough and Maximum reviews, and of the 
     await call('DELETE', `/api/projects/${pid}/workflow/standard`)
   })
 
-  it('gives Thorough and Maximum an intent hand-off that matches the rule that replaces the default (C6)', async () => {
+  it('sends an intent return to a check of its fixes in every preset, with no review round added, and keeps the order (C6)', async () => {
     const pid = await newProject()
-    const outside = 'goes back to the build step, the gate and one more review, outside the round budget'
-    const inBudget =
-      'Hand-off: Brief it with only the human\'s words and the result, never the plan, the spec or the findings; pass the preview URL, the ready browser script and its screenshots. It returns one line per ask (done as asked, done differently (how), not done or cannot judge from the result), up to three likely push-backs and a verdict; a UI check without the drive is `not checked`, never matches: fix the running result or script handoff and run it again. "matches" goes on to the push; "does not match" goes back to the build step, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.'
-    for (const preset of ['thorough', 'maximum']) {
-      const text = flat(await effective(pid, `preset=${preset}&complexity=mid`))
-      expect(text, preset).toContain(inBudget)
-      expect(text, preset).not.toContain(outside)
-    }
-    // Light and Standard keep the default, outside the budget, and the order and locks are not touched.
-    for (const preset of ['light', 'standard']) {
-      const text = flat(await effective(pid, `preset=${preset}&complexity=mid`))
-      expect(text, preset).toContain(outside)
-      expect(text, preset).not.toContain('an ordinary round of the budget in this workflow')
-    }
+    for (const preset of ['light', 'standard', 'thorough', 'maximum'])
+      expect(flat(await effective(pid, `preset=${preset}&complexity=mid`)), preset).toContain(
+        '"does not match" goes back to the build step, the gate and a check of those fixes, with no review round added',
+      )
     const maximum = await call('GET', `/api/projects/${pid}/workflow/effective?preset=maximum&complexity=mid`)
     const steps = maximum.body.steps as { id: string; lock: string }[]
     const ids = steps.map((x) => x.id)

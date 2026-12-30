@@ -378,7 +378,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
   })
 
   it('follows an all-minor round with a delta round, and anything else with a full round, round 1 always full', async () => {
-    const wf = flat(await workflowText('standard', 'high'))
+    const wf = flat(await workflowText('standard', 'max'))
     expect(wf).toContain(
       "**A delta round** follows, after round 1, a round whose reproduced findings refute rated all `minor` (the Severity column of that round's `04-verdicts.md`)",
     )
@@ -414,7 +414,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
   })
 
   it('lets a criterion stand in a delta round only when a round passed it: a delta round that leaves one unpassed does not survive', async () => {
-    const wf = flat(await workflowText('standard', 'high'))
+    const wf = flat(await workflowText('standard', 'max'))
     expect(wf).toContain(
       '**What survives a delta round**: the survival rule, with "every acceptance criterion" read as the ones its verify ran plus the ones an earlier round\'s verify recorded `PASS (reproduced)`. A criterion stands only when a round actually passed it. One that no round has passed (on the **Not yet passed** list: a `FAIL` whose candidate was refuted, an `UNVERIFIED`) and that the delta round\'s verify did not run means the delta round does not survive; the next round is then a full round, which runs every criterion.',
     )
@@ -473,28 +473,31 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     const full =
       '**A full round** follows every other round that did not survive: one with any `medium` or `major` reproduced finding, and one with no reproduced finding at all, whatever sent it back (a traced finding, a criterion that is not `PASS (reproduced)`, or the works check). A delta round that does not survive only because a criterion that no round has passed was not run by it is followed by a full round, not another delta round.'
     const afterIntent =
-      "**A round that follows an intent `does not match` is always a full round**, whatever the severity of that round's findings."
+      " **A round that follows an intent `does not match` is always a full round**, whatever the severity of that round's findings."
     for (const preset of ['standard', 'thorough', 'maximum'] as const) {
-      const wf = flat(await workflowText(preset, 'high'))
+      const wf = flat(await workflowText(preset, 'max'))
+      // Only a round-end intent check can send a round back; elsewhere an intent return adds no round.
+      const roundIntent = preset !== 'standard'
       expect(wf, preset).toContain(
-        "(the Severity column of that round's `04-verdicts.md`), and only such a round: it had at least one reproduced finding and no intent `does not match` sent it back.",
+        `(the Severity column of that round's \`04-verdicts.md\`), and only such a round: it had at least one reproduced finding${roundIntent ? ' and no intent `does not match` sent it back' : ''}.`,
       )
-      expect(wf, preset).toContain(`${full} ${afterIntent} A full round runs every phase the workflow lists`) // The intent step's own sentence gives the same shape.
-      expect(wf, preset).toContain('ONE more full review round')
+      expect(wf, preset).toContain(
+        `${full}${roundIntent ? afterIntent : ''} A full round runs every phase the workflow lists`,
+      )
     }
     // The presets with a round-end intent check say it where they describe that check.
     expect(flat(await workflowText('thorough', 'high'))).toContain(
-      'the next round is an ordinary round of the budget and of the ceiling, and always a full round, never a delta round (the review step\'s "Rounds after the first").',
+      'the next round, when one is left, is an ordinary round of the budget, and always a full round, never a delta round (the review step\'s "Rounds after the first").',
     )
     expect(flat(await workflowText('maximum', 'high'))).toContain(
-      'and the round after it is a full round for both reviews, never a delta round.',
+      'and the round after it, when one is left, is a full round for both reviews, never a delta round.',
     )
     const text = skill()
     expect(text).toContain(
       "one with no reproduced finding at all, whatever sent it back (a traced finding, a criterion that is not `PASS (reproduced)`, or the works check). A round that follows an intent `does not match` is always a full round, whatever the severity of that round's findings",
     )
     expect(text).toContain(
-      "then ONE more review round of the ticket's workflow, always a full round, never a delta round (numbering continues from the last round",
+      "then the gate and the fix check of the workflow's stop rule (no review round is added",
     )
   })
 
@@ -515,7 +518,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
   })
 
   it('lets no agent widen or narrow a round on its own', async () => {
-    expect(flat(await workflowText('standard', 'high'))).toContain(
+    expect(flat(await workflowText('standard', 'max'))).toContain(
       "Each round's shape comes from this rule, never from your judgement or a phase agent's: you may not widen a round, narrow one or skip a phase on your own.",
     )
     expect(skill()).toContain(
@@ -537,7 +540,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
   })
 
   it('takes a later round’s depth from the fix diff by a written rule, and nothing says the depth only moves up', async () => {
-    const wf = flat(await workflowText('standard', 'high'))
+    const wf = flat(await workflowText('standard', 'max'))
     expect(wf).toContain(
       '**The depth of a full round after the first** comes from the size of the fix diff, not of the branch: measure in the worktree `git diff --numstat $(git merge-tree --write-tree <last reviewed sha> <merge-base of base and commit> | head -1) <commit>`',
     )
@@ -552,7 +555,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
   })
 
   it('asks for a class-level fix after two rounds of the same class, and the summary says so', async () => {
-    expect(flat(await workflowText('standard', 'high'))).toContain(
+    expect(flat(await workflowText('standard', 'max'))).toContain(
       "After two consecutive rounds with reproduced findings of the same class (the same checklist item the hunt filed them under, or the same root cause refute's verdict names), the next fix pass is a **class-level fix**: the builder's brief asks it to narrow the change or redesign the part that keeps producing that class, not to patch the one finding again, and the ticket's summary says the fix pass was class-level and names the class.",
     )
     expect(flat(refute())).toContain('Root cause: one line naming the cause')
@@ -569,7 +572,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     expect(text).toContain(
       'in a round after the first, copy `WORKDIR/01-spec.md` aside first and put it back into the new `WORKDIR`',
     )
-    expect(flat(await workflowText('standard', 'high'))).toContain(
+    expect(flat(await workflowText('standard', 'max'))).toContain(
       'It is the only round with a `spec` phase: the spec is written once.',
     )
     expect(flat(review('agents/feature-review-spec.md'))).toContain('You run once per review, in round 1')
@@ -837,7 +840,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
   })
 
   it('says in the served texts what the check accepts in a later round', async () => {
-    const standard = flat(await workflowText('standard', 'high'))
+    const standard = flat(await workflowText('standard', 'max'))
     expect(standard).toContain(
       'round 1 needs every phase; a later round every phase but the spec; a delta round, recorded as one by `/feature-review`, one verify and one hunt per review of the round.',
     )
@@ -876,7 +879,7 @@ describe('the board skill, AGENTS.md, the session skill and review-queue point a
       "**The project's workflow sets the cycle.**",
       'Run exactly the steps it lists, in its order, each as its text says; a workflow change made while you work is read at your next relaunch.',
       'None is skipped because findings look obvious, the change looks small or a finding was already reproduced; each phase posts its result, so a skipped phase is visible.',
-      "then one more review round of the project's workflow (the numbering continues), then the intent check again.",
+      "then the gate and the review step's fix check (no review round is added), then the intent check again",
       'a review round that does not survive goes back to the builder',
       'the build goes to hand-off only with evidence for every criterion',
       "the **intent** agent runs at its workflow step's effort (`auto` by default in every preset, which follows the ticket's complexity) before the hand-off",
@@ -931,7 +934,7 @@ describe('the seeded default agents no longer assert an unconditional order (E7)
     expect(note('hunt')).not.toContain('Two independent hunts always')
     expect(note('refute')).toContain('every **hunt** the workflow lists')
     expect(note('builder')).toContain("How many review rounds the ticket gets is its workflow's")
-    expect(note('intent')).toContain('one more review round of the workflow')
+    expect(note('intent')).toContain("the review step's fix check (no review round is added)")
     for (const agent of DEFAULT_AGENTS)
       expect(flat(agent.delegation), agent.name).not.toMatch(/up to ten|three for high|all six phases/)
     // The page's "add defaults" fills in what is missing and never rewrites an agent the project has.
@@ -1837,9 +1840,7 @@ describe('questions are asked at the spec step only', () => {
       for (const phrase of forbidden) expect(text, `${name}: ${phrase}`).not.toContain(phrase)
     }
     expect(reviewProcedures['review.md']).toContain('at any round')
-    expect(reviewProcedures['review.md']).toContain(
-      'the stop rule above ends the cycle, at the ceiling at the latest',
-    )
+    expect(reviewProcedures['review.md']).toContain('Nobody is asked about it.')
     expect(reviewProcedures['review.md']).toContain('ends the cycle, and it is not a survival')
     expect(reviewProcedures['review.md']).toContain(
       'whose only open items are criteria UNVERIFIED for a reason the escalation rules name',
@@ -2181,7 +2182,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
       "A reply that changes the ask is handled before that round: it goes to the fix pass's brief as the human's words and to the intent check's brief",
     )
     expect(gate).toContain(
-      'when round 1 survived and no round follows, it gets a fix pass, the gate and one more review round',
+      "when no round follows, it gets a fix pass, the gate and the review step's fix check",
     )
     expect(step(text, 'Build')).toContain(
       'A reply under the early look\'s "Direction OK?" post that changes the ask goes in it first, as the human\'s words.',
@@ -2843,7 +2844,7 @@ describe('the review texts: no repeated paragraph, one review folder root, no ph
   })
 })
 
-describe('the review stop rule is the same in every served review text', () => {
+describe('the review stop rule is written once, in the review step', () => {
   const stopRuleTexts = {
     'review.md': flat(read(skillDir, 'workflow', 'review.md')),
     'review.light.md': flat(read(skillDir, 'workflow', 'review.light.md')),
@@ -2851,31 +2852,30 @@ describe('the review stop rule is the same in every served review text', () => {
     'review.maximum.md': flat(read(skillDir, 'workflow', 'review.maximum.md')),
     'todo-review-ticket.md': flat(review('agents/todo-review-ticket.md')),
   }
-  // One phrase per part of the rule: the minor-only end, the ceiling, the Open after review list, the class-level fix.
-  const keyPhrases = [
-    'A round whose reproduced findings are all minor ends the cycle',
-    'one last fix pass',
-    'budget plus three rounds',
-    'Open after review',
-    'did not converge',
-    'class-level fix',
-    'two rounds in a row',
-    'half or more of their reproduced findings from the previous fix pass',
-  ]
 
-  it.each(Object.keys(stopRuleTexts))('%s states every key phrase of the stop rule', (name) => {
-    for (const phrase of keyPhrases)
-      expect(stopRuleTexts[name as keyof typeof stopRuleTexts], phrase).toContain(phrase)
+  it('review.md gives the most rounds, the two ends, the last fix pass, the one check of the fixes and the open list', () => {
+    for (const phrase of [
+      'The number of rounds this workflow gives is the most the ticket gets, not a quota.',
+      "Only the ticket's own words, or a person who raises the number on the Workflow page, give more.",
+      '**the last of those rounds**, whatever it found',
+      '**a round whose reproduced findings are all minor** (at least one reproduced finding: a round with only traced findings is not one)',
+      'comes one last fix pass, and no further review round',
+      '**The fix check**: one agent checks only those fixes.',
+      "carry this round's number, so the board counts no new round",
+      '**Open after review**',
+      'half or more of their reproduced findings from the previous fix pass',
+    ])
+      expect(stopRuleTexts['review.md'], phrase).toContain(phrase)
   })
 
-  it('says the minor-only end needs a reproduced finding, and the light text counts no intent return in its ceiling', () => {
-    for (const name of ['review.md', 'review.light.md', 'review.thorough.md', 'review.maximum.md'])
-      expect(stopRuleTexts[name as keyof typeof stopRuleTexts], name).toContain(
-        'at least one reproduced finding: a round with only traced findings is not one',
-      )
-    expect(stopRuleTexts['review.light.md']).toContain('an intent return is outside the budget')
-    expect(stopRuleTexts['review.light.md']).not.toContain('counts in it')
-  })
+  it.each(Object.keys(stopRuleTexts).filter((n) => n !== 'review.md'))(
+    '%s does not state it again',
+    (name) => {
+      const text = stopRuleTexts[name as keyof typeof stopRuleTexts]
+      expect(text).not.toContain('all minor')
+      expect(text).not.toContain('last fix pass for')
+    },
+  )
 
   it('every served paragraph that states the minor-only end also says a reproduced finding is needed, in the same paragraph', async () => {
     // Every phrasing a served text uses for the minor-only end; matched case-insensitively, so the guard only widens.
@@ -2989,7 +2989,7 @@ describe('the spec returns its questions sorted, asks one card at spec time, and
     const at = summary.indexOf('**Readings I chose** is its first section, right after that line')
     expect(at).toBeGreaterThan(-1)
     expect(summary).toContain('Its first line is its state line')
-    expect(summary).toContain('the line saying the review did not converge when it did not')
+    expect(summary).toContain('what is **Open after review** (`none` when nothing is)')
     expect(at).toBeLessThan(summary.indexOf('Then, short and to the point'))
     expect(at).toBeLessThan(summary.indexOf('**Rules I bent**'))
     expect(summary).not.toContain('listed last')
