@@ -32,7 +32,7 @@ export function SendBackStatsPanel({ projectId }: { projectId: string }) {
       aria-label={t('sendBackStats.title')}
       data-testid="send-back-stats"
     >
-      <div className="flex flex-wrap items-start gap-x-1.5 gap-y-1">
+      <div className="flex items-center gap-1">
         <h2 className="text-sm font-medium">{t('sendBackStats.title')}</h2>
         <InfoTip
           label={t('infoTip.about', { name: t('sendBackStats.title') })}
