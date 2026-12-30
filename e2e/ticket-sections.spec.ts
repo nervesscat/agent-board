@@ -655,6 +655,8 @@ test("a PR's ticket has the selector in its header, with no stage steps", async 
   await expect(page.getByText(/\d+ of \d+ in /)).toHaveCount(0)
   expect(await nextTicket(page).count()).toBe(0)
 
+  // The page draws its cards in turn: until the feed, its last one, is there, it is too short to jump this far.
+  await expect(page.getByText('No posts yet.')).toBeVisible()
   await sectionTab(page, 'Tasks').click()
   await expect(sectionTab(page, 'Tasks')).toHaveAttribute('aria-selected', 'true')
   await expectLanded(page, page.locator('#tasks'))

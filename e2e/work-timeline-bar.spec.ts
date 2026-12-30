@@ -131,6 +131,8 @@ test('the chart scrolls under the ticket’s sticky header: its labels never pai
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const bar = page.getByRole('region', { name: 'Timeline' }).getByTestId('work-timeline')
   await expect(bar).toBeVisible()
+  // The page draws its cards in turn: until the feed, its last one, is there, it is too short to scroll this far.
+  await expect(page.getByText('No posts yet.')).toBeVisible()
   // Scroll the chart up so its first rows sit inside the ticket header's own box.
   const top = await bar.evaluate((el) => el.getBoundingClientRect().top + window.scrollY - 60)
   await page.evaluate((y) => window.scrollTo(0, y), top)
