@@ -92,7 +92,7 @@ export const githubRows = (ticket: LeftoverTicket): GithubRow[] =>
 /** What of the ticket stays, each thing once, with why. */
 export function keptRows(ticket: LeftoverTicket): KeptRow[] {
   const row = (kind: KeptRow['kind'], name: string, repo: LeftoverBranch['repo'], because: Why): KeptRow => ({
-    id: `${kind}:${ticket.id}:${repo?.id ?? ''}:${name}`,
+    id: `${kind}:${ticket.id}:${repo?.path ?? ''}:${name}`,
     ticket,
     projectId: ticket.projectId,
     kind,
@@ -156,6 +156,7 @@ export function ticketItem(row: PendingRow): DeleteItem {
     seen: {
       branches: row.branches.map((b) => ({
         repoId: b.repo!.id,
+        path: b.repo!.path,
         name: b.name,
         local: b.local,
         remote: goesOnGithub(b) ? b.remote : null,
@@ -199,7 +200,7 @@ export function asksNoMore(before: DeleteItem | DeleteResult, next: DeleteItem):
     now.branches.every((b) =>
       was.branches.some(
         (o) =>
-          o.repoId === b.repoId &&
+          o.path === b.path &&
           o.name === b.name &&
           (!b.local || b.local === o.local) &&
           (!b.remote || b.remote === o.remote),

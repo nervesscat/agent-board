@@ -74,7 +74,11 @@ type Offer = { key: string; item: DeleteItem } & (
   | { card: 'github'; row: GithubRow }
 )
 /** A row of the third card: what stays, or an offer whose delete stopped. */
-type Stayed = { key: string; kept: KeptRow } | { key: string; offer: Offer; result: DeleteResult }
+type Stayed =
+  | { key: string; kept: KeptRow }
+  | { key: string; offer: Offer; result: DeleteResult }
+  /** One whose row is gone since, with what brings back the part that went. */
+  | { key: string; left: DeleteResult }
 
 const pendingOffer = (row: PendingRow): Offer => {
   const item = ticketItem(row)
@@ -227,8 +231,13 @@ function Cleanup() {
       const result = stopped(offer)
       return result ? [{ key: offer.key, offer: withPr(offer, result), result }] : []
     }),
+    ...[...answers].flatMap(([key, left]) =>
+      left.restore.length && !offers.some((o) => o.key === key) ? [{ key, left }] : [],
+    ),
     ...cards.kept.map((kept) => ({ key: kept.id, kept })),
   ]
+
+  const ticketOf = (r: DeleteResult) => data?.tickets.find((t) => t.id === r.ticketId) ?? null
 
   const [asking, setAsking] = useState<{ offers: Offer[]; leftOut: number } | null>(null)
   /** The rows with a warning the human ticked, for Delete all. */
@@ -381,9 +390,15 @@ function Cleanup() {
         last && (
           <LastDeletion
             job={last}
+            // Of every delete still listed: a Retry does not take away what the one before offered.
+            answers={deletions.flatMap((job) => answersOf(job) ?? [])}
             // What stopped and still has a row says why there; one whose row is gone says it here.
             unlisted={(answersOf(last) ?? []).filter(
-              (r) => !r.ok && !full.isFetching && !offers.some((o) => o.key === itemKey(r)),
+              (r) =>
+                !r.ok &&
+                !full.isFetching &&
+                !answers.has(itemKey(r)) &&
+                !offers.some((o) => o.key === itemKey(r)),
             )}
             onClose={() => dismiss.mutate()}
           />
@@ -408,7 +423,9 @@ function Cleanup() {
         </DelayedLoading>
       ) : (
         <>
-          {data && !offers.length && !data.repos.some((r) => r.error) && <Empty>{tr('cleanup.empty')}</Empty>}
+          {data && !offers.length && !head?.errors.length && !data.repos.some((r) => r.error) && (
+            <Empty>{tr('cleanup.empty')}</Empty>
+          )}
           {offerCard(tr('cleanup.pending.title'), tr('cleanup.pending.about'), pending)}
           {offerCard(tr('cleanup.github.title', { host }), tr('cleanup.github.about', { host }), github)}
           {stayed.length > 0 && (
@@ -423,6 +440,20 @@ function Cleanup() {
                     view={rowView}
                   >
                     <KeptParts row={s.kept} view={rowView} />
+                  </Row>
+                ) : 'left' in s ? (
+                  <Row
+                    key={s.key}
+                    data-row={s.key}
+                    ticket={ticketOf(s.left)}
+                    projectId={ticketOf(s.left)?.projectId ?? Number(id)}
+                    view={rowView}
+                    action={<CopyAll commands={s.left.restore} />}
+                  >
+                    <p className="font-mono text-xs break-words">
+                      {ticketOf(s.left) ? s.left.branch : `#${s.left.ticketId} ${s.left.branch}`}
+                    </p>
+                    <Reason result={s.left} />
                   </Row>
                 ) : (
                   <Row
@@ -643,16 +674,21 @@ function Running({ job }: { job: JobState }) {
 /** What the last delete did, with the commands that bring it back. */
 function LastDeletion({
   job,
+  answers,
   unlisted,
   onClose,
 }: {
   job: JobState
+  answers: DeleteResult[]
   unlisted: DeleteResult[]
   onClose: () => void
 }) {
   const { t: tr } = useTranslation()
   const results = answersOf(job) ?? []
-  const back = results.filter((r) => r.restore.length)
+  // Newest first, and a row once: its later answer has the commands of the ones before.
+  const latest = new Map<string, DeleteResult>()
+  for (const r of answers) if (!latest.has(itemKey(r))) latest.set(itemKey(r), r)
+  const back = [...latest.values()].filter((r) => r.restore.length)
   const commands = back.flatMap((r) => r.restore)
   return (
     <section aria-label={tr('cleanup.results.label')} className="space-y-2 rounded-lg border p-3 text-xs">

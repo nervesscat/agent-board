@@ -227,7 +227,13 @@ export function PendingParts({ row, view }: { row: PendingRow; view: RowView }) 
     <>
       <div className={PARTS}>
         {branches.map((b) => (
-          <BranchPart key={`${b.repo?.id}:${b.name}`} ticket={ticket} branch={b} host={view.hostOf(b)} here />
+          <BranchPart
+            key={`${b.repo?.path}:${b.name}`}
+            ticket={ticket}
+            branch={b}
+            host={view.hostOf(b)}
+            here
+          />
         ))}
         {worktrees.map((w) => (
           <TreePart key={w.path} tree={w} />

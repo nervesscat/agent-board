@@ -380,8 +380,13 @@ export const shellArg = (word: string) =>
  * How a command that restores something in `repo` starts: `git` in the ticket's first repo, where it is
  * run; in another of its repos with that checkout's path, so it never lands in the first.
  */
-export const gitCommand = (repo: { id: number; path: string } | null, first: { id: number } | null) =>
-  !repo || repo.id === first?.id ? 'git' : `git -C ${shellArg(repo.path)}`
+export const gitCommand = (
+  repo: { id: number; path: string } | null,
+  first: { id: number; path: string } | null,
+) =>
+  !repo || (repo.id === first?.id && samePath(repo.path, first.path))
+    ? 'git'
+    : `git -C ${shellArg(repo.path)}`
 
 /** Whether it may go by where its work got (an agent's rule); `reason` says why not. */
 export interface Verdict {
@@ -487,6 +492,11 @@ export interface LeftoverBranch {
   remoteStays: Why | null
   /** Work of it that no merge took: how many commits, null when git cannot tell. Null when it all landed, or was not looked at. */
   unmerged: { commits: number | null } | null
+  /**
+   * In another clone of the repo on this machine, where a workspace of the ticket has its worktree
+   * (`repo.path` is that clone): the human's alone, from the Cleanup page.
+   */
+  elsewhere: boolean
   /** Also of another closed ticket that was not cancelled: its unmerged work is then not given up. */
   alsoDone: boolean
   /** Open PRs from it, as last read from GitHub: deleting its copy there closes them. */
@@ -585,6 +595,8 @@ interface Guard {
   inUse: Map<string, number>
   /** The closed tickets a branch is of that were not cancelled: what they never merged may be forgotten. */
   finished: Map<string, number[]>
+  /** The same in another clone of the origin: of its copy there. */
+  finishedOnOrigin: Map<string, number[]>
   paths: { path: string; ticketId: number }[]
   /** A detached worktree (by `pathKey`) a ticket in work claims, and which. */
   claims: Map<string, number>
@@ -708,6 +720,35 @@ function openWorkspaces(): { path: string; ticketId: number }[] {
     .map(({ path, ticketId }) => ({ path, ticketId }))
 }
 
+/**
+ * The clone a folder is a worktree of, when that is another clone of one of these repos (the same origin):
+ * its main checkout, the repo, and the worktree. Null for a folder of any other kind: a clone by itself, a
+ * folder inside a checkout, or no git at all.
+ */
+export async function cloneOf(folder: string, repos: RepoRow[]) {
+  const trees = await listWorktrees(folder).catch(() => [])
+  const tree = trees.slice(1).find((w) => sameFolder(w.path, folder))
+  if (!tree) return null
+  const main = trees[0]!.path
+  const origin = await originOf(main)
+  if (!origin) return null
+  for (const repo of repos) if ((await originOf(repo.repoPath)) === origin) return { main, repo, tree }
+  return null
+}
+
+/** The other clones a ticket's workspaces have worktrees of, by their main checkouts. */
+export async function clonesOfTicket(projectId: number, ticketId: number): Promise<string[]> {
+  const repos = listRepos(projectId)
+  const own = db.select().from(schema.workspaces).where(eq(schema.workspaces.ticketId, ticketId)).all()
+  const found = await Promise.all(
+    own.filter((w) => w.path && fs.existsSync(w.path)).map((w) => cloneOf(w.path, repos)),
+  )
+  const mains = found.flatMap((c) =>
+    c && !repos.some((r) => sameFolder(r.repoPath, c.main)) ? [c.main] : [],
+  )
+  return [...new Set(mains)]
+}
+
 async function guardOf(repoPath: string, git: RepoGit, key: (p: string) => string): Promise<Guard> {
   const branches = new Map<string, string>()
   const stays = new Map<string, Why>()
@@ -716,6 +757,9 @@ async function guardOf(repoPath: string, git: RepoGit, key: (p: string) => strin
   const inUse = new Map<string, number>()
   const paths: Guard['paths'] = openWorkspaces()
   const finished: Guard['finished'] = new Map()
+  const finishedOnOrigin: Guard['finished'] = new Map()
+  const add = (to: Guard['finished']) => (name: string, id: number) =>
+    to.set(name, [...(to.get(name) ?? []), id])
   const working: { id: number; names: string[]; chain: string[] }[] = []
   const { rows, clones, everyRepo } = await sharersOf(repoPath, git, key)
 
@@ -728,7 +772,11 @@ async function guardOf(repoPath: string, git: RepoGit, key: (p: string) => strin
     if (name && as && !originStays.has(name)) originStays.set(name, why('clone'))
   }
   for (const r of rows) keep(r.baseBranch, "the repo's base branch", why('base'))
-  for (const r of clones) keepOnOrigin(r.baseBranch, "the repo's base branch", why('base'))
+  for (const r of clones) {
+    keepOnOrigin(r.baseBranch, "the repo's base branch", why('base'))
+    // A base there is a base here: the clones are of one repository.
+    if (r.baseBranch && !stays.has(r.baseBranch)) stays.set(r.baseBranch, why('base'))
+  }
   // The main checkout's branch, with the operation it is in the middle of there (a rebase, a bisect).
   const main = git.worktrees[0]
   if (main?.branch)
@@ -747,9 +795,10 @@ async function guardOf(repoPath: string, git: RepoGit, key: (p: string) => strin
     },
     () => {},
     (t) => working.push(t),
-    (name, id) => finished.set(name, [...(finished.get(name) ?? []), id]),
+    add(finished),
   )
-  workOf(clones, keepOnOrigin)
+  const none = () => {}
+  workOf(clones, keepOnOrigin, none, none, none, add(finishedOnOrigin))
   // A detached worktree at a commit of their work belongs to them, whichever project they are in.
   const claims = new Map<string, number>()
   const detached = git.worktrees.slice(1).filter((tree) => !tree.branch && tree.head)
@@ -759,7 +808,7 @@ async function guardOf(repoPath: string, git: RepoGit, key: (p: string) => strin
       if (claim) claims.set(pathKey(tree.path), claim.ticketId)
     }
   const checkouts = everyRepo.map((r) => r.repoPath)
-  return { branches, stays, origin, originStays, inUse, finished, paths, claims, checkouts }
+  return { branches, stays, origin, originStays, inUse, finished, finishedOnOrigin, paths, claims, checkouts }
 }
 
 /** Rows by the ticket they are of, each ticket's in the order they came. */
@@ -1127,19 +1176,49 @@ async function leftoversOf(
       const primary = repoOf(t)
       const own = spacesOf(t)
       const unsure = guessed(t) ? 'the ticket names no repo and the project has several' : null
+      // Its worktrees of another clone are branches of that clone, judged and guarded there.
+      const listed = await Promise.all(repos.map((r) => git(r.repoPath)))
+      const known = (p: string) => listed.some((l) => l.worktrees.some((w) => same(w.path, p)))
+      const strays = await Promise.all(
+        own
+          .filter((w) => w.path && !known(w.path) && fs.existsSync(w.path))
+          .map(async (w) => ({ w, at: await cloneOf(w.path, repos) })),
+      )
+      const elsewhere = [...new Set(strays.flatMap(({ at }) => (at ? [at.main] : [])))].map((main) => {
+        const mine = strays.filter(({ at }) => at?.main === main)
+        const { repo } = mine[0]!.at!
+        // A workspace that names no branch is on the one its worktree has.
+        const spaces = mine.map(({ w, at }) => ({ ...w, branch: w.branch || at!.tree.branch || '' }))
+        return {
+          repoId: repo.id,
+          branch: '',
+          baseBranch: repo.baseBranch,
+          primary: false,
+          names: [...new Set(spaces.map((w) => w.branch).filter(Boolean))],
+          workspaces: spaces,
+          repo: { ...repo, repoPath: main },
+          chain: works.get(t.id)!.find((work) => work.repo?.id === repo.id)?.chain ?? [repo.baseBranch],
+          elsewhere: true,
+        }
+      })
       // Each repo's branches are looked up, judged and guarded in that repo.
       const inRepos = await Promise.all(
-        works.get(t.id)!.map(async (work) => {
-          const state = work.repo ? await git(work.repo.repoPath) : null
-          const kept = work.repo ? await guard(work.repo.repoPath) : null
-          // Not `off`: what a preview would delete is still listed there, and the delete itself refuses.
-          const whole: Why | null = state?.error
-            ? why('unread', { what: work.repo!.name })
-            : unsure
-              ? why('unsure')
+        [...works.get(t.id)!.map((work) => ({ ...work, elsewhere: false })), ...elsewhere].map(
+          async (work) => {
+            const state = work.repo ? await git(work.repo.repoPath) : null
+            const kept = work.repo ? await guard(work.repo.repoPath) : null
+            // Not `off`: what a preview would delete is still listed there, and the delete itself refuses.
+            const whole: Why | null = state?.error
+              ? why('unread', { what: work.repo!.name })
+              : unsure
+                ? why('unsure')
+                : null
+            const apart = work.elsewhere
+              ? 'in another clone: the human deletes it, from the Cleanup page'
               : null
-          return { ...work, state, kept, common: off ?? state?.error ?? unsure, whole }
-        }),
+            return { ...work, state, kept, common: off ?? state?.error ?? unsure ?? apart, whole }
+          },
+        ),
       )
       // A detached worktree several of the ticket's branches hold is one worktree: it goes with the
       // first of them, the ticket's own branch when that is one (claims follow `names`).
@@ -1196,7 +1275,7 @@ async function leftoversOf(
           const paths = work.workspaces.filter((w) => w.branch === name && w.path).map((w) => w.path)
           const tip = local ?? remote
           const at = repo && { id: repo.id, name: repo.name, path: repo.repoPath }
-          const gitHere = gitCommand(at, primary)
+          const gitHere = gitCommand(at, primary && { id: primary.id, path: primary.repoPath })
           const worktrees = await Promise.all(
             (state?.worktrees ?? [])
               .map((tree, i) => ({ tree, main: i === 0 }))
@@ -1289,7 +1368,11 @@ async function leftoversOf(
             stays,
             remoteStays: alsoOnOrigin,
             unmerged,
-            alsoDone: !!kept?.finished.get(name)?.some((id) => id !== t.id),
+            elsewhere: work.elsewhere,
+            alsoDone: [
+              ...(kept?.finished.get(name) ?? []),
+              ...(remote ? (kept?.finishedOnOrigin.get(name) ?? []) : []),
+            ].some((id) => id !== t.id),
             openPrs: remote
               ? (openPrs.get(name) ?? [])
                   .filter((p) => !p.repoId || p.repoId === repo?.id)
@@ -1418,7 +1501,27 @@ async function leftoversOf(
           else if (w.path && fs.existsSync(w.path)) stays ??= why('plainFolder')
           return { id: w.id, name: w.name, path: w.path, stays }
         })
-      const listed = opts.only ? branches : branches.filter((b) => b.local || b.remote || b.worktrees.length)
+      // One branch of the origin seen from two clones: its copy there is listed once, with what is here.
+      const isHere = (b: LeftoverBranch) => !!b.local || b.worktrees.some((w) => !w.main && !w.stays)
+      const twins = branches.filter((b) => b.elsewhere)
+      const twinOf = (b: LeftoverBranch, of: LeftoverBranch[]) =>
+        of.find((x) => x !== b && x.name === b.name && x.repo?.id === b.repo?.id)
+      const plain = branches.filter((b) => !b.elsewhere)
+      const seenOnce = [
+        ...plain.filter((b) => {
+          const twin = twinOf(b, twins)
+          return !twin || !isHere(twin) || isHere(b)
+        }),
+        ...twins.map((b) => {
+          const twin = twinOf(b, plain)
+          return twin && (isHere(twin) || !isHere(b))
+            ? { ...b, remote: null, restoreRemote: null, openPrs: [] }
+            : b
+        }),
+      ]
+      const leftHere = opts.only
+        ? seenOnce
+        : seenOnce.filter((b) => b.local || b.remote || b.worktrees.length)
       return {
         id: t.id,
         projectId,
@@ -1431,7 +1534,7 @@ async function leftoversOf(
         chain: inRepos[0]!.chain,
         workspaces: own,
         previews: previews.filter((p) => p.ticketId === t.id),
-        branches: listed,
+        branches: leftHere,
         safe:
           inRepos.every((work) => !work.state?.error && (!!work.repo || !work.names.length)) &&
           !unsure &&

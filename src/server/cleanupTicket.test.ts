@@ -271,7 +271,7 @@ describe('what always stays', () => {
         kind: 'ticket',
         sha: null,
         seen: {
-          branches: [{ repoId, name: 'trunk', local: sha, remote: sha }],
+          branches: [{ repoId, path: repo, name: 'trunk', local: sha, remote: sha }],
           worktrees: [],
           entries: [],
           prs: [],
@@ -732,11 +732,186 @@ describe('work of several tickets, repos and clones', () => {
     expect([fs.existsSync(at), has('feat/new')]).toEqual([true, true])
   })
 
+  /** Another clone of the origin on this machine, that no repo of the board names, with a worktree in it. */
+  function cloneWithTree(name: string, ticketId: number) {
+    const main = path.join(root, 'ideas')
+    execFileSync('git', ['clone', '-q', origin, main])
+    const run = gitIn(main)
+    run('config', 'user.email', 't@t')
+    run('config', 'user.name', 't')
+    const at = path.join(root, `idea-${name}`)
+    run('worktree', 'add', '-q', '-b', name, at)
+    fs.writeFileSync(path.join(at, 'idea.txt'), name)
+    gitIn(at)('add', '.')
+    gitIn(at)('commit', '-q', '-m', 'an idea')
+    features.addWorkspace(ticketId, { name, branch: name, path: at }, 'claude')
+    return { main, at, git: run, sha: gitIn(at)('rev-parse', 'HEAD') }
+  }
+
+  it('takes a worktree the ticket has in another clone of the repo, with its branch there', async () => {
+    const t = ticket('cancelled', '')
+    const idea = cloneWithTree('idea', t.id)
+    idea.git('push', '-q', 'origin', 'idea')
+    git('fetch', '-q')
+    // The branch is on GitHub too: in the first card alone, with what is here.
+    const all = await cards()
+    expect([all.pending.length, all.github.length, all.kept.length]).toEqual([1, 0, 0])
+    expect(all.pending[0]!.worktrees.map((w) => w.path)).toEqual([idea.at])
+    const r = await press(t.id)
+    expect(r).toMatchObject({ outcome: 'deleted', removed: [idea.at] })
+    expect(r.restore).toEqual([
+      `git -C ${idea.main} branch idea ${idea.sha}`,
+      `git -C ${idea.main} worktree add ${idea.at} idea`,
+      `git -C ${idea.main} push origin ${idea.sha}:refs/heads/idea`,
+    ])
+    expect([fs.existsSync(idea.at), has('idea', idea.main), has('idea', origin)]).toEqual([
+      false,
+      false,
+      false,
+    ])
+    expect(fs.existsSync(path.join(idea.main, '.git'))).toBe(true)
+    expect(await cards()).toEqual({ pending: [], github: [], kept: [] })
+  })
+
+  it('keeps in that clone what it keeps everywhere, and lets no agent near it', async () => {
+    const t = ticket('done', '')
+    const idea = cloneWithTree('idea', t.id)
+    expect((await rowOf(t.id)).warnings).toEqual(['unmerged'])
+    const item: DeleteItem = { ticketId: t.id, branch: 'idea', kind: 'local', sha: idea.sha, repoId }
+    const asAgent = async () =>
+      (await actions.deleteLeftovers(projectId, [item], 'codex', { agent: true }))[0]!.outcome
+    expect(await asAgent()).not.toBe('deleted')
+    // Landed and held by no worktree: what an agent may delete in the board's own checkout.
+    idea.git('merge', '-q', '--no-ff', '--no-edit', 'idea')
+    idea.git('push', '-q', 'origin', 'main')
+    gitIn(idea.at)('checkout', '-q', '--detach')
+    expect(await asAgent()).not.toBe('deleted')
+    expect(has('idea', idea.main)).toBe(true)
+    const report = await cleanup.cleanupReport(projectId)
+    const b = report.tickets[0]!.branches.find((x) => x.elsewhere)!
+    expect([b.can.local.ok, b.can.remote.ok, b.can.worktrees.ok]).toEqual([false, false, false])
+    // Taken up by a ticket in work, by its folder.
+    const seen = ticketItem(await rowOf(t.id))
+    const open = ticket('in_progress', '')
+    features.addWorkspace(open.id, { name: 'mine', branch: '', path: idea.at }, 'claude')
+    expect((await del([seen]))[0]).toMatchObject({ outcome: 'refused', why: { key: 'inUse' } })
+    expect(fs.existsSync(idea.at)).toBe(true)
+  })
+
+  it('leaves a clone by itself, a worktree of another repository, a folder in a checkout and a plain one', async () => {
+    const t = ticket('cancelled', '')
+    const alone = path.join(root, 'alone')
+    execFileSync('git', ['clone', '-q', origin, alone])
+    const foreign = path.join(root, 'foreign')
+    fs.mkdirSync(foreign)
+    const run = gitIn(foreign)
+    run('init', '-q', '-b', 'main')
+    run('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'x')
+    const tree = path.join(root, 'foreign-tree')
+    run('worktree', 'add', '-q', '-b', 'x', tree)
+    const plain = path.join(root, 'plain')
+    const inside = path.join(alone, 'inside')
+    for (const at of [plain, inside]) fs.mkdirSync(at)
+    for (const at of [alone, tree, plain, inside])
+      features.addWorkspace(t.id, { name: path.basename(at), branch: 'x', path: at }, 'claude')
+    const all = await cards()
+    expect(all.pending).toEqual([])
+    expect(all.kept.map((r) => r.why.key)).toEqual(Array.from({ length: 4 }, () => 'plainFolder'))
+  })
+
+  it('warns of a done ticket’s work also when that ticket is in another clone of the origin', async () => {
+    branch('feat/far', { onlyPushed: true })
+    const gaveUp = ticket('cancelled', 'feat/far')
+    const clone = path.join(root, 'clone')
+    execFileSync('git', ['clone', '-q', origin, clone])
+    const cloneId = dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId, name: 'clone', repoPath: clone, baseBranch: 'main' })
+      .returning()
+      .get().id
+    features.updateTicket(gaveUp.id, { repoId }, 'enrique')
+    ticket('done', 'feat/far', { repoId: cloneId })
+    const rows = (await cards()).github
+    expect(rows.find((r) => r.ticket.id === gaveUp.id)!.warnings).toEqual(['unmerged'])
+  })
+
+  it('keeps the commands of a half-done delete whose ticket was reopened', async () => {
+    const sha = branch('feat/taken', { pushed: true })
+    const t = ticket('cancelled', 'feat/taken')
+    const item = ticketItem(await rowOf(t.id))
+    const flag = path.join(root, 'pushing')
+    fs.writeFileSync(
+      path.join(origin, 'hooks', 'pre-receive'),
+      `#!/bin/sh\ntouch ${flag}\nwhile [ -e ${flag} ]; do sleep 0.05; done\n`,
+      { mode: 0o755 },
+    )
+    const running = del([item])
+    await expect.poll(() => fs.existsSync(flag), { timeout: 20_000 }).toBe(true)
+    features.updateTicket(t.id, { status: 'in_progress' }, 'enrique')
+    fs.rmSync(flag)
+    expect((await running)[0]).toMatchObject({ outcome: 'failed', why: { key: 'reopened' } })
+    const { stopped, tickets } = await cleanup.cleanupReport(projectId)
+    expect(tickets).toEqual([])
+    expect(stopped.map((r) => r.restore)).toEqual([[`git push origin ${sha}:refs/heads/feat/taken`]])
+  })
+
+  it('offers the newest commit first when a branch was brought back and deleted again', async () => {
+    const { noteAnswer } = await import('./cleanupStops')
+    const answer = (restore: string[], ok: boolean) =>
+      noteAnswer(projectId, {
+        ticketId: 1,
+        branch: 'one',
+        kind: 'ticket',
+        sha: null,
+        ok,
+        outcome: ok ? 'deleted' : 'failed',
+        reason: null,
+        removed: [],
+        unlinked: [],
+        restore,
+      })
+    const push = "git -C '/a branch b' push origin old:refs/heads/one"
+    answer(['git branch one old', push], false)
+    expect(answer(['git branch one new'], true).restore).toEqual([
+      'git branch one new',
+      'git branch one old',
+      push,
+    ])
+  })
+
   it('takes a lane before its parent, so that Delete all takes both', async () => {
     const parentSha = branch('feat/p')
     git('update-ref', 'refs/heads/feat/l', parentSha)
     const parent = ticket('cancelled', 'feat/p')
     ticket('done', 'feat/l', { parentId: parent.id, baseBranch: 'feat/p' })
+    const { pending } = await cards()
+    expect(pending.map((r) => r.warnings)).toEqual([[], []])
+    expect((await del(pending.map(ticketItem))).map((r) => r.outcome)).toEqual(['deleted', 'deleted'])
+  })
+
+  it('the same when both are only on GitHub, or the lane is in one more repo', async () => {
+    const at = branch('feat/p', { pushed: true })
+    git('push', '-q', 'origin', `${at}:refs/heads/feat/l`)
+    git('fetch', '-q')
+    git('update-ref', '-d', 'refs/heads/feat/p')
+    const parent = ticket('cancelled', 'feat/p')
+    ticket('done', 'feat/l', { parentId: parent.id, baseBranch: 'feat/p' })
+    const { github: there } = await cards()
+    expect(there.map((r) => r.warnings)).toEqual([[], []])
+    expect((await del(there.map(githubItem))).map((r) => r.outcome)).toEqual(['deleted', 'deleted'])
+
+    const back = newRepo('back', projectId)
+    back.git('branch', 'feat/l2')
+    git('update-ref', 'refs/heads/feat/p2', at)
+    git('update-ref', 'refs/heads/feat/l2', at)
+    const above = ticket('cancelled', 'feat/p2', { repoId })
+    ticket('done', '', {
+      parentId: above.id,
+      repos: [
+        { repoId, branch: 'feat/l2', baseBranch: 'feat/p2' },
+        { repoId: back.id, branch: 'feat/l2' },
+      ],
+    })
     const { pending } = await cards()
     expect(pending.map((r) => r.warnings)).toEqual([[], []])
     expect((await del(pending.map(ticketItem))).map((r) => r.outcome)).toEqual(['deleted', 'deleted'])

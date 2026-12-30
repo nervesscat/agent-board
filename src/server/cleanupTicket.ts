@@ -121,8 +121,8 @@ function ticketIn(report: CleanupReport, item: DeleteItem): LeftoverTicket {
 async function placeOf(report: CleanupReport, b: LeftoverBranch) {
   const repoPath = b.repo!.path
   const listed = await gitCache()(repoPath)
-  const { rows, clones } = await sharersOf(repoPath, listed)
-  const row = rows.find((r) => r.id === b.repo!.id)
+  const { rows, clones, everyRepo } = await sharersOf(repoPath, listed)
+  const row = everyRepo.find((r) => r.id === b.repo!.id)
   const github = !!report.repos.find((r) => r.id === b.repo!.id)?.github
   return { repoPath, rows, clones, github, slug: row?.githubRepo ?? null, owner: await githubOwner(repoPath) }
 }
@@ -211,7 +211,7 @@ export function deleteTicket(
 
     // What was shown, against what is there now.
     for (const was of seen.branches) {
-      const b = t.branches.find((x) => x.name === was.name && x.repo?.id === was.repoId)
+      const b = t.branches.find((x) => x.name === was.name && x.repo?.path === was.path)
       if (!b) continue
       if (b.stays) refuse(b.stays)
       if (was.remote && b.remote && b.remoteStays) refuse(b.remoteStays)
@@ -219,7 +219,7 @@ export function deleteTicket(
         refuse(why('moved', { name: b.name }))
     }
     for (const b of branches)
-      if (!seen.branches.some((was) => was.name === b.name && was.repoId === b.repo!.id))
+      if (!seen.branches.some((was) => was.name === b.name && was.path === b.repo!.path))
         refuse(why('appeared', { name: b.name }))
     for (const was of seen.worktrees) {
       const now = t.branches.flatMap((b) => b.worktrees).filter((w) => sameFolder(w.path, was.path))
@@ -237,14 +237,15 @@ export function deleteTicket(
     if (row?.warnings.includes('unmerged') && !accepts.has('unmerged')) refuse(why('unmerged'))
 
     // What could stop it half-way, before anything goes.
-    const places = new Map<number, Place>()
-    for (const b of branches) if (!places.has(b.repo!.id)) places.set(b.repo!.id, await placeOf(report, b))
-    const placeAt = (b: LeftoverBranch) => places.get(b.repo!.id)!
+    const places = new Map<string, Place>()
+    for (const b of branches)
+      if (!places.has(b.repo!.path)) places.set(b.repo!.path, await placeOf(report, b))
+    const placeAt = (b: LeftoverBranch) => places.get(b.repo!.path)!
     const branchOf = (w: LeftoverWorktree) =>
       branches.find((b) => b.worktrees.some((x) => x.path === w.path))!
     const paths = trees.map((w) => w.path)
-    const going = [...places].map(([id, { rows, clones }]) => {
-      const mine = branches.filter((b) => b.repo!.id === id)
+    const going = [...places].map(([at, { rows, clones }]) => {
+      const mine = branches.filter((b) => b.repo!.path === at)
       const named = (list: LeftoverBranch[]) => list.map((b) => b.name)
       return { rows, clones, names: named(mine), onOrigin: named(mine.filter(goesOnGithub)) }
     })
@@ -338,7 +339,9 @@ export function deleteGithub(item: DeleteItem, ctx: Ctx): Promise<DeleteResult> 
   return settle(ctx.projectId, item, async (done) => {
     const report = await closedReport(ctx.projectId, [item])
     const t = ticketIn(report, item)
-    const b = t.branches.find((x) => x.name === item.branch && x.repo?.id === item.repoId)
+    const named = t.branches.filter((x) => x.name === item.branch && x.repo?.id === item.repoId)
+    // Of two clones that know it, the one it is listed under.
+    const b = named.find((x) => x.remote) ?? named[0]
     if (!b) return
     if (b.stays) refuse(b.stays)
     if (!b.remote) {

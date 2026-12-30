@@ -7,7 +7,15 @@ import { db, schema } from '#/db'
 import type { Warning, Why } from '#/lib/cleanupCards'
 import { CLEANUP_DELETE_JOB } from '#/lib/cleanupResults'
 import { logActivity } from './activity'
-import { cleanupReport, folderKey, gitCommand, type LeftoverBranch, pathKey, sameFolder } from './cleanup'
+import {
+  cleanupReport,
+  clonesOfTicket,
+  folderKey,
+  gitCommand,
+  type LeftoverBranch,
+  pathKey,
+  sameFolder,
+} from './cleanup'
 import { closedReport, deleteGithub, deleteTicket } from './cleanupTicket'
 import { linksOut, takeDownTree, type Unlinked } from './cleanupWorktree'
 import {
@@ -69,7 +77,16 @@ const sha = z.string().regex(FULL_SHA, 'a full commit sha').nullable()
 /** What the page showed of a row it asks for: nothing that is not in it goes. */
 const Seen = z.object({
   branches: z
-    .array(z.object({ repoId: z.number().int(), name: z.string().min(1).max(250), local: sha, remote: sha }))
+    .array(
+      z.object({
+        repoId: z.number().int(),
+        /** The checkout it is in: the repo's, or another clone of it on this machine. */
+        path: z.string().min(1).max(1000),
+        name: z.string().min(1).max(250),
+        local: sha,
+        remote: sha,
+      }),
+    )
     .max(100),
   /** Each worktree, with the commit it was at and the key of its uncommitted changes (null when it had none). */
   worktrees: z
@@ -252,12 +269,16 @@ export async function deleteLeftovers(
     const r = results[i]!
     opts.onProgress?.({ done: ++landed, step: `${`#${r.ticketId} ${r.branch}`.trim()}: ${r.outcome}` })
   }
-  const groups = new Map<string, { repoPaths: string[]; at: number[] }>()
-  // A lane before the tickets above it: its work was merged into their branch, and is judged by it.
-  const depth = new Map<number, number>()
+  /** The human's by the ticket's stage: one after the other, a lane before the tickets above it. */
+  const byStage = (item: DeleteItem) => item.kind === 'ticket' || item.kind === 'github'
+  type Group = { key: string; repoPaths: string[]; at: number[] }
+  const groups: Group[] = []
+  const rows: { i: number; depth: number; key: string; repoPaths: string[] }[] = []
+  const clones = await Promise.all(
+    items.map((item) => (item.kind === 'ticket' ? clonesOfTicket(projectId, item.ticketId) : [])),
+  )
   items.forEach((item, i) => {
     const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, item.ticketId)).get()
-    depth.set(i, item.kind === 'ticket' && t ? depthOf(t) : 0)
     if (!t || t.projectId !== projectId) {
       results[i] = result(item, 'refused', `#${item.ticketId} is no ticket of this project`)
       return landedNow(i)
@@ -276,52 +297,57 @@ export async function deleteLeftovers(
       )
       return landedNow(i)
     }
-    const repoPaths = found.map((r) => r!.repoPath).sort()
+    const repoPaths = [...found.map((r) => r!.repoPath), ...clones[i]!].sort()
     const key = repoPaths.map((p) => pathKey(p)).join('\0')
-    if (!groups.has(key)) groups.set(key, { repoPaths, at: [] })
-    groups.get(key)!.at.push(i)
+    if (byStage(item)) return rows.push({ i, depth: depthOf(t), key, repoPaths })
+    const group = groups.find((g) => g.key === key)
+    if (group) group.at.push(i)
+    else groups.push({ key, repoPaths, at: [i] })
   })
-  for (const { at } of groups.values()) at.sort((a, b) => depth.get(b)! - depth.get(a)! || a - b)
-  await Promise.all(
-    [...groups.values()].map(({ repoPaths, at }) =>
-      inTurnOfAll(repoPaths, async () => {
-        // Origin's branches as they are now, not as of the last fetch: what goes here may have landed only
-        // in a branch deleted there since. A fetch that fails (no network) stops origin's items alone.
-        // One already under way may have read origin before that: a new one follows it.
-        const fetchErrors = new Map<string, string | null>()
-        for (const repoPath of repoPaths) {
-          if (fetchStatus(repoPath).fetching) await fetchRepo(repoPath, { force: true })
-          await fetchRepo(repoPath, { force: true })
-          fetchErrors.set(pathKey(repoPath), fetchStatus(repoPath).error)
+  // A lane's work was merged into the branch above it, and is judged by it: that one goes after.
+  const inOrder: Group[] = []
+  for (const { i, key, repoPaths } of rows.sort((a, b) => b.depth - a.depth || a.i - b.i)) {
+    const last = inOrder.at(-1)
+    if (last?.key === key) last.at.push(i)
+    else inOrder.push({ key, repoPaths, at: [i] })
+  }
+  // Origin's branches as they are now, not as of the last fetch: what goes here may have landed only
+  // in a branch deleted there since. A fetch that fails (no network) stops origin's items alone.
+  // One already under way may have read origin before that: a new one follows it. Once per request.
+  const fetchErrors = new Map<string, string | null>()
+  const fetchNow = async (repoPath: string) => {
+    if (fetchErrors.has(pathKey(repoPath))) return
+    if (fetchStatus(repoPath).fetching) await fetchRepo(repoPath, { force: true })
+    await fetchRepo(repoPath, { force: true })
+    fetchErrors.set(pathKey(repoPath), fetchStatus(repoPath).error)
+  }
+  const run = ({ repoPaths, at }: Group) =>
+    inTurnOfAll(repoPaths, async () => {
+      for (const repoPath of repoPaths) await fetchNow(repoPath)
+      // Only the board's own entries: one look at the project answers for all of them.
+      const asked = at.map((i) => items[i]!)
+      const entriesOnly = repoPaths.length ? null : await closedReport(projectId, asked)
+      for (const i of at) {
+        const item = items[i]!
+        const ctx = { projectId, actor, fetchErrors }
+        try {
+          results[i] =
+            item.kind === 'ticket'
+              ? await deleteTicket(item, ctx, entriesOnly)
+              : item.kind === 'github'
+                ? await deleteGithub(item, ctx)
+                : await deleteOne(projectId, item, actor, fetchErrors.get(pathKey(repoPaths[0]!)) ?? null)
+        } catch (err) {
+          results[i] = result(item, 'failed', gitSaid(err))
+        } finally {
+          // The ticket's git panel and the push dots read the checkout afresh.
+          for (const repoPath of repoPaths) dropListings(repoPath)
+          landedNow(i)
         }
-        // Only the board's own entries: one look at the project answers for all of them.
-        const entriesOnly = repoPaths.length
-          ? null
-          : await closedReport(
-              projectId,
-              at.map((i) => items[i]!),
-            )
-        for (const i of at) {
-          const item = items[i]!
-          const ctx = { projectId, actor, fetchErrors }
-          try {
-            results[i] =
-              item.kind === 'ticket'
-                ? await deleteTicket(item, ctx, entriesOnly)
-                : item.kind === 'github'
-                  ? await deleteGithub(item, ctx)
-                  : await deleteOne(projectId, item, actor, fetchErrors.get(pathKey(repoPaths[0]!)) ?? null)
-          } catch (err) {
-            results[i] = result(item, 'failed', gitSaid(err))
-          } finally {
-            // The ticket's git panel and the push dots read the checkout afresh.
-            for (const repoPath of repoPaths) dropListings(repoPath)
-            landedNow(i)
-          }
-        }
-      }),
-    ),
-  )
+      }
+    })
+  await Promise.all(groups.map(run))
+  for (const group of inOrder) await run(group)
   return results
 }
 
@@ -384,7 +410,7 @@ async function deleteOne(
   if (!t) return result(item, 'refused', `#${item.ticketId} is not done, cancelled or archived any more`)
   // One name may be a branch in each of the ticket's repos: only the one asked for is acted on.
   const repoId = item.repoId ?? t.repo?.id
-  const b = t.branches.find((x) => x.name === item.branch && x.repo?.id === repoId)
+  const b = t.branches.find((x) => x.name === item.branch && x.repo?.id === repoId && !x.elsewhere)
   if (!b) {
     const elsewhere = t.branches.filter((x) => x.name === item.branch && x.repo).map((x) => x.repo!)
     const where = elsewhere.map((r) => `${r.name} (repoId ${r.id})`).join(', ')

@@ -1372,6 +1372,8 @@ not: work never merged on a cancelled ticket was given up on purpose. The page h
 - **Pending to delete**: what is on this machine, one row per ticket. Its one Delete takes the ticket's
   worktrees and local branches, each branch's copy on GitHub (with an open PR of it closed) and the
   workspaces whose folder is gone. A folder git still lists but that is gone is dropped from git too.
+  A workspace may be a worktree of another clone of the repo on the machine: it goes the same way, with its
+  branch in that clone. A clone by itself, or a folder of any other kind, stays.
 - **Left on GitHub**: branches of closed tickets that are only there now. (The page says origin where the
   remote is no GitHub.)
 - **Not deleted**: what stays, and a delete that stopped, each with its reason; Retry goes on from there.
@@ -1389,7 +1391,7 @@ reopened, a branch that moved or that other work took up, a new worktree, a PR i
 since or a new warning is refused, with nothing touched. Then it goes in the order that keeps a way back
 longest: the PR is closed, the branch on GitHub deleted, the worktrees removed (those with uncommitted changes
 last), the local branch deleted, the old workspaces unregistered, the ticket's stage read again before each.
-The first step that fails ends the row, with what is left and the commands that restore what went
+The first step that fails ends the row, which keeps its reason, what is left and the commands that restore what went
 (`src/server/cleanupTicket.ts`, `src/lib/cleanupCards.ts`).
 
 **By where the work got, for agents** (MCP `cleanup_delete`, and the API's `local`, `remote` and `worktrees`,

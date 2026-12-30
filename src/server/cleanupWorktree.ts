@@ -52,7 +52,7 @@ export async function takeDownTree(
   // Looked for again: a link made since the check goes as a link too.
   const links = fs.existsSync(w.path) ? await linksOut(w.path) : []
   if (typeof links === 'string') return stopped('links', links)
-  const changed = await ctx.withChanges?.()
+  const changed = (await movedOn(w)) ?? (await ctx.withChanges?.())
   if (changed) return stopped('links', changed)
   const stuck: string[] = []
   await inBatches(links, async (l) => {
@@ -68,9 +68,8 @@ export async function takeDownTree(
   })
   if (stuck.length) return stopped('link', `${stuck.slice(0, 3).join(', ')}${stuck.length > 3 ? ', …' : ''}`)
   try {
-    // A commit made in it meanwhile leaves it clean, and may be in no branch: it stays.
-    if (fs.existsSync(w.path) && (await headSha(w.path)) !== w.head)
-      return stopped('git', `${w.path} has new commits`)
+    const moved = await movedOn(w)
+    if (moved) return stopped('git', moved)
     await removeWorktree(repoPath, w.path, { withChanges: !!ctx.withChanges })
   } catch (err) {
     return stopped('git', `${w.path}: ${gitSaid(err)}`)
@@ -81,6 +80,15 @@ export async function takeDownTree(
     ? `${gitHere} worktree add ${shellArg(w.path)} ${shellArg(w.branch)}`
     : `${gitHere} worktree add --detach ${shellArg(w.path)} ${w.head}`
   return { stop: null, unlinked, restore }
+}
+
+/** A commit made in the worktree meanwhile leaves it clean, and may be in no branch: it stays. */
+async function movedOn(w: LeftoverWorktree): Promise<string | null> {
+  if (!fs.existsSync(w.path)) return null
+  // On a branch with no commit yet HEAD names none, and git lists it as zeros.
+  const head = await headSha(w.path).catch(() => null)
+  const none = !w.head || /^0+$/.test(w.head)
+  return head === w.head || (none && !head) ? null : `${w.path} has new commits`
 }
 
 /**
