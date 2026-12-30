@@ -1725,7 +1725,7 @@ function OtherRepos({
   return (
     <div className="space-y-2">
       <Tip content={tr('ticketPage.otherReposTip')}>
-        <Label className="text-xs text-muted-foreground">{tr('ticketPage.otherRepos')}</Label>
+        <Label className="mb-1 text-xs text-muted-foreground">{tr('ticketPage.otherRepos')}</Label>
       </Tip>
       {others.map((r) => (
         <div
