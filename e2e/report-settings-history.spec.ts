@@ -77,7 +77,7 @@ test('an agent’s change of the prompt is flagged until the human accepts it; t
   await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { prompt: 'Mine.' } }))
   await page.goto(`/projects/${project.id}/daily`)
   const notices = page.getByRole('region', { name: 'Changes by agents to review' })
-  await expect(page.getByText('Report settings', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Report settings' })).toBeVisible()
   await expect(notices).toHaveCount(0)
 
   await ok(agent.patch(`/api/projects/${project.id}/report-settings`, { data: { prompt: 'Theirs.' } }))

@@ -163,9 +163,9 @@ export function GettingStartedEntry() {
         >
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-sm font-medium">
+              <h2 className="text-sm font-medium">
                 {t('gettingStarted.title', { done: o.done, total: o.steps.length })}
-              </p>
+              </h2>
             </div>
             <DismissButton
               onClick={() => {

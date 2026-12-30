@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { cn } from 'cn'
 
 import { DelayedLoading } from '#/components/Loading'
 import { ReportPromptSettings } from '#/components/daily/ReportPromptSettings'
@@ -32,26 +33,27 @@ export function ReportSettingsPanel({ projectId }: { projectId: number }) {
 
   return (
     <section className="rounded-lg border" aria-label={t('reportSettings.region')}>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => {
-          setOpen(!open)
-          setDrawn(true)
-        }}
-        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-4 py-3 text-left hover:bg-muted/30"
-      >
-        {open ? (
-          <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
-        ) : (
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-        )}
-        <span className="text-sm font-medium">{t('reportSettings.title')}</span>
-        {/* Off is what the report's switch says, right above. */}
-        {settings.enabled && (
-          <span className="text-xs text-muted-foreground">{describeSchedule(settings, t)}</span>
-        )}
-      </button>
+      <h2 className="text-sm font-medium">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => {
+            setOpen(!open)
+            setDrawn(true)
+          }}
+          className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-4 py-3 text-left hover:bg-muted/30"
+        >
+          <ChevronRight
+            className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')}
+            aria-hidden
+          />
+          {t('reportSettings.title')}
+          {/* Off is what the report's switch says, right above. */}
+          {settings.enabled && (
+            <span className="text-xs font-normal text-muted-foreground">{describeSchedule(settings, t)}</span>
+          )}
+        </button>
+      </h2>
       {drawn && (
         <div hidden={!open} className="space-y-6 border-t p-4">
           <ReportPromptSettings projectId={projectId} settings={settings} />

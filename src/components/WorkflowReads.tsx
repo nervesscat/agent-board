@@ -42,7 +42,7 @@ export function WhatAgentsRead({
       data-reads
     >
       <FoldSummary className="w-full gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground">
-        {t('workflowReads.title')}
+        <h2>{t('workflowReads.title')}</h2>
       </FoldSummary>
       <div className="border-t p-3">
         {error ? (
