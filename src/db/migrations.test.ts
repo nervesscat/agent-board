@@ -42,6 +42,12 @@ function databaseAt(lastTag: string, file = ':memory:') {
   return sqlite
 }
 
+/**
+ * The migrations before 20261230024348_keep_saved_review_rounds, which writes a number into saved rounds: the tests that
+ * compare the workflow columns byte for byte with what an earlier migration left stop there.
+ */
+const beforeRoundsKept = migrationsUpTo('20261229124753_striped_vivisector')
+
 const columns = (sqlite: Database.Database, table: string) =>
   (sqlite.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name)
 
@@ -2234,7 +2240,7 @@ describe('0066_drop_workflow_instruction_edits', () => {
       unknown
     >[]
 
-    migrate(drizzle(sqlite), { migrationsFolder: folder })
+    migrate(drizzle(sqlite), { migrationsFolder: beforeRoundsKept })
 
     expect(JSON.parse(tweaks(sqlite, mixed)!)).toEqual({
       standard: {
@@ -3104,7 +3110,7 @@ describe('0066_drop_workflow_instruction_edits (from 0065_project_workflow)', ()
       unknown
     >[]
 
-    migrate(drizzle(sqlite), { migrationsFolder: folder })
+    migrate(drizzle(sqlite), { migrationsFolder: beforeRoundsKept })
 
     expect(JSON.parse(tweaks(sqlite, mixed)!)).toEqual({
       standard: {
@@ -3198,7 +3204,7 @@ describe('20261202125431_project_custom_workflows', () => {
       unknown
     >[]
 
-    migrate(drizzle(sqlite), { migrationsFolder: folder })
+    migrate(drizzle(sqlite), { migrationsFolder: beforeRoundsKept })
 
     expect(columns(sqlite, 'projects')).toContain('workflow_custom')
     const after = withoutPrincipal(sqlite.prepare('SELECT * FROM projects ORDER BY id').all()) as Record<
