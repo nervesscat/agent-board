@@ -1,8 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
+import { errorMessage } from '#/lib/api'
 import { cn } from 'cn'
 
 /** How long a load may take before it says that it is slow and offers to start again. */
@@ -52,6 +54,38 @@ export function LoadProblem({
     >
       <span className="min-w-0 break-words">{slow ? t('loading.slow') : text}</span>
       <RetryButton onRetry={onRetry} />
+    </div>
+  )
+}
+
+/**
+ * In the place of a page, or of a page's list, that could not be read: what failed and why, and the button that asks
+ * again. Not an empty state: nothing here says that there is nothing.
+ */
+export function LoadFailed({
+  error,
+  text,
+}: {
+  error: unknown
+  /** What failed, in words of its own. */ text?: string
+}) {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
+  return (
+    <div
+      role="alert"
+      data-slot="load-failed"
+      className="motion-arrive flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground"
+    >
+      <p className="max-w-full wrap-anywhere">
+        {text ?? t('loading.failed', { error: errorMessage(error) })}
+      </p>
+      {/* Whatever the page asked for and did not get. */}
+      <RetryButton
+        onRetry={() =>
+          void qc.refetchQueries({ type: 'active', predicate: (query) => query.state.status === 'error' })
+        }
+      />
     </div>
   )
 }

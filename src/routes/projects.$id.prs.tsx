@@ -8,6 +8,7 @@ import { z } from 'zod'
 
 import { ChipTabs } from '#/components/Chips'
 import { Empty } from '#/components/Empty'
+import { LoadFailed } from '#/components/LoadProblem'
 import { PrState } from '#/components/PrState'
 import { RefreshButton } from '#/components/RefreshButton'
 import { ReviewResultDialog, VERDICT_OUTDATED, verdictTone } from '#/components/ReviewResult'
@@ -289,7 +290,7 @@ function PrQueue() {
       <ScopeErrors head={head} />
       {!data ? (
         error ? (
-          <Empty>{tr('prQueue.loadError', { error: errorMessage(error) })}</Empty>
+          <LoadFailed error={error} text={tr('prQueue.loadError', { error: errorMessage(error) })} />
         ) : (
           <Skeleton className="h-40" />
         )

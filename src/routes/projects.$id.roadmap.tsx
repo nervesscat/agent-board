@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { Actor } from '#/components/Actor'
 import { ChipTabs } from '#/components/Chips'
 import { DatePicker } from '#/components/DatePicker'
+import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { Empty } from '#/components/Empty'
@@ -370,7 +371,7 @@ function Roadmap() {
         </p>
       )}
       {error && !data ? (
-        <p className="text-sm break-words text-destructive">{errorMessage(error)}</p>
+        <LoadFailed error={error} />
       ) : isLoading ? (
         <DelayedLoading label={tr('loading.roadmap')}>
           <div className="overflow-hidden rounded-lg border bg-card" aria-hidden>

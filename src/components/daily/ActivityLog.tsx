@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Actor } from '#/components/Actor'
 import { Empty } from '#/components/Empty'
+import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { RowProjectName } from '#/components/Scope'
@@ -69,7 +70,7 @@ export function ActivityLog({
   // An empty previous day kept while this one loads is not this day's answer: no empty message yet.
   if (!activity || (stale && !activity.length))
     return failed ? (
-      <Empty>{t('daily.loadError', { error: errorMessage(failed) })}</Empty>
+      <LoadFailed error={failed} text={t('daily.loadError', { error: errorMessage(failed) })} />
     ) : (
       <DelayedLoading label={t('loading.activity')}>
         <SkeletonCard lines={5} />

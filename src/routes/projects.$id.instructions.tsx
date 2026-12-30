@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { InstructionsHistory, instructionChangesKey } from '#/components/InstructionsHistory'
+import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { RichEditor } from '#/components/RichEditor'
@@ -47,7 +48,9 @@ function InstructionsPage() {
         <Instructions key={id} projectId={id} saved={p.instructions} />
       ) : (
         <InstructionsSection>
-          {!error && (
+          {error ? (
+            <LoadFailed error={error} />
+          ) : (
             <DelayedLoading label={t('loading.instructions')} room="h-46">
               <div className="rounded-md border p-4">
                 <SkeletonText lines={8} />

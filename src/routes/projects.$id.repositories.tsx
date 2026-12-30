@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Empty } from '#/components/Empty'
+import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
 import { RepoDialog } from '#/components/RepoDialog'
 import { Button } from '#/components/ui/button'
@@ -25,7 +26,7 @@ function RepositoriesRoute() {
 function Repositories() {
   const { t } = useTranslation()
   const { id } = Route.useParams()
-  const { data: project, isLoading } = useProject(id)
+  const { data: project, isLoading, error } = useProject(id)
   const hydrated = useHydrated()
   const [editing, setEditing] = useState<Repo | null>(null)
   const [editOpen, setEditOpen] = useState(false)
@@ -48,6 +49,8 @@ function Repositories() {
             ))}
           </div>
         </DelayedLoading>
+      ) : !project ? (
+        <LoadFailed error={error} />
       ) : repos.length ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {repos.map((r) => (

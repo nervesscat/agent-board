@@ -28,6 +28,7 @@ import { Empty } from '#/components/Empty'
 import { GettingStarted } from '#/components/GettingStarted'
 import { useSettleInstructions } from '#/components/InstructionsHistory'
 import { Leftovers } from '#/components/Leftovers'
+import { LoadFailed } from '#/components/LoadProblem'
 import { Markdown } from '#/components/Markdown'
 import { Notes } from '#/components/Notes'
 import { ScopeErrors } from '#/components/Scope'
@@ -90,7 +91,8 @@ export function Summary({
   const now = onServerClock(Date.now(), useServerOffset(data?.generatedAt))
   if (isLoading) return <SummarySkeleton />
   // A refetch that fails keeps the summary it had: the error is a line above it, and the open notes stay.
-  if (!data) return <Empty>{tr('overview.loadError', { error: errorMessage(error) })}</Empty>
+  if (!data)
+    return <LoadFailed error={error} text={tr('overview.loadError', { error: errorMessage(error) })} />
   const refreshError = error ? (
     <p role="alert" className="text-sm break-words text-destructive">
       {tr('overview.loadError', { error: errorMessage(error) })}

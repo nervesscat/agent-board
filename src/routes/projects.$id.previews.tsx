@@ -8,6 +8,7 @@ import type { TFunction } from 'i18next'
 import { z } from 'zod'
 
 import { Empty } from '#/components/Empty'
+import { LoadFailed } from '#/components/LoadProblem'
 import { Loading } from '#/components/Loading'
 import {
   answersOn,
@@ -179,7 +180,8 @@ function Previews() {
           onChange={() => void refetch()}
         />
       )}
-      {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
+      {error && !data && <LoadFailed error={error} />}
+      {error && data && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
       <ScopeErrors head={head} />
       {isLoading || !known ? (
         <PreviewsLoading />

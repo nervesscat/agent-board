@@ -2,13 +2,13 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { InfoTip } from '#/components/InfoTip'
+import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
 import { ProjectFolders } from '#/components/ProjectFolders'
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { ProjectsPage } from '#/components/ProjectsPage'
 import { isCombined } from '#/lib/combined'
-import { errorMessage } from '#/lib/api'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { useHydrated } from '#/lib/useHydrated'
@@ -65,7 +65,7 @@ function Folders() {
           workFolder={project.workFolder}
         />
       ) : isError ? (
-        <p className="text-sm text-destructive">{errorMessage(error)}</p>
+        <LoadFailed error={error} />
       ) : null}
     </div>
   )

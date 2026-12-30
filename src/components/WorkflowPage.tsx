@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { Empty } from '#/components/Empty'
 import { InfoTip } from '#/components/InfoTip'
 import {
   AddStepSelect,
@@ -13,6 +12,7 @@ import {
   RenameWorkflowDialog,
   copyChoices,
 } from '#/components/WorkflowCustom'
+import { LoadFailed } from '#/components/LoadProblem'
 import { ComplexityPicker, PresetSwitcher } from '#/components/WorkflowPresets'
 import { TagMap } from '#/components/WorkflowTags'
 import { WhatAgentsRead, readsKey } from '#/components/WorkflowReads'
@@ -197,7 +197,13 @@ export function WorkflowPage({
   useEffect(() => {
     if (gone) setSelected(null)
   }, [gone])
-  if (error) return <Empty>{errorMessage(error)}</Empty>
+  if (error && !data)
+    return (
+      <div className="max-w-6xl space-y-6">
+        <h1 className="text-xl font-semibold tracking-tight">{tr('workflowPage.title')}</h1>
+        <LoadFailed error={error} />
+      </div>
+    )
   if (!data || !current || !workflow || !viewed) return <WorkflowSkeleton />
 
   /** The preset's tweak as it is saved now, changed by `build`, saved in place of it. */

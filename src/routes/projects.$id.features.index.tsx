@@ -20,8 +20,8 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
-import { Empty } from '#/components/Empty'
 import { FilterCount } from '#/components/FilterCount'
+import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
 import { NewTicket } from '#/components/NewTicket'
 import { toastRefusal } from '#/components/Needs'
@@ -518,7 +518,7 @@ function Features() {
             </div>
           )
         ) : unread ? (
-          <Empty>{t('ticketList.loadError', { error: errorMessage(unread) })}</Empty>
+          <LoadFailed error={unread} text={t('ticketList.loadError', { error: errorMessage(unread) })} />
         ) : view === 'archived' ? (
           archiveLoading ? (
             <RowsLoading />

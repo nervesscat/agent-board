@@ -46,6 +46,7 @@
     "slow": "连接较慢，仍在加载",
     "retry": "重试",
     "ticketFailed": "无法加载此 ticket",
+    "failed": "无法加载此页面：{{error}}",
     "projects": "正在加载项目…"
   },
   "shell": {

@@ -46,6 +46,7 @@
     "slow": "Koneksi lambat, masih memuat",
     "retry": "Coba lagi",
     "ticketFailed": "Tiket ini tidak dapat dimuat",
+    "failed": "Tidak bisa memuat halaman ini: {{error}}",
     "projects": "Memuat proyek…"
   },
   "shell": {

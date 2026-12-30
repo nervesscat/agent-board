@@ -46,6 +46,7 @@
     "slow": "Bağlantı yavaş, hâlâ yükleniyor",
     "retry": "Yeniden dene",
     "ticketFailed": "Bu ticket yüklenemedi",
+    "failed": "Bu sayfa yüklenemedi: {{error}}",
     "projects": "Projeler yükleniyor…"
   },
   "shell": {

@@ -16,6 +16,7 @@ import {
   whyText,
 } from '#/components/CleanupRows'
 import { Empty } from '#/components/Empty'
+import { LoadFailed } from '#/components/LoadProblem'
 import { TitleTip } from '#/components/TitleTip'
 import { DelayedLoading } from '#/components/Loading'
 import { RefreshButton } from '#/components/RefreshButton'
@@ -364,7 +365,8 @@ function Cleanup() {
         </div>
         <RefreshButton busy={isFetching} spinning={spinning} onClick={() => void refetch()} />
       </div>
-      {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
+      {error && !data && <LoadFailed error={error} />}
+      {error && data && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
       <ScopeErrors head={head} />
       {combined && full.isLoading && (
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">

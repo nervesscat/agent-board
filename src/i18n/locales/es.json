@@ -46,6 +46,7 @@
     "slow": "Conexión lenta, sigue cargando",
     "retry": "Reintentar",
     "ticketFailed": "No se pudo cargar este ticket",
+    "failed": "No se pudo cargar esta página: {{error}}",
     "projects": "Cargando proyectos…"
   },
   "shell": {

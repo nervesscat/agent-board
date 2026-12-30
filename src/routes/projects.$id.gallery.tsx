@@ -20,6 +20,7 @@ import { ChipToggles } from '#/components/Chips'
 import { DatePicker } from '#/components/DatePicker'
 import { Empty } from '#/components/Empty'
 import { FileGrid } from '#/components/FileGallery'
+import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
 import { LeftOut, ScopeErrors } from '#/components/Scope'
 import { Button } from '#/components/ui/button'
@@ -239,7 +240,7 @@ function GalleryPage() {
 
       <ScopeErrors head={head} />
       {error ? (
-        <Empty>{t('gallery.page.loadError', { error: errorMessage(error) })}</Empty>
+        <LoadFailed error={error} text={t('gallery.page.loadError', { error: errorMessage(error) })} />
       ) : isPending || (isPlaceholderData && !files.length) ? (
         <DelayedLoading label={t('loading.files')}>
           <div aria-hidden className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">

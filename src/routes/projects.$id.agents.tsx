@@ -10,6 +10,7 @@ import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Empty } from '#/components/Empty'
 import { FacePicker } from '#/components/FacePicker'
 import { InfoTip } from '#/components/InfoTip'
+import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
 import { SendBackStatsPanel } from '#/components/SendBackStats'
 import { Markdown } from '#/components/Markdown'
@@ -111,7 +112,9 @@ function Agents() {
         />
       )}
       {!project ? (
-        !projectError && (
+        projectError ? (
+          <LoadFailed error={projectError} />
+        ) : (
           <DelayedLoading label={tr('loading.agents')} className="divide-y rounded-lg border">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="flex h-13 items-center gap-3 px-4">

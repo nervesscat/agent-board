@@ -46,6 +46,7 @@
     "slow": "Slow connection, still loading",
     "retry": "Retry",
     "ticketFailed": "Could not load this ticket",
+    "failed": "Could not load this page: {{error}}",
     "projects": "Loading projects…"
   },
   "shell": {
