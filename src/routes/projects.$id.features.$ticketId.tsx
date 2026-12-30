@@ -1555,10 +1555,10 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
                   </span>
                 </Button>
               </Tip>
-              <Tip content={tr('ticketPage.edit')}>
+              <Tip content={tr('postTools.edit')}>
                 <Button type="button" variant="ghost" size="xs" onClick={open}>
                   <Pencil />
-                  <span className="sr-only">{tr('ticketPage.edit')}</span>
+                  <span className="sr-only">{tr('postTools.edit')}</span>
                 </Button>
               </Tip>
             </>
@@ -2169,7 +2169,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
             <Tip
               content={
                 subtask || !tasks.some((s) => s.parentId === task.id)
-                  ? tr('ticketPage.removeTask')
+                  ? tr('lists.remove')
                   : tr('ticketPage.removeTaskSubtasks')
               }
             >
@@ -2733,7 +2733,7 @@ function Lanes({
                   className="underline underline-offset-2 hover:text-foreground"
                   onClick={() => onFilter(NO_FILTER)}
                 >
-                  {tr('ticketPage.clearFilters')}
+                  {tr('roadmap.filters.reset')}
                 </button>
               </div>
             )}
@@ -3358,7 +3358,7 @@ function SummaryReplies({ postId, count }: { postId: number; count: number }) {
         className="mt-2 flex items-center gap-0.5"
       >
         <ActionButton
-          label={open ? tr('ticketPage.hideRepliesLabel') : count ? label : tr('ticketPage.replyLabel')}
+          label={open ? tr('ticketPage.hideRepliesLabel') : count ? label : tr('thread.reply')}
           tip={
             open
               ? tr('ticketPage.hideReplies')
@@ -3584,7 +3584,7 @@ function PostCard({
           className="mt-2 flex items-center gap-0.5"
         >
           <ActionButton
-            label={thread ? tr('ticketPage.hideRepliesLabel') : replies ? count : tr('ticketPage.replyLabel')}
+            label={thread ? tr('ticketPage.hideRepliesLabel') : replies ? count : tr('thread.reply')}
             tip={
               thread
                 ? tr('ticketPage.hideReplies')
@@ -4051,12 +4051,12 @@ function WorkspacesPanel({
                 {(git?.repos.length ?? 0) > 1 && 'repo' in w && w.repo && (
                   <span className="font-mono text-[11px] text-muted-foreground">{w.repo.name}</span>
                 )}
-                <Tip content={tr('ticketPage.removeTask')}>
+                <Tip content={tr('lists.remove')}>
                   <button
                     type="button"
                     className="ml-auto inline-flex size-6 items-center justify-center focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
                     onClick={() => remove.mutate({ id: w.id, name: w.name })}
-                    aria-label={tr('ticketPage.removeTask')}
+                    aria-label={tr('lists.remove')}
                   >
                     <X className="size-3.5 text-muted-foreground" />
                   </button>

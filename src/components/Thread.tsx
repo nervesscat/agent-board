@@ -105,7 +105,7 @@ export function CommentItem({
         <Attachments items={c.attachments} />
         <div role="group" aria-label={t('thread.replyActions')} className="mt-1 flex items-center gap-0.5">
           {depth === 0 && onReply && (
-            <ActionButton label={t('thread.replyLabel')} tip={t('thread.reply')} onClick={onReply}>
+            <ActionButton label={t('thread.reply')} tip={t('thread.reply')} onClick={onReply}>
               <Reply />
             </ActionButton>
           )}
@@ -198,7 +198,7 @@ export function Thread({
           <div className="text-xs text-muted-foreground">
             {t('thread.replyingTo', { name: comments.find((c) => c.id === replyTo)?.author })} ·{' '}
             <button type="button" className="underline" onClick={() => setReplyTo(null)}>
-              {t('thread.cancel')}
+              {t('common.cancel')}
             </button>
           </div>
         )}

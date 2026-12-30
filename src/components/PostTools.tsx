@@ -127,12 +127,12 @@ export function PostActions({
       )}
     >
       {children}
-      <ActionButton label={t('postTools.editLabel')} tip={t('postTools.edit')} onClick={onEdit}>
+      <ActionButton label={t('postTools.edit')} tip={t('postTools.edit')} onClick={onEdit}>
         <Pencil />
       </ActionButton>
       <AlertDialog>
         <AlertDialogTrigger
-          render={<ActionButton label={t('postTools.deleteLabel')} tip={t('postTools.delete')} />}
+          render={<ActionButton label={t('postTools.delete')} tip={t('postTools.delete')} />}
         >
           <TrashIcon />
         </AlertDialogTrigger>
