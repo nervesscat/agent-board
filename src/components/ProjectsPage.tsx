@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { AgentAvatar } from '#/components/AgentAvatar'
 import { Empty } from '#/components/Empty'
 import { DelayedLoading } from '#/components/Loading'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { MODULES } from '#/components/ProjectSidebar'
 import { LeftOut, ScopeErrors } from '#/components/Scope'
 import { Button } from '#/components/ui/button'
@@ -59,7 +60,7 @@ export function ProjectsPage({ scope, page }: { scope: string; page: OwnPage }) 
   return (
     <div className="max-w-3xl space-y-4">
       <div className="flex items-center gap-1.5">
-        <h1 className="text-xl font-semibold tracking-tight">{layoutLabel(page, t)}</h1>
+        <h1 className={PAGE_TITLE}>{layoutLabel(page, t)}</h1>
         <LeftOut head={data} />
       </div>
       <ScopeErrors head={data} />

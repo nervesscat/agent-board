@@ -22,6 +22,7 @@ import { Empty } from '#/components/Empty'
 import { FileGrid } from '#/components/FileGallery'
 import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { LeftOut, ScopeErrors } from '#/components/Scope'
 import { Button } from '#/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
@@ -166,7 +167,7 @@ function GalleryPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-1.5">
-        <h1 className="text-xl font-semibold tracking-tight">{t('gallery.page.title')}</h1>
+        <h1 className={PAGE_TITLE}>{t('gallery.page.title')}</h1>
         <LeftOut head={head} />
       </div>
 

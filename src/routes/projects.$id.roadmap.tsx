@@ -12,6 +12,7 @@ import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { Empty } from '#/components/Empty'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { LeftOut, RowProjectName, ScopeErrors } from '#/components/Scope'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
@@ -290,9 +291,9 @@ function Roadmap() {
   }
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-1.5">
-          <h1 className="text-xl font-semibold tracking-tight">{tr('roadmap.title')}</h1>
+          <h1 className={PAGE_TITLE}>{tr('roadmap.title')}</h1>
           <LeftOut head={head} />
         </div>
         <ChipTabs

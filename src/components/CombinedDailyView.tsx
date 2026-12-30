@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { DayPicker } from '#/components/DailyView'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { LeftOut, ScopeErrors } from '#/components/Scope'
 import { ActivityLog } from '#/components/daily/ActivityLog'
 import { REPORT_STATUS, statusLabel } from '#/components/daily/status'
@@ -34,9 +35,9 @@ export function CombinedDailyView({
   })
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start gap-3">
+      <div className="mb-4 flex flex-wrap items-start gap-3">
         <div className="flex min-w-0 items-center gap-1.5">
-          <h1 className="text-xl font-semibold tracking-tight">{t('daily.title')}</h1>
+          <h1 className={PAGE_TITLE}>{t('daily.title')}</h1>
           <LeftOut head={data} />
         </div>
         <DayPicker date={date} onDate={onDate} />

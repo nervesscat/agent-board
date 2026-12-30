@@ -1,8 +1,10 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { cn } from 'cn'
 
 import { DelayedLoading } from '#/components/Loading'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { ProjectShell } from '#/components/ProjectSidebar'
 import { PhoneGettingStarted, Summary, SummarySkeleton } from '#/components/Summary'
 import {
@@ -73,7 +75,7 @@ function Home() {
   const scope = scopeOfChoice(choice)
   const body = (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold tracking-tight">{t('shell.home')}</h1>
+      <h1 className={cn(PAGE_TITLE, 'mb-4')}>{t('shell.home')}</h1>
       {choice.kind === 'pending' ? (
         <DelayedLoading label={t('loading.tickets')}>
           <SummarySkeleton />

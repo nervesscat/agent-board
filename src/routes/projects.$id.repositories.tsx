@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Empty } from '#/components/Empty'
 import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { RepoDialog } from '#/components/RepoDialog'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
@@ -13,6 +14,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { ProjectsPage } from '#/components/ProjectsPage'
 import { isCombined } from '#/lib/combined'
 import type { Repo } from '#/lib/api'
+import { layoutLabel } from '#/lib/layout'
 import { useProject } from '#/lib/project'
 import { useHydrated } from '#/lib/useHydrated'
 
@@ -34,9 +36,9 @@ function Repositories() {
   // Only this project's repos; one moved to another project (edit dialog) leaves the list.
   const repos = project?.repos ?? []
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight">{t('repositories.title')}</h1>
+        <h1 className={PAGE_TITLE}>{layoutLabel('nav.repositories', t)}</h1>
         <Button onClick={() => setAdding(true)}>
           <Plus data-icon="inline-start" /> {t('repositories.new')}
         </Button>

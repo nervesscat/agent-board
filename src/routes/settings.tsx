@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { BackToModule } from '#/components/BackToModule'
 import { BoardSettings } from '#/components/BoardSettings'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { ProjectSettings } from '#/components/ProjectSettings'
 import { SectionList, SectionPicker, useSections } from '#/components/SectionIndex'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
@@ -98,7 +99,7 @@ function Settings() {
       <div ref={page} className="w-full max-w-3xl min-w-0 space-y-6">
         <div className="space-y-2">
           <BackToModule />
-          <h1 className="text-xl font-semibold tracking-tight">{t('settings.title')}</h1>
+          <h1 className={PAGE_TITLE}>{t('settings.title')}</h1>
         </div>
         <Tabs
           value={tab ?? 'board'}

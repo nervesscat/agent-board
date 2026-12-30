@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { DatePicker } from '#/components/DatePicker'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { ActivityLog } from '#/components/daily/ActivityLog'
 import { PushedTodayBadge } from '#/components/daily/PushedToday'
 import { ReportCalendar } from '#/components/daily/ReportCalendar'
@@ -52,11 +53,11 @@ export function DailyView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start gap-3">
+      <div className="mb-4 flex flex-wrap items-start gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight">{t('daily.title')}</h1>
+          <h1 className={PAGE_TITLE}>{t('daily.title')}</h1>
           {projectId !== undefined && (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
+            <div className="mt-1 flex flex-wrap items-center gap-2">
               {/* Nothing is ever pushed from a project with no code. */}
               {project && hasGitSide(project.kinds) && <PushedTodayBadge projectId={projectId} />}
               <ShiftClock projectId={projectId} />

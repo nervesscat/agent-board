@@ -19,6 +19,7 @@ import {
   PreviewLog,
   previewActive,
 } from '#/components/Preview'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { RefreshButton } from '#/components/RefreshButton'
 import { LeftOut, RowProjectName, ScopeErrors } from '#/components/Scope'
 import {
@@ -159,7 +160,7 @@ function Previews() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex items-center gap-1.5">
-          <h1 className="text-xl font-semibold tracking-tight">{t('settings.board.previews.title')}</h1>
+          <h1 className={PAGE_TITLE}>{t('settings.board.previews.title')}</h1>
           <LeftOut head={head} />
         </div>
         <div className="flex min-w-0 items-center gap-2">

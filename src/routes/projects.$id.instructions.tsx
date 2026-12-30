@@ -11,6 +11,7 @@ import { InstructionsHistory, instructionChangesKey } from '#/components/Instruc
 import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { RichEditor } from '#/components/RichEditor'
 import { SaveState } from '#/components/SaveState'
 import { TitleTip } from '#/components/TitleTip'
@@ -71,13 +72,13 @@ function InstructionsPage() {
 function InstructionsSection({ action, children }: { action?: ReactNode; children: ReactNode }) {
   const { t } = useTranslation()
   return (
-    <section aria-label={t('instructions.sectionLabel')} className="space-y-3">
+    <section aria-label={t('instructions.sectionLabel')} className="space-y-4">
       <div className="flex min-h-7 items-center justify-between gap-3">
         <TitleTip
           as="h1"
           heading={t('instructions.pageTitle')}
           about={t('instructions.pageDescription')}
-          className="text-xl font-semibold tracking-tight"
+          className={PAGE_TITLE}
         />
         {action}
       </div>

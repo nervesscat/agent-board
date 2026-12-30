@@ -11,6 +11,7 @@ import { AgentPicker, CopyBlock } from '#/components/AgentPicker'
 import { AgentNameField, AgentTokenList, useAgentToken } from '#/components/AgentTokens'
 import { FoldSummary } from '#/components/FoldSummary'
 import { InfoTip } from '#/components/InfoTip'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { SkillInstallButton, useSkillToken } from '#/components/SkillInstall'
 import { Button } from '#/components/ui/button'
@@ -202,7 +203,7 @@ function ConnectAgents() {
     <div className="max-w-3xl space-y-6">
       <div className="space-y-2">
         <BackToModule />
-        <h1 className="text-xl font-semibold tracking-tight">{t('connect.title')}</h1>
+        <h1 className={PAGE_TITLE}>{t('connect.title')}</h1>
       </div>
 
       <AgentPicker

@@ -4,12 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { InfoTip } from '#/components/InfoTip'
 import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { ProjectFolders } from '#/components/ProjectFolders'
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { ProjectsPage } from '#/components/ProjectsPage'
 import { isCombined } from '#/lib/combined'
 import { hasGitSide } from '#/lib/kinds'
+import { layoutLabel } from '#/lib/layout'
 import { useProject } from '#/lib/project'
 import { useHydrated } from '#/lib/useHydrated'
 
@@ -30,9 +32,9 @@ function Folders() {
   const { data: project, isLoading, isError, error } = useProject(id)
   const hydrated = useHydrated()
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-3xl space-y-4">
       <div className="flex items-center gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">{t('projectSettings.folders.title')}</h1>
+        <h1 className={PAGE_TITLE}>{layoutLabel('nav.folders', t)}</h1>
         <InfoTip
           label={t('infoTip.about', { name: t('projectSettings.folders.title') })}
           text={t('projectSettings.folders.description')}

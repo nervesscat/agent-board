@@ -25,6 +25,7 @@ import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
 import { NewTicket } from '#/components/NewTicket'
 import { toastRefusal } from '#/components/Needs'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { ScopeErrors } from '#/components/Scope'
 import { tagTextClass } from '#/components/Tag'
 import { WORK_STATE_ICON } from '#/components/WorkStatus'
@@ -429,7 +430,7 @@ function Features() {
             its own on a phone, and left the screen on a tablet. */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-4 lg:flex lg:flex-wrap lg:justify-between lg:gap-4">
         <div className="lg:min-w-32 lg:flex-1">
-          <h1 className="text-xl font-semibold tracking-tight">{boardLabel(lead, t)}</h1>
+          <h1 className={PAGE_TITLE}>{boardLabel(lead, t)}</h1>
         </div>
         <div className="contents lg:ml-auto lg:flex lg:max-w-full lg:shrink-0 lg:flex-wrap lg:items-center lg:gap-1.5">
           <div className="order-last col-span-full flex flex-wrap items-center gap-2 lg:contents">

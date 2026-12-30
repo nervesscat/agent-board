@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { ChipTabs } from '#/components/Chips'
 import { Empty } from '#/components/Empty'
 import { LoadFailed } from '#/components/LoadProblem'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { PrState } from '#/components/PrState'
 import { RefreshButton } from '#/components/RefreshButton'
 import { ReviewResultDialog, VERDICT_OUTDATED, verdictTone } from '#/components/ReviewResult'
@@ -253,7 +254,7 @@ function PrQueue() {
       {/* On a phone Refresh sits beside the name, over the filters: after them it took a row of its own. */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
         <div className="flex items-center gap-1.5">
-          <h1 className="text-xl font-semibold tracking-tight">{tr('prQueue.title')}</h1>
+          <h1 className={PAGE_TITLE}>{tr('prQueue.title')}</h1>
           <LeftOut head={head} />
         </div>
         {/* The filter choices and Refresh sit top right on every filter, and wrap among themselves and,

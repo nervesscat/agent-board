@@ -17,6 +17,7 @@ import {
 } from '#/components/CleanupRows'
 import { Empty } from '#/components/Empty'
 import { LoadFailed } from '#/components/LoadProblem'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { TitleTip } from '#/components/TitleTip'
 import { DelayedLoading } from '#/components/Loading'
 import { RefreshButton } from '#/components/RefreshButton'
@@ -359,7 +360,7 @@ function Cleanup() {
             about={
               <Trans i18nKey="cleanup.agentsNote" components={{ tool: <span className="font-mono" /> }} />
             }
-            className="text-xl font-semibold tracking-tight"
+            className={PAGE_TITLE}
           />
           <LeftOut head={head} />
         </div>

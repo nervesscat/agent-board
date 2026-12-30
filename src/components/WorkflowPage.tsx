@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Info, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
+import { cn } from 'cn'
 import { toast } from 'sonner'
 
 import { InfoTip } from '#/components/InfoTip'
@@ -13,6 +14,7 @@ import {
   copyChoices,
 } from '#/components/WorkflowCustom'
 import { LoadFailed } from '#/components/LoadProblem'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { ComplexityPicker, PresetSwitcher } from '#/components/WorkflowPresets'
 import { TagMap } from '#/components/WorkflowTags'
 import { WhatAgentsRead, readsKey } from '#/components/WorkflowReads'
@@ -200,7 +202,7 @@ export function WorkflowPage({
   if (error && !data)
     return (
       <div className="max-w-6xl space-y-6">
-        <h1 className="text-xl font-semibold tracking-tight">{tr('workflowPage.title')}</h1>
+        <h1 className={cn(PAGE_TITLE, 'mb-4')}>{tr('workflowPage.title')}</h1>
         <LoadFailed error={error} />
       </div>
     )
@@ -335,8 +337,8 @@ export function WorkflowPage({
 
   return (
     <div className="max-w-6xl space-y-6">
-      <div className="flex items-center gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">{tr('workflowPage.title')}</h1>
+      <div className="mb-4 flex items-center gap-1">
+        <h1 className={PAGE_TITLE}>{tr('workflowPage.title')}</h1>
         <InfoTip
           label={tr('infoTip.about', { name: tr('workflowPage.title') })}
           text={tr('workflowPage.intro')}
@@ -494,7 +496,7 @@ export function WorkflowPage({
 function WorkflowSkeleton() {
   return (
     <div className="max-w-6xl space-y-6">
-      <Skeleton className="h-7 w-32" />
+      <Skeleton className="mb-4 h-8 w-32" />
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-24" />

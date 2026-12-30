@@ -12,6 +12,7 @@ import { FacePicker } from '#/components/FacePicker'
 import { InfoTip } from '#/components/InfoTip'
 import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { SendBackStatsPanel } from '#/components/SendBackStats'
 import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
@@ -87,9 +88,9 @@ function Agents() {
     tickets?.filter((t) => t.assignee.toLowerCase() === a.name.toLowerCase())
   return (
     <div className="max-w-3xl space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-1">
-          <h1 className="text-xl font-semibold tracking-tight">{tr('projectAgents.title')}</h1>
+          <h1 className={PAGE_TITLE}>{tr('projectAgents.title')}</h1>
           <InfoTip
             label={tr('infoTip.about', { name: tr('projectAgents.title') })}
             text={tr('projectAgents.text')}
