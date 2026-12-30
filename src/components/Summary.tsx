@@ -32,7 +32,7 @@ import { Markdown } from '#/components/Markdown'
 import { Notes } from '#/components/Notes'
 import { ScopeErrors } from '#/components/Scope'
 import { BlockedTasksBadge, DecisionBadge, Progress } from '#/components/TicketBoard'
-import { TitleCount } from '#/components/ui/badge'
+import { Badge, TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { cn } from 'cn'
@@ -585,8 +585,16 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               }
               meta={
                 <>
-                  {pr.repo && <span className="rounded bg-muted px-1">{pr.repo}</span>}
-                  {pr.isDraft && <span>{tr('overview.draft')}</span>}
+                  {pr.repo && (
+                    <Badge variant="secondary" className="-my-0.5">
+                      {pr.repo}
+                    </Badge>
+                  )}
+                  {pr.isDraft && (
+                    <Badge variant="outline" className="-my-0.5">
+                      {tr('overview.draft')}
+                    </Badge>
+                  )}
                   <span>{pr.author}</span>
                   <When at={pr.updatedAt} />
                 </>
@@ -1204,7 +1212,11 @@ function DoneToday({ p }: { p: ProjectSummary }) {
                   <Tip content={tr('overview.doneToday.closedTip')}>
                     <span>{clock(pr.closedAt)}</span>
                   </Tip>
-                  {pr.repo && <span className="rounded bg-muted px-1">{pr.repo}</span>}
+                  {pr.repo && (
+                    <Badge variant="secondary" className="-my-0.5">
+                      {pr.repo}
+                    </Badge>
+                  )}
                   {pr.tickets.map((t) => (
                     <TicketLink key={t.id} p={p} id={t.id} title={t.title} />
                   ))}

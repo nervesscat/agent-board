@@ -442,7 +442,7 @@ function PrCard({
       <div className="space-x-2 [overflow-wrap:anywhere] [&>*]:align-middle">
         <Tip content={`${pr.headRef} → ${pr.baseRef} (${shortSha(pr.headSha)})`}>
           <a href={pr.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">
-            #{pr.number} {pr.title}
+            <span className="text-muted-foreground">#{pr.number}</span> {pr.title}
           </a>
         </Tip>
         <ExternalLink className="inline size-3 text-muted-foreground" />
