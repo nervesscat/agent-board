@@ -16,8 +16,9 @@ for (const { name, path, open, first } of forms)
     const opener = page.getByRole('button', { name: open, exact: true })
     const field = page.getByRole('textbox', { name: first, exact: true })
     await expect(async () => {
-      await opener.click({ timeout: 1000 })
-      await expect(field).toBeFocused({ timeout: 1000 })
+      // Before the page answers, a click does nothing; once it did, the button may be gone or off.
+      if (!(await field.count())) await opener.click({ timeout: 1000 })
+      await expect(field).toBeFocused({ timeout: 2000 })
     }).toPass()
     await page.keyboard.press('Escape')
     await expect(field).toHaveCount(0)

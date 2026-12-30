@@ -567,7 +567,7 @@ test('a reply in a thread has its actions as icons under its own text, before it
   await expect(post.getByText(`replying to ${AGENT} ·`)).toBeVisible()
   await expect(post.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible()
   await post.getByRole('textbox', { name: 'Reply' }).fill('And docs.')
-  await post.getByRole('button', { name: 'Reply', exact: true }).click()
+  await post.getByRole('button', { name: 'Reply', exact: true }).last().click()
   await expect(post.getByText('And docs.')).toBeVisible()
   const sent = (await ok<CommentRow[]>(human.get(thread))).find((c) => c.body === 'And docs.')
   expect(sent).toMatchObject({ replyTo: root.id })

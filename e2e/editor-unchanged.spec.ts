@@ -10,7 +10,8 @@ test('instructions the editor would write another way are not changed by opening
   await page.goto(`/projects/${project.id}/instructions`)
   const editor = page.getByRole('textbox', { name: 'Project instructions' })
   await expect(async () => {
-    await page.getByRole('button', { name: 'Edit', exact: true }).click({ timeout: 1000 })
+    if (!(await editor.count()))
+      await page.getByRole('button', { name: 'Edit', exact: true }).click({ timeout: 1000 })
     await expect(editor).toBeFocused({ timeout: 2000 })
   }).toPass()
   await expect(page.getByText('Unsaved changes')).toHaveCount(0)
