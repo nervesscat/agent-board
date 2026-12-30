@@ -1244,7 +1244,7 @@ async function leftoversOf(
             repo: at,
             local,
             remote,
-            worktrees: worktrees.map(({ loose: _, ...w }) => w),
+            worktrees: worktrees.map(({ loose: _loose, ...w }) => w),
             stays,
             remoteStays: alsoOnOrigin,
             unmerged,
