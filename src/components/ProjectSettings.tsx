@@ -121,7 +121,8 @@ function ProjectKinds({
         onPrincipalChange={setLead}
         titled
       />
-      <div className="flex items-center gap-2">
+      <div className="flex items-center justify-end gap-2">
+        <SaveState dirty={dirty} className="mr-auto" />
         <Button
           type="button"
           size="sm"
@@ -130,7 +131,6 @@ function ProjectKinds({
         >
           {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
         </Button>
-        <SaveState dirty={dirty} />
       </div>
     </section>
   )
