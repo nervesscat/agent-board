@@ -88,7 +88,7 @@ import { PrState } from '#/components/PrState'
 import { type FeedTab, FEED_TABS, type SendBackReason } from '#/lib/constants'
 import { carryEntryChoices, historyKey, useEntryChoice, useEntryFlag } from '#/lib/remembered'
 import { PushBadge, PushDot, RefreshPush, checkedText } from '#/components/PushDot'
-import { Tag, compareTags } from '#/components/Tag'
+import { ROOM, Tag, compareTags } from '#/components/Tag'
 import { TicketLine } from '#/components/TicketLine'
 import { TicketResults } from '#/components/TicketResults'
 import { TrashIcon } from '#/components/TrashIcon'
@@ -2761,8 +2761,9 @@ function Lanes({
                       <span className={kindOf(l) === 'cancelled' ? 'text-muted-foreground line-through' : ''}>
                         {l.title}
                       </span>
+                      {ROOM}
                       {l.tags.length > 0 && (
-                        <span className="ml-2 inline-flex flex-wrap gap-1 align-[1px]">
+                        <span className="inline-flex flex-wrap gap-1 align-[1px]">
                           {[...l.tags].sort(compareTags).map((tag) => (
                             <Tag key={tag} tag={tag} />
                           ))}

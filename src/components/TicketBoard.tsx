@@ -7,7 +7,7 @@ import { Markdown } from '#/components/Markdown'
 import { ComplexityChip } from '#/components/Complexity'
 import { Empty } from '#/components/Empty'
 import { NeedsBadge } from '#/components/Needs'
-import { Tag, compareTags } from '#/components/Tag'
+import { ROOM, Tag, compareTags } from '#/components/Tag'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -799,21 +799,22 @@ export function TicketList({
                     <span className={stage.kind === 'cancelled' ? 'text-muted-foreground line-through' : ''}>
                       {t.title}
                     </span>
+                    {ROOM}
                     <WorkLine
                       timeline={work}
                       stage={stallStage(stages, t.status)}
                       variant="badge"
                       told={stage.kind === 'blocked' || stage.kind === 'review'}
-                      className="ml-2 align-[1px]"
+                      className="mr-2 align-[1px]"
                     />
                     {t.tags.length > 0 && (
-                      <span className="ml-2 inline-flex flex-wrap gap-1 align-[1px]">
+                      <span className="mr-2 inline-flex flex-wrap gap-1 align-[1px]">
                         {[...t.tags].sort(compareTags).map((tag) => (
                           <Tag key={tag} tag={tag} />
                         ))}
                       </span>
                     )}
-                    <NeedsBadge needs={t.needs} className="ml-2 align-[1px]" />
+                    <NeedsBadge needs={t.needs} className="align-[1px]" />
                   </div>
                   <RowProjectName name={view.nameOf(t.projectId)} className="mt-0.5" />
                   {t.parent && (
