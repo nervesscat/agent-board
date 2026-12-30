@@ -2923,7 +2923,7 @@
       "high": "Élevée",
       "max": "Max"
     },
-    "workflowHint": "Le nombre de revues avant que cela vous arrive. Dans le workflow Standard : Faible aucune, Moyenne un tour, Élevée jusqu’à trois, Max jusqu’à dix."
+    "workflowHint": "Le nombre de revues avant que cela vous arrive. Dans le workflow Standard : Faible aucune, Moyenne et Élevée un tour, Max jusqu’à dix."
   },
   "agentsAtWork": {
     "title": "Agents au travail",
@@ -3001,7 +3001,7 @@
       "high": "élevée",
       "max": "max"
     },
-    "roundSurvives": "tour validé",
+    "roundSurvives": "validé, ou corrections vérifiées",
     "roundFails": "tour en échec",
     "inParallel": "En parallèle",
     "reviewRound": "Tour de revue",
@@ -3029,7 +3029,7 @@
     "run": "Exécuter {{step}}",
     "alsoRunOnLow": "Exécuter aussi {{step}} sur les tickets de complexité faible",
     "effort": "Effort",
-    "survival": "La revue se répète jusqu’à ce qu’un tour ne trouve rien à corriger, dans la limite de ce nombre de tours.",
+    "survival": "Au plus ce nombre de tours. Après le dernier, seules les corrections sont vérifiées.",
     "removeStep": "Retirer l’étape",
     "takesOut": "Retirez {{step}} de ce workflow. Ajoutez-la de nouveau depuis Ajouter une étape au-dessus du graphe."
   },
@@ -3070,11 +3070,11 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "D’abord une spec, puis des tours de revue jusqu’à ce que l’un d’eux ne trouve rien."
+      "description": "D’abord une spec, puis une revue complète."
     },
     "thorough": {
       "label": "Approfondi",
-      "description": "Standard, plus une passe qui écrit des tests, une pour la sécurité et un tour de revue de plus."
+      "description": "Standard, plus une passe qui écrit des tests, une pour la sécurité et davantage de tours de revue."
     },
     "maximum": {
       "label": "Maximum",

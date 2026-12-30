@@ -15,6 +15,7 @@ Start a subagent briefed as this step's Agent line says (the Team agent it names
 `instructions` from `get_project`), the project's `instructions`, the ticket's context (everything the claim step read: its instructions, the human's posts and replies, the
 decisions and their answers, the attachments), {{if spec}}`WORKDIR/01-spec.md`, {{end}}and a brief in the
 same four parts. Focus: {{if spec}}the spec's Surfaces and their tests{{else}}the acceptance criteria and the files they touch{{end}}. Known: the worktree and branch, the
+**Tests**, **Failing tests** and **Speed** rules at the top of this workflow, the
 project's check commands scoped as the gate runs them, with the **Local test flags**, never the full unit
 or end-to-end suite (the CI step has them), `PORTS`, the repo's rule on what it may mention,
 and the test slots' rule as written in **Shared with the other tickets of this repo** (the `SLOTS`

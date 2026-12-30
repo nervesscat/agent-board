@@ -2849,7 +2849,7 @@
       "high": "高",
       "max": "极高"
     },
-    "workflowHint": "交到你手上之前要经过多少评审。标准工作流中：低没有，中一轮，高最多三轮，极高最多十轮。"
+    "workflowHint": "交到你手上之前要经过多少评审。标准工作流中：低没有，中和高一轮，极高最多十轮。"
   },
   "agentsAtWork": {
     "title": "工作中的智能体",
@@ -2923,7 +2923,7 @@
       "high": "高",
       "max": "极高"
     },
-    "roundSurvives": "该轮通过",
+    "roundSurvives": "通过，或修正已检查",
     "roundFails": "该轮未通过",
     "inParallel": "并行",
     "reviewRound": "评审轮",
@@ -2951,7 +2951,7 @@
     "run": "运行{{step}}",
     "alsoRunOnLow": "低复杂度的 ticket 也运行{{step}}",
     "effort": "强度",
-    "survival": "评审会一轮轮重复，直到某一轮没有需要修改的地方，最多这么多轮。",
+    "survival": "最多这么多轮。最后一轮之后，只检查修改过的地方。",
     "removeStep": "移除步骤",
     "takesOut": "将 {{step}} 移出此工作流。可在图表上方的“添加步骤”中重新添加。"
   },
@@ -2989,11 +2989,11 @@
     },
     "standard": {
       "label": "标准",
-      "description": "先写 spec，再一轮轮评审，直到某一轮找不到问题。"
+      "description": "先写 spec，再做一次完整评审。"
     },
     "thorough": {
       "label": "严格",
-      "description": "在标准之上，再加一遍写测试、一遍查安全，并多一轮评审。"
+      "description": "在标准之上，再加一遍写测试、一遍查安全，并增加评审轮数。"
     },
     "maximum": {
       "label": "最高",

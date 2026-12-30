@@ -400,7 +400,7 @@ describe('the intent return budget rule matches the review step in every preset'
       sectionText.indexOf('Hand-off: ') + 'Hand-off: '.length,
       sectionText.indexOf(' How it runs:'),
     )
-  it('keeps Light and Standard outside the round budget, and Thorough and Maximum on the round budget, with preview on and off', () => {
+  it('adds no review round for an intent return in any preset, and counts a round-end check as a round in Thorough and Maximum, with preview on and off', () => {
     for (const preset of ['light', 'standard', 'thorough', 'maximum'] as const) {
       for (const [mode, tweak] of [
         ['preview on', undefined],
@@ -413,18 +413,14 @@ describe('the intent return budget rule matches the review step in every preset'
         const review = section(text, 'Review')
         if (preset === 'light' || preset === 'standard') {
           expect(handoff, at).toContain(
-            'goes back to the build step, the gate and one more review, outside the round budget',
+            'goes back to the build step, the gate and a check of those fixes, with no review round added',
           )
-          expect(handoff, at).not.toContain('an ordinary round of the budget')
-          expect(review, at).toContain('is outside this budget')
-          expect(review, at).not.toContain('This is the budget rule in this workflow')
+          expect(review, at).toContain('is no review round')
+          expect(review, at).not.toContain('counts as a round')
         } else {
-          expect(handoff, at).toContain('an ordinary round of the budget in this workflow')
-          expect(handoff, at).not.toContain('one more review, outside the round budget')
-          expect(review, at).toContain('This is the budget rule in this workflow')
-          expect(review, at).toContain(
-            "replaces the intent step's rule that a `does not match` is outside the budget",
-          )
+          expect(handoff, at).toContain('the gate and a check of those fixes, with no review round added')
+          expect(review, at).toContain('counts as a round')
+          expect(review, at).not.toContain('is no review round')
         }
         // Custom workflows copied from any preset keep the same rule in their handoff and review step.
         const custom = resolve(
@@ -441,13 +437,14 @@ describe('the intent return budget rule matches the review step in every preset'
         const customReview = section(customText, 'Review')
         if (preset === 'light' || preset === 'standard') {
           expect(customHandoff, `${at} custom`).toContain(
-            'goes back to the build step, the gate and one more review, outside the round budget',
+            'goes back to the build step, the gate and a check of those fixes, with no review round added',
           )
-          expect(customReview, `${at} custom`).toContain('is outside this budget')
-          expect(customReview, `${at} custom`).not.toContain('This is the budget rule in this workflow')
+          expect(customReview, `${at} custom`).toContain('is no review round')
         } else {
-          expect(customHandoff, `${at} custom`).toContain('an ordinary round of the budget in this workflow')
-          expect(customReview, `${at} custom`).toContain('This is the budget rule in this workflow')
+          expect(customHandoff, `${at} custom`).toContain(
+            'the gate and a check of those fixes, with no review round added',
+          )
+          expect(customReview, `${at} custom`).toContain('counts as a round')
         }
       }
     }

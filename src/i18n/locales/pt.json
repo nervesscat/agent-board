@@ -2922,7 +2922,7 @@
       "high": "Alta",
       "max": "Máxima"
     },
-    "workflowHint": "Quanta revisão recebe antes de chegar a você. No workflow Padrão: Baixa nenhuma, Média uma rodada, Alta até três, Máxima até dez."
+    "workflowHint": "Quanta revisão recebe antes de chegar a você. No workflow Padrão: Baixa nenhuma, Média e Alta uma rodada, Máxima até dez."
   },
   "agentsAtWork": {
     "title": "Agentes em ação",
@@ -3000,7 +3000,7 @@
       "high": "alta",
       "max": "máxima"
     },
-    "roundSurvives": "rodada sobrevive",
+    "roundSurvives": "sobrevive, ou correções verificadas",
     "roundFails": "rodada falha",
     "inParallel": "Em paralelo",
     "reviewRound": "Rodada de revisão",
@@ -3028,7 +3028,7 @@
     "run": "Executar {{step}}",
     "alsoRunOnLow": "Executar {{step}} também em tickets de complexidade baixa",
     "effort": "Esforço",
-    "survival": "A revisão se repete até uma rodada não encontrar nada a corrigir, no máximo este número de rodadas.",
+    "survival": "No máximo este número de rodadas. Depois da última, só as correções são verificadas.",
     "removeStep": "Remover etapa",
     "takesOut": "Tire {{step}} deste workflow. Adicione-a de novo em Adicionar uma etapa acima do gráfico."
   },
@@ -3069,11 +3069,11 @@
     },
     "standard": {
       "label": "Padrão",
-      "description": "Primeiro uma spec, depois rodadas de revisão até uma não encontrar nada."
+      "description": "Primeiro uma spec, depois uma revisão completa."
     },
     "thorough": {
       "label": "Rigoroso",
-      "description": "Padrão, mais uma passada que escreve testes, uma de segurança e uma rodada de revisão a mais."
+      "description": "Padrão, mais uma passada que escreve testes, uma de segurança e mais rodadas de revisão."
     },
     "maximum": {
       "label": "Máximo",

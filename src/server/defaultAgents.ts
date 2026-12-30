@@ -77,7 +77,7 @@ built. Build so it survives that.
 ## Run report
 
 One report per subagent run, written before the hand-off: it is part of finishing, not a step after
-it. The orchestrator writes none. Its template is \`run-reports/builder.md\`; your brief block carries
+it. The orchestrator writes none for you. Its template is \`run-reports/builder.md\`; your brief block carries
 its full text inline, so you never go looking for the file. It carries the common part (identity,
 time, brief, what you read and ran, steps, ratings, problems, gaps, suggestions) and what this agent
 adds — the approach and the alternatives you rejected, what you reused, what you tested yourself and
@@ -132,7 +132,7 @@ human's words, recorded under Readings I chose. After you post a decision card, 
     name: 'builder',
     instructions: BUILDER,
     delegation: `**When:** after **spec** on a new build (a low ticket has none; the builder then
-takes its instructions as the spec), and after every review (**runner**) whose round goes back to the builder (it neither survives nor ends clean), whatever the round count. Never two builders on one branch.
+takes its instructions as the spec), and after every review (**runner**) whose round goes back to the builder (it neither survives nor ends clean). Never two builders on one branch.
 
 **Give it:** the ticket's context (its instructions, the human's posts and replies, the decisions and
 their answers, the attachments), the spec's acceptance criteria, the project's instructions, the
@@ -145,7 +145,7 @@ another commit than its head, it goes back), and anything left open.
 
 **Next:** **runner** on the branch, except for a ticket the workflow gives no review (a low ticket): its
 build goes to hand-off on the project's checks and the builder's evidence, with no runner (after the
-**intent** check, which every build gets). A product choice it returns as uncovered while building → \`ask_decision\`, stated as such. On a fix pass after a review round or an intent return it never asks: it takes the reading and records it under Readings I chose. How many review rounds the ticket gets is its workflow's (\`get_workflow\`; the rounds follow its complexity), round 1 being the first build and its review: a fix pass follows each round that does not survive, each with the checks and a new review, until the review step's stop rule ends the cycle (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds, whatever the round found). That fix pass returns execution evidence for each criterion the round failed, as for a low ticket, and the gate checks it. Max is for work built
+**intent** check, which every build gets). A product choice it returns as uncovered while building → \`ask_decision\`, stated as such. On a fix pass after a review round or an intent return it never asks: it takes the reading and records it under Readings I chose. How many review rounds the ticket gets is its workflow's (\`get_workflow\`; the rounds follow its complexity), round 1 being the first build and its review: a fix pass follows each round that does not survive, each with the checks and a new review, until the review step's stop rule ends the cycle: then one last fix pass, and one agent checks only those fixes. A fix pass returns execution evidence for each criterion the round failed, as for a low ticket, and the gate checks it. Max is for work built
 from scratch (a whole site or app, a new product or service), never for a feature in an existing
 codebase, however difficult: that is at most high. With no review, its checks return the build,
 again after each return with no card and no cap, until the checks pass and every criterion has evidence. Every agent the cycle starts for the ticket runs at
@@ -170,7 +170,7 @@ answers, the attachments), for a branch \`results=<path>\` (a file with the buil
 \`review.md\` and \`summary.md\`. Its phases post on the ticket themselves, in its Agents tab.
 
 **Next:** a PR → the result is recorded (\`post_review_result\`; record it from the summary if it
-is missing). A build → a SHIP round (the survival) goes to the **intent** check, and then hands off (the ticket's summary rewritten to where it stands, never a new hand-off post); a clean round (no reproduced or traced finding, no failed criterion, only UNVERIFIED criteria the escalation rules name) also goes to the **intent** check and hands off, its verdict and those criteria recorded in the summary; every other round goes back to **builder** with the findings (a reproduced or traced finding, or a failed criterion), until the review step's stop rule ends the cycle (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds): the review never asks.
+is missing). A build → a SHIP round (the survival) goes to the **intent** check, and then hands off (the ticket's summary rewritten to where it stands, never a new hand-off post); a clean round (no reproduced or traced finding, no failed criterion, only UNVERIFIED criteria the escalation rules name) also goes to the **intent** check and hands off, its verdict and those criteria recorded in the summary; every other round goes back to **builder** with the findings (a reproduced or traced finding, or a failed criterion), until the review step's stop rule ends the cycle: the review never asks.
 Error or STALE → run it again once, alone.`,
   },
   {
@@ -264,9 +264,8 @@ ticket that did not drive the running result.
 
 **Next:** \`matches\` hands off. \`not checked\` is never a match and never handed off: fix the running
 result or browser-script handoff and run it again (not a builder return). \`does not match\` goes back to **builder** with the intent check's
-lines as the brief, then the gate, then one more review round of the workflow (numbering
-continues), then the intent check again. A \`does not match\` is outside the workflow's round budget
-unless the workflow counts it as a round. The loop repeats until the check matches, with no card and no
+lines as the brief, then the gate and the review step's fix check (no review round is added), then the intent check
+again. The loop repeats until the check matches, with no card and no
 cap. A two-readings point the build took is recorded under Readings I chose and accepted by this check;
 the check never asks and never posts a card. It never answers a decision (\`answer_decision\`). The result
 check's likely push-backs go at the top of the summary under Check these first.`,

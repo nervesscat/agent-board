@@ -1,4 +1,6 @@
-A review that is done is not run again. Read the branch's head SHA (`git -C <worktree> rev-parse HEAD`)
+A review that is done is not run again. When the stop rule below already ended this ticket's cycle and the last
+fixes had their fix check, a `RETRY` or re-queued run starts no further round, unless a person sent the ticket back since: go on with the
+next step. Otherwise read the branch's head SHA (`git -C <worktree> rev-parse HEAD`)
 and `git -C REPO fetch origin BASE`. Skip the review, on a `RETRY` or re-queued run too, only when all of
 these hold: the newest review of that SHA (or of the commit it only merged the base into), in `QUEUE/ledger.jsonl` (its review folder
 has the criteria) and on the board (`list_review_results` with `sha`, or the review's posts on the
@@ -19,7 +21,7 @@ so hold no slot while you wait for it. With `build=`, its env phase copies the g
 again. It reviews the branch's commits in a worktree of its own, posts its phases on the ticket, and
 writes `review.md` and `summary.md`. It never asks a question: a reading it had to take goes into its
 result as a reading taken under Readings I chose, and the review goes on. `round=<n>` is the review round this run is (1 for the first, then counting
-on{{if intent}}, continuing after an intent return{{end}}): its phase agents put it on their spans and run reports, and the
+on): its phase agents put it on their spans and run reports, and the
 board counts a phase only when it is there. When it returns, however it ended, release any slot folder
 under `SLOTS` whose `holder.txt` names this ticket. Then stop, by process id, every server, test board,
 dev server or watcher you or your subagents started for the round (the preview is the one that keeps
@@ -32,14 +34,21 @@ and goes back until the browser access is fixed (the env phase's browser kit) or
 rerun.
 
 The change **survives** a round when the survival rule this workflow gives for the review holds. A
-surviving round ends the cycle: go on to the next step. A **clean round** also ends the cycle, and it is not a survival: a round that confirms no bug (no reproduced or traced finding), fails no criterion{{if mergeCheck}}, has a merge check of `NO ISSUE`{{end}} and whose only open items are criteria UNVERIFIED for a reason the escalation rules name; its verdict and those criteria go into the summary. Any other round (a reproduced or traced finding, a failed criterion{{if mergeCheck}}, a merge-check failure{{end}}) goes back to the builder, with each finding's patch, then your gate, then the review again, as the next round, until the stop rule below ends the cycle: its reproduced and traced findings{{if mergeCheck}}, merge-check failures{{end}} and failed criteria are the builder's fix pass. A fix pass never asks: it is run as the builder with the findings, takes any reading it had to take, and records it under Readings I chose; it posts no decision card.
+surviving round ends the cycle: go on to the next step. A **clean round** also ends the cycle, and it is not a survival: a round that confirms no bug (no reproduced or traced finding), fails no criterion{{if mergeCheck}}, has a merge check of `NO ISSUE`{{end}} and whose only open items are criteria UNVERIFIED for a reason the escalation rules name; its verdict and those criteria go into the summary. Any other round (a reproduced or traced finding, a failed criterion{{if mergeCheck}}, a merge-check failure{{end}}) goes back to the builder, with each finding's patch, then your gate, then the next round, until the stop rule below ends the cycle: its reproduced and traced findings{{if mergeCheck}}, merge-check failures{{end}} and failed criteria are the builder's fix pass. A fix pass never asks: it is run as the builder with the findings, takes any reading it had to take, and records it under Readings I chose; it posts no decision card.
 
-**The stop rule** is the same in every review text (the depth variants repeat it, and `src/server/reviewStop.ts` runs it for the replay). The cycle ends at the first of these, whatever the round's other findings:
-1. **A round whose reproduced findings are all minor ends the cycle** (at least one reproduced finding: a round with only traced findings is not one). It must have no failed criterion{{if mergeCheck}} and no merge-check failure{{end}}, or it is not such a round. Its minor findings get **one last fix pass**, then your gate runs, and the ticket goes to the hand-off with no further review round. The findings and their fixes are listed in the summary. Its traced findings are not fixed in that pass: they go under **Open after review**.
-2. **The ceiling is budget plus three rounds.** The budget is the rounds the workflow lists for the ticket's complexity (the round an intent check sends back counts in it, at Thorough and Maximum). Once the round at the ceiling is reviewed, the cycle ends whatever the round found: its medium and major findings are fixed in **one last fix pass**, your gate runs, and the ticket goes to the hand-off with no further review round. Its minor and traced findings that are not fixed are the **Open after review** list, under that heading in the summary; the summary's first line says the review **did not converge**, and the ticket agent files each open finding as a new ticket in the Bug Found stage (its step, not yours).
-3. **Regression, measured.** When two rounds in a row each have half or more of their reproduced findings from the previous fix pass, the next fix pass is a **class-level fix** (the builder narrows or redesigns the part that keeps producing that class, as "The same class twice" below says), and the summary says so with the measured numbers: for each of the two rounds, its reproduced findings and how many came from the previous fix pass.
+**The stop rule.** The number of rounds this workflow gives is the most the ticket gets, not a quota. Only the ticket's own words, or a person who raises the number on the Workflow page, give more. A round that does not survive ends the cycle when it is:
+1. **the last of those rounds**, whatever it found; or
+2. **a round whose reproduced findings are all minor** (at least one reproduced finding: a round with only traced findings is not one), with no failed criterion{{if mergeCheck}} and no merge-check failure{{end}}.
 
-A round that matches none of these goes on as above: the builder's fix pass, then your gate, then the next review round.
+**After that round** comes one last fix pass, and no further review round:
+- The builder fixes every reproduced finding{{if mergeCheck}}, merge-check failure{{end}} and failed criterion, and each traced one that is small and clearly right. Then your gate runs.
+- **The fix check**: one agent checks only those fixes. It is the Team agent `verify`, else the built-in `verify` role, at this step's effort, briefed with the fix pass's diff and, for each fix, the scenario it must end. It runs each scenario on the new head, looks at what the fix itself could break, runs no test suite, and says fixed or not fixed for each. Its hand-off, span and report carry this round's number, so the board counts no new round.
+- What it finds not fixed: when the fix is small, the builder fixes it and you check that yourself.
+- Whatever is still open goes in the summary under **Open after review**, one plain line each with why it was left. Nobody is asked about it.
+{{if moreRounds}}
+
+**Regression, measured.** When two rounds in a row each have half or more of their reproduced findings from the previous fix pass and another round is left, the next fix pass is a **class-level fix** (as "The same class twice" below says), and the summary gives the numbers: for each of the two rounds, its reproduced findings and how many came from the previous fix pass.
+{{end}}
 
 **The patches.** Every hunt the plan lists writes one patch per candidate, in the review folder, and never
 modifies the worktree; a candidate with no sensible fix says so instead (`none`, with its reason). The round's
@@ -49,20 +58,21 @@ change for the patches: a candidate is judged without its fix, and a finding wit
 finding the survival rule counts. Only the builder applies a patch, and it records what it did with each
 one (the fix pass's outcome).
 
+{{if moreRounds}}
 **Rounds after the first.** Each round's shape comes from this rule, never from your judgement or a
 phase agent's: you may not widen a round, narrow one or skip a phase on your own.
 - **Round 1 is always a full round** with every phase the workflow lists. It is the only round with a
   `spec` phase: the spec is written once.
 - **A delta round** follows, after round 1, a round whose reproduced findings refute rated all `minor`
   (the Severity column of that round's `04-verdicts.md`), and only such a round: it had at least one
-  reproduced finding{{if intent}} and no intent `does not match` sent it back{{end}}. It runs the delta arguments this workflow gives
+  reproduced finding{{if roundIntent}} and no intent `does not match` sent it back{{end}}. It runs the delta arguments this workflow gives
   (`delta`): verify runs only the fixed findings' criteria, one hunt runs on the fix commits' diff
   only, and refute rates what they raise. A delta round has no depth.
 - **A full round** follows every other round that did not survive: one with any `medium` or `major`
   reproduced finding, and one with no reproduced finding at all, whatever sent it back (a traced
   finding, a criterion that is not `PASS (reproduced)`, {{if mergeCheck}}a merge-check failure, {{end}}or the works check). A delta round that
   does not survive only because a criterion that no round has passed was not run by it is followed by a
-  full round, not another delta round.{{if intent}} **A round that
+  full round, not another delta round.{{if roundIntent}} **A round that
   follows an intent `does not match` is always a full round**, whatever the severity of that round's
   findings.{{end}} A full round runs every phase the workflow lists but the spec, with the arguments it gives
   for a full round after the first.
@@ -78,10 +88,6 @@ phase agent's: you may not widen a round, narrow one or skip a phase on your own
   acceptance criterion per finding the fix pass fixed (what shows it fixed, checked by the next round's
   verify) and apply every decision the human answered on the ticket since. `/feature-review` lists in it,
   under **Not yet passed**, every earlier criterion that no round's verify has recorded `PASS (reproduced)`.
-{{if mergeCheck}}
-- **The merge check** (`merge`) ends every round, a delta round included. One that is
-  `UNVERIFIED (git lock on MAIN)` did not judge the change: run the review once more.
-{{end}}
 - **The same class twice.** After two consecutive rounds with reproduced findings of the same class (the
   same checklist item the hunt filed them under, or the same root cause refute's verdict names), the next
   fix pass is a **class-level fix**: the builder's brief asks it to narrow the change or redesign the part
@@ -92,12 +98,20 @@ phase agent's: you may not widen a round, narrow one or skip a phase on your own
   round actually passed it. One that no round has passed (on the **Not yet passed** list: a `FAIL` whose
   candidate was refuted, an `UNVERIFIED`) and that the delta round's verify did not run means the delta
   round does not survive; the next round is then a full round, which runs every criterion.
+{{else}}
+**This ticket has one round**, a full one with every phase the workflow lists: you may not widen it, narrow it or skip a phase on your own. If the ticket's own words ask for more, each later round runs the same phases without the spec, on the fix pass's diff.
+{{end}}
+{{if mergeCheck}}
+
+**The merge check** (`merge`) ends every round, a delta round included. One that is
+`UNVERIFIED (git lock on MAIN)` did not judge the change: run the review once more.
+{{end}}
 
 **The budget** is the `rounds` this workflow lists for the ticket's complexity. A round is one build or
-fix pass, your gate and one review. Round 1 is the first build with its gate and its review; every later
-round is a fix pass, each followed by the gate and a review, and the rounds are the count shown, not a quota. Max is
+fix pass, your gate and one review. Round 1 is the first build with its gate and its review{{if moreRounds}}; every later
+round is a fix pass, each followed by the gate and a review{{end}}. Max is
 for work built from scratch (a whole site or app, a new product or a standalone service), and a feature in
-an existing codebase is never max, however difficult. A surviving round ends the cycle at every level. The count is the budget shown, and the ceiling is budget plus three rounds: a round that does not survive goes back to the builder, and a round that confirms bugs is fixed and re-reviewed until the stop rule above ends the cycle, at the ceiling at the latest. Each criterion a round failed needs the builder's execution evidence (a test that runs the real code, an HTTP call, a browser action), checked at your gate as the gate checks a ticket with no review: a criterion without it is a gate return. The board accepts any review round, past 20 included: a run records the round it belongs to, never a capped one. The review never asks and never posts a decision card, at any round. The complexity sets the budget at every review depth: a `deep` review earns no extra round, a `light` one loses none. {{if intent}}An intent return (`does not match`, see the intent step) is not a gate return and is outside this budget: it gets its own fix pass and one more review, and the loop repeats until the check matches, with no card. Where this workflow's review text below says its round-end intent check counts as a round (Thorough and Maximum), that text replaces this sentence: there a `does not match` is an ordinary round of the budget and of the ceiling, and the stop rule ends the loop at the ceiling like any round.{{end}}
+an existing codebase is never max, however difficult. A surviving round ends the cycle at every level. Each criterion a round failed needs the builder's execution evidence (a test that runs the real code, an HTTP call, a browser action), checked at your gate as the gate checks a ticket with no review: a criterion without it is a gate return. The board accepts any review round, past 20 included. The review never asks and never posts a decision card, at any round. The complexity sets the budget at every review depth: a `deep` review earns no extra round, a `light` one loses none. {{if intent}}{{if roundIntent}}A round-end intent check that does not match counts as a round, as this workflow's review text below says.{{else}}An intent return (`does not match`, see the intent step) is no review round: it gets its own fix pass, your gate and the fix check, then the intent check again, until it matches, with no card.{{end}}{{end}}
 
 **Who runs each phase.** Each phase of the round is run by the agent its line names: a Team agent of the
 project, briefed by `/feature-review` with that agent's `instructions` (`agents=` gives one name per

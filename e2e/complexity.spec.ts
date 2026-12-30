@@ -4,7 +4,7 @@ import type { TicketFull, TicketRow } from '#/lib/api'
 import { expect, expectTooltip, ok, test } from './fixtures'
 
 const HINT =
-  'How much review it gets before it reaches you. In the Standard workflow: Low none, Mid one round, High up to three, Max up to ten.'
+  'How much review it gets before it reaches you. In the Standard workflow: Low none, Mid and High one round, Max up to ten.'
 
 async function box(el: Locator) {
   const b = await el.boundingBox()

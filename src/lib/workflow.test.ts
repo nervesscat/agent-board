@@ -112,12 +112,12 @@ describe('the catalogue and the presets (A1)', () => {
 })
 
 describe('Standard is today’s protocol (A2)', () => {
-  it('resolves to the twelve steps in order, numbered from 1, with the rounds 0, 1, 3, 10', () => {
+  it('resolves to the twelve steps in order, numbered from 1, with the rounds 0, 1, 1, 10', () => {
     const w = resolveWorkflow('standard', undefined, 'mid')
     expect(w.steps.map((s) => s.id)).toEqual(STANDARD)
     expect(w.steps.map((s) => s.number)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1))
     expect(w.numbered).toBe(12)
-    expect(w.rounds).toEqual({ low: 0, mid: 1, high: 3, max: 10 })
+    expect(w.rounds).toEqual({ low: 0, mid: 1, high: 1, max: 10 })
     expect(w.tweaked).toBe(false)
     expect(w.tweak).toBeNull()
   })
@@ -144,9 +144,9 @@ describe('Standard is today’s protocol (A2)', () => {
     ])
   })
 
-  it('shows the rounds per complexity: skipped at low, then 1, 3 and 10', () => {
+  it('shows the rounds per complexity: skipped at low, then 1, 1 and 10', () => {
     const rounds = (level: Complexity) => reviewOf('standard', level).review!.rounds
-    expect(COMPLEXITIES.map(rounds)).toEqual([0, 1, 3, 10])
+    expect(COMPLEXITIES.map(rounds)).toEqual([0, 1, 1, 10])
     expect(reviewOf('standard', 'mid').skipped).toBeNull()
     expect(reviewOf('standard', 'low').skipped?.reason).toBe('low')
   })
@@ -174,7 +174,7 @@ describe('Standard is today’s protocol (A2)', () => {
     expect(reviewOf('standard', null).review!.roundsByComplexity).toEqual({
       low: 0,
       mid: 1,
-      high: 3,
+      high: 1,
       max: 10,
     })
   })
@@ -217,7 +217,7 @@ describe('Light (A3)', () => {
       'review.merge',
     ])
       expect(everything).not.toContain(word)
-    expect(resolveWorkflow('light').rounds).toEqual({ low: 0, mid: 1, high: 2, max: 3 })
+    expect(resolveWorkflow('light').rounds).toEqual({ low: 0, mid: 1, high: 1, max: 3 })
   })
 })
 
@@ -229,7 +229,7 @@ describe('Thorough (A4)', () => {
     expect(order.indexOf('tests')).toBe(order.indexOf('build') + 1)
   })
 
-  it('adds the security hunt and the intent check to every review round, and one more round above low', () => {
+  it('adds the security hunt and the intent check to every review round, and more rounds above low', () => {
     const standard = reviewOf('standard').review!.phases.map((p) => p.id.replace('review.', ''))
     const thorough = reviewOf('thorough').review!.phases.map((p) => p.id.replace('review.', ''))
     expect(thorough.filter((id) => !standard.includes(id))).toEqual(['hunt-security', 'intent'])
@@ -238,7 +238,7 @@ describe('Thorough (A4)', () => {
     const a = WORKFLOW_PRESET_DEFS.standard.rounds
     const b = WORKFLOW_PRESET_DEFS.thorough.rounds
     expect(b).toEqual({ low: 0, mid: 2, high: 4, max: 11 })
-    for (const level of ['mid', 'high', 'max'] as const) expect(b[level]).toBe(a[level] + 1)
+    for (const level of ['mid', 'high', 'max'] as const) expect(b[level]).toBeGreaterThan(a[level])
     expect(reviewOf('thorough').review!.runs[0]!.phasesArg).toBe(
       'spec,env,verify,hunt,hunt,hunt-security,refute',
     )
@@ -541,7 +541,7 @@ describe('a tweak the catalogue no longer matches (A10)', () => {
     }
     const w = resolveWorkflow('standard', stale, 'mid')
     expect(w.steps.map((s) => s.id)).toEqual(STANDARD)
-    expect(w.rounds).toEqual({ low: 0, mid: 1, high: 3, max: 10 })
+    expect(w.rounds).toEqual({ low: 0, mid: 1, high: 1, max: 10 })
     expect(w.tweaked).toBe(false)
     for (const junk of [null, undefined, 3, 'x', [], { steps: 4 }, { order: 'a' }, { rounds: [] }])
       expect(() => resolveWorkflow('standard', junk, 'mid')).not.toThrow()
@@ -736,8 +736,7 @@ describe('what the human edited', () => {
           expect(step.handoff).not.toBe('x')
         }
       }
-    // The flow variants of the wording still read from the preset, not from a stored value.
-    expect(stepHandoff('thorough', 'intent')).toContain('an ordinary round of the budget')
+    expect(stepHandoff('thorough', 'intent')).toBe(WORKFLOW_STEPS.intent.handoff)
     expect(
       resolveWorkflow('standard', { steps: { build: { instructions: 'x' } } }, 'mid').steps[2]!.handoff,
     ).toBe(WORKFLOW_STEPS.build.handoff)

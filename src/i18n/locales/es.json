@@ -2922,7 +2922,7 @@
       "high": "Alta",
       "max": "Máxima"
     },
-    "workflowHint": "Cuánta revisión recibe antes de llegarte. En el flujo Estándar: Baja ninguna, Media una ronda, Alta hasta tres, Máxima hasta diez."
+    "workflowHint": "Cuánta revisión recibe antes de llegarte. En el flujo Estándar: Baja ninguna, Media y Alta una ronda, Máxima hasta diez."
   },
   "agentsAtWork": {
     "title": "Agentes trabajando",
@@ -3000,7 +3000,7 @@
       "high": "alta",
       "max": "máxima"
     },
-    "roundSurvives": "la ronda se supera",
+    "roundSurvives": "se supera, o correcciones revisadas",
     "roundFails": "la ronda falla",
     "inParallel": "En paralelo",
     "reviewRound": "Ronda de revisión",
@@ -3028,7 +3028,7 @@
     "run": "Ejecutar {{step}}",
     "alsoRunOnLow": "Ejecutar también {{step}} en tickets de complejidad baja",
     "effort": "Esfuerzo",
-    "survival": "La revisión se repite hasta que una ronda no encuentra nada que corregir, con este máximo de rondas.",
+    "survival": "Como máximo, este número de rondas. Tras la última, solo se comprueban las correcciones.",
     "removeStep": "Quitar paso",
     "takesOut": "Saca {{step}} de este flujo de trabajo. Vuelve a añadirlo desde Añadir un paso encima del gráfico."
   },
@@ -3069,11 +3069,11 @@
     },
     "standard": {
       "label": "Estándar",
-      "description": "Primero una spec y después rondas de revisión hasta que una no encuentre nada."
+      "description": "Primero una spec y después una revisión completa."
     },
     "thorough": {
       "label": "Exhaustivo",
-      "description": "Estándar, más una pasada que escribe tests, otra de seguridad y una ronda de revisión más."
+      "description": "Estándar, más una pasada que escribe tests, otra de seguridad y más rondas de revisión."
     },
     "maximum": {
       "label": "Máximo",

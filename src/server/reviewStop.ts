@@ -4,10 +4,11 @@
  * the replay test can run it over the recorded rounds of a review. Change one, change the other.
  *
  * The rule, after review round `r` (the rounds so far are the input, the last one is round `r`):
- * 1. At least one reproduced finding and all of them minor: the minor-final-fix, one last fix pass, then the hand-off.
+ * 1. At least one reproduced finding and all of them minor: the minor-final-fix, one last fix pass whose fixes one agent
+ *    checks, then the hand-off.
  *    A round with no reproduced finding is not this end unless it has no traced finding either (the clean round).
- * 2. Round `r` reached the ceiling (budget + 3): the ceiling-final-fix. Medium and major findings are
- *    fixed in one last pass; the minor and traced ones are the open list.
+ * 2. Round `r` is the last the workflow gives (its budget): the last-round-fix. Every reproduced finding is fixed in one
+ *    last pass whose fixes one agent checks; the traced ones the builder does not fix are the open list.
  * 3. The last two rounds each had half or more of their reproduced findings from the previous fix pass:
  *    the next fix pass is class-level (narrow or redesign the part that keeps producing the class).
  * 4. Otherwise the fix-and-review: the builder fixes the reproduced and traced findings, then review.
@@ -36,7 +37,7 @@ export type ReviewStep =
   | { step: 'fix-and-review'; fix: string[] }
   | { step: 'class-level-fix'; fix: string[]; measured: RegressionNumbers[] }
   | { step: 'minor-final-fix'; fix: string[]; open: string[] }
-  | { step: 'ceiling-final-fix'; fix: string[]; open: string[] }
+  | { step: 'last-round-fix'; fix: string[]; open: string[] }
 
 /** The card's round badge shows from this round on. */
 export const REVIEW_BADGE_FROM = 6
@@ -55,9 +56,6 @@ export interface RegressionNumbers {
   reproduced: number
   fromPreviousFix: number
 }
-
-/** The ceiling of a review: its budget (the workflow's rounds for the complexity) plus three rounds. */
-export const reviewCeiling = (budget: number) => budget + 3
 
 const reproducedOf = (round: ReviewRound) =>
   round.findings.filter((f) => f.verdict === 'reproduced' || f.verdict === 'confirmed')
@@ -89,14 +87,8 @@ export function reviewStopStep(rounds: ReviewRound[], budget: number): ReviewSte
   if (reproduced.length > 0 ? reproduced.every((f) => f.severity === 'minor') : traced.length === 0) {
     return { step: 'minor-final-fix', fix: ids(reproduced), open: traced }
   }
-  // 2. The ceiling: the last review of the cycle; medium and major are fixed, the rest is the open list.
-  if (last.round >= reviewCeiling(budget)) {
-    return {
-      step: 'ceiling-final-fix',
-      fix: ids(reproduced.filter((f) => f.severity !== 'minor')),
-      open: [...ids(reproduced.filter((f) => f.severity === 'minor')), ...traced],
-    }
-  }
+  // 2. The last round of the budget: what it reproduced is fixed, what it only traced is the open list.
+  if (last.round >= budget) return { step: 'last-round-fix', fix: ids(reproduced), open: traced }
   // 3. Two rounds in a row of regressions: the fix pass is class-level.
   const recent = rounds.slice(-2).map(regression)
   if (rounds.length >= 2 && recent.every(isRegression)) {
@@ -116,7 +108,7 @@ export function replayReviewCycle(
 ): { endedAfter: number; step: ReviewStep } | null {
   for (let i = 0; i < rounds.length; i++) {
     const step = reviewStopStep(rounds.slice(0, i + 1), budget)
-    if (step.step === 'minor-final-fix' || step.step === 'ceiling-final-fix') {
+    if (step.step === 'minor-final-fix' || step.step === 'last-round-fix') {
       return { endedAfter: i, step }
     }
   }

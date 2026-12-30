@@ -2922,7 +2922,7 @@
       "high": "Hoch",
       "max": "Max"
     },
-    "workflowHint": "Wie viel Review es bekommt, bevor es bei dir landet. Im Workflow Standard: Niedrig keins, Mittel eine Runde, Hoch bis zu drei, Max bis zu zehn."
+    "workflowHint": "Wie viel Review es bekommt, bevor es bei dir landet. Im Workflow Standard: Niedrig keins, Mittel und Hoch eine Runde, Max bis zu zehn."
   },
   "agentsAtWork": {
     "title": "Agents bei der Arbeit",
@@ -3000,7 +3000,7 @@
       "high": "hoch",
       "max": "max"
     },
-    "roundSurvives": "Runde besteht",
+    "roundSurvives": "besteht, oder Korrekturen geprüft",
     "roundFails": "Runde scheitert",
     "inParallel": "Parallel",
     "reviewRound": "Review-Runde",
@@ -3028,7 +3028,7 @@
     "run": "{{step}} ausführen",
     "alsoRunOnLow": "{{step}} auch bei Niedrig ausführen",
     "effort": "Aufwand",
-    "survival": "Das Review wiederholt sich, bis eine Runde nichts mehr zu beheben findet, höchstens so viele Runden.",
+    "survival": "Höchstens so viele Runden. Nach der letzten werden nur noch die Korrekturen geprüft.",
     "removeStep": "Schritt entfernen",
     "takesOut": "Nimm {{step}} aus diesem Workflow heraus. Füge ihn über „Schritt hinzufügen“ über dem Graphen wieder hinzu."
   },
@@ -3069,11 +3069,11 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "Zuerst eine Spec, dann Review-Runden, bis eine nichts mehr findet."
+      "description": "Zuerst eine Spec, dann ein vollständiges Review."
     },
     "thorough": {
       "label": "Gründlich",
-      "description": "Standard, dazu ein Durchgang für Tests, einer für Sicherheit und eine Review-Runde mehr."
+      "description": "Standard, dazu ein Durchgang für Tests, einer für Sicherheit und mehr Review-Runden."
     },
     "maximum": {
       "label": "Maximal",
