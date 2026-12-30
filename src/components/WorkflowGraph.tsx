@@ -437,8 +437,8 @@ function Round({
         <span
           data-loop-label
           className={cn(
-            'absolute top-0 -translate-y-1/2 rounded-full border bg-background px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-foreground',
-            loops ? 'left-1/2 -translate-x-1/2' : 'right-0',
+            'absolute -translate-y-1/2 rounded-full border bg-background px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-foreground',
+            loops ? 'top-0 left-1/2 -translate-x-1/2' : '-top-2 right-0',
           )}
         >
           {label}
