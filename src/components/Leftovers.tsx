@@ -16,6 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '#/components/ui/alert-dialog'
+import { TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Tip } from '#/components/ui/tooltip'
@@ -178,11 +179,7 @@ export function Leftovers({ projectId }: { projectId?: number }) {
         <CardTitle className="flex min-h-7 flex-wrap items-center gap-2">
           <Unplug className="size-4 text-muted-foreground" aria-hidden />
           <span id="leftovers-title">{t('leftovers.title')}</span>
-          {items.length > 0 && (
-            <span className="rounded-full bg-muted px-1.5 text-xs font-normal text-muted-foreground tabular-nums">
-              {items.length}
-            </span>
-          )}
+          {items.length > 0 && <TitleCount>{items.length}</TitleCount>}
           <InfoTip label={t('leftovers.about')} text={t('leftovers.aboutText')} />
         </CardTitle>
         {items.length > 1 && (

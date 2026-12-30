@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import { TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
@@ -164,7 +165,7 @@ function Workers({ token, subs }: { token: string; subs: ActorRow[] }) {
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <h3 className="flex flex-wrap items-center gap-x-1.5 text-xs font-medium text-muted-foreground">
           {t('tokens.identities.workingUnder', { token })}
-          <span className="rounded-full bg-muted px-1.5 font-normal tabular-nums">{subs.length}</span>
+          <TitleCount>{subs.length}</TitleCount>
         </h3>
         {more && (
           <Tip content={label}>

@@ -62,4 +62,18 @@ function CountBadge({ className, ...props }: ComponentProps<'span'>) {
   )
 }
 
-export { Badge, badgeVariants, CountBadge }
+/** How many a card or a section holds, after its title: quieter than the title, and in the same box everywhere. */
+function TitleCount({ className, ...props }: ComponentProps<'span'>) {
+  return (
+    <span
+      data-slot="title-count"
+      className={cn(
+        'rounded-full bg-muted px-1.5 text-xs font-normal text-muted-foreground tabular-nums',
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+export { Badge, badgeVariants, CountBadge, TitleCount }

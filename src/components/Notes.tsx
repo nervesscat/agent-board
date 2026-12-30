@@ -9,6 +9,7 @@ import { useDiscardChanges } from '#/components/DiscardChanges'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
+import { TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '#/components/ui/dialog'
@@ -151,11 +152,7 @@ export function Notes({
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
           <StickyNote className="size-4 text-muted-foreground" /> {t('notes.title')}
-          {notes.length > 0 && (
-            <span className="rounded-full bg-muted px-1.5 text-xs font-normal tabular-nums text-muted-foreground">
-              {notes.length}
-            </span>
-          )}
+          {notes.length > 0 && <TitleCount>{notes.length}</TitleCount>}
           <span className="ml-auto flex items-center gap-1">
             {notes.length > SHOWN && (
               <Button type="button" variant="ghost" size="sm" onClick={() => setManaging(true)}>

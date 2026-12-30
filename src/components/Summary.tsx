@@ -32,6 +32,7 @@ import { Markdown } from '#/components/Markdown'
 import { Notes } from '#/components/Notes'
 import { ScopeErrors } from '#/components/Scope'
 import { BlockedTasksBadge, DecisionBadge, Progress } from '#/components/TicketBoard'
+import { TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { cn } from 'cn'
@@ -309,11 +310,7 @@ function Section({
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
           <Icon className="size-4 text-muted-foreground" /> {title}
-          {count !== undefined && count > 0 && (
-            <span className="rounded-full bg-muted px-1.5 text-xs font-normal tabular-nums text-muted-foreground">
-              {count}
-            </span>
-          )}
+          {count !== undefined && count > 0 && <TitleCount>{count}</TitleCount>}
           {extra}
         </CardTitle>
       </CardHeader>

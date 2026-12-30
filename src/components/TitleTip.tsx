@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { InfoTip } from '#/components/InfoTip'
+import { TitleCount } from '#/components/ui/badge'
 import { cn } from '#/lib/utils'
 
 /** How the title of a section is drawn on the pages made of sections: both tabs of Settings, and Connect an agent. */
@@ -29,9 +30,9 @@ export function TitleTip({
   const { t } = useTranslation()
   return (
     <div className="flex min-w-0 items-center gap-1">
-      <Heading className={cn('min-w-0', className)}>
+      <Heading className={cn('min-w-0', count !== undefined && 'mr-1 flex items-center gap-2', className)}>
         {heading}
-        {count !== undefined && <span className="text-muted-foreground"> · {count}</span>}
+        {count !== undefined && <TitleCount>{count}</TitleCount>}
       </Heading>
       <InfoTip label={t('infoTip.about', { name: heading })} text={about} />
     </div>
