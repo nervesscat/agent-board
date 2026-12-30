@@ -141,7 +141,7 @@ test('a closed ticket is one row that goes whole, after a dialog that says what;
   await expect(dialog).toBeHidden()
   await expect(remove).toBeFocused()
   await remove.click()
-  await dialog.getByRole('button', { name: 'Keep' }).click()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
   expect(sent).toEqual([])
 
   // Delete all leaves the warned row out, and says so.
@@ -235,7 +235,7 @@ test('the dialog names a server linked on this machine at the worktree, which it
   await expect(dialog).toContainText(tree.replace(/\\/g, '/'))
   await expect(dialog.getByText('stops the server on :8360 if it runs from this worktree')).toHaveCount(1)
   await expect(dialog).not.toContainText('linked.example.com')
-  await dialog.getByRole('button', { name: 'Keep' }).click()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
   expect(fs.existsSync(tree)).toBe(true)
 })

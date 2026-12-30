@@ -505,7 +505,7 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
       const dialog = page.getByRole('alertdialog')
       await expect(dialog).toContainText('Stop every running preview of this project?')
       // Keep them: nothing stops.
-      await dialog.getByRole('button', { name: 'Keep them' }).click()
+      await dialog.getByRole('button', { name: 'Cancel' }).click()
       await expect(dialog).toHaveCount(0)
       expect(server.running()).toBe(true)
 

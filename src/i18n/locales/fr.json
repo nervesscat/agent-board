@@ -149,7 +149,6 @@
     "copy": "Copier",
     "save": "Enregistrer",
     "revoke": "Révoquer",
-    "keep": "Conserver",
     "turnOff": "Désactiver",
     "checkAgain": "Revérifier",
     "title": "Connecter un agent",
@@ -675,7 +674,6 @@
     "holds_other": "Elle contient {{count}} tickets (lanes comprises). Choisissez l’étape où les déplacer.",
     "holdsNone": "Aucun ticket n’y est.",
     "moveTo": "Les déplacer vers…",
-    "cancel": "Annuler",
     "deleteConfirm": "Supprimer",
     "kindName": "Type",
     "keyTip": "Les agents l’appellent {{key}}"
@@ -831,7 +829,6 @@
     "removeRepo": "Retirer le dépôt",
     "removeTitle": "Retirer {{name}} ?",
     "removeDescription": "Ses entrées de la file des PR partent avec lui. Les tickets et résultats de revue restent dans le projet, mais ses tickets de PR partent avec lui. Le checkout sur le disque n’est pas touché.",
-    "keep": "Conserver",
     "remove": "Retirer",
     "saving": "Enregistrement…",
     "save": "Enregistrer",
@@ -1253,7 +1250,6 @@
       "confirmText_one": "{{count}} fichier ({{size}}) qu’aucune publication, réponse, aucun ticket ni aucune image d’agent n’utilise, envoyé il y a plus d’un jour. Cette action est irréversible.",
       "confirmText_other": "{{count}} fichiers ({{size}}) qu’aucune publication, réponse, aucun ticket ni aucune image d’agent n’utilise, envoyés il y a plus d’un jour. Cette action est irréversible."
     },
-    "keep": "Conserver",
     "delete": "Supprimer",
     "checking": "Recherche de ce qui est fusionné. La première fois peut prendre des minutes.",
     "why": {
@@ -1518,7 +1514,6 @@
     "bar": "{{inUse}} sur {{limit}} utilisées",
     "stopAllTitle": "Arrêter toutes les previews en cours de ce projet ?",
     "stopAllDescription": "Un lien dont le tableau ne peut pas arrêter le serveur continue de tourner.",
-    "keepThem": "Les conserver",
     "uncheckedLink": "Le tableau ne vérifie que les liens de cette machine",
     "linkNotStopped": "Le tableau ne l’arrêtera pas : {{reason}}",
     "stoppedStillListening": "Arrêtée, mais quelque chose écoute encore sur :{{port}}",
@@ -1659,7 +1654,6 @@
     "removeReserved_one": "Son ticket réservé ({{count}}) devient partagé et non assigné.",
     "removeReserved_other": "Ses {{count}} tickets réservés deviennent partagés et non assignés.",
     "removeKept": "Ses instructions disparaissent avec lui. Ce qu’il a publié reste.",
-    "keep": "Conserver",
     "removeAction": "Retirer",
     "instructions": "Instructions",
     "delegate": "Quand déléguer",
@@ -1775,7 +1769,6 @@
     "deleteName": "Supprimer {{name}}",
     "deleteTitle": "Supprimer {{name}} ?",
     "deleteText": "Partent avec lui : {{repos}}, {{tickets}}, {{openPrs}}, ainsi que ses revues et son journal quotidien. Les checkouts sur le disque ne sont pas touchés. Pour garder un dépôt, déplacez-le d’abord vers un autre projet.",
-    "keep": "Conserver",
     "delete": "Supprimer",
     "search": "Rechercher des projets",
     "include": "Inclure {{name}}",
@@ -1849,7 +1842,6 @@
     "deletePostTitle": "Supprimer cette publication ?",
     "deleteReplyTitle": "Supprimer cette réponse ?",
     "deleteText": "Ses réponses et fichiers partent avec elle. Cette action est irréversible.",
-    "keep": "Conserver",
     "unsaved": "Ce texte a des modifications non enregistrées."
   },
   "pickers": {
@@ -3014,7 +3006,6 @@
     "resetThis": "Réinitialiser ce workflow",
     "resetTitle": "Réinitialiser le workflow {{label}} ?",
     "resetBody": "Toutes ses modifications sont annulées : ordre, interrupteurs, efforts, agents et tours de revue.",
-    "cancel": "Annuler",
     "reset": "Réinitialiser",
     "sectionLabel": "Workflow {{label}}",
     "summary_one": "{{count}} étape · revue : {{rounds}}",

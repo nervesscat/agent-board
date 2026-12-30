@@ -534,7 +534,7 @@ function Cleanup() {
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>{tr('cleanup.keep')}</AlertDialogCancel>
+                  <AlertDialogCancel>{tr('common.cancel')}</AlertDialogCancel>
                   <AlertDialogAction
                     variant="destructive"
                     onClick={() => {
@@ -628,7 +628,7 @@ function ConfirmDelete({
           ))}
         </ul>
         <AlertDialogFooter>
-          <AlertDialogCancel>{tr('cleanup.keep')}</AlertDialogCancel>
+          <AlertDialogCancel>{tr('common.cancel')}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={() => asking && onConfirm(asking.offers)}>
             {tr('cleanup.delete')}
           </AlertDialogAction>

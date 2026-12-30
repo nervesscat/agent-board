@@ -137,7 +137,7 @@ export function ProjectFolders({
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>{t('projectSettings.folders.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                     <AlertDialogAction variant="destructive" onClick={() => remove.mutate(f.id)}>
                       {t('projectSettings.folders.delete')}
                     </AlertDialogAction>

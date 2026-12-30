@@ -386,7 +386,7 @@ function ArchiveAll({ stage, n, onConfirm }: { stage: string; n: number; onConfi
           <AlertDialogDescription>{t('ticketBoard.archiveDescription', { stage })}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{t('ticketBoard.cancel')}</AlertDialogCancel>
+          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
           <AlertDialogAction onClick={onConfirm}>{t('ticketBoard.archive')}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

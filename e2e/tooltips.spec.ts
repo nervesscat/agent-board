@@ -462,7 +462,7 @@ test(`${ALSO}: a post's delete, and the gallery's close`, async ({ page, api, hu
   await expectTooltip(remove, 'Delete')
   await remove.click()
   await expect(page.getByRole('alertdialog')).toContainText('Delete this post?')
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Keep' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
 
   // The gallery's close.
   // Clear of the copy button hovering in the thumbnail's top-right corner.
@@ -492,7 +492,7 @@ test(`${ALSO}: an agent's remove`, async ({ page, human, project }) => {
   await expectTooltip(removeAgent, `Remove ${name}`)
   await removeAgent.click()
   await expect(page.getByRole('alertdialog')).toContainText(`Remove ${name}?`)
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Keep' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
 })
 
 test(`${ALSO}: a PR filter`, async ({ page, project }) => {
@@ -1037,7 +1037,7 @@ test("a tooltip in the projects' dialog shows over it", async ({ page, project }
   expect(await onTop(page)).toBe(true)
   await remove.click()
   await expect(page.getByRole('alertdialog')).toContainText(`Delete ${project.name}?`)
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Keep' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
 })
 
 test('a card dragged to another column moves, and leaves no tooltip behind', async ({

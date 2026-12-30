@@ -145,7 +145,6 @@
     "copy": "复制",
     "save": "保存",
     "revoke": "撤销",
-    "keep": "保留",
     "turnOff": "关闭",
     "checkAgain": "再次检查",
     "title": "连接智能体",
@@ -662,7 +661,6 @@
     "holds_other": "它包含{{count}}个 ticket（含 lane）。请选择它们移到哪个阶段。",
     "holdsNone": "其中没有 ticket。",
     "moveTo": "移到…",
-    "cancel": "取消",
     "deleteConfirm": "删除",
     "kindName": "类型",
     "keyTip": "智能体称它为 {{key}}"
@@ -817,7 +815,6 @@
     "removeRepo": "移除仓库",
     "removeTitle": "移除 {{name}}？",
     "removeDescription": "它的 PR 队列条目也会一并移除。ticket 和评审结果仍留在项目中，但它的 PR ticket 会随之移除。磁盘上的 checkout 不受影响。",
-    "keep": "保留",
     "remove": "移除",
     "saving": "保存中…",
     "save": "保存",
@@ -1211,7 +1208,6 @@
       "confirmTitle": "删除未关联的上传？",
       "confirmText_other": "{{count}}个文件（{{size}}），不被任何动态、回复、ticket 或智能体图片使用，且上传已超过一天。此操作无法撤销。"
     },
-    "keep": "保留",
     "delete": "删除",
     "checking": "正在确认哪些已合并。首次可能需要几分钟。",
     "why": {
@@ -1472,7 +1468,6 @@
     "bar": "已用 {{inUse}}/{{limit}}",
     "stopAllTitle": "停止此项目所有运行中的 preview？",
     "stopAllDescription": "看板无法停止其服务器的链接会继续运行。",
-    "keepThem": "保留它们",
     "uncheckedLink": "看板只检查本机上的链接",
     "linkNotStopped": "看板不会停止它：{{reason}}",
     "stoppedStillListening": "已停止，但仍有程序在监听 :{{port}}",
@@ -1612,7 +1607,6 @@
     "removeTitle": "移除 {{name}}？",
     "removeReserved_other": "它保留的{{count}}个 ticket 会变为共享且未指派。",
     "removeKept": "它的说明会一并删除。它发布过的内容会保留。",
-    "keep": "保留",
     "removeAction": "移除",
     "instructions": "说明",
     "delegate": "何时委派",
@@ -1725,7 +1719,6 @@
     "deleteName": "删除 {{name}}",
     "deleteTitle": "删除 {{name}}？",
     "deleteText": "会一并删除：{{repos}}、{{tickets}}、{{openPrs}}，以及它的评审和日报记录。磁盘上的 checkout 不受影响。若要保留某个仓库，请先把它移到另一个项目。",
-    "keep": "保留",
     "delete": "删除",
     "search": "搜索项目",
     "include": "包含 {{name}}",
@@ -1799,7 +1792,6 @@
     "deletePostTitle": "删除这条动态？",
     "deleteReplyTitle": "删除这条回复？",
     "deleteText": "它的回复和文件也会一并删除。此操作无法撤销。",
-    "keep": "保留",
     "unsaved": "这段文字有未保存的更改。"
   },
   "pickers": {
@@ -2936,7 +2928,6 @@
     "resetThis": "重置此工作流",
     "resetTitle": "重置{{label}}工作流？",
     "resetBody": "对它的所有更改都会撤销：顺序、开关、投入、智能体和评审轮数。",
-    "cancel": "取消",
     "reset": "重置",
     "sectionLabel": "{{label}}工作流",
     "summary_other": "{{count}}步 · 评审：{{rounds}}",

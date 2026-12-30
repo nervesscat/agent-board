@@ -149,7 +149,6 @@
     "copy": "Copiar",
     "save": "Salvar",
     "revoke": "Revogar",
-    "keep": "Manter",
     "turnOff": "Desativar",
     "checkAgain": "Verificar de novo",
     "title": "Conectar um agente",
@@ -675,7 +674,6 @@
     "holds_other": "Ela contém {{count}} tickets (lanes incluídas). Escolha a etapa para onde eles vão.",
     "holdsNone": "Nenhum ticket está nela.",
     "moveTo": "Mover para…",
-    "cancel": "Cancelar",
     "deleteConfirm": "Excluir",
     "kindName": "Tipo",
     "keyTip": "Os agentes a chamam de {{key}}"
@@ -831,7 +829,6 @@
     "removeRepo": "Remover repositório",
     "removeTitle": "Remover {{name}}?",
     "removeDescription": "As entradas dele na fila de PRs vão junto. Os tickets e resultados de revisão ficam no projeto, mas os tickets de PR dele vão junto. O checkout no disco não é alterado.",
-    "keep": "Manter",
     "remove": "Remover",
     "saving": "Salvando…",
     "save": "Salvar",
@@ -1253,7 +1250,6 @@
       "confirmText_one": "{{count}} arquivo ({{size}}) que nenhuma publicação, resposta, ticket ou imagem de agente usa, enviado há mais de um dia. Isto não pode ser desfeito.",
       "confirmText_other": "{{count}} arquivos ({{size}}) que nenhuma publicação, resposta, ticket ou imagem de agente usa, enviados há mais de um dia. Isto não pode ser desfeito."
     },
-    "keep": "Manter",
     "delete": "Excluir",
     "checking": "Verificando o que foi mesclado. A primeira vez pode levar minutos.",
     "why": {
@@ -1518,7 +1514,6 @@
     "bar": "{{inUse}} de {{limit}} em uso",
     "stopAllTitle": "Parar todos os previews em execução deste projeto?",
     "stopAllDescription": "Um link cujo servidor o quadro não pode parar continua rodando.",
-    "keepThem": "Manter",
     "uncheckedLink": "O quadro só verifica links nesta máquina",
     "linkNotStopped": "O quadro não vai pará-lo: {{reason}}",
     "stoppedStillListening": "Parado, mas algo ainda escuta em :{{port}}",
@@ -1659,7 +1654,6 @@
     "removeReserved_one": "O ticket reservado a ele, {{count}}, passa a ser compartilhado e sem responsável.",
     "removeReserved_other": "Os {{count}} tickets reservados a ele passam a ser compartilhados e sem responsável.",
     "removeKept": "As instruções dele são excluídas junto. O que ele publicou fica.",
-    "keep": "Manter",
     "removeAction": "Remover",
     "instructions": "Instruções",
     "delegate": "Quando delegar",
@@ -1775,7 +1769,6 @@
     "deleteName": "Excluir {{name}}",
     "deleteTitle": "Excluir {{name}}?",
     "deleteText": "Vão junto: {{repos}}, {{tickets}}, {{openPrs}}, e as revisões e o diário dele. Os checkouts no disco não são alterados. Para manter um repositório, mova-o antes para outro projeto.",
-    "keep": "Manter",
     "delete": "Excluir",
     "search": "Buscar projetos",
     "include": "Incluir {{name}}",
@@ -1849,7 +1842,6 @@
     "deletePostTitle": "Excluir esta publicação?",
     "deleteReplyTitle": "Excluir esta resposta?",
     "deleteText": "As respostas e os arquivos dela vão junto. Isto não pode ser desfeito.",
-    "keep": "Manter",
     "unsaved": "Este texto tem alterações não salvas."
   },
   "pickers": {
@@ -3013,7 +3005,6 @@
     "resetThis": "Restaurar este workflow",
     "resetTitle": "Restaurar o workflow {{label}}?",
     "resetBody": "Todas as alterações nele são desfeitas: ordem, chaves, esforços, agentes e rodadas de revisão.",
-    "cancel": "Cancelar",
     "reset": "Restaurar",
     "sectionLabel": "Workflow {{label}}",
     "summary_one": "{{count}} passo · revisão: {{rounds}}",

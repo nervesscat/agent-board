@@ -145,7 +145,6 @@
     "copy": "コピー",
     "save": "保存",
     "revoke": "無効化",
-    "keep": "残す",
     "turnOff": "オフにする",
     "checkAgain": "再確認",
     "title": "エージェントの接続",
@@ -662,7 +661,6 @@
     "holds_other": "このステージには{{count}}件のチケット(レーンを含む)があります。移動先のステージを選んでください。",
     "holdsNone": "このステージにチケットはありません。",
     "moveTo": "移動先…",
-    "cancel": "キャンセル",
     "deleteConfirm": "削除",
     "kindName": "種類",
     "keyTip": "エージェントには {{key}} として見えます"
@@ -817,7 +815,6 @@
     "removeRepo": "リポジトリを削除",
     "removeTitle": "{{name}} を削除しますか?",
     "removeDescription": "PRキューのエントリーも一緒に削除されます。チケットとレビュー結果はプロジェクトに残りますが、PRチケットは一緒に削除されます。ディスク上のチェックアウトには影響しません。",
-    "keep": "残す",
     "remove": "削除",
     "saving": "保存中…",
     "save": "保存",
@@ -1211,7 +1208,6 @@
       "confirmTitle": "未添付のアップロードを削除しますか?",
       "confirmText_other": "1日以上前にアップロードされ、投稿、返信、チケット、エージェントの画像のいずれにも使われていない{{count}}件のファイル({{size}})です。この操作は元に戻せません。"
     },
-    "keep": "残す",
     "delete": "削除",
     "checking": "マージ済みのものを調べています。初回は数分かかることがあります。",
     "why": {
@@ -1472,7 +1468,6 @@
     "bar": "{{limit}}件中{{inUse}}件使用中",
     "stopAllTitle": "このプロジェクトの実行中のプレビューをすべて停止しますか?",
     "stopAllDescription": "ボードが停止できないサーバーのリンクは、動き続けます。",
-    "keepThem": "そのままにする",
     "uncheckedLink": "ボードが確認するのは、このマシン上のリンクだけです",
     "linkNotStopped": "ボードはこれを停止しません: {{reason}}",
     "stoppedStillListening": "停止しましたが、:{{port}} でまだ待ち受けているものがあります",
@@ -1612,7 +1607,6 @@
     "removeTitle": "{{name}} を削除しますか?",
     "removeReserved_other": "専用だった{{count}}件のチケットは、共有で未割り当てになります。",
     "removeKept": "指示も一緒に削除されます。投稿した内容は残ります。",
-    "keep": "残す",
     "removeAction": "削除",
     "instructions": "指示",
     "delegate": "委任のタイミング",
@@ -1725,7 +1719,6 @@
     "deleteName": "{{name}} を削除",
     "deleteTitle": "{{name}} を削除しますか?",
     "deleteText": "一緒に削除されるもの: {{repos}}、{{tickets}}、{{openPrs}}、そのレビューとデイリーログ。ディスク上のチェックアウトには影響しません。リポジトリを残すには、先に別のプロジェクトへ移してください。",
-    "keep": "残す",
     "delete": "削除",
     "search": "プロジェクトを検索",
     "include": "{{name}} を含める",
@@ -1799,7 +1792,6 @@
     "deletePostTitle": "この投稿を削除しますか?",
     "deleteReplyTitle": "この返信を削除しますか?",
     "deleteText": "返信とファイルも一緒に削除されます。この操作は元に戻せません。",
-    "keep": "残す",
     "unsaved": "この文章に未保存の変更があります。"
   },
   "pickers": {
@@ -2936,7 +2928,6 @@
     "resetThis": "このワークフローをリセット",
     "resetTitle": "{{label}}ワークフローをリセットしますか?",
     "resetBody": "加えた変更がすべて元に戻ります。順序、オンオフ、労力、エージェント、レビューの回数です。",
-    "cancel": "キャンセル",
     "reset": "リセット",
     "sectionLabel": "{{label}}ワークフロー",
     "summary_other": "{{count}}ステップ · レビュー: {{rounds}}",

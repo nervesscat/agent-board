@@ -145,7 +145,6 @@
     "copy": "복사",
     "save": "저장",
     "revoke": "폐기",
-    "keep": "유지",
     "turnOff": "끄기",
     "checkAgain": "다시 확인",
     "title": "에이전트 연결",
@@ -662,7 +661,6 @@
     "holds_other": "티켓 {{count}}개(레인 포함)가 있어요. 옮겨 갈 단계를 고르세요.",
     "holdsNone": "이 단계에 티켓이 없어요.",
     "moveTo": "이동할 단계…",
-    "cancel": "취소",
     "deleteConfirm": "삭제",
     "kindName": "종류",
     "keyTip": "에이전트에게는 {{key}}(으)로 보여요"
@@ -817,7 +815,6 @@
     "removeRepo": "저장소 제거",
     "removeTitle": "{{name}} 저장소를 제거할까요?",
     "removeDescription": "PR 대기열 항목도 함께 사라져요. 티켓과 리뷰 결과는 프로젝트에 남지만, PR 티켓은 함께 사라져요. 디스크의 체크아웃은 그대로예요.",
-    "keep": "유지",
     "remove": "제거",
     "saving": "저장 중…",
     "save": "저장",
@@ -1211,7 +1208,6 @@
       "confirmTitle": "첨부되지 않은 업로드를 삭제할까요?",
       "confirmText_other": "하루 넘게 전에 업로드했고 어떤 게시물, 답글, 티켓, 에이전트 사진에서도 쓰지 않는 파일: {{count}}개({{size}}). 되돌릴 수 없어요."
     },
-    "keep": "유지",
     "delete": "삭제",
     "checking": "병합된 항목을 확인하는 중입니다. 처음에는 몇 분이 걸릴 수 있습니다.",
     "why": {
@@ -1472,7 +1468,6 @@
     "bar": "{{limit}}개 중 {{inUse}}개 사용 중",
     "stopAllTitle": "이 프로젝트의 실행 중인 미리보기를 모두 중지할까요?",
     "stopAllDescription": "보드가 중지할 수 없는 서버의 링크는 계속 실행돼요.",
-    "keepThem": "유지",
     "uncheckedLink": "보드는 이 컴퓨터의 링크만 확인해요",
     "linkNotStopped": "보드가 중지하지 않아요: {{reason}}",
     "stoppedStillListening": "중지했지만 :{{port}}에서 아직 수신 중인 것이 있어요",
@@ -1612,7 +1607,6 @@
     "removeTitle": "{{name}} 에이전트를 제거할까요?",
     "removeReserved_other": "전용 티켓 {{count}}개는 공용이 되고 배정이 해제돼요.",
     "removeKept": "지침도 함께 삭제돼요. 올린 글은 그대로 남아요.",
-    "keep": "유지",
     "removeAction": "제거",
     "instructions": "지침",
     "delegate": "위임 시점",
@@ -1725,7 +1719,6 @@
     "deleteName": "{{name}} 삭제",
     "deleteTitle": "{{name}} 프로젝트를 삭제할까요?",
     "deleteText": "함께 삭제되는 것: {{repos}}, {{tickets}}, {{openPrs}}, 그리고 리뷰와 일일 로그. 디스크의 체크아웃은 그대로예요. 저장소를 유지하려면 먼저 다른 프로젝트로 옮기세요.",
-    "keep": "유지",
     "delete": "삭제",
     "search": "프로젝트 검색",
     "include": "{{name}} 포함",
@@ -1799,7 +1792,6 @@
     "deletePostTitle": "이 게시물을 삭제할까요?",
     "deleteReplyTitle": "이 답글을 삭제할까요?",
     "deleteText": "답글과 파일도 함께 삭제돼요. 되돌릴 수 없어요.",
-    "keep": "유지",
     "unsaved": "이 글에 저장하지 않은 변경 사항이 있어요."
   },
   "pickers": {
@@ -2936,7 +2928,6 @@
     "resetThis": "이 워크플로 초기화",
     "resetTitle": "{{label}} 워크플로를 초기화할까요?",
     "resetBody": "바꾼 내용이 모두 되돌아가요. 순서, 스위치, 노력, 에이전트, 리뷰 라운드 모두요.",
-    "cancel": "취소",
     "reset": "초기화",
     "sectionLabel": "{{label}} 워크플로",
     "summary_other": "{{count}}단계 · 리뷰: {{rounds}}",

@@ -145,7 +145,6 @@
     "copy": "Sao chép",
     "save": "Lưu",
     "revoke": "Thu hồi",
-    "keep": "Giữ",
     "turnOff": "Tắt",
     "checkAgain": "Kiểm tra lại",
     "title": "Kết nối agent",
@@ -662,7 +661,6 @@
     "holds_other": "Cột đang chứa {{count}} ticket (gồm cả lane). Hãy chọn cột để chuyển chúng đến.",
     "holdsNone": "Không có ticket nào trong cột.",
     "moveTo": "Chuyển chúng đến…",
-    "cancel": "Hủy",
     "deleteConfirm": "Xóa",
     "kindName": "Loại",
     "keyTip": "Agent gọi nó là {{key}}"
@@ -817,7 +815,6 @@
     "removeRepo": "Gỡ repo",
     "removeTitle": "Gỡ {{name}}?",
     "removeDescription": "Các mục hàng đợi PR của nó đi theo. Ticket và kết quả review vẫn ở trong dự án, nhưng các ticket PR của nó đi theo. Checkout trên đĩa không bị động đến.",
-    "keep": "Giữ",
     "remove": "Gỡ",
     "saving": "Đang lưu…",
     "save": "Lưu",
@@ -1211,7 +1208,6 @@
       "confirmTitle": "Xóa các tệp tải lên chưa gắn?",
       "confirmText_other": "{{count}} tệp ({{size}}) mà không bài đăng, phản hồi, ticket hay ảnh agent nào dùng, tải lên hơn một ngày trước. Không thể hoàn tác."
     },
-    "keep": "Giữ",
     "delete": "Xóa",
     "checking": "Đang xác định những gì đã được gộp. Lần đầu có thể mất vài phút.",
     "why": {
@@ -1472,7 +1468,6 @@
     "bar": "{{inUse}} trên {{limit}} đang dùng",
     "stopAllTitle": "Dừng mọi preview đang chạy của dự án này?",
     "stopAllDescription": "Liên kết mà board không dừng được máy chủ thì vẫn chạy.",
-    "keepThem": "Giữ chúng",
     "uncheckedLink": "Board chỉ kiểm tra các liên kết trên máy này",
     "linkNotStopped": "Board sẽ không dừng nó: {{reason}}",
     "stoppedStillListening": "Đã dừng, nhưng vẫn có gì đó lắng nghe trên :{{port}}",
@@ -1612,7 +1607,6 @@
     "removeTitle": "Gỡ {{name}}?",
     "removeReserved_other": "{{count}} ticket dành riêng cho nó trở thành dùng chung và chưa giao.",
     "removeKept": "Hướng dẫn của nó cũng bị xóa. Những gì nó đã đăng vẫn còn.",
-    "keep": "Giữ",
     "removeAction": "Gỡ",
     "instructions": "Hướng dẫn",
     "delegate": "Khi nào giao việc",
@@ -1725,7 +1719,6 @@
     "deleteName": "Xóa {{name}}",
     "deleteTitle": "Xóa {{name}}?",
     "deleteText": "Đi theo nó: {{repos}}, {{tickets}}, {{openPrs}}, cùng các review và nhật ký hằng ngày. Các checkout trên đĩa không bị động đến. Để giữ một repo, hãy chuyển nó sang dự án khác trước.",
-    "keep": "Giữ",
     "delete": "Xóa",
     "search": "Tìm dự án",
     "include": "Gồm {{name}}",
@@ -1799,7 +1792,6 @@
     "deletePostTitle": "Xóa bài đăng này?",
     "deleteReplyTitle": "Xóa phản hồi này?",
     "deleteText": "Các phản hồi và tệp của nó đi theo. Không thể hoàn tác.",
-    "keep": "Giữ",
     "unsaved": "Văn bản này có thay đổi chưa lưu."
   },
   "pickers": {
@@ -2936,7 +2928,6 @@
     "resetThis": "Đặt lại quy trình này",
     "resetTitle": "Đặt lại quy trình {{label}}?",
     "resetBody": "Mọi thay đổi trong đó sẽ được hoàn tác: thứ tự, công tắc, nỗ lực, agent và số vòng review.",
-    "cancel": "Hủy",
     "reset": "Đặt lại",
     "sectionLabel": "Quy trình {{label}}",
     "summary_other": "{{count}} bước · review: {{rounds}}",

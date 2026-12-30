@@ -400,7 +400,7 @@ export function WorkflowPage({
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>{tr('workflowPage.cancel')}</AlertDialogCancel>
+                  <AlertDialogCancel>{tr('common.cancel')}</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={() => {
                       setConfirmingReset(false)

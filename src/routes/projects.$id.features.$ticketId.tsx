@@ -826,7 +826,7 @@ const TicketView = memo(function TicketView({
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>{tr('ticketBoard.cancel')}</AlertDialogCancel>
+                      <AlertDialogCancel>{tr('common.cancel')}</AlertDialogCancel>
                       {t.lanes.length > 0 && (
                         <AlertDialogAction variant="outline" onClick={() => remove.mutate(true)}>
                           {tr('ticketPage.deleteKeepLanes')}

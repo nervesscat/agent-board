@@ -210,7 +210,7 @@ export function TailnetEntrance() {
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>{t('connect.keep')}</AlertDialogCancel>
+                  <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                   <AlertDialogAction onClick={() => save.mutate(null)}>
                     {t('connect.turnOff')}
                   </AlertDialogAction>

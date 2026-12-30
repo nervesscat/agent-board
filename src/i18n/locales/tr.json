@@ -149,7 +149,6 @@
     "copy": "Kopyala",
     "save": "Kaydet",
     "revoke": "Geçersiz kıl",
-    "keep": "Sakla",
     "turnOff": "Kapat",
     "checkAgain": "Yeniden kontrol et",
     "title": "Ajan bağla",
@@ -675,7 +674,6 @@
     "holds_other": "İçinde {{count}} ticket var (lane'ler dahil). Taşınacakları aşamayı seç.",
     "holdsNone": "İçinde ticket yok.",
     "moveTo": "Şuraya taşı…",
-    "cancel": "İptal",
     "deleteConfirm": "Sil",
     "kindName": "Tür",
     "keyTip": "Ajanlar buna {{key}} der"
@@ -831,7 +829,6 @@
     "removeRepo": "Repoyu kaldır",
     "removeTitle": "{{name}} kaldırılsın mı?",
     "removeDescription": "PR kuyruğu girdileri onunla gider. Ticket'lar ve inceleme sonuçları projede kalır, ama PR ticket'ları onunla gider. Diskteki checkout'a dokunulmaz.",
-    "keep": "Sakla",
     "remove": "Kaldır",
     "saving": "Kaydediliyor…",
     "save": "Kaydet",
@@ -1253,7 +1250,6 @@
       "confirmText_one": "Bir günden önce yüklenmiş, hiçbir gönderinin, yanıtın, ticket'ın ya da ajan resminin kullanmadığı {{count}} dosya ({{size}}). Bu geri alınamaz.",
       "confirmText_other": "Bir günden önce yüklenmiş, hiçbir gönderinin, yanıtın, ticket'ın ya da ajan resminin kullanmadığı {{count}} dosya ({{size}}). Bu geri alınamaz."
     },
-    "keep": "Sakla",
     "delete": "Sil",
     "checking": "Nelerin birleştirildiği belirleniyor. İlk seferde dakikalar sürebilir.",
     "why": {
@@ -1518,7 +1514,6 @@
     "bar": "{{limit}} içinden {{inUse}} kullanımda",
     "stopAllTitle": "Bu projenin çalışan tüm preview'ları durdurulsun mu?",
     "stopAllDescription": "Panonun durduramadığı bir sunucunun bağlantısı çalışmaya devam eder.",
-    "keepThem": "Sakla",
     "uncheckedLink": "Pano yalnızca bu makinedeki bağlantıları denetler",
     "linkNotStopped": "Pano bunu durdurmaz: {{reason}}",
     "stoppedStillListening": "Durduruldu, ama :{{port}} üzerinde hâlâ bir şey dinliyor",
@@ -1659,7 +1654,6 @@
     "removeReserved_one": "Ona ayrılmış {{count}} ticket ortak olur ve atanmamış kalır.",
     "removeReserved_other": "Ona ayrılmış {{count}} ticket ortak olur ve atanmamış kalır.",
     "removeKept": "Talimatları da onunla silinir. Paylaştıkları kalır.",
-    "keep": "Sakla",
     "removeAction": "Kaldır",
     "instructions": "Talimatlar",
     "delegate": "Ne zaman devredilir",
@@ -1775,7 +1769,6 @@
     "deleteName": "{{name}} projesini sil",
     "deleteTitle": "{{name}} silinsin mi?",
     "deleteText": "Onunla gider: {{repos}}, {{tickets}}, {{openPrs}}, incelemeleri ve günlük kaydı. Diskteki checkout'lara dokunulmaz. Bir repoyu saklamak için önce başka bir projeye taşı.",
-    "keep": "Sakla",
     "delete": "Sil",
     "search": "Proje ara",
     "include": "{{name}} projesini ekle",
@@ -1849,7 +1842,6 @@
     "deletePostTitle": "Bu gönderi silinsin mi?",
     "deleteReplyTitle": "Bu yanıt silinsin mi?",
     "deleteText": "Yanıtları ve dosyaları onunla gider. Bu geri alınamaz.",
-    "keep": "Sakla",
     "unsaved": "Bu metinde kaydedilmemiş değişiklikler var."
   },
   "pickers": {
@@ -3013,7 +3005,6 @@
     "resetThis": "Bu iş akışını sıfırla",
     "resetTitle": "{{label}} iş akışı sıfırlansın mı?",
     "resetBody": "Yapılan tüm değişiklikler geri alınır: sıra, anahtarlar, çabalar, ajanlar ve inceleme turları.",
-    "cancel": "İptal",
     "reset": "Sıfırla",
     "sectionLabel": "{{label}} iş akışı",
     "summary_one": "{{count}} adım · inceleme: {{rounds}}",

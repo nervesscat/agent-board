@@ -404,7 +404,7 @@ function DeleteStage({
           </Select>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel>{t('stagesEditor.cancel')}</AlertDialogCancel>
+          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={stage.tickets > 0 && !moveTo}

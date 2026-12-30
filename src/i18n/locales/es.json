@@ -149,7 +149,6 @@
     "copy": "Copiar",
     "save": "Guardar",
     "revoke": "Revocar",
-    "keep": "Conservar",
     "turnOff": "Desactivar",
     "checkAgain": "Comprobar de nuevo",
     "title": "Conectar un agente",
@@ -675,7 +674,6 @@
     "holds_other": "Contiene {{count}} tickets (lanes incluidos). Elige la etapa a la que se mueven.",
     "holdsNone": "No hay ningún ticket en ella.",
     "moveTo": "Moverlos a…",
-    "cancel": "Cancelar",
     "deleteConfirm": "Eliminar",
     "kindName": "Tipo",
     "keyTip": "Los agentes la llaman {{key}}"
@@ -831,7 +829,6 @@
     "removeRepo": "Quitar repositorio",
     "removeTitle": "¿Quitar {{name}}?",
     "removeDescription": "Sus entradas de la cola de PR se van con él. Los tickets y resultados de revisión se quedan en el proyecto, pero sus tickets de PR se van con él. El checkout en disco no se toca.",
-    "keep": "Conservar",
     "remove": "Quitar",
     "saving": "Guardando…",
     "save": "Guardar",
@@ -1253,7 +1250,6 @@
       "confirmText_one": "{{count}} archivo ({{size}}) que ninguna publicación, respuesta, ticket o imagen de agente usa, subido hace más de un día. No se puede deshacer.",
       "confirmText_other": "{{count}} archivos ({{size}}) que ninguna publicación, respuesta, ticket o imagen de agente usa, subidos hace más de un día. No se puede deshacer."
     },
-    "keep": "Conservar",
     "delete": "Eliminar",
     "checking": "Comprobando qué está fusionado. La primera vez puede tardar minutos.",
     "why": {
@@ -1518,7 +1514,6 @@
     "bar": "{{inUse}} de {{limit}} en uso",
     "stopAllTitle": "¿Detener todos los previews en ejecución de este proyecto?",
     "stopAllDescription": "Un enlace cuyo servidor el tablero no puede detener sigue en ejecución.",
-    "keepThem": "Conservarlos",
     "uncheckedLink": "El tablero solo comprueba los enlaces de esta máquina",
     "linkNotStopped": "El tablero no lo detendrá: {{reason}}",
     "stoppedStillListening": "Detenido, pero algo sigue escuchando en :{{port}}",
@@ -1659,7 +1654,6 @@
     "removeReserved_one": "Su {{count}} ticket reservado pasa a ser compartido y sin asignar.",
     "removeReserved_other": "Sus {{count}} tickets reservados pasan a ser compartidos y sin asignar.",
     "removeKept": "Sus instrucciones se eliminan con él. Lo que publicó se queda.",
-    "keep": "Conservar",
     "removeAction": "Quitar",
     "instructions": "Instrucciones",
     "delegate": "Cuándo delegar",
@@ -1775,7 +1769,6 @@
     "deleteName": "Eliminar {{name}}",
     "deleteTitle": "¿Eliminar {{name}}?",
     "deleteText": "Se va con él: {{repos}}, {{tickets}}, {{openPrs}}, y sus revisiones y su diario. Los checkouts en disco no se tocan. Para conservar un repositorio, muévelo antes a otro proyecto.",
-    "keep": "Conservar",
     "delete": "Eliminar",
     "search": "Buscar proyectos",
     "include": "Incluir {{name}}",
@@ -1849,7 +1842,6 @@
     "deletePostTitle": "¿Eliminar esta publicación?",
     "deleteReplyTitle": "¿Eliminar esta respuesta?",
     "deleteText": "Sus respuestas y archivos se van con ella. No se puede deshacer.",
-    "keep": "Conservar",
     "unsaved": "Este texto tiene cambios sin guardar."
   },
   "pickers": {
@@ -3013,7 +3005,6 @@
     "resetThis": "Restablecer este flujo de trabajo",
     "resetTitle": "¿Restablecer el flujo de trabajo {{label}}?",
     "resetBody": "Se deshacen todos los cambios que tenga: orden, interruptores, esfuerzos, agentes y rondas de revisión.",
-    "cancel": "Cancelar",
     "reset": "Restablecer",
     "sectionLabel": "Flujo de trabajo {{label}}",
     "summary_one": "{{count}} paso · revisión: {{rounds}}",

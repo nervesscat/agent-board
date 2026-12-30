@@ -215,7 +215,7 @@ export function AgentTokenList() {
                       <AlertDialogDescription>{t('tokens.revokeText')}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>{t('connect.keep')}</AlertDialogCancel>
+                      <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                       <AlertDialogAction variant="destructive" onClick={() => revoke.mutate(tk.id)}>
                         {t('connect.revoke')}
                       </AlertDialogAction>

@@ -149,7 +149,6 @@
     "copy": "Copia",
     "save": "Salva",
     "revoke": "Revoca",
-    "keep": "Mantieni",
     "turnOff": "Disattiva",
     "checkAgain": "Ricontrolla",
     "title": "Connetti un agente",
@@ -675,7 +674,6 @@
     "holds_other": "Contiene {{count}} ticket (lane incluse). Scegli la colonna in cui spostarli.",
     "holdsNone": "Nessun ticket al suo interno.",
     "moveTo": "Sposta in…",
-    "cancel": "Annulla",
     "deleteConfirm": "Elimina",
     "kindName": "Tipo",
     "keyTip": "Gli agenti la chiamano {{key}}"
@@ -831,7 +829,6 @@
     "removeRepo": "Rimuovi repository",
     "removeTitle": "Rimuovere {{name}}?",
     "removeDescription": "Le sue voci nella coda PR vengono rimosse con lui. I ticket e i risultati delle revisioni restano nel progetto, ma i suoi ticket delle PR vengono rimossi. Il checkout su disco non viene toccato.",
-    "keep": "Mantieni",
     "remove": "Rimuovi",
     "saving": "Salvataggio…",
     "save": "Salva",
@@ -1253,7 +1250,6 @@
       "confirmText_one": "{{count}} file ({{size}}) che nessun post, risposta, ticket o immagine di agente usa, caricato più di un giorno fa. Non si può annullare.",
       "confirmText_other": "{{count}} file ({{size}}) che nessun post, risposta, ticket o immagine di agente usa, caricati più di un giorno fa. Non si può annullare."
     },
-    "keep": "Mantieni",
     "delete": "Elimina",
     "checking": "Verifica di ciò che è stato unito. La prima volta può richiedere minuti.",
     "why": {
@@ -1518,7 +1514,6 @@
     "bar": "{{inUse}} di {{limit}} in uso",
     "stopAllTitle": "Fermare ogni preview in esecuzione di questo progetto?",
     "stopAllDescription": "Un link il cui server la bacheca non può fermare continua a girare.",
-    "keepThem": "Mantienile",
     "uncheckedLink": "La bacheca controlla i link solo su questo computer",
     "linkNotStopped": "La bacheca non lo fermerà: {{reason}}",
     "stoppedStillListening": "Fermata, ma qualcosa è ancora in ascolto su :{{port}}",
@@ -1659,7 +1654,6 @@
     "removeReserved_one": "Il suo {{count}} ticket riservato diventa condiviso e non assegnato.",
     "removeReserved_other": "I suoi {{count}} ticket riservati diventano condivisi e non assegnati.",
     "removeKept": "Le sue istruzioni vengono eliminate. Ciò che ha pubblicato resta.",
-    "keep": "Mantieni",
     "removeAction": "Rimuovi",
     "instructions": "Istruzioni",
     "delegate": "Quando delegare",
@@ -1775,7 +1769,6 @@
     "deleteName": "Elimina {{name}}",
     "deleteTitle": "Eliminare {{name}}?",
     "deleteText": "Vanno via con lui: {{repos}}, {{tickets}}, {{openPrs}}, e le sue revisioni e il suo diario giornaliero. I checkout su disco non vengono toccati. Per tenere un repository, spostalo prima in un altro progetto.",
-    "keep": "Mantieni",
     "delete": "Elimina",
     "search": "Cerca progetti",
     "include": "Includi {{name}}",
@@ -1849,7 +1842,6 @@
     "deletePostTitle": "Eliminare questo post?",
     "deleteReplyTitle": "Eliminare questa risposta?",
     "deleteText": "Vanno via con esso le sue risposte e i suoi file. Non si può annullare.",
-    "keep": "Mantieni",
     "unsaved": "Questo testo ha modifiche non salvate."
   },
   "pickers": {
@@ -3013,7 +3005,6 @@
     "resetThis": "Ripristina questo workflow",
     "resetTitle": "Ripristinare il workflow {{label}}?",
     "resetBody": "Ogni modifica viene annullata: ordine, interruttori, impegno, agenti e round di revisione.",
-    "cancel": "Annulla",
     "reset": "Ripristina",
     "sectionLabel": "Workflow {{label}}",
     "summary_one": "{{count}} passaggio · revisione: {{rounds}}",

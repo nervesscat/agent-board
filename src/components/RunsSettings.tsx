@@ -202,7 +202,7 @@ function RepoRuns({ repo }: { repo: Repo }) {
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>{t('runsSettings.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                     <AlertDialogAction variant="destructive" onClick={() => remove.mutate(r.id)}>
                       {t('runsSettings.delete')}
                     </AlertDialogAction>

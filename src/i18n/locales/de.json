@@ -149,7 +149,6 @@
     "copy": "Kopieren",
     "save": "Speichern",
     "revoke": "Widerrufen",
-    "keep": "Behalten",
     "turnOff": "Ausschalten",
     "checkAgain": "Erneut prüfen",
     "title": "Agent verbinden",
@@ -675,7 +674,6 @@
     "holds_other": "Sie enthält {{count}} Tickets (Lanes eingeschlossen). Wähle die Stufe, in die sie wandern.",
     "holdsNone": "Kein Ticket ist darin.",
     "moveTo": "Verschieben nach…",
-    "cancel": "Abbrechen",
     "deleteConfirm": "Löschen",
     "kindName": "Art",
     "keyTip": "Agents nennen sie {{key}}"
@@ -831,7 +829,6 @@
     "removeRepo": "Repo entfernen",
     "removeTitle": "{{name}} entfernen?",
     "removeDescription": "Seine Einträge in der PR-Warteschlange gehen mit. Tickets und Review-Ergebnisse bleiben im Projekt, aber seine PR-Tickets gehen mit. Der Checkout auf der Platte bleibt unberührt.",
-    "keep": "Behalten",
     "remove": "Entfernen",
     "saving": "Speichere…",
     "save": "Speichern",
@@ -1253,7 +1250,6 @@
       "confirmText_one": "{{count}} Datei ({{size}}), die kein Beitrag, keine Antwort, kein Ticket und kein Agent-Bild nutzt, vor mehr als einem Tag hochgeladen. Das lässt sich nicht rückgängig machen.",
       "confirmText_other": "{{count}} Dateien ({{size}}), die kein Beitrag, keine Antwort, kein Ticket und kein Agent-Bild nutzt, vor mehr als einem Tag hochgeladen. Das lässt sich nicht rückgängig machen."
     },
-    "keep": "Behalten",
     "delete": "Löschen",
     "checking": "Es wird ermittelt, was gemergt ist. Beim ersten Mal kann das Minuten dauern.",
     "why": {
@@ -1518,7 +1514,6 @@
     "bar": "{{inUse}} von {{limit}} belegt",
     "stopAllTitle": "Alle laufenden Previews dieses Projekts stoppen?",
     "stopAllDescription": "Ein Link, dessen Server das Board nicht stoppen kann, läuft weiter.",
-    "keepThem": "Behalten",
     "uncheckedLink": "Das Board prüft nur Links auf diesem Rechner",
     "linkNotStopped": "Das Board stoppt ihn nicht: {{reason}}",
     "stoppedStillListening": "Gestoppt, aber auf :{{port}} lauscht noch etwas",
@@ -1659,7 +1654,6 @@
     "removeReserved_one": "Sein {{count}} reserviertes Ticket wird geteilt und nicht zugewiesen.",
     "removeReserved_other": "Seine {{count}} reservierten Tickets werden geteilt und nicht zugewiesen.",
     "removeKept": "Seine Anweisungen gehen verloren. Was er gepostet hat, bleibt.",
-    "keep": "Behalten",
     "removeAction": "Entfernen",
     "instructions": "Anweisungen",
     "delegate": "Wann delegieren",
@@ -1775,7 +1769,6 @@
     "deleteName": "{{name}} löschen",
     "deleteTitle": "{{name}} löschen?",
     "deleteText": "Es gehen mit: {{repos}}, {{tickets}}, {{openPrs}} sowie seine Reviews und sein Tageslog. Die Checkouts auf der Platte bleiben unberührt. Um ein Repo zu behalten, verschiebe es zuerst in ein anderes Projekt.",
-    "keep": "Behalten",
     "delete": "Löschen",
     "search": "Projekte suchen",
     "include": "{{name}} einbeziehen",
@@ -1849,7 +1842,6 @@
     "deletePostTitle": "Diesen Beitrag löschen?",
     "deleteReplyTitle": "Diese Antwort löschen?",
     "deleteText": "Seine Antworten und Dateien gehen mit. Das lässt sich nicht rückgängig machen.",
-    "keep": "Behalten",
     "unsaved": "Dieser Text hat ungespeicherte Änderungen."
   },
   "pickers": {
@@ -3013,7 +3005,6 @@
     "resetThis": "Diesen Workflow zurücksetzen",
     "resetTitle": "Workflow {{label}} zurücksetzen?",
     "resetBody": "Jede Änderung daran wird rückgängig gemacht: Reihenfolge, Schalter, Aufwand, Agents und Review-Runden.",
-    "cancel": "Abbrechen",
     "reset": "Zurücksetzen",
     "sectionLabel": "Workflow {{label}}",
     "summary_one": "{{count}} Schritt · Review: {{rounds}}",

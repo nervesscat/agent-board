@@ -214,7 +214,7 @@ export function RepoDialog({
                     <AlertDialogDescription>{t('repoDialog.removeDescription')}</AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>{t('repoDialog.keep')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                     <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
                       {t('repoDialog.remove')}
                     </AlertDialogAction>

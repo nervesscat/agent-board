@@ -371,7 +371,7 @@ function PreviewsBar({
               <AlertDialogDescription>{t('previews.stopAllDescription')}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>{t('previews.keepThem')}</AlertDialogCancel>
+              <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => {
                   setConfirm(false)

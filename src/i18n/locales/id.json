@@ -145,7 +145,6 @@
     "copy": "Salin",
     "save": "Simpan",
     "revoke": "Cabut",
-    "keep": "Pertahankan",
     "turnOff": "Matikan",
     "checkAgain": "Periksa lagi",
     "title": "Hubungkan agen",
@@ -662,7 +661,6 @@
     "holds_other": "Berisi {{count}} tiket (termasuk lane). Pilih tahap tujuan pemindahannya.",
     "holdsNone": "Tidak ada tiket di dalamnya.",
     "moveTo": "Pindahkan ke…",
-    "cancel": "Batal",
     "deleteConfirm": "Hapus",
     "kindName": "Jenis",
     "keyTip": "Agen menyebutnya {{key}}"
@@ -817,7 +815,6 @@
     "removeRepo": "Hapus repo",
     "removeTitle": "Hapus {{name}}?",
     "removeDescription": "Entri antrean PR-nya ikut terhapus. Tiket dan hasil tinjauan tetap di proyek, tetapi tiket PR-nya ikut terhapus. Checkout di disk tidak disentuh.",
-    "keep": "Pertahankan",
     "remove": "Hapus",
     "saving": "Menyimpan…",
     "save": "Simpan",
@@ -1211,7 +1208,6 @@
       "confirmTitle": "Hapus unggahan tanpa lampiran?",
       "confirmText_other": "{{count}} file ({{size}}) yang tidak dipakai kiriman, balasan, tiket, atau gambar agen mana pun, diunggah lebih dari sehari lalu. Ini tidak bisa dibatalkan."
     },
-    "keep": "Pertahankan",
     "delete": "Hapus",
     "checking": "Mencari tahu apa yang sudah digabung. Pertama kali bisa memakan beberapa menit.",
     "why": {
@@ -1472,7 +1468,6 @@
     "bar": "{{inUse}} dari {{limit}} terpakai",
     "stopAllTitle": "Hentikan semua preview yang berjalan di proyek ini?",
     "stopAllDescription": "Tautan yang servernya tidak bisa dihentikan papan tetap berjalan.",
-    "keepThem": "Biarkan",
     "uncheckedLink": "Papan hanya memeriksa tautan di mesin ini",
     "linkNotStopped": "Papan tidak akan menghentikannya: {{reason}}",
     "stoppedStillListening": "Dihentikan, tetapi masih ada yang mendengarkan di :{{port}}",
@@ -1612,7 +1607,6 @@
     "removeTitle": "Hapus {{name}}?",
     "removeReserved_other": "{{count}} tiket yang dipesan untuknya menjadi bersama dan tanpa penerima tugas.",
     "removeKept": "Instruksinya ikut terhapus. Yang sudah dipostingnya tetap ada.",
-    "keep": "Pertahankan",
     "removeAction": "Hapus",
     "instructions": "Instruksi",
     "delegate": "Kapan mendelegasikan",
@@ -1725,7 +1719,6 @@
     "deleteName": "Hapus {{name}}",
     "deleteTitle": "Hapus {{name}}?",
     "deleteText": "Ikut terhapus: {{repos}}, {{tickets}}, {{openPrs}}, serta tinjauan dan log hariannya. Checkout di disk tidak disentuh. Untuk mempertahankan repo, pindahkan dulu ke proyek lain.",
-    "keep": "Pertahankan",
     "delete": "Hapus",
     "search": "Cari proyek",
     "include": "Sertakan {{name}}",
@@ -1799,7 +1792,6 @@
     "deletePostTitle": "Hapus kiriman ini?",
     "deleteReplyTitle": "Hapus balasan ini?",
     "deleteText": "Balasan dan file-nya ikut terhapus. Ini tidak bisa dibatalkan.",
-    "keep": "Pertahankan",
     "unsaved": "Teks ini punya perubahan yang belum disimpan."
   },
   "pickers": {
@@ -2936,7 +2928,6 @@
     "resetThis": "Setel ulang alur kerja ini",
     "resetTitle": "Setel ulang alur kerja {{label}}?",
     "resetBody": "Semua perubahan padanya dibatalkan: urutan, sakelar, upaya, agen, dan putaran tinjauan.",
-    "cancel": "Batal",
     "reset": "Setel ulang",
     "sectionLabel": "Alur kerja {{label}}",
     "summary_other": "{{count}} langkah · tinjauan: {{rounds}}",

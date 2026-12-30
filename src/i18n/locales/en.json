@@ -149,7 +149,6 @@
     "copy": "Copy",
     "save": "Save",
     "revoke": "Revoke",
-    "keep": "Keep",
     "turnOff": "Turn off",
     "checkAgain": "Check again",
     "title": "Connect an agent",
@@ -675,7 +674,6 @@
     "holds_other": "It holds {{count}} tickets (lanes included). Pick the stage they move to.",
     "holdsNone": "No ticket is in it.",
     "moveTo": "Move them to…",
-    "cancel": "Cancel",
     "deleteConfirm": "Delete",
     "kindName": "Kind",
     "keyTip": "Agents call it {{key}}"
@@ -831,7 +829,6 @@
     "removeRepo": "Remove repo",
     "removeTitle": "Remove {{name}}?",
     "removeDescription": "Its PR queue entries go with it. Tickets and review results stay in the project, but its PR tickets go with it. The checkout on disk is untouched.",
-    "keep": "Keep",
     "remove": "Remove",
     "saving": "Saving…",
     "save": "Save",
@@ -1253,7 +1250,6 @@
       "confirmText_one": "{{count}} file ({{size}}) that no post, reply, ticket or agent picture uses, uploaded more than a day ago. This cannot be undone.",
       "confirmText_other": "{{count}} files ({{size}}) that no post, reply, ticket or agent picture uses, uploaded more than a day ago. This cannot be undone."
     },
-    "keep": "Keep",
     "delete": "Delete",
     "checking": "Working out what is merged. The first time can take minutes.",
     "why": {
@@ -1518,7 +1514,6 @@
     "bar": "{{inUse}} of {{limit}} in use",
     "stopAllTitle": "Stop every running preview of this project?",
     "stopAllDescription": "A link whose server the board cannot stop keeps running.",
-    "keepThem": "Keep them",
     "uncheckedLink": "The board checks links on this machine only",
     "linkNotStopped": "The board will not stop it: {{reason}}",
     "stoppedStillListening": "Stopped, but something still listens on :{{port}}",
@@ -1659,7 +1654,6 @@
     "removeReserved_one": "Its {{count}} reserved ticket becomes shared and unassigned.",
     "removeReserved_other": "Its {{count}} reserved tickets become shared and unassigned.",
     "removeKept": "Its instructions go with it. What it posted stays.",
-    "keep": "Keep",
     "removeAction": "Remove",
     "instructions": "Instructions",
     "delegate": "When to delegate",
@@ -1775,7 +1769,6 @@
     "deleteName": "Delete {{name}}",
     "deleteTitle": "Delete {{name}}?",
     "deleteText": "Goes with it: {{repos}}, {{tickets}}, {{openPrs}}, and its reviews and daily log. The checkouts on disk are untouched. To keep a repo, move it to another project first.",
-    "keep": "Keep",
     "delete": "Delete",
     "search": "Search projects",
     "include": "Include {{name}}",
@@ -1849,7 +1842,6 @@
     "deletePostTitle": "Delete this post?",
     "deleteReplyTitle": "Delete this reply?",
     "deleteText": "Its replies and files go with it. This cannot be undone.",
-    "keep": "Keep",
     "unsaved": "This text has unsaved changes."
   },
   "pickers": {
@@ -3013,7 +3005,6 @@
     "resetThis": "Reset this workflow",
     "resetTitle": "Reset the {{label}} workflow?",
     "resetBody": "Every change made to it is undone: order, switches, efforts, agents and review rounds.",
-    "cancel": "Cancel",
     "reset": "Reset",
     "sectionLabel": "{{label}} workflow",
     "summary_one": "{{count}} step · review: {{rounds}}",
