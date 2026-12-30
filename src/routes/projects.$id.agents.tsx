@@ -88,7 +88,7 @@ function Agents() {
     tickets?.filter((t) => t.assignee.toLowerCase() === a.name.toLowerCase())
   return (
     <div className="max-w-3xl space-y-6">
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <h1 className={PAGE_TITLE}>{tr('projectAgents.title')}</h1>
           <InfoTip
@@ -97,7 +97,7 @@ function Agents() {
           />
         </div>
         {!adding && (
-          <Button className="w-full shrink-0 sm:w-auto" onClick={() => setAdding(true)}>
+          <Button onClick={() => setAdding(true)}>
             <Plus data-icon="inline-start" /> {tr('projectAgents.new')}
           </Button>
         )}
