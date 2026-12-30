@@ -1788,6 +1788,7 @@
     "projectAgents": "プロジェクトのエージェント: 担当できるのはこのエージェントだけ",
     "connectedAgents": "接続中のエージェント: 共有",
     "noBranchYet": "— まだありません —",
+    "searchBranches": "ブランチを検索",
     "clear": "{{what}} をクリア"
   },
   "prState": {

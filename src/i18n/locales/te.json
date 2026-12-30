@@ -1838,6 +1838,7 @@
     "projectAgents": "ప్రాజెక్ట్ ఏజెంట్లు: వారే చేస్తారు",
     "connectedAgents": "కనెక్ట్ అయిన ఏజెంట్లు: ఉమ్మడి",
     "noBranchYet": "— ఇంకా లేదు —",
+    "searchBranches": "branchలను వెతకండి",
     "clear": "{{what}} క్లియర్"
   },
   "prState": {

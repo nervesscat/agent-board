@@ -1788,6 +1788,7 @@
     "projectAgents": "프로젝트 에이전트: 이들만 작업해요",
     "connectedAgents": "연결된 에이전트: 공용",
     "noBranchYet": "— 아직 없음 —",
+    "searchBranches": "브랜치 검색",
     "clear": "{{what}} 지우기"
   },
   "prState": {

@@ -1788,6 +1788,7 @@
     "projectAgents": "Agen proyek: hanya mereka yang mengerjakannya",
     "connectedAgents": "Agen terhubung: dibagi",
     "noBranchYet": "— belum ada —",
+    "searchBranches": "Cari branch",
     "clear": "Hapus {{what}}"
   },
   "prState": {

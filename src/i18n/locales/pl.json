@@ -1938,6 +1938,7 @@
     "projectAgents": "Agenci projektu: tylko oni nad tym pracują",
     "connectedAgents": "Połączeni agenci: wspólne",
     "noBranchYet": "— brak —",
+    "searchBranches": "Szukaj gałęzi",
     "clear": "Wyczyść: {{what}}"
   },
   "prState": {

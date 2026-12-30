@@ -1838,6 +1838,7 @@
     "projectAgents": "प्रोजेक्ट एजंट: फक्त तेच करतात",
     "connectedAgents": "कनेक्ट केलेले एजंट: सामायिक",
     "noBranchYet": "— अजून नाही —",
+    "searchBranches": "branch शोधा",
     "clear": "{{what}} साफ करा"
   },
   "prState": {

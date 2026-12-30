@@ -1838,6 +1838,7 @@
     "projectAgents": "Project agents: only they work it",
     "connectedAgents": "Connected agents: shared",
     "noBranchYet": "— none yet —",
+    "searchBranches": "Search branches",
     "clear": "Clear {{what}}"
   },
   "prState": {

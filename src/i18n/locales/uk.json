@@ -1938,6 +1938,7 @@
     "projectAgents": "Агенти проєкту: працюють лише вони",
     "connectedAgents": "Підключені агенти: спільні",
     "noBranchYet": "— поки немає —",
+    "searchBranches": "Пошук гілок",
     "clear": "Скинути: {{what}}"
   },
   "prState": {

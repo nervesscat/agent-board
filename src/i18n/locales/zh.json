@@ -1788,6 +1788,7 @@
     "projectAgents": "项目智能体：仅它们处理",
     "connectedAgents": "已连接的智能体：共享",
     "noBranchYet": "— 暂无 —",
+    "searchBranches": "搜索分支",
     "clear": "清除 {{what}}"
   },
   "prState": {

@@ -1838,6 +1838,7 @@
     "projectAgents": "திட்ட ஏஜென்ட்கள்: அவை மட்டுமே செய்யும்",
     "connectedAgents": "இணைந்த ஏஜென்ட்கள்: பகிரப்பட்டது",
     "noBranchYet": "— இன்னும் இல்லை —",
+    "searchBranches": "branch-களைத் தேடு",
     "clear": "{{what}}-ஐ நீக்கு"
   },
   "prState": {

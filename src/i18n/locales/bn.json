@@ -1838,6 +1838,7 @@
     "projectAgents": "প্রজেক্টের এজেন্ট: শুধু তারাই করে",
     "connectedAgents": "সংযুক্ত এজেন্ট: সবার",
     "noBranchYet": "— এখনও নেই —",
+    "searchBranches": "branch খুঁজুন",
     "clear": "{{what}} সাফ করুন"
   },
   "prState": {

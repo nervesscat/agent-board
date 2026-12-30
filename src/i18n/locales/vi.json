@@ -1788,6 +1788,7 @@
     "projectAgents": "Agent của dự án: chỉ họ làm",
     "connectedAgents": "Agent đã kết nối: dùng chung",
     "noBranchYet": "— chưa có —",
+    "searchBranches": "Tìm branch",
     "clear": "Xóa {{what}}"
   },
   "prState": {

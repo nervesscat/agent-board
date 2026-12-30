@@ -1838,6 +1838,7 @@
     "projectAgents": "Proje ajanları: yalnızca onlar çalışır",
     "connectedAgents": "Bağlı ajanlar: ortak",
     "noBranchYet": "— henüz yok —",
+    "searchBranches": "Branch ara",
     "clear": "Temizle: {{what}}"
   },
   "prState": {

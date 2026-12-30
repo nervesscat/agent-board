@@ -1938,6 +1938,7 @@
     "projectAgents": "Агенты проекта: работают только они",
     "connectedAgents": "Подключённые агенты: общий доступ",
     "noBranchYet": "— пока нет —",
+    "searchBranches": "Поиск веток",
     "clear": "Сбросить: {{what}}"
   },
   "prState": {
