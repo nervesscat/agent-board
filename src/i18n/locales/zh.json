@@ -1134,32 +1134,6 @@
       "kept_other": "已保留{{count}}个",
       "gone_other": "{{count}}个已不存在"
     },
-    "actions": {
-      "local": {
-        "row": "删除分支",
-        "title_other": "删除{{count}}个本地分支？",
-        "confirm_other": "删除{{count}}个本地分支",
-        "what": "每个分支都会从 checkout 中删除。origin 上的副本保留。"
-      },
-      "remote": {
-        "row": "在 origin 上删除",
-        "title_other": "删除 origin 上的{{count}}个分支？",
-        "confirm_other": "删除 origin 上的{{count}}个分支",
-        "what": "每个分支都会从 origin 删除，所有使用它的人都会受影响。本地分支保留。"
-      },
-      "worktrees": {
-        "row": "移除 worktree 和分支",
-        "title_other": "移除{{count}}个分支的 worktree 及这些分支？",
-        "confirm_other": "移除 worktree 并删除{{count}}个分支",
-        "what": "每个 worktree 文件夹（连同 node_modules 等被忽略的文件）会被删除，然后是本地分支。origin 保留其副本。"
-      }
-    },
-    "previewState": {
-      "running": "运行于 :{{port}}",
-      "building": "构建中",
-      "starting": "启动中"
-    },
-    "copied": "已复制",
     "sweep": {
       "partial_other": "已删除{{count}}个文件；{{failed}}个无法删除，留待下次运行",
       "done_other": "已删除{{count}}个文件（{{size}}）"
@@ -1171,63 +1145,63 @@
     "noReasonGiven": "未给出原因",
     "title": "清理",
     "refresh": "刷新",
-    "agentsNote": "智能体可以删除已并入的本地分支（<tool>cleanup_delete</tool>）；移除 worktree 和删除 origin 上的分支仍由你在此页面操作。",
+    "agentsNote": "智能体可以删除已并入的本地分支（<tool>cleanup_delete</tool>）。其余的只能由你在此页面删除。",
     "deleteOff": "删除已关闭：{{reason}}。",
     "repoError": "{{name}}：{{error}}。其分支和 worktree 未知，因此其中任何内容都不能删除。",
     "progress": {
       "label": "删除进度",
       "of": "{{done}}/{{total}}",
-      "starting": "启动中…",
-      "failed": "失败 · {{reason}}",
-      "succeeded": "成功 · {{counts}}"
+      "starting": "启动中…"
     },
-    "empty": "没有遗留。每个已关闭的 ticket 都已清理。",
-    "group": {
-      "safe": {
-        "title": "可安全删除",
-        "hint": "每个 commit 或相同的补丁都已在基础分支中。"
-      },
-      "edited": {
-        "title": "已编辑但仍在",
-        "hint": "commit 在并入途中有改动，但合并该分支不会带来任何新内容。"
-      },
-      "unique": {
-        "title": "仍有独有的工作",
-        "hint": "该分支有其基础分支所没有的改动。请保留它，或查看这些工作去了哪里。"
-      },
-      "kept": {
-        "title": "已保留",
-        "hint": "仍在使用：被 ticket、未关闭的 PR 使用，或作为其他分支的基础。绝不会从这里删除。"
-      },
-      "other": {
-        "title": "无可比较项",
-        "hint": "仍登记着但没有分支的 workspace，或没有基础分支可供对照的分支。"
-      }
+    "empty": "没有要删除的内容。所有已关闭的工单都已清理。",
+    "pending": {
+      "title": "待删除",
+      "about": "已完成和已取消的工单留在这台机器上的内容。分支若也在 GitHub 上，会一并在那里删除，并关闭其打开的 pull request。"
     },
-    "previewStop": "preview {{state}}：请在 ticket 上停止它",
-    "notLocal": "非本地",
-    "worktreeKept": "{{path}}：已保留，{{reason}}",
-    "mainCheckout": "主 checkout",
-    "originSha": "origin {{sha}}",
-    "copyRestore": "复制还原命令：{{command}}",
-    "col": {
-      "ticket": "Ticket",
-      "branch": "分支",
-      "reach": "状态",
-      "worktree": "Worktree",
-      "branchOnOrigin": "origin 上的分支"
+    "github": {
+      "title": "仍在 {{host}} 上",
+      "about": "已完成和已取消工单的分支，现在只在 {{host}} 上。其打开的 pull request 也会关闭。"
     },
-    "remote": {
-      "title": "遗留在 origin 上的分支",
-      "intro": "origin 上工作已合入的分支（以上次 fetch 为准）。删除前看板会再次检查。"
+    "kept": {
+      "title": "未删除",
+      "about": "仍在使用或被其他工作作为基础的内容，以及删除失败的内容。"
     },
-    "prMerged": "PR #{{number}} 已合并",
-    "prWasMerged": "PR #{{number}}曾在此 commit 合并",
-    "untracked": {
-      "title": "未登记的 worktree",
-      "intro": "没有任何 ticket 或 workspace 记录的 worktree。请把它们登记到对应的 ticket 上，或移除。"
+    "deleteOne": "删除 {{name}} 留下的内容",
+    "deleteBranch": "删除 {{name}}",
+    "deleteAll": "全部删除（{{n}}）",
+    "include": "将 {{name}} 加入全部删除",
+    "retry": "重试",
+    "at": {
+      "here": "本地 {{sha}}",
+      "there": "{{host}} {{sha}}"
     },
-    "detached": "detached {{sha}}",
+    "closesPr": "关闭 PR #{{number}}",
+    "stopsPreview": "停止其 preview",
+    "stopsServer": "如果 :{{port}}上的服务器运行自这个 worktree，则停止它",
+    "entries_other": "{{count}} 个旧 workspace",
+    "warn": {
+      "unmerged": "从未合并",
+      "unmergedCommits_other": "从未合并：{{count}} 个提交",
+      "uncommitted_other": "从未提交：{{count}} 个文件"
+    },
+    "confirm": {
+      "one": "删除 #{{id}} 留下的内容？",
+      "many_other": "删除 {{count}} 个工单留下的内容？",
+      "github_other": "删除 {{host}} 上的 {{count}} 个分支？",
+      "everyone": "在 {{host}} 上删除后，所有人都看不到它。",
+      "folders": "worktree 文件夹会连同其中的一切一起删除，包括被忽略的文件。",
+      "onlyCopy": "从未提交的文件无法找回。",
+      "entries": "只删除看板上的条目：它们的文件夹已不存在。",
+      "leftOut_other": "有警告的 {{count}} 项未包含：勾选即可加入。"
+    },
+    "toDelete": "待删除",
+    "results": {
+      "label": "删除结果",
+      "bringBack": "如需恢复",
+      "copyAll": "复制全部命令",
+      "dismiss": "忽略"
+    },
+    "copyCommand": "复制：{{command}}",
     "uploads": {
       "title": "未关联的上传",
       "intro": "看板上没有任何地方使用的文件，例如发送前从帖子中移除的文件。上传一天后，看板会删除它们。",
@@ -1238,43 +1212,41 @@
     },
     "keep": "保留",
     "delete": "删除",
-    "keptReason": "已保留：{{reason}}",
-    "noLocalBranch": "没有本地分支",
-    "kind": {
-      "remote": "在 origin 上",
-      "local": "本地",
-      "worktrees": "连同其 worktree"
-    },
-    "worktreePath": "worktree {{path}}",
-    "stopsPreview": "停止其 preview（{{state}}）",
-    "stopsServer": "如果 :{{port}}上的服务器运行自这个 worktree，则停止它",
-    "confirmChecked": "之后会显示还原命令。",
-    "toDelete": "待删除",
-    "toDeleteEdited": "待删除，已编辑",
-    "editedOnTheWay": "并入途中被编辑：这些 commit 与基础分支不同，但合并不会带来任何新内容",
-    "outcome": {
-      "deleted": "已删除",
-      "refused": "已保留",
-      "failed": "失败",
-      "gone": "已不存在"
-    },
-    "advice": {
-      "changes": "请在 worktree 中 commit 或 stash，然后刷新。",
-      "prune": "运行 git worktree prune，然后刷新。",
-      "moved": "刷新，然后在新的 commit 上再次确认。",
-      "checkedOut": "请先在那里 checkout 另一个分支。"
-    },
-    "removed": "已移除 {{path}}",
-    "removedLink": "已移除指向 {{target}} 的链接 {{path}}，目标保留",
-    "copyCommand": "复制：{{command}}",
-    "results": {
-      "label": "删除结果",
-      "title": "上次删除",
-      "retry": "重试已保留的项",
-      "dismiss": "忽略"
-    },
-    "unchecked": "尚未检查",
-    "checking": "正在确认哪些已合并。首次可能需要几分钟。"
+    "checking": "正在确认哪些已合并。首次可能需要几分钟。",
+    "why": {
+      "off": "此看板是 preview：请在正式看板上删除",
+      "base": "基础分支",
+      "default": "默认分支",
+      "baseOf": "#{{id}} 的基础分支",
+      "prBase": "打开的 PR #{{number}} 的基础分支",
+      "mainBranch": "已在主 checkout 中检出",
+      "mainCheckout": "主 checkout",
+      "checkout": "看板上某个仓库的 checkout",
+      "inUse": "#{{id}} 正在使用",
+      "clone": "另一个克隆正在使用",
+      "protected": "在 GitHub 上受保护",
+      "alias": "{{branch}} 的别名",
+      "unsure": "工单没有指明仓库",
+      "unread": "git 无法读取 {{what}}",
+      "boardHere": "看板正从这里运行",
+      "locked": "其 worktree 已锁定",
+      "busy": "git 正在那里忙：{{what}}",
+      "holds": "其中包含 {{path}}",
+      "otherBranch": "其中检出了 {{branch}}",
+      "plainFolder": "其文件夹不是此仓库的 worktree",
+      "untracked": "没有工单提到它",
+      "reopened": "工单已不再是关闭状态",
+      "moved": "{{name}} 有新的提交",
+      "appeared": "{{name}} 是你查看之后新出现的",
+      "prAppeared": "其上有打开的 PR #{{number}}",
+      "unmerged": "有从未合并的工作",
+      "uncommitted": "{{path}} 有从未提交的更改",
+      "changed": "{{path}} 在你查看之后有改动",
+      "offline": "无法访问 {{host}}：{{said}}",
+      "prStuck": "无法关闭 PR #{{number}}：{{said}}",
+      "preview": "有 preview 从 {{path}} 启动",
+      "said": "{{said}}"
+    }
   },
   "gallery": {
     "kind": {

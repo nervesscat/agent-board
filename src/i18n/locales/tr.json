@@ -1166,38 +1166,6 @@
       "gone_one": "{{count}} zaten yok",
       "gone_other": "{{count}} zaten yok"
     },
-    "actions": {
-      "local": {
-        "row": "Branch'i sil",
-        "title_one": "{{count}} yerel branch silinsin mi?",
-        "title_other": "{{count}} yerel branch silinsin mi?",
-        "confirm_one": "{{count}} yerel branch'i sil",
-        "confirm_other": "{{count}} yerel branch'i sil",
-        "what": "Her branch checkout'tan gider. Origin kendi kopyasını tutar."
-      },
-      "remote": {
-        "row": "Origin'den sil",
-        "title_one": "Origin'deki {{count}} branch silinsin mi?",
-        "title_other": "Origin'deki {{count}} branch silinsin mi?",
-        "confirm_one": "Origin'deki {{count}} branch'i sil",
-        "confirm_other": "Origin'deki {{count}} branch'i sil",
-        "what": "Her branch origin'den, onunla çalışan herkes için gider. Yerel branch'ler kalır."
-      },
-      "worktrees": {
-        "row": "Worktree + branch'i kaldır",
-        "title_one": "{{count}} branch'in worktree'si ve branch kaldırılsın mı?",
-        "title_other": "{{count}} branch'in worktree'leri ve branch'ler kaldırılsın mı?",
-        "confirm_one": "Worktree'yi kaldır, {{count}} branch'i sil",
-        "confirm_other": "Worktree'leri kaldır, {{count}} branch'i sil",
-        "what": "Her worktree klasörü, node_modules gibi yok sayılan dosyalarla birlikte gider, sonra yerel dal. Origin kopyasını korur."
-      }
-    },
-    "previewState": {
-      "running": ":{{port}} üzerinde çalışıyor",
-      "building": "derleniyor",
-      "starting": "başlatılıyor"
-    },
-    "copied": "Kopyalandı",
     "sweep": {
       "partial_one": "{{count}} dosya silindi; {{failed}} silinemedi ve sonraki çalıştırmaya kaldı",
       "partial_other": "{{count}} dosya silindi; {{failed}} silinemedi ve sonraki çalıştırmaya kaldı",
@@ -1211,63 +1179,69 @@
     "noReasonGiven": "neden belirtilmedi",
     "title": "Temizlik",
     "refresh": "Yenile",
-    "agentsNote": "Ajanlar base'e ulaşmış yerel branch'leri silebilir (<tool>cleanup_delete</tool>); worktree'leri kaldırmak ve origin'deki branch'leri silmek bu sayfadan senin elinde kalır.",
+    "agentsNote": "Ajanlar base'e ulaşmış yerel branch'leri silebilir (<tool>cleanup_delete</tool>). Geri kalan her şeyi yalnızca sen, bu sayfadan silersin.",
     "deleteOff": "Silme kapalı: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Branch'leri ve worktree'leri bilinmiyor, bu yüzden içinden hiçbir şey silinemez.",
     "progress": {
       "label": "Silme ilerlemesi",
       "of": "{{done}} / {{total}}",
-      "starting": "Başlatılıyor…",
-      "failed": "Başarısız · {{reason}}",
-      "succeeded": "Başarılı · {{counts}}"
+      "starting": "Başlatılıyor…"
     },
-    "empty": "Geride bir şey kalmadı. Kapatılan her ticket temizlendi.",
-    "group": {
-      "safe": {
-        "title": "Silmek güvenli",
-        "hint": "Her commit ya da aynı yamalar base'te var."
-      },
-      "edited": {
-        "title": "Düzenlenmiş ama var",
-        "hint": "Commit'ler girerken değişti, ama branch'i merge etmek hiçbir şey eklemez."
-      },
-      "unique": {
-        "title": "Hâlâ özgün işi var",
-        "hint": "Branch'te base'lerinde olmayan değişiklikler var. Sakla ya da işin nereye gittiğine bak."
-      },
-      "kept": {
-        "title": "Saklananlar",
-        "hint": "Hâlâ kullanımda: bir ticket, açık bir PR ya da başka dalların temeli olarak. Buradan asla silinmez."
-      },
-      "other": {
-        "title": "Karşılaştırılacak bir şey yok",
-        "hint": "Branch'siz kayıtlı workspace'ler ya da karşılaştırılacak base'i olmayan bir branch."
-      }
+    "empty": "Silinecek bir şey yok. Kapanan tüm ticket'lar temiz.",
+    "pending": {
+      "title": "Silinecekler",
+      "about": "Biten ve iptal edilen ticket'ların bu makinede bıraktıkları. GitHub'da da olan bir branch oradan da silinir ve açık pull request'i kapatılır."
     },
-    "previewStop": "preview {{state}}: ticket'tan durdur",
-    "notLocal": "yerel değil",
-    "worktreeKept": "{{path}}: saklandı, {{reason}}",
-    "mainCheckout": "ana checkout",
-    "originSha": "origin {{sha}}",
-    "copyRestore": "Geri yükleme komutunu kopyala: {{command}}",
-    "col": {
-      "ticket": "Ticket",
-      "branch": "Branch",
-      "reach": "Durum",
-      "worktree": "Worktree",
-      "branchOnOrigin": "Origin'deki branch"
+    "github": {
+      "title": "{{host}} üzerinde kalanlar",
+      "about": "Biten ve iptal edilen ticket'ların artık yalnızca {{host}} üzerinde olan branch'leri. Açık pull request'i varsa o da kapatılır."
     },
-    "remote": {
-      "title": "Origin'de kalan branch'ler",
-      "intro": "İşi birleşmiş origin dalları, son fetch'e göre. Pano birini silmeden önce yeniden bakar."
+    "kept": {
+      "title": "Silinmeyenler",
+      "about": "Hâlâ kullanılan ya da başkalarının dayandığı şeyler ve silinemeyenler."
     },
-    "prMerged": "PR #{{number}} merge edildi",
-    "prWasMerged": "PR #{{number}} bu commit'te merge edilmişti",
-    "untracked": {
-      "title": "Takipsiz worktree'ler",
-      "intro": "Hiçbir ticket'ın ya da workspace'in sahip çıkmadığı worktree'ler. Ticket'larına kaydet ya da kaldır."
+    "deleteOne": "{{name}} ne bıraktıysa sil",
+    "deleteBranch": "{{name}} sil",
+    "deleteAll": "Tümünü sil ({{n}})",
+    "include": "{{name}} Tümünü sil'e dahil et",
+    "retry": "Yeniden dene",
+    "at": {
+      "here": "burada {{sha}}",
+      "there": "{{host}} {{sha}}"
     },
-    "detached": "ayrık {{sha}}",
+    "closesPr": "PR #{{number}} kapanır",
+    "stopsPreview": "preview'ını durdurur",
+    "stopsServer": "bu worktree'den çalışıyorsa :{{port}} üzerindeki sunucuyu durdurur",
+    "entries_one": "{{count}} eski workspace",
+    "entries_other": "{{count}} eski workspace",
+    "warn": {
+      "unmerged": "Hiç merge edilmedi",
+      "unmergedCommits_one": "Hiç merge edilmedi: {{count}} commit",
+      "unmergedCommits_other": "Hiç merge edilmedi: {{count}} commit",
+      "uncommitted_one": "Hiç commit edilmedi: {{count}} dosya",
+      "uncommitted_other": "Hiç commit edilmedi: {{count}} dosya"
+    },
+    "confirm": {
+      "one": "#{{id}} ne bıraktıysa silinsin mi?",
+      "many_one": "{{count}} ticket'ın bıraktıkları silinsin mi?",
+      "many_other": "{{count}} ticket'ın bıraktıkları silinsin mi?",
+      "github_one": "{{host}} üzerindeki {{count}} branch silinsin mi?",
+      "github_other": "{{host}} üzerindeki {{count}} branch silinsin mi?",
+      "everyone": "{{host}} üzerinde herkes için silinir.",
+      "folders": "Worktree klasörleri içindeki her şeyle, yok sayılan dosyalarla birlikte gider.",
+      "onlyCopy": "Hiç commit edilmemiş dosyalar geri getirilemez.",
+      "entries": "Yalnızca panodaki kayıtlar gider: klasörleri zaten yok.",
+      "leftOut_one": "Uyarılı {{count}} satır dışarıda kaldı: dahil etmek için işaretle.",
+      "leftOut_other": "Uyarılı {{count}} satır dışarıda kaldı: dahil etmek için işaretle."
+    },
+    "toDelete": "Silinecek",
+    "results": {
+      "label": "Silme sonuçları",
+      "bringBack": "Geri getirmek için",
+      "copyAll": "Tüm komutları kopyala",
+      "dismiss": "Yok say"
+    },
+    "copyCommand": "Kopyala: {{command}}",
     "uploads": {
       "title": "Bağlanmamış yüklemeler",
       "intro": "Panoda hiçbir şeyin kullanmadığı dosyalar, örneğin göndermeden önce gönderiden çıkarılan biri. Pano bunları yüklendikten bir gün sonra siler.",
@@ -1280,43 +1254,41 @@
     },
     "keep": "Sakla",
     "delete": "Sil",
-    "keptReason": "Saklandı: {{reason}}",
-    "noLocalBranch": "yerel branch yok",
-    "kind": {
-      "remote": "origin'de",
-      "local": "yerel",
-      "worktrees": "worktree'leriyle"
-    },
-    "worktreePath": "worktree {{path}}",
-    "stopsPreview": "preview'ını durdurur ({{state}})",
-    "stopsServer": "bu worktree'den çalışıyorsa :{{port}} üzerindeki sunucuyu durdurur",
-    "confirmChecked": "Geri yükleme komutları sonrasında gösterilir.",
-    "toDelete": "Silinecek",
-    "toDeleteEdited": "Silinecek, düzenlenmiş",
-    "editedOnTheWay": "Girerken düzenlenmiş: bu commit'ler base'ten farklı, ama merge etmek hiçbir şey eklemez",
-    "outcome": {
-      "deleted": "Silindi",
-      "refused": "Saklandı",
-      "failed": "Başarısız",
-      "gone": "Zaten yok"
-    },
-    "advice": {
-      "changes": "Worktree'de commit'le ya da stash'le, sonra yenile.",
-      "prune": "git worktree prune çalıştır, sonra yenile.",
-      "moved": "Yenile, sonra yeni commit için yeniden onayla.",
-      "checkedOut": "Önce orada başka bir branch'e geç (checkout)."
-    },
-    "removed": "kaldırıldı: {{path}}",
-    "removedLink": "{{path}} bağlantısı kaldırıldı; gösterdiği {{target}} kalır",
-    "copyCommand": "Kopyala: {{command}}",
-    "results": {
-      "label": "Silme sonuçları",
-      "title": "Son silme",
-      "retry": "Saklananları yeniden dene",
-      "dismiss": "Yok say"
-    },
-    "unchecked": "Henüz denetlenmedi",
-    "checking": "Nelerin birleştirildiği belirleniyor. İlk seferde dakikalar sürebilir."
+    "checking": "Nelerin birleştirildiği belirleniyor. İlk seferde dakikalar sürebilir.",
+    "why": {
+      "off": "bu pano bir preview: canlı panodan sil",
+      "base": "bir base branch",
+      "default": "varsayılan branch",
+      "baseOf": "#{{id}} için base",
+      "prBase": "açık PR #{{number}} için base",
+      "mainBranch": "ana checkout'ta açık",
+      "mainCheckout": "ana checkout",
+      "checkout": "panodaki bir repo'nun checkout'u",
+      "inUse": "#{{id}} kullanıyor",
+      "clone": "başka bir klonda kullanılıyor",
+      "protected": "GitHub'da korumalı",
+      "alias": "{{branch}} için başka bir ad",
+      "unsure": "ticket bir repo belirtmiyor",
+      "unread": "git {{what}} yolunu okuyamıyor",
+      "boardHere": "pano buradan çalışıyor",
+      "locked": "worktree'si kilitli",
+      "busy": "git orada meşgul: {{what}}",
+      "holds": "içinde {{path}} var",
+      "otherBranch": "içinde {{branch}} açık",
+      "plainFolder": "klasörü bu repo'nun worktree'si değil",
+      "untracked": "hiçbir ticket belirtmiyor",
+      "reopened": "ticket artık kapalı değil",
+      "moved": "{{name}} yeni commit'ler aldı",
+      "appeared": "{{name}} sen baktıktan sonra ortaya çıktı",
+      "prAppeared": "üzerinde PR #{{number}} açık",
+      "unmerged": "hiç merge edilmemiş iş var",
+      "uncommitted": "{{path}} içinde commit edilmemiş değişiklikler var",
+      "changed": "{{path}} sen baktıktan sonra değişti",
+      "offline": "{{host}} yanıt vermedi: {{said}}",
+      "prStuck": "PR #{{number}} kapatılamadı: {{said}}",
+      "preview": "{{path}} klasöründen bir preview başladı",
+      "said": "{{said}}"
+    }
   },
   "gallery": {
     "kind": {

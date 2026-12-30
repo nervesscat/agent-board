@@ -1166,38 +1166,6 @@
       "gone_one": "{{count}} ஏற்கனவே இல்லை",
       "gone_other": "{{count}} ஏற்கனவே இல்லை"
     },
-    "actions": {
-      "local": {
-        "row": "branch அழி",
-        "title_one": "{{count}} உள்ளூர் branch ஐ அழிக்கவா?",
-        "title_other": "{{count}} உள்ளூர் branch களை அழிக்கவா?",
-        "confirm_one": "{{count}} உள்ளூர் branch அழி",
-        "confirm_other": "{{count}} உள்ளூர் branch அழி",
-        "what": "ஒவ்வொரு branch உம் checkout இலிருந்து நீங்கும். origin இல் அதன் நகல் இருக்கும்."
-      },
-      "remote": {
-        "row": "origin இல் அழி",
-        "title_one": "origin இல் {{count}} branch ஐ அழிக்கவா?",
-        "title_other": "origin இல் {{count}} branch களை அழிக்கவா?",
-        "confirm_one": "origin இல் {{count}} branch அழி",
-        "confirm_other": "origin இல் {{count}} branch அழி",
-        "what": "ஒவ்வொரு branch உம் origin இலிருந்து நீங்கும், அதில் வேலை செய்யும் அனைவருக்கும். உள்ளூர் branch கள் இருக்கும்."
-      },
-      "worktrees": {
-        "row": "worktree + branch நீக்கு",
-        "title_one": "{{count}} branch இன் worktree ஐயும் branch ஐயும் நீக்கவா?",
-        "title_other": "{{count}} branch களின் worktree களையும் branch களையும் நீக்கவா?",
-        "confirm_one": "worktree நீக்கி {{count}} branch அழி",
-        "confirm_other": "worktree நீக்கி {{count}} branch அழி",
-        "what": "ஒவ்வொரு worktree கோப்புறையும், node_modules போன்ற புறக்கணித்த கோப்புகளுடன் நீங்கும், பிறகு உள்ளூர் கிளை. origin தன் நகலை வைத்திருக்கும்."
-      }
-    },
-    "previewState": {
-      "running": ":{{port}} இல் இயங்குகிறது",
-      "building": "build ஆகிறது",
-      "starting": "தொடங்குகிறது"
-    },
-    "copied": "நகலெடுக்கப்பட்டது",
     "sweep": {
       "partial_one": "{{count}} கோப்பு அழிக்கப்பட்டது; {{failed}} அழிக்க முடியவில்லை, அடுத்த முறைக்கு இருக்கும்",
       "partial_other": "{{count}} கோப்புகள் அழிக்கப்பட்டன; {{failed}} அழிக்க முடியவில்லை, அடுத்த முறைக்கு இருக்கும்",
@@ -1211,63 +1179,69 @@
     "noReasonGiven": "காரணம் தரப்படவில்லை",
     "title": "சுத்தம்",
     "refresh": "புதுப்பி",
-    "agentsNote": "ஏஜென்ட்கள் இணைந்துவிட்ட உள்ளூர் branch களை அழிக்கலாம் (<tool>cleanup_delete</tool>); worktree நீக்குவதும் origin இல் branch அழிப்பதும் உங்களுக்கே, இந்தப் பக்கத்தில்.",
+    "agentsNote": "ஏஜென்ட்கள் இணைந்துவிட்ட உள்ளூர் branch களை அழிக்கலாம் (<tool>cleanup_delete</tool>). மற்ற அனைத்தையும் நீங்கள் மட்டுமே, இந்தப் பக்கத்தில் அழிக்கிறீர்கள்.",
     "deleteOff": "அழித்தல் நிறுத்தத்தில்: {{reason}}.",
     "repoError": "{{name}}: {{error}}. இதன் branch மற்றும் worktree கள் தெரியவில்லை, எனவே இதில் எதையும் அழிக்க முடியாது.",
     "progress": {
       "label": "அழித்தல் முன்னேற்றம்",
       "of": "{{done}} / {{total}}",
-      "starting": "தொடங்குகிறது…",
-      "failed": "தோல்வி · {{reason}}",
-      "succeeded": "வெற்றி · {{counts}}"
+      "starting": "தொடங்குகிறது…"
     },
-    "empty": "எதுவும் மிச்சமில்லை. மூடிய ticket அனைத்தும் சுத்தமாக உள்ளன.",
-    "group": {
-      "safe": {
-        "title": "அழிக்கப் பாதுகாப்பானவை",
-        "hint": "ஒவ்வொரு commit உம், அல்லது அதே patch களும், அடிப்படையில் உள்ளன."
-      },
-      "edited": {
-        "title": "மாறியவை, ஆனால் உள்ளன",
-        "hint": "உள்ளே சேரும்போது commit கள் மாறின, ஆனால் branch ஐ merge செய்தால் எதுவும் சேராது."
-      },
-      "unique": {
-        "title": "தனி வேலை இன்னும் உள்ளது",
-        "hint": "அடிப்படைகளில் இல்லாத மாற்றங்கள் branch இல் உள்ளன. வைத்திருக்கவும், அல்லது வேலை எங்கே சென்றது என்று பார்க்கவும்."
-      },
-      "kept": {
-        "title": "வைக்கப்பட்டவை",
-        "hint": "இன்னும் பயன்பாட்டில்: ஒரு ticket, திறந்த PR, அல்லது மற்ற கிளைகளின் அடிப்படையாக. இங்கிருந்து ஒருபோதும் நீக்கப்படாது."
-      },
-      "other": {
-        "title": "ஒப்பிட எதுவுமில்லை",
-        "hint": "branch இல்லாமல் இன்னும் பதிவான workspace கள், அல்லது சரிபார்க்க அடிப்படை இல்லாத branch."
-      }
+    "empty": "அழிக்க எதுவும் இல்லை. மூடிய எல்லா டிக்கெட்களும் சுத்தமாக உள்ளன.",
+    "pending": {
+      "title": "அழிக்க வேண்டியவை",
+      "about": "முடிந்த, ரத்தான டிக்கெட்கள் இந்தக் கணினியில் விட்டவை. GitHub இலும் உள்ள branch அங்கும் அழியும்; அதன் திறந்த pull request மூடப்படும்."
     },
-    "previewStop": "preview {{state}}: ticket இல் நிறுத்தவும்",
-    "notLocal": "உள்ளூர் அல்ல",
-    "worktreeKept": "{{path}}: வைக்கப்பட்டது, {{reason}}",
-    "mainCheckout": "முதன்மை checkout",
-    "originSha": "origin {{sha}}",
-    "copyRestore": "மீட்பு கட்டளையை நகலெடு: {{command}}",
-    "col": {
-      "ticket": "Ticket",
-      "branch": "Branch",
-      "reach": "நிலை",
-      "worktree": "Worktree",
-      "branchOnOrigin": "origin இல் branch"
+    "github": {
+      "title": "{{host}} இல் மீந்தவை",
+      "about": "முடிந்த, ரத்தான டிக்கெட்களின் branch கள், இப்போது {{host}} இல் மட்டும் உள்ளவை. அவற்றின் திறந்த pull request உம் மூடப்படும்."
     },
-    "remote": {
-      "title": "origin இல் மிச்சமுள்ள branch கள்",
-      "intro": "கடைசி fetch படி, வேலை சேர்ந்துவிட்ட origin கிளைகள். நீக்கும் முன் பலகை மீண்டும் பார்க்கும்."
+    "kept": {
+      "title": "அழிக்காதவை",
+      "about": "இன்னும் பயன்பாட்டில் உள்ளவை, பிறவற்றின் அடிப்படையானவை, அழிக்க முடியாதவை."
     },
-    "prMerged": "PR #{{number}} merge ஆனது",
-    "prWasMerged": "PR #{{number}} இந்த commit இல் merge ஆனது",
-    "untracked": {
-      "title": "கண்காணிக்கப்படாத worktree கள்",
-      "intro": "எந்த ticket அல்லது workspace உம் கணக்கில் கொள்ளாத worktree கள். அவற்றின் ticket இல் பதிவு செய்யவும், அல்லது நீக்கவும்."
+    "deleteOne": "{{name}} விட்டதை அழி",
+    "deleteBranch": "{{name}} ஐ அழி",
+    "deleteAll": "அனைத்தையும் அழி ({{n}})",
+    "include": "{{name}} ஐ அனைத்தையும் அழி இல் சேர்",
+    "retry": "மீண்டும் முயல்",
+    "at": {
+      "here": "இங்கே {{sha}}",
+      "there": "{{host}} {{sha}}"
     },
-    "detached": "detached {{sha}}",
+    "closesPr": "PR #{{number}} ஐ மூடும்",
+    "stopsPreview": "அதன் preview ஐ நிறுத்தும்",
+    "stopsServer": "இந்த worktree இலிருந்து இயங்கினால் :{{port}} இல் உள்ள சேவையகத்தை நிறுத்தும்",
+    "entries_one": "{{count}} பழைய workspace",
+    "entries_other": "{{count}} பழைய workspace கள்",
+    "warn": {
+      "unmerged": "merge ஆகவே இல்லை",
+      "unmergedCommits_one": "merge ஆகவே இல்லை: {{count}} commit",
+      "unmergedCommits_other": "merge ஆகவே இல்லை: {{count}} commit",
+      "uncommitted_one": "commit ஆகவே இல்லை: {{count}} கோப்பு",
+      "uncommitted_other": "commit ஆகவே இல்லை: {{count}} கோப்புகள்"
+    },
+    "confirm": {
+      "one": "#{{id}} விட்டதை அழிக்கவா?",
+      "many_one": "{{count}} டிக்கெட் விட்டதை அழிக்கவா?",
+      "many_other": "{{count}} டிக்கெட்கள் விட்டதை அழிக்கவா?",
+      "github_one": "{{host}} இல் {{count}} branch ஐ அழிக்கவா?",
+      "github_other": "{{host}} இல் {{count}} branch களை அழிக்கவா?",
+      "everyone": "{{host}} இல் அது அனைவருக்கும் நீங்கும்.",
+      "folders": "worktree கோப்புறைகள் உள்ளே உள்ள அனைத்துடனும் நீங்கும், புறக்கணித்த கோப்புகளும்.",
+      "onlyCopy": "commit ஆகாத கோப்புகளைத் திரும்பப் பெற முடியாது.",
+      "entries": "பலகையின் பதிவுகள் மட்டும் நீங்கும்: அவற்றின் கோப்புறைகள் ஏற்கனவே இல்லை.",
+      "leftOut_one": "எச்சரிக்கை உள்ள {{count}} விடப்பட்டது: சேர்க்க டிக் செய்யவும்.",
+      "leftOut_other": "எச்சரிக்கை உள்ள {{count}} விடப்பட்டன: சேர்க்க டிக் செய்யவும்."
+    },
+    "toDelete": "அழிக்க",
+    "results": {
+      "label": "அழித்தல் முடிவுகள்",
+      "bringBack": "திரும்பப் பெற",
+      "copyAll": "எல்லா கட்டளைகளையும் நகலெடு",
+      "dismiss": "மூடு"
+    },
+    "copyCommand": "நகலெடு: {{command}}",
     "uploads": {
       "title": "இணைக்கப்படாத பதிவேற்றங்கள்",
       "intro": "பலகையில் எதுவும் பயன்படுத்தாத கோப்புகள், எ.கா. அனுப்பும் முன் பதிவிலிருந்து நீக்கியது. பதிவேற்றி ஒரு நாளுக்குப் பின் பலகை அவற்றை நீக்கும்.",
@@ -1280,43 +1254,41 @@
     },
     "keep": "வைத்திரு",
     "delete": "அழி",
-    "keptReason": "வைக்கப்பட்டது: {{reason}}",
-    "noLocalBranch": "உள்ளூர் branch இல்லை",
-    "kind": {
-      "remote": "origin இல்",
-      "local": "உள்ளூர்",
-      "worktrees": "worktree உடன்"
-    },
-    "worktreePath": "worktree {{path}}",
-    "stopsPreview": "அதன் preview ஐ நிறுத்தும் ({{state}})",
-    "stopsServer": "இந்த worktree இலிருந்து இயங்கினால் :{{port}} இல் உள்ள சேவையகத்தை நிறுத்தும்",
-    "confirmChecked": "மீட்பு கட்டளைகள் பிறகு காட்டப்படும்.",
-    "toDelete": "அழிக்க",
-    "toDeleteEdited": "அழிக்க, மாறியவை",
-    "editedOnTheWay": "உள்ளே சேரும்போது மாறியவை: இந்த commit கள் அடிப்படையிலிருந்து வேறுபடுகின்றன, ஆனால் merge செய்தால் எதுவும் சேராது",
-    "outcome": {
-      "deleted": "அழிக்கப்பட்டது",
-      "refused": "வைக்கப்பட்டது",
-      "failed": "தோல்வி",
-      "gone": "ஏற்கனவே இல்லை"
-    },
-    "advice": {
-      "changes": "worktree இல் அவற்றை commit அல்லது stash செய்து, பிறகு புதுப்பிக்கவும்.",
-      "prune": "git worktree prune இயக்கி, பிறகு புதுப்பிக்கவும்.",
-      "moved": "புதுப்பித்து, புதிய commit இல் மீண்டும் உறுதிசெய்யவும்.",
-      "checkedOut": "முதலில் அங்கு வேறு branch ஐ checkout செய்யவும்."
-    },
-    "removed": "{{path}} நீக்கப்பட்டது",
-    "removedLink": "{{path}} இணைப்பு நீக்கப்பட்டது, அது காட்டிய {{target}} இருக்கும்",
-    "copyCommand": "நகலெடு: {{command}}",
-    "results": {
-      "label": "அழித்தல் முடிவுகள்",
-      "title": "கடைசி அழித்தல்",
-      "retry": "வைத்தவற்றை மீண்டும் முயல்",
-      "dismiss": "மூடு"
-    },
-    "unchecked": "இன்னும் சரிபார்க்கவில்லை",
-    "checking": "எவை இணைக்கப்பட்டன என்று கண்டறியப்படுகிறது. முதல் முறை சில நிமிடங்கள் ஆகலாம்."
+    "checking": "எவை இணைக்கப்பட்டன என்று கண்டறியப்படுகிறது. முதல் முறை சில நிமிடங்கள் ஆகலாம்.",
+    "why": {
+      "off": "இந்தப் பலகை ஒரு preview: நேரடிப் பலகையில் அழிக்கவும்",
+      "base": "ஒரு அடிப்படை branch",
+      "default": "இயல்புநிலை branch",
+      "baseOf": "#{{id}} இன் அடிப்படை",
+      "prBase": "திறந்த PR #{{number}} இன் அடிப்படை",
+      "mainBranch": "முதன்மை checkout இல் திறந்துள்ளது",
+      "mainCheckout": "முதன்மை checkout",
+      "checkout": "பலகையில் உள்ள repo ஒன்றின் checkout",
+      "inUse": "#{{id}} பயன்படுத்துகிறது",
+      "clone": "வேறொரு clone இல் பயன்பாட்டில்",
+      "protected": "GitHub இல் பாதுகாக்கப்பட்டது",
+      "alias": "{{branch}} இன் வேறு பெயர்",
+      "unsure": "டிக்கெட்டில் repo இல்லை",
+      "unread": "git ஆல் {{what}} ஐப் படிக்க முடியவில்லை",
+      "boardHere": "பலகை இங்கிருந்து இயங்குகிறது",
+      "locked": "அதன் worktree பூட்டப்பட்டுள்ளது",
+      "busy": "git அங்கே வேலையில் உள்ளது: {{what}}",
+      "holds": "அதில் {{path}} உள்ளது",
+      "otherBranch": "அதில் {{branch}} திறந்துள்ளது",
+      "plainFolder": "அதன் கோப்புறை இந்த repo வின் worktree அல்ல",
+      "untracked": "எந்த டிக்கெட்டிலும் இல்லை",
+      "reopened": "டிக்கெட் இப்போது மூடப்பட்டதில்லை",
+      "moved": "{{name}} இல் புதிய commit கள் உள்ளன",
+      "appeared": "நீங்கள் பார்த்த பின் {{name}} வந்தது",
+      "prAppeared": "அதில் PR #{{number}} திறந்துள்ளது",
+      "unmerged": "merge ஆகாத வேலை உள்ளது",
+      "uncommitted": "{{path}} இல் commit ஆகாத மாற்றங்கள் உள்ளன",
+      "changed": "நீங்கள் பார்த்த பின் {{path}} மாறியது",
+      "offline": "{{host}} பதிலளிக்கவில்லை: {{said}}",
+      "prStuck": "PR #{{number}} ஐ மூட முடியவில்லை: {{said}}",
+      "preview": "{{path}} இலிருந்து ஒரு preview தொடங்கியது",
+      "said": "{{said}}"
+    }
   },
   "gallery": {
     "kind": {

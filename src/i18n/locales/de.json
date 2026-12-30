@@ -1166,38 +1166,6 @@
       "gone_one": "{{count}} schon weg",
       "gone_other": "{{count}} schon weg"
     },
-    "actions": {
-      "local": {
-        "row": "Branch löschen",
-        "title_one": "{{count}} lokalen Branch löschen?",
-        "title_other": "{{count}} lokale Branches löschen?",
-        "confirm_one": "{{count}} lokalen Branch löschen",
-        "confirm_other": "{{count}} lokale Branches löschen",
-        "what": "Jeder Branch verschwindet aus dem Checkout. Origin behält seine Kopie."
-      },
-      "remote": {
-        "row": "Auf origin löschen",
-        "title_one": "{{count}} Branch auf origin löschen?",
-        "title_other": "{{count}} Branches auf origin löschen?",
-        "confirm_one": "{{count}} Branch auf origin löschen",
-        "confirm_other": "{{count}} Branches auf origin löschen",
-        "what": "Jeder Branch verschwindet von origin, für alle, die damit arbeiten. Lokale Branches bleiben."
-      },
-      "worktrees": {
-        "row": "Worktree + Branch entfernen",
-        "title_one": "Worktree von {{count}} Branch und den Branch entfernen?",
-        "title_other": "Worktrees von {{count}} Branches und die Branches entfernen?",
-        "confirm_one": "Worktrees entfernen und {{count}} Branch löschen",
-        "confirm_other": "Worktrees entfernen und {{count}} Branches löschen",
-        "what": "Jeder Worktree-Ordner verschwindet, samt ignorierten Dateien wie node_modules, dann der lokale Branch. Origin behält seine Kopie."
-      }
-    },
-    "previewState": {
-      "running": "läuft auf :{{port}}",
-      "building": "wird gebaut",
-      "starting": "startet"
-    },
-    "copied": "Kopiert",
     "sweep": {
       "partial_one": "{{count}} Datei gelöscht; {{failed}} ließen sich nicht löschen und bleiben für den nächsten Lauf",
       "partial_other": "{{count}} Dateien gelöscht; {{failed}} ließen sich nicht löschen und bleiben für den nächsten Lauf",
@@ -1211,63 +1179,69 @@
     "noReasonGiven": "kein Grund angegeben",
     "title": "Aufräumen",
     "refresh": "Aktualisieren",
-    "agentsNote": "Agents dürfen gelandete lokale Branches löschen (<tool>cleanup_delete</tool>); Worktrees entfernen und Branches auf origin löschen bleibt deine Sache, auf dieser Seite.",
+    "agentsNote": "Agents dürfen gelandete lokale Branches löschen (<tool>cleanup_delete</tool>). Alles andere löschst nur du, auf dieser Seite.",
     "deleteOff": "Löschen ist aus: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Seine Branches und Worktrees sind unbekannt, daher lässt sich darin nichts löschen.",
     "progress": {
       "label": "Löschfortschritt",
       "of": "{{done}} von {{total}}",
-      "starting": "Starte…",
-      "failed": "Fehlgeschlagen · {{reason}}",
-      "succeeded": "Erfolgreich · {{counts}}"
+      "starting": "Starte…"
     },
-    "empty": "Nichts zurückgeblieben. Jedes geschlossene Ticket ist aufgeräumt.",
-    "group": {
-      "safe": {
-        "title": "Sicher löschbar",
-        "hint": "Jeder Commit oder dieselben Patches sind in der Basis."
-      },
-      "edited": {
-        "title": "Geändert, aber enthalten",
-        "hint": "Die Commits wurden beim Übernehmen geändert, aber ein Merge des Branches würde nichts hinzufügen."
-      },
-      "unique": {
-        "title": "Hat noch eigene Arbeit",
-        "hint": "Der Branch hat Änderungen, die seinen Basen fehlen. Behalte ihn oder prüfe, wohin die Arbeit ging."
-      },
-      "kept": {
-        "title": "Behalten",
-        "hint": "Noch in Gebrauch: durch ein Ticket, einen offenen PR oder als Branch, auf dem andere aufbauen. Wird hier nie gelöscht."
-      },
-      "other": {
-        "title": "Nichts zu vergleichen",
-        "hint": "Workspaces, die noch ohne Branch registriert sind, oder ein Branch ohne Basis zum Vergleichen."
-      }
+    "empty": "Nichts zu löschen. Alle geschlossenen Tickets sind aufgeräumt.",
+    "pending": {
+      "title": "Zu löschen",
+      "about": "Was erledigte und abgebrochene Tickets auf diesem Rechner gelassen haben. Ein Branch, der auch auf GitHub liegt, wird dort ebenfalls gelöscht und sein offener Pull Request geschlossen."
     },
-    "previewStop": "Preview {{state}}: am Ticket stoppen",
-    "notLocal": "nicht lokal",
-    "worktreeKept": "{{path}}: behalten, {{reason}}",
-    "mainCheckout": "Haupt-Checkout",
-    "originSha": "origin {{sha}}",
-    "copyRestore": "Wiederherstellungsbefehl kopieren: {{command}}",
-    "col": {
-      "ticket": "Ticket",
-      "branch": "Branch",
-      "reach": "Status",
-      "worktree": "Worktree",
-      "branchOnOrigin": "Branch auf origin"
+    "github": {
+      "title": "Noch auf {{host}}",
+      "about": "Branches erledigter und abgebrochener Tickets, die nur noch auf {{host}} liegen. Ein offener Pull Request davon wird ebenfalls geschlossen."
     },
-    "remote": {
-      "title": "Auf origin verbliebene Branches",
-      "intro": "Branches auf origin, deren Arbeit gelandet ist, Stand des letzten Fetch. Das Board prüft noch einmal, bevor es einen löscht."
+    "kept": {
+      "title": "Nicht gelöscht",
+      "about": "Was noch benutzt wird oder worauf andere aufbauen, und was sich nicht löschen ließ."
     },
-    "prMerged": "PR #{{number}} gemergt",
-    "prWasMerged": "PR #{{number}} wurde an diesem Commit gemergt",
-    "untracked": {
-      "title": "Nicht erfasste Worktrees",
-      "intro": "Worktrees, die kein Ticket und kein Workspace erklärt. Registriere sie an ihrem Ticket oder entferne sie."
+    "deleteOne": "Löschen, was {{name}} hinterlassen hat",
+    "deleteBranch": "{{name}} löschen",
+    "deleteAll": "Alle löschen ({{n}})",
+    "include": "{{name}} in „Alle löschen“ aufnehmen",
+    "retry": "Erneut versuchen",
+    "at": {
+      "here": "hier {{sha}}",
+      "there": "{{host}} {{sha}}"
     },
-    "detached": "detached {{sha}}",
+    "closesPr": "schließt PR #{{number}}",
+    "stopsPreview": "stoppt seine Preview",
+    "stopsServer": "stoppt den Server auf :{{port}}, falls er aus diesem Worktree läuft",
+    "entries_one": "{{count}} alter Workspace",
+    "entries_other": "{{count}} alte Workspaces",
+    "warn": {
+      "unmerged": "Nie gemergt",
+      "unmergedCommits_one": "Nie gemergt: {{count}} Commit",
+      "unmergedCommits_other": "Nie gemergt: {{count}} Commits",
+      "uncommitted_one": "Nie committet: {{count}} Datei",
+      "uncommitted_other": "Nie committet: {{count}} Dateien"
+    },
+    "confirm": {
+      "one": "Löschen, was #{{id}} hinterlassen hat?",
+      "many_one": "Löschen, was {{count}} Ticket hinterlassen hat?",
+      "many_other": "Löschen, was {{count}} Tickets hinterlassen haben?",
+      "github_one": "{{count}} Branch auf {{host}} löschen?",
+      "github_other": "{{count}} Branches auf {{host}} löschen?",
+      "everyone": "Auf {{host}} verschwindet es für alle.",
+      "folders": "Worktree-Ordner verschwinden mit allem darin, auch ignorierten Dateien.",
+      "onlyCopy": "Nie committete Dateien lassen sich nicht zurückholen.",
+      "entries": "Nur die Einträge im Board verschwinden: Ihre Ordner gibt es nicht mehr.",
+      "leftOut_one": "{{count}} mit Warnung bleibt außen vor: Hake es an, um es aufzunehmen.",
+      "leftOut_other": "{{count}} mit Warnung bleiben außen vor: Hake sie an, um sie aufzunehmen."
+    },
+    "toDelete": "Zu löschen",
+    "results": {
+      "label": "Löschergebnisse",
+      "bringBack": "Zum Zurückholen",
+      "copyAll": "Alle Befehle kopieren",
+      "dismiss": "Schließen"
+    },
+    "copyCommand": "Kopieren: {{command}}",
     "uploads": {
       "title": "Nicht zugeordnete Uploads",
       "intro": "Dateien, die nichts im Board nutzt, etwa eine vor dem Senden aus einem Beitrag entfernte. Das Board löscht sie einen Tag nach dem Hochladen.",
@@ -1280,43 +1254,41 @@
     },
     "keep": "Behalten",
     "delete": "Löschen",
-    "keptReason": "Behalten: {{reason}}",
-    "noLocalBranch": "kein lokaler Branch",
-    "kind": {
-      "remote": "auf origin",
-      "local": "lokal",
-      "worktrees": "mit seinen Worktrees"
-    },
-    "worktreePath": "Worktree {{path}}",
-    "stopsPreview": "stoppt seine Preview ({{state}})",
-    "stopsServer": "stoppt den Server auf :{{port}}, falls er aus diesem Worktree läuft",
-    "confirmChecked": "Die Wiederherstellungsbefehle werden danach gezeigt.",
-    "toDelete": "Zu löschen",
-    "toDeleteEdited": "Zu löschen, geändert",
-    "editedOnTheWay": "Beim Übernehmen geändert: Diese Commits weichen von der Basis ab, aber ein Merge würde nichts hinzufügen",
-    "outcome": {
-      "deleted": "Gelöscht",
-      "refused": "Behalten",
-      "failed": "Fehlgeschlagen",
-      "gone": "Schon weg"
-    },
-    "advice": {
-      "changes": "Committe oder stashe sie im Worktree, dann aktualisiere.",
-      "prune": "Führe git worktree prune aus, dann aktualisiere.",
-      "moved": "Aktualisiere, dann bestätige erneut auf dem neuen Commit.",
-      "checkedOut": "Checke dort zuerst einen anderen Branch aus."
-    },
-    "removed": "{{path}} entfernt",
-    "removedLink": "Link {{path}} auf {{target}} entfernt; das Ziel bleibt",
-    "copyCommand": "Kopieren: {{command}}",
-    "results": {
-      "label": "Löschergebnisse",
-      "title": "Letztes Löschen",
-      "retry": "Behaltene wiederholen",
-      "dismiss": "Schließen"
-    },
-    "unchecked": "Noch nicht geprüft",
-    "checking": "Es wird ermittelt, was gemergt ist. Beim ersten Mal kann das Minuten dauern."
+    "checking": "Es wird ermittelt, was gemergt ist. Beim ersten Mal kann das Minuten dauern.",
+    "why": {
+      "off": "Dieses Board ist eine Preview: Lösche im Live-Board",
+      "base": "ein Basis-Branch",
+      "default": "der Standard-Branch",
+      "baseOf": "die Basis von #{{id}}",
+      "prBase": "die Basis des offenen PR #{{number}}",
+      "mainBranch": "im Haupt-Checkout ausgecheckt",
+      "mainCheckout": "der Haupt-Checkout",
+      "checkout": "der Checkout eines Repos auf dem Board",
+      "inUse": "von #{{id}} benutzt",
+      "clone": "in einem anderen Klon benutzt",
+      "protected": "auf GitHub geschützt",
+      "alias": "ein anderer Name für {{branch}}",
+      "unsure": "das Ticket nennt kein Repo",
+      "unread": "git kann {{what}} nicht lesen",
+      "boardHere": "das Board läuft daraus",
+      "locked": "sein Worktree ist gesperrt",
+      "busy": "git ist dort beschäftigt: {{what}}",
+      "holds": "darin liegt {{path}}",
+      "otherBranch": "{{branch}} ist darin ausgecheckt",
+      "plainFolder": "sein Ordner ist kein Worktree dieses Repos",
+      "untracked": "kein Ticket nennt ihn",
+      "reopened": "das Ticket ist nicht mehr geschlossen",
+      "moved": "{{name}} hat neue Commits",
+      "appeared": "{{name}} ist neu, seit du nachgesehen hast",
+      "prAppeared": "PR #{{number}} ist darauf offen",
+      "unmerged": "es enthält Arbeit, die nie gemergt wurde",
+      "uncommitted": "{{path}} hat Änderungen, die nie committet wurden",
+      "changed": "{{path}} wurde geändert, seit du nachgesehen hast",
+      "offline": "{{host}} war nicht erreichbar: {{said}}",
+      "prStuck": "PR #{{number}} ließ sich nicht schließen: {{said}}",
+      "preview": "eine Preview ist aus {{path}} gestartet",
+      "said": "{{said}}"
+    }
   },
   "gallery": {
     "kind": {

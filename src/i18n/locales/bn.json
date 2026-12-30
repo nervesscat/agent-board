@@ -1166,38 +1166,6 @@
       "gone_one": "{{count}}টি আগেই নেই",
       "gone_other": "{{count}}টি আগেই নেই"
     },
-    "actions": {
-      "local": {
-        "row": "branch মুছুন",
-        "title_one": "{{count}}টি লোকাল branch মুছবেন?",
-        "title_other": "{{count}}টি লোকাল branch মুছবেন?",
-        "confirm_one": "{{count}}টি লোকাল branch মুছুন",
-        "confirm_other": "{{count}}টি লোকাল branch মুছুন",
-        "what": "প্রতিটি branch checkout থেকে যায়। origin তার কপি রাখে।"
-      },
-      "remote": {
-        "row": "origin-এ মুছুন",
-        "title_one": "origin-এর {{count}}টি branch মুছবেন?",
-        "title_other": "origin-এর {{count}}টি branch মুছবেন?",
-        "confirm_one": "origin-এর {{count}}টি branch মুছুন",
-        "confirm_other": "origin-এর {{count}}টি branch মুছুন",
-        "what": "প্রতিটি branch origin থেকে যায়, যারা এটি নিয়ে কাজ করে তাদের সবার জন্য। লোকাল branch থাকে।"
-      },
-      "worktrees": {
-        "row": "worktree + branch সরান",
-        "title_one": "{{count}}টি branch-এর worktree ও branch সরাবেন?",
-        "title_other": "{{count}}টি branch-এর worktree ও branch সরাবেন?",
-        "confirm_one": "worktree সরান ও {{count}}টি branch মুছুন",
-        "confirm_other": "worktree সরান ও {{count}}টি branch মুছুন",
-        "what": "প্রতিটি worktree ফোল্ডার যায়, node_modules-এর মতো উপেক্ষিত ফাইলসহ, তারপর লোকাল branch। origin তার কপি রাখে।"
-      }
-    },
-    "previewState": {
-      "running": ":{{port}}-এ চলছে",
-      "building": "বিল্ড হচ্ছে",
-      "starting": "চালু হচ্ছে"
-    },
-    "copied": "কপি হয়েছে",
     "sweep": {
       "partial_one": "{{count}}টি ফাইল মোছা হয়েছে; {{failed}}টি মোছা যায়নি এবং পরের বারের জন্য থাকছে",
       "partial_other": "{{count}}টি ফাইল মোছা হয়েছে; {{failed}}টি মোছা যায়নি এবং পরের বারের জন্য থাকছে",
@@ -1211,63 +1179,69 @@
     "noReasonGiven": "কারণ দেওয়া হয়নি",
     "title": "Cleanup",
     "refresh": "রিফ্রেশ",
-    "agentsNote": "এজেন্টরা landed হওয়া লোকাল branch মুছতে পারে (<tool>cleanup_delete</tool>); worktree সরানো ও origin-এর branch মোছা আপনার হাতেই থাকে, এই পাতা থেকে।",
+    "agentsNote": "এজেন্টরা landed হওয়া লোকাল branch মুছতে পারে (<tool>cleanup_delete</tool>)। বাকি সব শুধু আপনিই মোছেন, এই পাতা থেকে।",
     "deleteOff": "মোছা বন্ধ: {{reason}}।",
     "repoError": "{{name}}: {{error}}। এর branch ও worktree অজানা, তাই এর কিছুই মোছা যাবে না।",
     "progress": {
       "label": "মোছার অগ্রগতি",
       "of": "{{total}}-এর {{done}}",
-      "starting": "শুরু হচ্ছে…",
-      "failed": "ব্যর্থ · {{reason}}",
-      "succeeded": "সফল · {{counts}}"
+      "starting": "শুরু হচ্ছে…"
     },
-    "empty": "কিছু পড়ে নেই। বন্ধ হওয়া প্রতিটি ticket পরিষ্কার।",
-    "group": {
-      "safe": {
-        "title": "মুছতে নিরাপদ",
-        "hint": "প্রতিটি commit, বা একই patch, বেসে আছে।"
-      },
-      "edited": {
-        "title": "বদলানো, তবু আছে",
-        "hint": "পথে commit বদলেছে, কিন্তু branch merge করলে কিছুই যোগ হবে না।"
-      },
-      "unique": {
-        "title": "এখনও নিজস্ব কাজ আছে",
-        "hint": "branch-এ এমন বদল আছে যা এর বেসে নেই। রাখুন, নয়তো দেখুন কাজটি কোথায় গেল।"
-      },
-      "kept": {
-        "title": "রাখা",
-        "hint": "এখনও ব্যবহৃত: কোনো ticket, খোলা PR, বা যে branch-এর ওপর অন্যরা কাজ করে। এখান থেকে কখনও মোছা হয় না।"
-      },
-      "other": {
-        "title": "তুলনা করার কিছু নেই",
-        "hint": "branch ছাড়াই নিবন্ধিত থাকা workspace, বা যে branch মিলিয়ে দেখার কোনো বেস নেই।"
-      }
+    "empty": "মোছার কিছু নেই। সব বন্ধ টিকিট পরিষ্কার।",
+    "pending": {
+      "title": "মোছা বাকি",
+      "about": "সম্পন্ন ও বাতিল টিকিট এই মেশিনে যা রেখে গেছে। যে branch GitHub-এও আছে তা সেখানেও মোছে, আর তার খোলা pull request বন্ধ হয়।"
     },
-    "previewStop": "preview {{state}}: ticket-এ গিয়ে বন্ধ করুন",
-    "notLocal": "লোকাল নয়",
-    "worktreeKept": "{{path}}: রাখা হয়েছে, {{reason}}",
-    "mainCheckout": "মূল checkout",
-    "originSha": "origin {{sha}}",
-    "copyRestore": "পুনরুদ্ধারের কমান্ড কপি করুন: {{command}}",
-    "col": {
-      "ticket": "Ticket",
-      "branch": "Branch",
-      "reach": "অবস্থা",
-      "worktree": "Worktree",
-      "branchOnOrigin": "origin-এর branch"
+    "github": {
+      "title": "{{host}}-এ রয়ে গেছে",
+      "about": "সম্পন্ন ও বাতিল টিকিটের branch, যা এখন শুধু {{host}}-এ আছে। তার খোলা pull request-ও বন্ধ হয়।"
     },
-    "remote": {
-      "title": "origin-এ পড়ে থাকা branch",
-      "intro": "origin-এর যেসব branch-এর কাজ মূল শাখায় পৌঁছেছে, শেষ fetch অনুযায়ী। মোছার আগে বোর্ড আবার দেখে নেয়।"
+    "kept": {
+      "title": "মোছা হয়নি",
+      "about": "যা এখনও ব্যবহারে আছে বা অন্যের বেস, আর যা মোছা যায়নি।"
     },
-    "prMerged": "PR #{{number}} merge হয়েছে",
-    "prWasMerged": "PR #{{number}} এই commit-এ merge হয়েছিল",
-    "untracked": {
-      "title": "ট্র্যাক না করা worktree",
-      "intro": "যে worktree-র হিসাব কোনো ticket বা workspace রাখে না। সেগুলো ticket-এ নিবন্ধন করুন, নয়তো সরান।"
+    "deleteOne": "{{name}} যা রেখে গেছে তা মুছুন",
+    "deleteBranch": "{{name}} মুছুন",
+    "deleteAll": "সব মুছুন ({{n}})",
+    "include": "{{name}}-কে সব মুছুন-এ যোগ করুন",
+    "retry": "আবার চেষ্টা করুন",
+    "at": {
+      "here": "এখানে {{sha}}",
+      "there": "{{host}} {{sha}}"
     },
-    "detached": "detached {{sha}}",
+    "closesPr": "PR #{{number}} বন্ধ করে",
+    "stopsPreview": "তার preview বন্ধ করে",
+    "stopsServer": "এই worktree থেকে চললে :{{port}}-এর সার্ভার বন্ধ করে",
+    "entries_one": "{{count}}টি পুরোনো workspace",
+    "entries_other": "{{count}}টি পুরোনো workspace",
+    "warn": {
+      "unmerged": "কখনও merge হয়নি",
+      "unmergedCommits_one": "কখনও merge হয়নি: {{count}}টি commit",
+      "unmergedCommits_other": "কখনও merge হয়নি: {{count}}টি commit",
+      "uncommitted_one": "কখনও commit হয়নি: {{count}}টি ফাইল",
+      "uncommitted_other": "কখনও commit হয়নি: {{count}}টি ফাইল"
+    },
+    "confirm": {
+      "one": "#{{id}} যা রেখে গেছে তা মুছবেন?",
+      "many_one": "{{count}}টি টিকিট যা রেখে গেছে তা মুছবেন?",
+      "many_other": "{{count}}টি টিকিট যা রেখে গেছে তা মুছবেন?",
+      "github_one": "{{host}}-এর {{count}}টি branch মুছবেন?",
+      "github_other": "{{host}}-এর {{count}}টি branch মুছবেন?",
+      "everyone": "{{host}}-এ এটি সবার জন্য মুছে যায়।",
+      "folders": "worktree ফোল্ডার ভেতরের সবকিছু নিয়ে যায়, উপেক্ষিত ফাইলও।",
+      "onlyCopy": "যে ফাইল কখনও commit হয়নি তা ফেরানো যায় না।",
+      "entries": "শুধু বোর্ডের এন্ট্রি যায়: তাদের ফোল্ডার আগেই নেই।",
+      "leftOut_one": "সতর্কতা আছে এমন {{count}}টি বাদ আছে: যোগ করতে টিক দিন।",
+      "leftOut_other": "সতর্কতা আছে এমন {{count}}টি বাদ আছে: যোগ করতে টিক দিন।"
+    },
+    "toDelete": "মুছতে",
+    "results": {
+      "label": "মোছার ফলাফল",
+      "bringBack": "ফিরিয়ে আনতে",
+      "copyAll": "সব কমান্ড কপি করুন",
+      "dismiss": "সরিয়ে দিন"
+    },
+    "copyCommand": "কপি: {{command}}",
     "uploads": {
       "title": "সংযুক্তিহীন আপলোড",
       "intro": "বোর্ডের কোথাও ব্যবহার হয় না এমন ফাইল, যেমন পাঠানোর আগে পোস্ট থেকে সরানো একটি। আপলোডের এক দিন পরে বোর্ড এগুলো মুছে দেয়।",
@@ -1280,43 +1254,41 @@
     },
     "keep": "রাখুন",
     "delete": "মুছুন",
-    "keptReason": "রাখা হয়েছে: {{reason}}",
-    "noLocalBranch": "লোকাল branch নেই",
-    "kind": {
-      "remote": "origin-এ",
-      "local": "লোকাল",
-      "worktrees": "তার worktree-সহ"
-    },
-    "worktreePath": "worktree {{path}}",
-    "stopsPreview": "তার preview বন্ধ করে ({{state}})",
-    "stopsServer": "এই worktree থেকে চললে :{{port}}-এর সার্ভার বন্ধ করে",
-    "confirmChecked": "পুনরুদ্ধারের কমান্ড পরে দেখানো হয়।",
-    "toDelete": "মুছতে",
-    "toDeleteEdited": "মুছতে, বদলানো",
-    "editedOnTheWay": "পথে বদলেছে: এই commit বেস থেকে আলাদা, কিন্তু merge করলে কিছুই যোগ হবে না",
-    "outcome": {
-      "deleted": "মোছা হয়েছে",
-      "refused": "রাখা হয়েছে",
-      "failed": "ব্যর্থ",
-      "gone": "আগেই নেই"
-    },
-    "advice": {
-      "changes": "worktree-তে সেগুলো commit বা stash করুন, তারপর রিফ্রেশ করুন।",
-      "prune": "git worktree prune চালান, তারপর রিফ্রেশ করুন।",
-      "moved": "রিফ্রেশ করুন, তারপর নতুন commit-এ আবার নিশ্চিত করুন।",
-      "checkedOut": "আগে সেখানে অন্য branch checkout করুন।"
-    },
-    "removed": "{{path}} সরানো হয়েছে",
-    "removedLink": "{{target}}-এ যাওয়া {{path}} লিংক সরানো হয়েছে, লক্ষ্য থেকে গেছে",
-    "copyCommand": "কপি: {{command}}",
-    "results": {
-      "label": "মোছার ফলাফল",
-      "title": "শেষ মোছা",
-      "retry": "রাখা আইটেম আবার চেষ্টা করুন",
-      "dismiss": "সরিয়ে দিন"
-    },
-    "unchecked": "এখনও যাচাই হয়নি",
-    "checking": "কী মার্জ হয়েছে তা বের করা হচ্ছে। প্রথমবার কয়েক মিনিট লাগতে পারে।"
+    "checking": "কী মার্জ হয়েছে তা বের করা হচ্ছে। প্রথমবার কয়েক মিনিট লাগতে পারে।",
+    "why": {
+      "off": "এই বোর্ডটি preview: আসল বোর্ড থেকে মুছুন",
+      "base": "একটি বেস branch",
+      "default": "ডিফল্ট branch",
+      "baseOf": "#{{id}}-এর বেস",
+      "prBase": "খোলা PR #{{number}}-এর বেস",
+      "mainBranch": "মূল checkout-এ খোলা আছে",
+      "mainCheckout": "মূল checkout",
+      "checkout": "বোর্ডের একটি repo-র checkout",
+      "inUse": "#{{id}} ব্যবহার করছে",
+      "clone": "অন্য clone-এ ব্যবহারে আছে",
+      "protected": "GitHub-এ সুরক্ষিত",
+      "alias": "{{branch}}-এর আরেক নাম",
+      "unsure": "টিকিটে কোনো repo নেই",
+      "unread": "git {{what}} পড়তে পারছে না",
+      "boardHere": "বোর্ড এখান থেকেই চলে",
+      "locked": "এর worktree লক করা",
+      "busy": "git সেখানে ব্যস্ত: {{what}}",
+      "holds": "এর ভেতরে {{path}} আছে",
+      "otherBranch": "এতে {{branch}} খোলা আছে",
+      "plainFolder": "এর ফোল্ডার এই repo-র worktree নয়",
+      "untracked": "কোনো টিকিটে এর নাম নেই",
+      "reopened": "টিকিটটি আর বন্ধ নেই",
+      "moved": "{{name}}-এ নতুন commit আছে",
+      "appeared": "আপনি দেখার পর {{name}} এসেছে",
+      "prAppeared": "এতে PR #{{number}} খোলা আছে",
+      "unmerged": "এতে এমন কাজ আছে যা কখনও merge হয়নি",
+      "uncommitted": "{{path}}-এ এমন পরিবর্তন আছে যা কখনও commit হয়নি",
+      "changed": "আপনি দেখার পর {{path}} বদলেছে",
+      "offline": "{{host}}-এর সাড়া মেলেনি: {{said}}",
+      "prStuck": "PR #{{number}} বন্ধ করা যায়নি: {{said}}",
+      "preview": "{{path}} থেকে একটি preview শুরু হয়েছে",
+      "said": "{{said}}"
+    }
   },
   "gallery": {
     "kind": {

@@ -9,7 +9,7 @@ import type { DeleteItem, DeleteResult } from '#/lib/api'
 /** The job registry's kind for a Cleanup delete: the page and the top-bar card read it by name. */
 export const CLEANUP_DELETE_JOB = 'cleanup-delete'
 
-const KINDS = ['local', 'remote', 'worktrees']
+const KINDS = ['local', 'remote', 'worktrees', 'ticket', 'github']
 const OUTCOMES = ['deleted', 'gone', 'refused', 'failed']
 
 /** Whether `value` is one item's outcome as a delete answers it (`DeleteResult`), checked as it comes. */
@@ -57,12 +57,14 @@ export function countsOf(results: DeleteResult[]): DeleteCounts {
 export function keptItems(results: DeleteResult[]): DeleteItem[] {
   return results
     .filter((r) => !r.ok)
-    .map(({ ticketId, branch, kind, sha, repoId, worktrees }) => ({
+    .map(({ ticketId, branch, kind, sha, repoId, worktrees, seen, accept }) => ({
       ticketId,
       branch,
       kind,
       sha,
       ...(repoId ? { repoId } : {}),
       ...(worktrees ? { worktrees } : {}),
+      ...(seen ? { seen } : {}),
+      ...(accept ? { accept } : {}),
     }))
 }

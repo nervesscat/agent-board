@@ -1134,32 +1134,6 @@
       "kept_other": "{{count}}件を保持",
       "gone_other": "{{count}}件はすでに削除済み"
     },
-    "actions": {
-      "local": {
-        "row": "ブランチを削除",
-        "title_other": "ローカルブランチ{{count}}件を削除しますか?",
-        "confirm_other": "ローカルブランチ{{count}}件を削除",
-        "what": "各ブランチはチェックアウトから削除されます。originのコピーは残ります。"
-      },
-      "remote": {
-        "row": "originで削除",
-        "title_other": "originのブランチ{{count}}件を削除しますか?",
-        "confirm_other": "originのブランチ{{count}}件を削除",
-        "what": "各ブランチはoriginから削除され、それを使うすべての人に影響します。ローカルブランチは残ります。"
-      },
-      "worktrees": {
-        "row": "ワークツリーとブランチを削除",
-        "title_other": "{{count}}件のブランチのワークツリーとブランチを削除しますか?",
-        "confirm_other": "ワークツリーを削除し、{{count}}件のブランチを削除",
-        "what": "各ワークツリーのフォルダーを、node_modulesなどの無視ファイルごと削除し、続けてローカルブランチを削除します。originのコピーは残ります。"
-      }
-    },
-    "previewState": {
-      "running": ":{{port}}で実行中",
-      "building": "ビルド中",
-      "starting": "起動中"
-    },
-    "copied": "コピーしました",
     "sweep": {
       "partial_other": "{{count}}件のファイルを削除しました。{{failed}}件は削除できず、次回に持ち越されます",
       "done_other": "{{count}}件のファイルを削除しました({{size}})"
@@ -1171,63 +1145,63 @@
     "noReasonGiven": "理由の記載なし",
     "title": "クリーンアップ",
     "refresh": "更新",
-    "agentsNote": "エージェントはマージ済みのローカルブランチを削除できます(<tool>cleanup_delete</tool>)。ワークツリーの削除とoriginのブランチの削除は、このページからあなたが行います。",
+    "agentsNote": "エージェントはマージ済みのローカルブランチを削除できます(<tool>cleanup_delete</tool>)。それ以外は、このページからあなただけが削除します。",
     "deleteOff": "削除はオフです: {{reason}}。",
     "repoError": "{{name}}: {{error}}。ブランチとワークツリーが不明なため、このリポジトリでは何も削除できません。",
     "progress": {
       "label": "削除の進捗",
       "of": "{{total}}件中{{done}}件",
-      "starting": "開始中…",
-      "failed": "失敗 · {{reason}}",
-      "succeeded": "成功 · {{counts}}"
+      "starting": "開始中…"
     },
-    "empty": "残っているものはありません。クローズしたチケットはすべて片付いています。",
-    "group": {
-      "safe": {
-        "title": "削除して安全",
-        "hint": "すべてのコミット、または同じパッチがベースに入っています。"
-      },
-      "edited": {
-        "title": "編集されているが反映済み",
-        "hint": "取り込みの途中でコミットが変わっていますが、ブランチをマージしても何も追加されません。"
-      },
-      "unique": {
-        "title": "独自の作業が残っています",
-        "hint": "ベースにない変更がブランチにあります。残すか、作業の行き先を確認してください。"
-      },
-      "kept": {
-        "title": "保持",
-        "hint": "まだ使用中です(チケット、オープンなPR、または他のブランチの土台)。ここから削除されることはありません。"
-      },
-      "other": {
-        "title": "比較対象なし",
-        "hint": "ブランチなしで登録されたままのワークスペース、または照合するベースがないブランチです。"
-      }
+    "empty": "削除するものはありません。閉じたチケットはすべて片付いています。",
+    "pending": {
+      "title": "削除待ち",
+      "about": "完了・中止したチケットがこのマシンに残したものです。GitHubにもあるブランチはそちらでも削除され、開いているプルリクエストは閉じられます。"
     },
-    "previewStop": "プレビュー({{state}}): チケット側で停止してください",
-    "notLocal": "ローカルにありません",
-    "worktreeKept": "{{path}}: 保持、{{reason}}",
-    "mainCheckout": "メインのチェックアウト",
-    "originSha": "origin {{sha}}",
-    "copyRestore": "復元コマンドをコピー: {{command}}",
-    "col": {
-      "ticket": "チケット",
-      "branch": "ブランチ",
-      "reach": "状態",
-      "worktree": "ワークツリー",
-      "branchOnOrigin": "originのブランチ"
+    "github": {
+      "title": "{{host}}に残っているもの",
+      "about": "完了・中止したチケットのブランチのうち、今は{{host}}だけにあるものです。開いているプルリクエストも閉じられます。"
     },
-    "remote": {
-      "title": "originに残っているブランチ",
-      "intro": "作業が取り込み済みのorigin上のブランチです(最後のfetch時点)。削除の前にボードがもう一度確認します。"
+    "kept": {
+      "title": "削除していないもの",
+      "about": "まだ使われているもの、他の作業のベースになっているもの、削除できなかったものです。"
     },
-    "prMerged": "PR #{{number}} はマージ済み",
-    "prWasMerged": "PR #{{number}} はこのコミットでマージされました",
-    "untracked": {
-      "title": "未追跡のワークツリー",
-      "intro": "どのチケットにもワークスペースにも該当しないワークツリーです。チケットに登録するか、削除してください。"
+    "deleteOne": "{{name}} が残したものを削除",
+    "deleteBranch": "{{name}} を削除",
+    "deleteAll": "すべて削除({{n}})",
+    "include": "{{name}} を「すべて削除」に含める",
+    "retry": "再試行",
+    "at": {
+      "here": "ここ {{sha}}",
+      "there": "{{host}} {{sha}}"
     },
-    "detached": "デタッチ {{sha}}",
+    "closesPr": "PR #{{number}} を閉じます",
+    "stopsPreview": "そのプレビューを停止します",
+    "stopsServer": "このワークツリーから動いている場合、:{{port}} のサーバーを停止します",
+    "entries_other": "古いワークスペース{{count}}件",
+    "warn": {
+      "unmerged": "未マージ",
+      "unmergedCommits_other": "未マージ: コミット{{count}}件",
+      "uncommitted_other": "未コミット: ファイル{{count}}件"
+    },
+    "confirm": {
+      "one": "#{{id}} が残したものを削除しますか?",
+      "many_other": "チケット{{count}}件が残したものを削除しますか?",
+      "github_other": "{{host}}のブランチ{{count}}件を削除しますか?",
+      "everyone": "{{host}}では全員から見えなくなります。",
+      "folders": "ワークツリーのフォルダーは、無視ファイルも含め中身ごと削除されます。",
+      "onlyCopy": "コミットしていないファイルは元に戻せません。",
+      "entries": "ボードの登録だけが消えます。フォルダーはもうありません。",
+      "leftOut_other": "警告のある{{count}}件は含まれていません。含めるにはチェックしてください。"
+    },
+    "toDelete": "削除対象",
+    "results": {
+      "label": "削除結果",
+      "bringBack": "元に戻すには",
+      "copyAll": "すべてのコマンドをコピー",
+      "dismiss": "閉じる"
+    },
+    "copyCommand": "コピー: {{command}}",
     "uploads": {
       "title": "未添付のアップロード",
       "intro": "ボードのどこでも使われていないファイルです。送信前に投稿から外したものなどです。アップロードの1日後にボードが削除します。",
@@ -1238,43 +1212,41 @@
     },
     "keep": "残す",
     "delete": "削除",
-    "keptReason": "保持: {{reason}}",
-    "noLocalBranch": "ローカルブランチなし",
-    "kind": {
-      "remote": "origin上",
-      "local": "ローカル",
-      "worktrees": "ワークツリーを含む"
-    },
-    "worktreePath": "ワークツリー {{path}}",
-    "stopsPreview": "そのプレビューを停止します({{state}})",
-    "stopsServer": "このワークツリーから動いている場合、:{{port}} のサーバーを停止します",
-    "confirmChecked": "復元コマンドは削除後に表示されます。",
-    "toDelete": "削除対象",
-    "toDeleteEdited": "削除対象(編集あり)",
-    "editedOnTheWay": "取り込みの途中で編集あり: これらのコミットはベースと異なりますが、マージしても何も変わりません",
-    "outcome": {
-      "deleted": "削除しました",
-      "refused": "保持",
-      "failed": "失敗",
-      "gone": "すでに削除済み"
-    },
-    "advice": {
-      "changes": "ワークツリー内でコミットまたはスタッシュしてから、更新してください。",
-      "prune": "git worktree prune を実行してから、更新してください。",
-      "moved": "更新してから、新しいコミットで再度確認してください。",
-      "checkedOut": "先にそこで別のブランチをチェックアウトしてください。"
-    },
-    "removed": "{{path}} を削除しました",
-    "removedLink": "リンク {{path}} を削除しました。リンク先の {{target}} は残ります",
-    "copyCommand": "コピー: {{command}}",
-    "results": {
-      "label": "削除結果",
-      "title": "前回の削除",
-      "retry": "保持した項目を再試行",
-      "dismiss": "閉じる"
-    },
-    "unchecked": "未確認",
-    "checking": "マージ済みのものを調べています。初回は数分かかることがあります。"
+    "checking": "マージ済みのものを調べています。初回は数分かかることがあります。",
+    "why": {
+      "off": "このボードはプレビューです。本番のボードで削除してください",
+      "base": "ベースブランチ",
+      "default": "デフォルトブランチ",
+      "baseOf": "#{{id}} のベース",
+      "prBase": "開いているPR #{{number}} のベース",
+      "mainBranch": "メインのチェックアウトで使用中",
+      "mainCheckout": "メインのチェックアウト",
+      "checkout": "ボードにあるリポジトリのチェックアウト",
+      "inUse": "#{{id}} が使用中",
+      "clone": "別のクローンで使用中",
+      "protected": "GitHubで保護されています",
+      "alias": "{{branch}} の別名",
+      "unsure": "チケットにリポジトリの指定がありません",
+      "unread": "gitが {{what}} を読み取れません",
+      "boardHere": "ボードがここから動いています",
+      "locked": "ワークツリーがロックされています",
+      "busy": "gitがそこで作業中です: {{what}}",
+      "holds": "中に {{path}} があります",
+      "otherBranch": "中で {{branch}} が使用中です",
+      "plainFolder": "フォルダーがこのリポジトリのワークツリーではありません",
+      "untracked": "どのチケットにも載っていません",
+      "reopened": "チケットはもう閉じていません",
+      "moved": "{{name}} に新しいコミットがあります",
+      "appeared": "{{name}} は表示した後に現れました",
+      "prAppeared": "PR #{{number}} が開いています",
+      "unmerged": "マージされていない作業があります",
+      "uncommitted": "{{path}} にコミットされていない変更があります",
+      "changed": "{{path}} は表示した後に変更されました",
+      "offline": "{{host}}に接続できませんでした: {{said}}",
+      "prStuck": "PR #{{number}} を閉じられませんでした: {{said}}",
+      "preview": "{{path}} からプレビューが始まりました",
+      "said": "{{said}}"
+    }
   },
   "gallery": {
     "kind": {

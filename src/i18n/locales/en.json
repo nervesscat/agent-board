@@ -1166,38 +1166,6 @@
       "gone_one": "{{count}} already gone",
       "gone_other": "{{count}} already gone"
     },
-    "actions": {
-      "local": {
-        "row": "Delete branch",
-        "title_one": "Delete {{count}} local branch?",
-        "title_other": "Delete {{count}} local branches?",
-        "confirm_one": "Delete {{count}} local branch",
-        "confirm_other": "Delete {{count}} local branches",
-        "what": "Each branch goes from the checkout. Origin keeps its copy."
-      },
-      "remote": {
-        "row": "Delete on origin",
-        "title_one": "Delete {{count}} branch on origin?",
-        "title_other": "Delete {{count}} branches on origin?",
-        "confirm_one": "Delete {{count}} branch on origin",
-        "confirm_other": "Delete {{count}} branches on origin",
-        "what": "Each branch goes from origin, for everyone who works with it. Local branches stay."
-      },
-      "worktrees": {
-        "row": "Remove worktree + branch",
-        "title_one": "Remove the worktrees of {{count}} branch, and the branches?",
-        "title_other": "Remove the worktrees of {{count}} branches, and the branches?",
-        "confirm_one": "Remove worktrees and delete {{count}} branch",
-        "confirm_other": "Remove worktrees and delete {{count}} branches",
-        "what": "Each worktree folder goes, with ignored files such as node_modules, then the local branch. Origin keeps its copy."
-      }
-    },
-    "previewState": {
-      "running": "running on :{{port}}",
-      "building": "building",
-      "starting": "starting"
-    },
-    "copied": "Copied",
     "sweep": {
       "partial_one": "Deleted {{count}} file; {{failed}} could not be deleted and stay for the next run",
       "partial_other": "Deleted {{count}} files; {{failed}} could not be deleted and stay for the next run",
@@ -1211,63 +1179,69 @@
     "noReasonGiven": "no reason given",
     "title": "Cleanup",
     "refresh": "Refresh",
-    "agentsNote": "Agents may delete local branches that landed (<tool>cleanup_delete</tool>); removing worktrees and deleting branches on origin stay yours, from this page.",
+    "agentsNote": "Agents may delete local branches that landed (<tool>cleanup_delete</tool>). Everything else goes only from this page, by you.",
     "deleteOff": "Deleting is off: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Its branches and worktrees are unknown, so nothing in it can be deleted.",
     "progress": {
       "label": "Delete progress",
       "of": "{{done}} of {{total}}",
-      "starting": "Starting…",
-      "failed": "Failed · {{reason}}",
-      "succeeded": "Succeeded · {{counts}}"
+      "starting": "Starting…"
     },
-    "empty": "Nothing left behind. Every closed ticket is cleaned up.",
-    "group": {
-      "safe": {
-        "title": "Safe to delete",
-        "hint": "Every commit, or the same patches, are in the base."
-      },
-      "edited": {
-        "title": "Edited but present",
-        "hint": "The commits changed on the way in, but merging the branch would add nothing."
-      },
-      "unique": {
-        "title": "Still has unique work",
-        "hint": "The branch has changes its bases lack. Keep it, or check where the work went."
-      },
-      "kept": {
-        "title": "Kept",
-        "hint": "Still in use: by a ticket, by an open PR, or as a branch others build on. Never deleted from here."
-      },
-      "other": {
-        "title": "Nothing to compare",
-        "hint": "Workspaces still registered without a branch, or a branch with no base to check against."
-      }
+    "empty": "Nothing to delete. Every closed ticket is cleaned up.",
+    "pending": {
+      "title": "Pending to delete",
+      "about": "What Done and Cancelled tickets left on this machine. A branch that is also on GitHub goes there too, and its open pull request is closed."
     },
-    "previewStop": "preview {{state}}: stop it on the ticket",
-    "notLocal": "not local",
-    "worktreeKept": "{{path}}: kept, {{reason}}",
-    "mainCheckout": "main checkout",
-    "originSha": "origin {{sha}}",
-    "copyRestore": "Copy the restore command: {{command}}",
-    "col": {
-      "ticket": "Ticket",
-      "branch": "Branch",
-      "reach": "State",
-      "worktree": "Worktree",
-      "branchOnOrigin": "Branch on origin"
+    "github": {
+      "title": "Left on {{host}}",
+      "about": "Branches of Done and Cancelled tickets that are only on {{host}} now. An open pull request of one is closed too."
     },
-    "remote": {
-      "title": "Branches left on origin",
-      "intro": "Branches on origin whose work has landed, as of the last fetch. The board looks again before it deletes one."
+    "kept": {
+      "title": "Not deleted",
+      "about": "What is still in use or that others build on, and what could not be deleted."
     },
-    "prMerged": "PR #{{number}} merged",
-    "prWasMerged": "PR #{{number}} was merged at this commit",
-    "untracked": {
-      "title": "Untracked worktrees",
-      "intro": "Worktrees no ticket or workspace accounts for. Register them on their ticket, or remove them."
+    "deleteOne": "Delete what {{name}} left",
+    "deleteBranch": "Delete {{name}}",
+    "deleteAll": "Delete all ({{n}})",
+    "include": "Include {{name}} in Delete all",
+    "retry": "Retry",
+    "at": {
+      "here": "here {{sha}}",
+      "there": "{{host}} {{sha}}"
     },
-    "detached": "detached {{sha}}",
+    "closesPr": "closes PR #{{number}}",
+    "stopsPreview": "stops its preview",
+    "stopsServer": "stops the server on :{{port}} if it runs from this worktree",
+    "entries_one": "{{count}} old workspace",
+    "entries_other": "{{count}} old workspaces",
+    "warn": {
+      "unmerged": "Never merged",
+      "unmergedCommits_one": "Never merged: {{count}} commit",
+      "unmergedCommits_other": "Never merged: {{count}} commits",
+      "uncommitted_one": "Never committed: {{count}} file",
+      "uncommitted_other": "Never committed: {{count}} files"
+    },
+    "confirm": {
+      "one": "Delete what #{{id}} left?",
+      "many_one": "Delete what {{count}} ticket left?",
+      "many_other": "Delete what {{count}} tickets left?",
+      "github_one": "Delete {{count}} branch on {{host}}?",
+      "github_other": "Delete {{count}} branches on {{host}}?",
+      "everyone": "On {{host}} it goes for everyone.",
+      "folders": "Worktree folders go with all that is in them, ignored files too.",
+      "onlyCopy": "Files never committed cannot be brought back.",
+      "entries": "Only the board's entries go: their folders are gone already.",
+      "leftOut_one": "{{count}} with a warning is left out: tick it to include it.",
+      "leftOut_other": "{{count}} with a warning are left out: tick them to include them."
+    },
+    "toDelete": "To delete",
+    "results": {
+      "label": "Deletion results",
+      "bringBack": "To bring it back",
+      "copyAll": "Copy all commands",
+      "dismiss": "Dismiss"
+    },
+    "copyCommand": "Copy: {{command}}",
     "uploads": {
       "title": "Unattached uploads",
       "intro": "Files that nothing on the board uses, such as one removed from a post before it was sent. The board deletes them a day after they were uploaded.",
@@ -1280,43 +1254,41 @@
     },
     "keep": "Keep",
     "delete": "Delete",
-    "keptReason": "Kept: {{reason}}",
-    "noLocalBranch": "no local branch",
-    "kind": {
-      "remote": "on origin",
-      "local": "local",
-      "worktrees": "with its worktrees"
-    },
-    "worktreePath": "worktree {{path}}",
-    "stopsPreview": "stops its preview ({{state}})",
-    "stopsServer": "stops the server on :{{port}} if it runs from this worktree",
-    "confirmChecked": "The restore commands are shown afterwards.",
-    "toDelete": "To delete",
-    "toDeleteEdited": "To delete, edited",
-    "editedOnTheWay": "Edited on the way in: these commits differ from the base, but merging would add nothing",
-    "outcome": {
-      "deleted": "Deleted",
-      "refused": "Kept",
-      "failed": "Failed",
-      "gone": "Already gone"
-    },
-    "advice": {
-      "changes": "Commit or stash them in the worktree, then refresh.",
-      "prune": "Run git worktree prune, then refresh.",
-      "moved": "Refresh, then confirm again on the new commit.",
-      "checkedOut": "Check out another branch there first."
-    },
-    "removed": "removed {{path}}",
-    "removedLink": "removed the link {{path}} to {{target}}, which stays",
-    "copyCommand": "Copy: {{command}}",
-    "results": {
-      "label": "Deletion results",
-      "title": "Last deletion",
-      "retry": "Retry kept items",
-      "dismiss": "Dismiss"
-    },
-    "unchecked": "Not checked yet",
-    "checking": "Working out what is merged. The first time can take minutes."
+    "checking": "Working out what is merged. The first time can take minutes.",
+    "why": {
+      "off": "this board is a preview: delete from the live board",
+      "base": "a base branch",
+      "default": "the default branch",
+      "baseOf": "the base of #{{id}}",
+      "prBase": "the base of open PR #{{number}}",
+      "mainBranch": "checked out in the main checkout",
+      "mainCheckout": "the main checkout",
+      "checkout": "a repo's checkout on the board",
+      "inUse": "in use by #{{id}}",
+      "clone": "in use in another clone",
+      "protected": "protected on GitHub",
+      "alias": "another name for {{branch}}",
+      "unsure": "the ticket names no repo",
+      "unread": "git cannot read {{what}}",
+      "boardHere": "the board runs from it",
+      "locked": "its worktree is locked",
+      "busy": "git is busy there: {{what}}",
+      "holds": "it holds {{path}}",
+      "otherBranch": "{{branch}} is checked out in it",
+      "plainFolder": "its folder is no worktree of this repo",
+      "untracked": "no ticket names it",
+      "reopened": "the ticket is not closed any more",
+      "moved": "{{name}} has new commits",
+      "appeared": "{{name}} is new since you looked",
+      "prAppeared": "PR #{{number}} is open on it",
+      "unmerged": "it has work that was never merged",
+      "uncommitted": "{{path}} has changes that were never committed",
+      "changed": "{{path}} was changed since you looked",
+      "offline": "{{host}} could not be asked: {{said}}",
+      "prStuck": "PR #{{number}} could not be closed: {{said}}",
+      "preview": "a preview started from {{path}}",
+      "said": "{{said}}"
+    }
   },
   "gallery": {
     "kind": {

@@ -1166,38 +1166,6 @@
       "gone_one": "{{count}} पहले ही जा चुका",
       "gone_other": "{{count}} पहले ही जा चुके"
     },
-    "actions": {
-      "local": {
-        "row": "branch मिटाएँ",
-        "title_one": "{{count}} लोकल branch मिटाएँ?",
-        "title_other": "{{count}} लोकल branch मिटाएँ?",
-        "confirm_one": "{{count}} लोकल branch मिटाएँ",
-        "confirm_other": "{{count}} लोकल branch मिटाएँ",
-        "what": "हर branch checkout से जाती है। origin में उसकी कॉपी रहती है।"
-      },
-      "remote": {
-        "row": "origin पर मिटाएँ",
-        "title_one": "origin की {{count}} branch मिटाएँ?",
-        "title_other": "origin की {{count}} branch मिटाएँ?",
-        "confirm_one": "origin की {{count}} branch मिटाएँ",
-        "confirm_other": "origin की {{count}} branch मिटाएँ",
-        "what": "हर branch origin से जाती है, उसके साथ काम करने वाले सभी के लिए। लोकल branch रहती हैं।"
-      },
-      "worktrees": {
-        "row": "worktree + branch हटाएँ",
-        "title_one": "{{count}} branch के worktree और branch हटाएँ?",
-        "title_other": "{{count}} branch के worktree और branch हटाएँ?",
-        "confirm_one": "worktree हटाएँ और {{count}} branch मिटाएँ",
-        "confirm_other": "worktree हटाएँ और {{count}} branch मिटाएँ",
-        "what": "हर worktree फ़ोल्डर जाता है, node_modules जैसी अनदेखी फ़ाइलों के साथ, फिर लोकल branch। origin अपनी कॉपी रखता है।"
-      }
-    },
-    "previewState": {
-      "running": ":{{port}} पर चल रहा",
-      "building": "बन रहा",
-      "starting": "शुरू हो रहा"
-    },
-    "copied": "कॉपी हुआ",
     "sweep": {
       "partial_one": "{{count}} फ़ाइल मिटाई; {{failed}} नहीं मिट सकीं और अगले रन के लिए रहीं",
       "partial_other": "{{count}} फ़ाइलें मिटाईं; {{failed}} नहीं मिट सकीं और अगले रन के लिए रहीं",
@@ -1211,63 +1179,69 @@
     "noReasonGiven": "कोई कारण नहीं दिया गया",
     "title": "क्लीनअप",
     "refresh": "रीफ़्रेश",
-    "agentsNote": "एजेंट वे लोकल branch मिटा सकते हैं जो merge हो चुकीं (<tool>cleanup_delete</tool>); worktree हटाना और origin की branch मिटाना आपके हाथ में रहता है, इसी पेज से।",
+    "agentsNote": "एजेंट वे लोकल branch मिटा सकते हैं जो merge हो चुकीं (<tool>cleanup_delete</tool>)। बाकी सब सिर्फ़ आप मिटाते हैं, इसी पेज से।",
     "deleteOff": "मिटाना बंद है: {{reason}}।",
     "repoError": "{{name}}: {{error}}। इसकी branch और worktree अज्ञात हैं, इसलिए इसमें कुछ मिटाया नहीं जा सकता।",
     "progress": {
       "label": "मिटाने की प्रगति",
       "of": "{{total}} में से {{done}}",
-      "starting": "शुरू हो रहा है…",
-      "failed": "विफल · {{reason}}",
-      "succeeded": "सफल · {{counts}}"
+      "starting": "शुरू हो रहा है…"
     },
-    "empty": "कुछ पीछे नहीं बचा। हर बंद ticket साफ़ है।",
-    "group": {
-      "safe": {
-        "title": "मिटाना सुरक्षित",
-        "hint": "हर commit, या वही पैच, बेस में हैं।"
-      },
-      "edited": {
-        "title": "बदले हुए पर मौजूद",
-        "hint": "commit आते समय बदल गए, पर branch को merge करने से कुछ नहीं जुड़ेगा।"
-      },
-      "unique": {
-        "title": "अब भी अनूठा काम है",
-        "hint": "branch में ऐसे बदलाव हैं जो उसके बेस में नहीं। इसे रखें, या देखें कि काम कहाँ गया।"
-      },
-      "kept": {
-        "title": "रखे गए",
-        "hint": "अभी इस्तेमाल में: किसी ticket, खुले PR, या दूसरों के आधार की branch के रूप में। यहाँ से कभी नहीं हटती।"
-      },
-      "other": {
-        "title": "तुलना को कुछ नहीं",
-        "hint": "बिना branch के अब भी रजिस्टर workspace, या ऐसी branch जिसका जाँचने को कोई बेस नहीं।"
-      }
+    "empty": "मिटाने को कुछ नहीं। हर बंद टिकट साफ़ है।",
+    "pending": {
+      "title": "मिटाना बाकी",
+      "about": "पूर्ण और रद्द टिकटों ने इस मशीन पर जो छोड़ा। जो branch GitHub पर भी है, वह वहाँ से भी मिटती है और उसका खुला pull request बंद होता है।"
     },
-    "previewStop": "preview {{state}}: उसे ticket पर रोकें",
-    "notLocal": "लोकल नहीं",
-    "worktreeKept": "{{path}}: रखा गया, {{reason}}",
-    "mainCheckout": "मुख्य checkout",
-    "originSha": "origin {{sha}}",
-    "copyRestore": "रीस्टोर कमांड कॉपी करें: {{command}}",
-    "col": {
-      "ticket": "Ticket",
-      "branch": "Branch",
-      "reach": "स्थिति",
-      "worktree": "Worktree",
-      "branchOnOrigin": "origin पर branch"
+    "github": {
+      "title": "{{host}} पर बचा",
+      "about": "पूर्ण और रद्द टिकटों की branch जो अब सिर्फ़ {{host}} पर हैं। उनका खुला pull request भी बंद होता है।"
     },
-    "remote": {
-      "title": "origin पर बची branch",
-      "intro": "origin की वे branch जिनका काम पहुँच चुका है, पिछले fetch के अनुसार। हटाने से पहले बोर्ड फिर जाँचता है।"
+    "kept": {
+      "title": "नहीं मिटाया",
+      "about": "जो अब भी इस्तेमाल में है या दूसरों का बेस है, और जो मिट नहीं सका।"
     },
-    "prMerged": "PR #{{number}} merge हुआ",
-    "prWasMerged": "PR #{{number}} इसी commit पर merge हुआ था",
-    "untracked": {
-      "title": "बिना ट्रैक के worktree",
-      "intro": "ऐसे worktree जिनका हिसाब किसी ticket या workspace के पास नहीं। इन्हें उनके ticket पर रजिस्टर करें, या हटाएँ।"
+    "deleteOne": "{{name}} ने जो छोड़ा उसे मिटाएँ",
+    "deleteBranch": "{{name}} मिटाएँ",
+    "deleteAll": "सब मिटाएँ ({{n}})",
+    "include": "{{name}} को सब मिटाएँ में शामिल करें",
+    "retry": "फिर कोशिश करें",
+    "at": {
+      "here": "यहाँ {{sha}}",
+      "there": "{{host}} {{sha}}"
     },
-    "detached": "detached {{sha}}",
+    "closesPr": "PR #{{number}} बंद करता है",
+    "stopsPreview": "इसका preview रोकता है",
+    "stopsServer": "अगर :{{port}} का सर्वर इसी worktree से चलता है तो उसे रोकता है",
+    "entries_one": "{{count}} पुराना workspace",
+    "entries_other": "{{count}} पुराने workspace",
+    "warn": {
+      "unmerged": "कभी merge नहीं हुआ",
+      "unmergedCommits_one": "कभी merge नहीं हुआ: {{count}} commit",
+      "unmergedCommits_other": "कभी merge नहीं हुआ: {{count}} commit",
+      "uncommitted_one": "कभी commit नहीं हुआ: {{count}} फ़ाइल",
+      "uncommitted_other": "कभी commit नहीं हुआ: {{count}} फ़ाइलें"
+    },
+    "confirm": {
+      "one": "#{{id}} ने जो छोड़ा उसे मिटाएँ?",
+      "many_one": "{{count}} टिकट ने जो छोड़ा उसे मिटाएँ?",
+      "many_other": "{{count}} टिकटों ने जो छोड़ा उसे मिटाएँ?",
+      "github_one": "{{host}} की {{count}} branch मिटाएँ?",
+      "github_other": "{{host}} की {{count}} branch मिटाएँ?",
+      "everyone": "{{host}} पर यह सबके लिए मिट जाती है।",
+      "folders": "worktree फ़ोल्डर अपनी हर चीज़ के साथ जाते हैं, अनदेखी फ़ाइलें भी।",
+      "onlyCopy": "जो फ़ाइलें कभी commit नहीं हुईं, वे वापस नहीं आ सकतीं।",
+      "entries": "सिर्फ़ बोर्ड की एंट्री जाती हैं: उनके फ़ोल्डर पहले ही नहीं हैं।",
+      "leftOut_one": "चेतावनी वाला {{count}} छोड़ा गया: शामिल करने के लिए टिक करें।",
+      "leftOut_other": "चेतावनी वाले {{count}} छोड़े गए: शामिल करने के लिए टिक करें।"
+    },
+    "toDelete": "मिटाने को",
+    "results": {
+      "label": "मिटाने के नतीजे",
+      "bringBack": "वापस लाने के लिए",
+      "copyAll": "सभी कमांड कॉपी करें",
+      "dismiss": "हटाएँ"
+    },
+    "copyCommand": "कॉपी करें: {{command}}",
     "uploads": {
       "title": "बिना जुड़े अपलोड",
       "intro": "ऐसी फ़ाइलें जिन्हें बोर्ड पर कुछ इस्तेमाल नहीं करता, जैसे भेजने से पहले पोस्ट से हटाई गई। अपलोड के एक दिन बाद बोर्ड उन्हें हटा देता है।",
@@ -1280,43 +1254,41 @@
     },
     "keep": "रखें",
     "delete": "मिटाएँ",
-    "keptReason": "रखा गया: {{reason}}",
-    "noLocalBranch": "कोई लोकल branch नहीं",
-    "kind": {
-      "remote": "origin पर",
-      "local": "लोकल",
-      "worktrees": "अपने worktree सहित"
-    },
-    "worktreePath": "worktree {{path}}",
-    "stopsPreview": "इसका preview रोकता है ({{state}})",
-    "stopsServer": "अगर :{{port}} का सर्वर इसी worktree से चलता है तो उसे रोकता है",
-    "confirmChecked": "रीस्टोर कमांड बाद में दिखाए जाते हैं।",
-    "toDelete": "मिटाने को",
-    "toDeleteEdited": "मिटाने को, बदले हुए",
-    "editedOnTheWay": "आते समय बदले: ये commit बेस से अलग हैं, पर merge से कुछ नहीं जुड़ेगा",
-    "outcome": {
-      "deleted": "मिटाया",
-      "refused": "रखा",
-      "failed": "विफल",
-      "gone": "पहले ही जा चुका"
-    },
-    "advice": {
-      "changes": "worktree में उन्हें commit या stash करें, फिर रीफ़्रेश करें।",
-      "prune": "git worktree prune चलाएँ, फिर रीफ़्रेश करें।",
-      "moved": "रीफ़्रेश करें, फिर नए commit पर दोबारा पुष्टि करें।",
-      "checkedOut": "पहले वहाँ कोई दूसरी branch checkout करें।"
-    },
-    "removed": "{{path}} हटाया",
-    "removedLink": "लिंक {{path}} हटाया जो {{target}} की ओर था, वह रहता है",
-    "copyCommand": "कॉपी करें: {{command}}",
-    "results": {
-      "label": "मिटाने के नतीजे",
-      "title": "पिछला मिटाना",
-      "retry": "रखे गए फिर आज़माएँ",
-      "dismiss": "हटाएँ"
-    },
-    "unchecked": "अभी जाँचा नहीं गया",
-    "checking": "क्या मर्ज हुआ है, यह पता किया जा रहा है। पहली बार कुछ मिनट लग सकते हैं।"
+    "checking": "क्या मर्ज हुआ है, यह पता किया जा रहा है। पहली बार कुछ मिनट लग सकते हैं।",
+    "why": {
+      "off": "यह बोर्ड preview है: असली बोर्ड से मिटाएँ",
+      "base": "एक बेस branch",
+      "default": "डिफ़ॉल्ट branch",
+      "baseOf": "#{{id}} का बेस",
+      "prBase": "खुले PR #{{number}} का बेस",
+      "mainBranch": "मुख्य checkout में खुली है",
+      "mainCheckout": "मुख्य checkout",
+      "checkout": "बोर्ड के एक repo का checkout",
+      "inUse": "#{{id}} के इस्तेमाल में",
+      "clone": "दूसरे clone में इस्तेमाल में",
+      "protected": "GitHub पर सुरक्षित",
+      "alias": "{{branch}} का दूसरा नाम",
+      "unsure": "टिकट में कोई repo नहीं है",
+      "unread": "git {{what}} नहीं पढ़ सकता",
+      "boardHere": "बोर्ड यहीं से चलता है",
+      "locked": "इसका worktree लॉक है",
+      "busy": "git वहाँ व्यस्त है: {{what}}",
+      "holds": "इसमें {{path}} है",
+      "otherBranch": "इसमें {{branch}} खुली है",
+      "plainFolder": "इसका फ़ोल्डर इस repo का worktree नहीं है",
+      "untracked": "किसी टिकट में इसका नाम नहीं",
+      "reopened": "टिकट अब बंद नहीं है",
+      "moved": "{{name}} में नए commit हैं",
+      "appeared": "{{name}} आपके देखने के बाद आया",
+      "prAppeared": "इस पर PR #{{number}} खुला है",
+      "unmerged": "इसमें ऐसा काम है जो कभी merge नहीं हुआ",
+      "uncommitted": "{{path}} में ऐसे बदलाव हैं जो कभी commit नहीं हुए",
+      "changed": "{{path}} आपके देखने के बाद बदला",
+      "offline": "{{host}} से जवाब नहीं मिला: {{said}}",
+      "prStuck": "PR #{{number}} बंद नहीं हो सका: {{said}}",
+      "preview": "{{path}} से एक preview शुरू हुआ",
+      "said": "{{said}}"
+    }
   },
   "gallery": {
     "kind": {

@@ -1,49 +1,39 @@
 import fs from 'node:fs'
-import path from 'node:path'
 
-import { eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db, schema } from '#/db'
+import type { Warning, Why } from '#/lib/cleanupCards'
 import { CLEANUP_DELETE_JOB } from '#/lib/cleanupResults'
 import { logActivity } from './activity'
-import {
-  cleanupReport,
-  folderKey,
-  gitCommand,
-  type LeftoverBranch,
-  type LinkedPreview,
-  pathKey,
-  sameFolder,
-  shellArg,
-} from './cleanup'
-import { deleteWorkspace } from './features'
+import { cleanupReport, folderKey, gitCommand, type LeftoverBranch, pathKey, sameFolder } from './cleanup'
+import { closedReport, deleteGithub, deleteTicket } from './cleanupTicket'
+import { linksOut, takeDownTree, type Unlinked } from './cleanupWorktree'
 import {
   deleteLocalBranch,
   deleteOriginBranch,
-  eachTrackedFile,
   gitSaid,
   listWorktrees,
   originSymref,
-  removeWorktree,
   worktreeChanges,
 } from './git'
 import { HttpError } from './http'
 import { runAsJob, type JobWork } from './jobWork'
-import { stopLinkPreview } from './linkPreview'
-import { activePreviews, holdPreviews, type ManagedPreview, previewsSettled } from './managedPreview'
-import { stopRun } from './runs'
+import { holdPreviews } from './managedPreview'
 import { getProject } from './projects'
 import { dropListings, fetchRepo, fetchStatus } from './push'
 import { listRepos } from './repos'
-import { inBatches, removeLink, type WorktreeLink, type WorktreeRepo, worktreeLinks } from './worktreeLinks'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
- * The Cleanup page's delete actions: a closed ticket's worked branch deleted here, on origin, or with
- * its worktrees. The human may do all three; an agent (the `cleanup_delete` tool, or the same route)
- * the local branch alone: a request of theirs with a worktree or a branch on origin in it is refused
- * whole, those staying the human's. Each item is checked again just before it is acted on, on git's
+ * Deleting what closed tickets left behind, by one of two rules.
+ *
+ * By the ticket's stage (`ticket`, `github`: `cleanupTicket.ts`): the Cleanup page's, the human's alone.
+ *
+ * By where the work got (`local`, `remote`, `worktrees`, here): a landed branch deleted here, on origin, or
+ * with its worktrees. The human may do all three; an agent (the `cleanup_delete` tool, or the same route)
+ * the local branch alone: a request of theirs with anything else in it is refused whole. Each item is checked again just before it is acted on, on git's
  * state as it is then (origin fetched first; when it cannot be, what is here is judged as of the last
  * fetch and nothing on origin goes) and against the commit the caller saw, the same checks for both;
  * the deletions in one checkout run one at a time. Nothing is forced: a worktree with changes, a branch that moved and an origin branch someone pushed to are all left alone. A worktree's
@@ -51,13 +41,15 @@ import { escapeMarkdown } from '#/lib/markdownPlain'
  * (`worktreeLinks.ts`).
  */
 
-export const DELETE_KINDS = ['local', 'remote', 'worktrees'] as const
+export const DELETE_KINDS = ['local', 'remote', 'worktrees', 'ticket', 'github'] as const
 export type DeleteKind = (typeof DELETE_KINDS)[number]
 /** What an agent may delete (an allowlist): a local branch, never a worktree nor a branch on origin. */
 export const AGENT_DELETE_KINDS = ['local'] as const satisfies readonly DeleteKind[]
 const agentMay: ReadonlySet<DeleteKind> = new Set(AGENT_DELETE_KINDS)
 /** What an agent asking for what is the human's alone is answered, by kind: origin's first. */
 const HUMAN_ONLY: [DeleteKind, string][] = [
+  ['ticket', 'only the human deletes all a ticket left, from the Cleanup page'],
+  ['github', 'only the human deletes branches on GitHub, from the Cleanup page'],
   ['remote', 'only the human deletes branches on origin, from the Cleanup page'],
   ['worktrees', 'only the human removes worktrees, from the Cleanup page'],
 ]
@@ -73,20 +65,52 @@ const deleteItem = (kinds: readonly [DeleteKind, ...DeleteKind[]]) =>
     sha: z.string().regex(FULL_SHA, 'a full commit sha').nullable(),
     repoId: z.number().int().optional(),
   })
-/** One request's items as the route takes them: any kind, and the worktrees seen for `worktrees`. */
+const sha = z.string().regex(FULL_SHA, 'a full commit sha').nullable()
+/** What the page showed of a row it asks for: nothing that is not in it goes. */
+const Seen = z.object({
+  branches: z
+    .array(z.object({ repoId: z.number().int(), name: z.string().min(1).max(250), local: sha, remote: sha }))
+    .max(100),
+  /** Each worktree, with the key of its uncommitted changes (null when it had none). */
+  worktrees: z
+    .array(z.object({ path: z.string().min(1).max(1000), changes: z.string().max(100).nullable() }))
+    .max(100),
+  /** The workspaces whose folder is gone, by id. */
+  entries: z.array(z.number().int()).max(500),
+  /** The open PRs that close. */
+  prs: z.array(z.number().int()).max(100),
+})
+/** The warnings the human ticked the row in spite of. */
+const Accept = z.array(z.enum(['unmerged', 'uncommitted'])).max(2)
+/** One request's items as the route takes them: any kind, each with what the caller saw of it. */
 export const DeleteItems = z
   .array(
-    deleteItem(DELETE_KINDS).extend({ worktrees: z.array(z.string().min(1).max(1000)).max(50).optional() }),
+    z.discriminatedUnion('kind', [
+      deleteItem(['local', 'remote', 'worktrees']).extend({
+        worktrees: z.array(z.string().min(1).max(1000)).max(50).optional(),
+      }),
+      deleteItem(['ticket']).extend({ branch: z.string().max(250), seen: Seen, accept: Accept }),
+      deleteItem(['github']).extend({ repoId: z.number().int(), seen: Seen, accept: Accept }),
+    ]),
   )
   .min(1)
-  .max(200)
+  .max(1000)
+  // Many rows are the page's Delete all; the other kinds keep the limit an agent's request has.
+  .refine(
+    (items) => items.length <= 200 || items.every((i) => i.kind === 'ticket' || i.kind === 'github'),
+    'at most 200 items',
+  )
 /** One request's items as the `cleanup_delete` tool takes them: local branches alone, the same limits. */
 export const AgentDeleteItems = z.array(deleteItem(AGENT_DELETE_KINDS)).min(1).max(200)
 
 export interface DeleteItem {
   ticketId: number
   branch: string
-  /** The local branch, origin's, or the branch's worktrees and then the local branch. */
+  /**
+   * The local branch, origin's, or the branch's worktrees and then the local branch, each only once it
+   * landed; or by the ticket's stage: all the ticket left on this machine (`ticket`, `branch` is then only
+   * its name in messages), or a branch it left on GitHub alone (`github`).
+   */
   kind: DeleteKind
   /**
    * The commit the caller saw: origin's for `remote`, the local branch's otherwise (null when there
@@ -97,6 +121,10 @@ export interface DeleteItem {
   repoId?: number
   /** The worktrees the caller saw listed (`worktrees`): one that is not among them is never removed. */
   worktrees?: string[]
+  /** What the human was shown (`ticket`, `github`): what differs since is refused. */
+  seen?: z.infer<typeof Seen>
+  /** The warnings they were shown and went on with. */
+  accept?: Warning[]
 }
 
 export interface DeleteResult extends DeleteItem {
@@ -105,19 +133,21 @@ export interface DeleteResult extends DeleteItem {
   outcome: 'deleted' | 'gone' | 'refused' | 'failed'
   /** Why it was refused or failed, or how it was already gone. */
   reason: string | null
+  /** The same as a text of the page's, when there is one. */
+  why?: Why
   /** The worktrees removed, also when a later step failed. */
   removed: string[]
   /**
    * The links out of a worktree removed before it, each the link alone: what it leads to (`target`,
    * as the link held it) stays.
    */
-  unlinked: { path: string; target: string }[]
+  unlinked: Unlinked[]
   /** The commands that put back what was deleted. */
   restore: string[]
 }
 
 /** How long a push to origin may take. */
-const ORIGIN_TIMEOUT = 60_000
+export const ORIGIN_TIMEOUT = 60_000
 
 /**
  * Each repository's deletions, one after the other, whichever of its worktrees they are asked
@@ -135,8 +165,14 @@ const repositoryOf = (repoPath: string) =>
     () => pathKey(repoPath),
   )
 
-async function inTurn<T>(repoPath: string, work: () => Promise<T>): Promise<T> {
-  const key = await repositoryOf(repoPath)
+/** `inTurn` in several repositories at once, taken in one order by all, so that no two wait for each other. */
+async function inTurnOfAll<T>(repoPaths: string[], work: () => Promise<T>): Promise<T> {
+  const keys = [...new Set(await Promise.all(repoPaths.map(repositoryOf)))].sort()
+  const next = (i: number): Promise<T> => (i < keys.length ? queued(keys[i]!, () => next(i + 1)) : work())
+  return next(0)
+}
+
+async function queued<T>(key: string, work: () => Promise<T>): Promise<T> {
   const next = (queues.get(key) ?? Promise.resolve()).then(work, work)
   const tail = next.catch(() => {})
   queues.set(key, tail)
@@ -146,11 +182,11 @@ async function inTurn<T>(repoPath: string, work: () => Promise<T>): Promise<T> {
   return next
 }
 
-const result = (
+export const result = (
   item: DeleteItem,
   outcome: DeleteResult['outcome'],
   reason: string | null,
-  done: { removed?: string[]; unlinked?: DeleteResult['unlinked']; restore?: string[] } = {},
+  done: { removed?: string[]; unlinked?: Unlinked[]; restore?: string[]; why?: Why } = {},
 ): DeleteResult => ({
   ...item,
   ok: outcome === 'deleted' || outcome === 'gone',
@@ -159,6 +195,7 @@ const result = (
   removed: done.removed ?? [],
   unlinked: done.unlinked ?? [],
   restore: done.restore ?? [],
+  ...(done.why ? { why: done.why } : {}),
 })
 
 const short = (sha: string) => sha.slice(0, 7)
@@ -207,18 +244,22 @@ export async function deleteLeftovers(
   let landed = 0
   const landedNow = (i: number) => {
     const r = results[i]!
-    opts.onProgress?.({ done: ++landed, step: `#${r.ticketId} ${r.branch}: ${r.outcome}` })
+    opts.onProgress?.({ done: ++landed, step: `${`#${r.ticketId} ${r.branch}`.trim()}: ${r.outcome}` })
   }
-  const byRepo = new Map<string, { repoPath: string; at: number[] }>()
+  const groups = new Map<string, { repoPaths: string[]; at: number[] }>()
   items.forEach((item, i) => {
     const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, item.ticketId)).get()
     if (!t || t.projectId !== projectId) {
       results[i] = result(item, 'refused', `#${item.ticketId} is no ticket of this project`)
       return landedNow(i)
     }
-    const repoId = item.repoId ?? t.repoId
-    const repo = (repoId ? repos.find((r) => r.id === repoId) : repos[0]) ?? null
-    if (!repo) {
+    // A ticket's row may be in several repos, or in none when only old workspaces are left of it.
+    const asked =
+      item.kind === 'ticket'
+        ? [...new Set((item.seen?.branches ?? []).map((b) => b.repoId))]
+        : [item.repoId ?? t.repoId]
+    const found = asked.map((id) => (id ? repos.find((r) => r.id === id) : repos[0]) ?? null)
+    if (found.includes(null)) {
       results[i] = result(
         item,
         'refused',
@@ -226,28 +267,45 @@ export async function deleteLeftovers(
       )
       return landedNow(i)
     }
-    const key = pathKey(repo.repoPath)
-    if (!byRepo.has(key)) byRepo.set(key, { repoPath: repo.repoPath, at: [] })
-    byRepo.get(key)!.at.push(i)
+    const repoPaths = found.map((r) => r!.repoPath).sort()
+    const key = repoPaths.map((p) => pathKey(p)).join('\0')
+    if (!groups.has(key)) groups.set(key, { repoPaths, at: [] })
+    groups.get(key)!.at.push(i)
   })
   await Promise.all(
-    [...byRepo.values()].map(({ repoPath, at }) =>
-      inTurn(repoPath, async () => {
+    [...groups.values()].map(({ repoPaths, at }) =>
+      inTurnOfAll(repoPaths, async () => {
         // Origin's branches as they are now, not as of the last fetch: what goes here may have landed only
         // in a branch deleted there since. A fetch that fails (no network) stops origin's items alone.
         // One already under way may have read origin before that: a new one follows it.
-        if (fetchStatus(repoPath).fetching) await fetchRepo(repoPath, { force: true })
-        await fetchRepo(repoPath, { force: true })
-        const fetchError = fetchStatus(repoPath).error
+        const fetchErrors = new Map<string, string | null>()
+        for (const repoPath of repoPaths) {
+          if (fetchStatus(repoPath).fetching) await fetchRepo(repoPath, { force: true })
+          await fetchRepo(repoPath, { force: true })
+          fetchErrors.set(pathKey(repoPath), fetchStatus(repoPath).error)
+        }
+        // Only the board's own entries: one look at the project answers for all of them.
+        const entriesOnly = repoPaths.length
+          ? null
+          : await closedReport(
+              projectId,
+              at.map((i) => items[i]!),
+            )
         for (const i of at) {
           const item = items[i]!
+          const ctx = { projectId, actor, fetchErrors }
           try {
-            results[i] = await deleteOne(projectId, item, actor, fetchError)
+            results[i] =
+              item.kind === 'ticket'
+                ? await deleteTicket(item, ctx, entriesOnly)
+                : item.kind === 'github'
+                  ? await deleteGithub(item, ctx)
+                  : await deleteOne(projectId, item, actor, fetchErrors.get(pathKey(repoPaths[0]!)) ?? null)
           } catch (err) {
             results[i] = result(item, 'failed', gitSaid(err))
           } finally {
             // The ticket's git panel and the push dots read the checkout afresh.
-            dropListings(repoPath)
+            for (const repoPath of repoPaths) dropListings(repoPath)
             landedNow(i)
           }
         }
@@ -273,7 +331,7 @@ export function startCleanupDelete(
   return runAsJob(
     {
       kind: CLEANUP_DELETE_JOB,
-      title: items.length === 1 ? 'Delete 1 branch' : `Delete ${items.length} branches`,
+      title: titleOf(items),
       projectId,
       actor,
       total: items.length,
@@ -285,6 +343,14 @@ export function startCleanupDelete(
         onProgress: ({ done, step }) => report(done, step),
       }),
   )
+}
+
+function titleOf(items: DeleteItem[]) {
+  const n = items.length
+  if (items.every((item) => item.kind === 'ticket'))
+    return n === 1 ? `Clean up after #${items[0]!.ticketId}` : `Clean up after ${n} tickets`
+  const where = items.every((item) => item.kind === 'github') ? ' on GitHub' : ''
+  return `Delete ${n === 1 ? '1 branch' : `${n} branches`}${where}`
 }
 
 async function deleteOne(
@@ -392,54 +458,18 @@ async function deleteOne(
     // A worktree on the branch can only be added back once the branch is.
     const restore: string[] = []
     for (const w of trees) {
-      const late = await stopPreviews(w.path, actor)
-      if (late) {
-        const why = `a preview started from ${w.path} meanwhile, on #${late.ticketId}`
-        return removed.length
-          ? result(item, 'failed', `${why}; ${w.path} and ${b.name} are kept`, { removed, unlinked, restore })
-          : result(item, 'refused', why)
-      }
-      await stopLinkPreviews(w.linkedPreviews, actor)
-      // Looked for again: a link made since the check goes as a link too.
-      const links = await linksOut(w.path)
-      if (typeof links === 'string')
-        return result(item, 'failed', `${links}; ${b.name} is kept`, { removed, unlinked, restore })
-      const stuck: string[] = []
-      await inBatches(links, async (l) => {
-        try {
-          await removeLink(l)
-        } catch (err) {
-          return stuck.push(fsSaid(err))
-        }
-        // The ones within go with the worktree anyway.
-        if (!l.outward) return
-        unlinked.push({ path: l.path, target: l.target })
-        log(`removed the link ${l.path} to ${l.target} (the link alone; ${l.target} stays)`)
-      })
-      if (stuck.length)
-        return result(
-          item,
-          'failed',
-          `${stuck.slice(0, 3).join(', ')}${stuck.length > 3 ? ', …' : ''}; ${w.path} and ${b.name} are kept`,
-          { removed, unlinked, restore },
-        )
-      try {
-        await removeWorktree(repoPath, w.path)
-      } catch (err) {
-        return result(item, 'failed', `${w.path}: ${gitSaid(err)}; ${b.name} is kept`, {
-          removed,
-          unlinked,
-          restore,
-        })
+      const took = await takeDownTree(w, { projectId, repoPath, gitHere, actor, log })
+      unlinked.push(...took.unlinked)
+      if (took.stop) {
+        const { at, said } = took.stop
+        // Nothing was touched yet: the preview that came up is why, not a half-done removal.
+        if (at === 'preview' && !removed.length) return result(item, 'refused', said)
+        const kept =
+          at === 'preview' || at === 'link' ? `${w.path} and ${b.name} are kept` : `${b.name} is kept`
+        return result(item, 'failed', `${said}; ${kept}`, { removed, unlinked, restore })
       }
       removed.push(w.path)
-      restore.push(
-        w.branch
-          ? `${gitHere} worktree add ${shellArg(w.path)} ${shellArg(w.branch)}`
-          : `${gitHere} worktree add --detach ${shellArg(w.path)} ${w.head}`,
-      )
-      log(`removed the worktree ${w.path} (${w.branch ?? `detached at ${w.head}`})`)
-      forgetWorkspaces(projectId, w.path, actor)
+      restore.push(took.restore!)
     }
     if (b.local) {
       try {
@@ -456,66 +486,6 @@ async function deleteOne(
   }
 }
 
-/**
- * The worktree's links to remove before it; or why it may not go: a repository or another worktree in
- * it (git would delete it with the worktree, whatever it holds), a link out of it that git tracks
- * (removing it would change the worktree), or a folder or link that could not be read.
- */
-async function linksOut(worktreePath: string): Promise<WorktreeLink[] | string> {
-  let links: WorktreeLink[]
-  try {
-    const found = await worktreeLinks(worktreePath)
-    if (found.repos.length) return reposSaid(worktreePath, found.repos)
-    links = found.links
-  } catch (err) {
-    return `${worktreePath} could not be searched for links out of it: ${fsSaid(err)}`
-  }
-  const relative = links.map((l) => path.relative(worktreePath, l.path).split(path.sep).join('/'))
-  // What git tracks in the top folders the links are in (one git call for all of node_modules'), each
-  // file looked at as it comes for a link on its way: a link git tracks, or one over a folder of
-  // tracked files. Not a call per link: matching in any case, git takes seconds for a few hundred
-  // links over a big index.
-  const keys = new Set(relative.map((r) => pathKey(r)))
-  const held = new Set<string>()
-  try {
-    const tops = [...new Set(relative.map((r) => r.split('/')[0]!))]
-    await eachTrackedFile(worktreePath, tops, (file) => {
-      const key = pathKey(file)
-      for (let i = key.indexOf('/'); i >= 0; i = key.indexOf('/', i + 1))
-        if (keys.has(key.slice(0, i))) held.add(key.slice(0, i))
-      if (keys.has(key)) held.add(key)
-    })
-  } catch (err) {
-    return `${worktreePath}: ${gitSaid(err)}`
-  }
-  const isTracked = relative.map((r) => held.has(pathKey(r)))
-  const tracked = links.filter((l, i) => l.outward && isTracked[i])
-  if (tracked.length)
-    return `${tracked.map((l) => `${l.path} (to ${l.target})`).join(', ')} leads out of the worktree and git tracks it: removing the link would change the worktree`
-  // One within that git tracks is a link git checked out: git deletes it as one.
-  return links.filter((l, i) => l.outward || !isTracked[i])
-}
-
-/**
- * Why a worktree holding these repositories may not go: git would delete them with it, whatever they
- * hold. A bare one has no `.git` of its own: its folder is the repository.
- */
-function reposSaid(worktreePath: string, repos: WorktreeRepo[]): string {
-  const n = repos.length
-  const bare = repos.filter((r) => r.bare).length
-  const plural = n === 1 ? 'its' : 'their'
-  let what = `a .git of ${plural} own`
-  if (bare === n) what = `a bare repository, with no .git of ${plural} own`
-  else if (bare) what = `a .git of ${plural} own, or a bare repository`
-  const list = repos
-    .slice(0, 3)
-    .map((r) => r.path)
-    .join(', ')
-  return `${list}${n > 3 ? ', …' : ''}: a git repository or worktree in ${worktreePath} (${what}), which would go with it`
-}
-
-const fsSaid = (err: unknown) => (err instanceof Error ? err.message : String(err))
-
 async function deleteLocal(
   item: DeleteItem,
   b: LeftoverBranch,
@@ -528,52 +498,4 @@ async function deleteLocal(
   await deleteLocalBranch(repoPath, b.name, b.local)
   log(`deleted the branch ${b.name} @ ${b.local}`)
   return result(item, 'deleted', null, { restore: [b.restore!] })
-}
-
-/**
- * A preview the board builds or runs from the worktree stops first, and is waited for until its run
- * settles: one stopped while it copies the live data into the worktree goes on writing there, and git
- * could not delete a folder still filling. The runs waited for are those there before the first stop.
- * The delete holds the folder against new starts (`holdPreviews`); one that runs from it after the
- * stops all the same (one started while a stop waited for taskkill, on Windows) is not waited for but
- * answered, so the worktree stays. Null when no preview runs from it any more.
- */
-async function stopPreviews(worktreePath: string, actor: string): Promise<ManagedPreview | null> {
-  const here = folderKey(worktreePath)
-  const at = (p: string) => folderKey(p) === here
-  const settled = previewsSettled(at)
-  for (const p of activePreviews().filter((p) => at(p.path)))
-    await stopRun(p.workspaceId, p.runId, 'its worktree was removed', actor)
-  await settled
-  return activePreviews().find((p) => at(p.path)) ?? null
-}
-
-/**
- * A server an agent started from the worktree and linked on a workspace registered at it stops too,
- * when the rule of `linkPreview.ts` tells it is that worktree's (that stop logs it): the ones the
- * report read for this delete lists for it (`linkedPreviews`), as it listed them before the worktree's
- * own preview stopped. That list judged each link as once that preview stopped: a link to its port was
- * the preview's, and once the port is free it is no server to ask about; another link on its workspace
- * is an agent's own server, asked about now. One the rule leaves alone, or a link nothing listens on,
- * changes nothing: the removal stays within the worktree.
- */
-async function stopLinkPreviews(linked: LinkedPreview[], actor: string) {
-  for (const l of linked) await stopLinkPreview(l.workspaceId, actor).catch(() => null)
-}
-
-/** The project's workspaces registered at a removed worktree go too. */
-function forgetWorkspaces(projectId: number, worktreePath: string, actor: string) {
-  const ids = db
-    .select({ id: schema.tickets.id })
-    .from(schema.tickets)
-    .where(eq(schema.tickets.projectId, projectId))
-    .all()
-    .map((x) => x.id)
-  const at = db
-    .select()
-    .from(schema.workspaces)
-    .where(inArray(schema.workspaces.ticketId, ids))
-    .all()
-    .filter((w) => w.path && sameFolder(w.path, worktreePath))
-  for (const w of at) deleteWorkspace(w.id, actor)
 }

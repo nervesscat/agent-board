@@ -1219,68 +1219,24 @@
     "counts": {
       "deleted_one": "{{count}} удалена",
       "deleted_other": "{{count}} удалено",
-      "kept_one": "{{count}} оставлена",
-      "kept_other": "{{count}} оставлено",
-      "gone_one": "{{count}} уже нет",
-      "gone_other": "{{count}} уже нет",
       "deleted_few": "{{count}} удалены",
       "deleted_many": "{{count}} удалено",
+      "kept_one": "{{count}} оставлена",
+      "kept_other": "{{count}} оставлено",
       "kept_few": "{{count}} оставлены",
       "kept_many": "{{count}} оставлено",
+      "gone_one": "{{count}} уже нет",
+      "gone_other": "{{count}} уже нет",
       "gone_few": "{{count}} уже нет",
       "gone_many": "{{count}} уже нет"
     },
-    "actions": {
-      "local": {
-        "row": "Удалить ветку",
-        "title_one": "Удалить {{count}} локальную ветку?",
-        "title_other": "Удалить {{count}} локальной ветки?",
-        "confirm_one": "Удалить {{count}} локальную ветку",
-        "confirm_other": "Удалить {{count}} локальной ветки",
-        "what": "Каждая ветка удаляется из checkout. Копия в origin остаётся.",
-        "title_few": "Удалить {{count}} локальные ветки?",
-        "title_many": "Удалить {{count}} локальных веток?",
-        "confirm_few": "Удалить {{count}} локальные ветки",
-        "confirm_many": "Удалить {{count}} локальных веток"
-      },
-      "remote": {
-        "row": "Удалить в origin",
-        "title_one": "Удалить {{count}} ветку в origin?",
-        "title_other": "Удалить {{count}} ветки в origin?",
-        "confirm_one": "Удалить {{count}} ветку в origin",
-        "confirm_other": "Удалить {{count}} ветки в origin",
-        "what": "Каждая ветка удаляется из origin, у всех, кто с ней работает. Локальные ветки остаются.",
-        "title_few": "Удалить {{count}} ветки в origin?",
-        "title_many": "Удалить {{count}} веток в origin?",
-        "confirm_few": "Удалить {{count}} ветки в origin",
-        "confirm_many": "Удалить {{count}} веток в origin"
-      },
-      "worktrees": {
-        "row": "Убрать worktree и ветку",
-        "title_one": "Убрать worktree {{count}} ветки и сами ветки?",
-        "title_other": "Убрать worktree {{count}} ветки и сами ветки?",
-        "confirm_one": "Убрать worktree и удалить {{count}} ветку",
-        "confirm_other": "Убрать worktree и удалить {{count}} ветки",
-        "what": "Удаляется каждая папка worktree вместе с игнорируемыми файлами вроде node_modules, затем локальная ветка. На origin копия остаётся.",
-        "title_few": "Убрать worktree {{count}} веток и сами ветки?",
-        "title_many": "Убрать worktree {{count}} веток и сами ветки?",
-        "confirm_few": "Убрать worktree и удалить {{count}} ветки",
-        "confirm_many": "Убрать worktree и удалить {{count}} веток"
-      }
-    },
-    "previewState": {
-      "running": "работает на :{{port}}",
-      "building": "сборка",
-      "starting": "запуск"
-    },
-    "copied": "Скопировано",
     "sweep": {
       "partial_one": "Удалён {{count}} файл; {{failed}} удалить не удалось, они останутся до следующего запуска",
       "partial_other": "Удалено {{count}} файла; {{failed}} удалить не удалось, они останутся до следующего запуска",
-      "done_one": "Удалён {{count}} файл ({{size}})",
-      "done_other": "Удалено {{count}} файла ({{size}})",
       "partial_few": "Удалено {{count}} файла; {{failed}} удалить не удалось, они останутся до следующего запуска",
       "partial_many": "Удалено {{count}} файлов; {{failed}} удалить не удалось, они останутся до следующего запуска",
+      "done_one": "Удалён {{count}} файл ({{size}})",
+      "done_other": "Удалено {{count}} файла ({{size}})",
       "done_few": "Удалено {{count}} файла ({{size}})",
       "done_many": "Удалено {{count}} файлов ({{size}})"
     },
@@ -1291,116 +1247,132 @@
     "noReasonGiven": "причина не указана",
     "title": "Уборка",
     "refresh": "Обновить",
-    "agentsNote": "Агенты могут удалять локальные ветки, которые влиты (<tool>cleanup_delete</tool>); убирать worktree и удалять ветки в origin можете только вы, на этой странице.",
+    "agentsNote": "Агенты могут удалять локальные ветки, которые влиты (<tool>cleanup_delete</tool>). Всё остальное удаляете только вы, на этой странице.",
     "deleteOff": "Удаление выключено: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Его ветки и worktree неизвестны, поэтому ничего в нём удалить нельзя.",
     "progress": {
       "label": "Ход удаления",
       "of": "{{done}} из {{total}}",
-      "starting": "Запуск…",
-      "failed": "Ошибка · {{reason}}",
-      "succeeded": "Готово · {{counts}}"
+      "starting": "Запуск…"
     },
-    "empty": "Ничего не осталось. Все закрытые тикеты убраны.",
-    "group": {
-      "safe": {
-        "title": "Можно удалить",
-        "hint": "Все коммиты или те же патчи уже в базе."
-      },
-      "edited": {
-        "title": "Изменено, но в базе есть",
-        "hint": "Коммиты по пути изменились, но слияние ветки ничего бы не добавило."
-      },
-      "unique": {
-        "title": "Есть уникальная работа",
-        "hint": "В ветке есть изменения, которых нет в её базах. Оставьте её или проверьте, куда делась работа."
-      },
-      "kept": {
-        "title": "Оставлено",
-        "hint": "Ещё используется: тикетом, открытым PR или как основа других веток. Отсюда никогда не удаляется."
-      },
-      "other": {
-        "title": "Не с чем сравнить",
-        "hint": "Workspace, зарегистрированные без ветки, или ветка без базы для проверки."
-      }
+    "empty": "Удалять нечего. За всеми закрытыми тикетами убрано.",
+    "pending": {
+      "title": "К удалению",
+      "about": "Что готовые и отменённые тикеты оставили на этом компьютере. Ветка, которая есть и на GitHub, удаляется и там, а её открытый pull request закрывается."
     },
-    "previewStop": "превью: {{state}}; остановите его в тикете",
-    "notLocal": "не локальная",
-    "worktreeKept": "{{path}}: оставлен, {{reason}}",
-    "mainCheckout": "основной checkout",
-    "originSha": "origin {{sha}}",
-    "copyRestore": "Копировать команду восстановления: {{command}}",
-    "col": {
-      "ticket": "Тикет",
-      "branch": "Ветка",
-      "reach": "Состояние",
-      "worktree": "Worktree",
-      "branchOnOrigin": "Ветка в origin"
+    "github": {
+      "title": "Осталось на {{host}}",
+      "about": "Ветки готовых и отменённых тикетов, которые есть только на {{host}}. Открытый pull request такой ветки тоже закрывается."
     },
-    "remote": {
-      "title": "Ветки, оставшиеся в origin",
-      "intro": "Ветки на origin, чья работа уже влита, по последнему fetch. Доска проверяет ещё раз, прежде чем удалить."
+    "kept": {
+      "title": "Не удалено",
+      "about": "Что ещё используется или служит базой для других, и что удалить не удалось."
     },
-    "prMerged": "PR #{{number}} влит",
-    "prWasMerged": "PR #{{number}} был влит на этом коммите",
-    "untracked": {
-      "title": "Неотслеживаемые worktree",
-      "intro": "Worktree, о которых не знает ни один тикет или workspace. Зарегистрируйте их на их тикете или уберите."
+    "deleteOne": "Удалить то, что оставил {{name}}",
+    "deleteBranch": "Удалить {{name}}",
+    "deleteAll": "Удалить всё ({{n}})",
+    "include": "Включить {{name}} в «Удалить всё»",
+    "retry": "Повторить",
+    "at": {
+      "here": "здесь {{sha}}",
+      "there": "{{host}} {{sha}}"
     },
-    "detached": "отсоединён {{sha}}",
+    "closesPr": "закрывает PR #{{number}}",
+    "stopsPreview": "останавливает его превью",
+    "stopsServer": "останавливает сервер на :{{port}}, если он запущен из этого worktree",
+    "entries_one": "старые workspace: {{count}}",
+    "entries_other": "старые workspace: {{count}}",
+    "entries_few": "старые workspace: {{count}}",
+    "entries_many": "старые workspace: {{count}}",
+    "warn": {
+      "unmerged": "Не влито",
+      "unmergedCommits_one": "Не влито, коммитов: {{count}}",
+      "unmergedCommits_other": "Не влито, коммитов: {{count}}",
+      "unmergedCommits_few": "Не влито, коммитов: {{count}}",
+      "unmergedCommits_many": "Не влито, коммитов: {{count}}",
+      "uncommitted_one": "Не закоммичено, файлов: {{count}}",
+      "uncommitted_other": "Не закоммичено, файлов: {{count}}",
+      "uncommitted_few": "Не закоммичено, файлов: {{count}}",
+      "uncommitted_many": "Не закоммичено, файлов: {{count}}"
+    },
+    "confirm": {
+      "one": "Удалить то, что оставил #{{id}}?",
+      "many_one": "Удалить то, что оставили тикеты ({{count}})?",
+      "many_other": "Удалить то, что оставили тикеты ({{count}})?",
+      "many_few": "Удалить то, что оставили тикеты ({{count}})?",
+      "many_many": "Удалить то, что оставили тикеты ({{count}})?",
+      "github_one": "Удалить ветки на {{host}} ({{count}})?",
+      "github_other": "Удалить ветки на {{host}} ({{count}})?",
+      "github_few": "Удалить ветки на {{host}} ({{count}})?",
+      "github_many": "Удалить ветки на {{host}} ({{count}})?",
+      "everyone": "На {{host}} это исчезнет для всех.",
+      "folders": "Папки worktree удаляются со всем содержимым, включая игнорируемые файлы.",
+      "onlyCopy": "Незакоммиченные файлы вернуть нельзя.",
+      "entries": "Удаляются только записи на доске: их папок уже нет.",
+      "leftOut_one": "Пропущено с предупреждением: {{count}}. Отметьте их, чтобы включить.",
+      "leftOut_other": "Пропущено с предупреждением: {{count}}. Отметьте их, чтобы включить.",
+      "leftOut_few": "Пропущено с предупреждением: {{count}}. Отметьте их, чтобы включить.",
+      "leftOut_many": "Пропущено с предупреждением: {{count}}. Отметьте их, чтобы включить."
+    },
+    "toDelete": "К удалению",
+    "results": {
+      "label": "Итоги удаления",
+      "bringBack": "Чтобы вернуть",
+      "copyAll": "Скопировать все команды",
+      "dismiss": "Закрыть"
+    },
+    "copyCommand": "Копировать: {{command}}",
     "uploads": {
       "title": "Неприкреплённые загрузки",
       "intro": "Файлы, которые ничто на доске не использует, например убранные из записи до отправки. Доска удаляет их через сутки после загрузки.",
       "summary_one": "{{count}} файл, {{size}}",
       "summary_other": "{{count}} файла, {{size}}",
+      "summary_few": "{{count}} файла, {{size}}",
+      "summary_many": "{{count}} файлов, {{size}}",
       "deleteNow": "Удалить сейчас",
       "confirmTitle": "Удалить неприкреплённые загрузки?",
       "confirmText_one": "{{count}} файл ({{size}}), который не используют ни запись, ни ответ, ни тикет, ни картинка агента, загруженный больше суток назад. Это нельзя отменить.",
       "confirmText_other": "{{count}} файла ({{size}}), которые не используют ни запись, ни ответ, ни тикет, ни картинка агента, загруженные больше суток назад. Это нельзя отменить.",
-      "summary_few": "{{count}} файла, {{size}}",
-      "summary_many": "{{count}} файлов, {{size}}",
       "confirmText_few": "{{count}} файла ({{size}}), которые не используют ни запись, ни ответ, ни тикет, ни картинка агента, загруженные больше суток назад. Это нельзя отменить.",
       "confirmText_many": "{{count}} файлов ({{size}}), которые не используют ни запись, ни ответ, ни тикет, ни картинка агента, загруженные больше суток назад. Это нельзя отменить."
     },
     "keep": "Оставить",
     "delete": "Удалить",
-    "keptReason": "Оставлено: {{reason}}",
-    "noLocalBranch": "нет локальной ветки",
-    "kind": {
-      "remote": "в origin",
-      "local": "локальная",
-      "worktrees": "вместе с worktree"
-    },
-    "worktreePath": "worktree {{path}}",
-    "stopsPreview": "останавливает его превью ({{state}})",
-    "stopsServer": "останавливает сервер на :{{port}}, если он запущен из этого worktree",
-    "confirmChecked": "Команды восстановления показываются потом.",
-    "toDelete": "К удалению",
-    "toDeleteEdited": "К удалению, изменено",
-    "editedOnTheWay": "Изменено по пути: эти коммиты отличаются от базы, но слияние ничего бы не добавило",
-    "outcome": {
-      "deleted": "Удалено",
-      "refused": "Оставлено",
-      "failed": "Ошибка",
-      "gone": "Уже нет"
-    },
-    "advice": {
-      "changes": "Закоммитьте их или уберите в stash в worktree, затем обновите.",
-      "prune": "Выполните git worktree prune, затем обновите.",
-      "moved": "Обновите, затем подтвердите снова на новом коммите.",
-      "checkedOut": "Сначала переключитесь там на другую ветку."
-    },
-    "removed": "убрано {{path}}",
-    "removedLink": "убрана ссылка {{path}} на {{target}}, цель осталась",
-    "copyCommand": "Копировать: {{command}}",
-    "results": {
-      "label": "Итоги удаления",
-      "title": "Последнее удаление",
-      "retry": "Повторить для оставленных",
-      "dismiss": "Закрыть"
-    },
-    "unchecked": "Ещё не проверено",
-    "checking": "Выясняем, что слито. В первый раз это может занять минуты."
+    "checking": "Выясняем, что слито. В первый раз это может занять минуты.",
+    "why": {
+      "off": "эта доска — превью: удаляйте на рабочей доске",
+      "base": "базовая ветка",
+      "default": "ветка по умолчанию",
+      "baseOf": "база #{{id}}",
+      "prBase": "база открытого PR #{{number}}",
+      "mainBranch": "открыта в основном checkout",
+      "mainCheckout": "основной checkout",
+      "checkout": "checkout репозитория на доске",
+      "inUse": "используется в #{{id}}",
+      "clone": "используется в другом клоне",
+      "protected": "защищена на GitHub",
+      "alias": "другое имя {{branch}}",
+      "unsure": "в тикете не указан репозиторий",
+      "unread": "git не может прочитать {{what}}",
+      "boardHere": "доска работает из этой папки",
+      "locked": "её worktree заблокирован",
+      "busy": "git там занят: {{what}}",
+      "holds": "внутри находится {{path}}",
+      "otherBranch": "в нём открыта ветка {{branch}}",
+      "plainFolder": "его папка не worktree этого репозитория",
+      "untracked": "ни один тикет его не называет",
+      "reopened": "тикет больше не закрыт",
+      "moved": "в {{name}} есть новые коммиты",
+      "appeared": "{{name}} появилось с тех пор, как вы смотрели",
+      "prAppeared": "на ней открыт PR #{{number}}",
+      "unmerged": "есть работа, которую не влили",
+      "uncommitted": "в {{path}} есть незакоммиченные изменения",
+      "changed": "{{path}} изменился с тех пор, как вы смотрели",
+      "offline": "{{host}} не ответил: {{said}}",
+      "prStuck": "не удалось закрыть PR #{{number}}: {{said}}",
+      "preview": "из {{path}} запустилось превью",
+      "said": "{{said}}"
+    }
   },
   "gallery": {
     "kind": {

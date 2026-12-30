@@ -1134,32 +1134,6 @@
       "kept_other": "{{count}} dipertahankan",
       "gone_other": "{{count}} sudah hilang"
     },
-    "actions": {
-      "local": {
-        "row": "Hapus branch",
-        "title_other": "Hapus {{count}} branch lokal?",
-        "confirm_other": "Hapus {{count}} branch lokal",
-        "what": "Setiap branch dihapus dari checkout. Origin menyimpan salinannya."
-      },
-      "remote": {
-        "row": "Hapus di origin",
-        "title_other": "Hapus {{count}} branch di origin?",
-        "confirm_other": "Hapus {{count}} branch di origin",
-        "what": "Setiap branch dihapus dari origin, untuk semua orang yang memakainya. Branch lokal tetap ada."
-      },
-      "worktrees": {
-        "row": "Hapus worktree + branch",
-        "title_other": "Hapus worktree dari {{count}} branch, beserta branch-nya?",
-        "confirm_other": "Hapus worktree dan hapus {{count}} branch",
-        "what": "Setiap folder worktree hilang, bersama file yang diabaikan seperti node_modules, lalu branch lokal. Origin menyimpan salinannya."
-      }
-    },
-    "previewState": {
-      "running": "berjalan di :{{port}}",
-      "building": "membangun",
-      "starting": "memulai"
-    },
-    "copied": "Tersalin",
     "sweep": {
       "partial_other": "{{count}} file dihapus; {{failed}} tidak bisa dihapus dan tersisa untuk eksekusi berikutnya",
       "done_other": "{{count}} file dihapus ({{size}})"
@@ -1171,63 +1145,63 @@
     "noReasonGiven": "tanpa alasan",
     "title": "Pembersihan",
     "refresh": "Segarkan",
-    "agentsNote": "Agen boleh menghapus branch lokal yang sudah mendarat (<tool>cleanup_delete</tool>); menghapus worktree dan branch di origin tetap hak Anda, dari halaman ini.",
+    "agentsNote": "Agen boleh menghapus branch lokal yang sudah mendarat (<tool>cleanup_delete</tool>). Selebihnya hanya Anda yang menghapus, dari halaman ini.",
     "deleteOff": "Penghapusan mati: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Branch dan worktree-nya tidak diketahui, jadi tidak ada yang bisa dihapus di dalamnya.",
     "progress": {
       "label": "Kemajuan penghapusan",
       "of": "{{done}} dari {{total}}",
-      "starting": "Memulai…",
-      "failed": "Gagal · {{reason}}",
-      "succeeded": "Berhasil · {{counts}}"
+      "starting": "Memulai…"
     },
-    "empty": "Tidak ada yang tertinggal. Setiap tiket yang ditutup sudah dibersihkan.",
-    "group": {
-      "safe": {
-        "title": "Aman dihapus",
-        "hint": "Setiap commit, atau patch yang sama, sudah ada di dasar."
-      },
-      "edited": {
-        "title": "Diubah tetapi ada",
-        "hint": "Commit berubah saat masuk, tetapi merge branch tidak akan menambah apa pun."
-      },
-      "unique": {
-        "title": "Masih punya pekerjaan unik",
-        "hint": "Branch punya perubahan yang tidak ada di dasarnya. Pertahankan, atau periksa ke mana pekerjaannya pergi."
-      },
-      "kept": {
-        "title": "Dipertahankan",
-        "hint": "Masih dipakai: oleh tiket, PR terbuka, atau sebagai branch dasar yang lain. Tidak pernah dihapus dari sini."
-      },
-      "other": {
-        "title": "Tidak ada pembanding",
-        "hint": "Workspace yang masih terdaftar tanpa branch, atau branch tanpa dasar untuk diperiksa."
-      }
+    "empty": "Tidak ada yang perlu dihapus. Semua tiket tertutup sudah bersih.",
+    "pending": {
+      "title": "Akan dihapus",
+      "about": "Yang ditinggalkan tiket selesai dan dibatalkan di mesin ini. Branch yang juga ada di GitHub ikut dihapus di sana, dan pull request terbukanya ditutup."
     },
-    "previewStop": "preview {{state}}: hentikan di tiket",
-    "notLocal": "bukan lokal",
-    "worktreeKept": "{{path}}: dipertahankan, {{reason}}",
-    "mainCheckout": "checkout utama",
-    "originSha": "origin {{sha}}",
-    "copyRestore": "Salin perintah pemulihan: {{command}}",
-    "col": {
-      "ticket": "Tiket",
-      "branch": "Branch",
-      "reach": "Status",
-      "worktree": "Worktree",
-      "branchOnOrigin": "Branch di origin"
+    "github": {
+      "title": "Tersisa di {{host}}",
+      "about": "Branch tiket selesai dan dibatalkan yang kini hanya ada di {{host}}. Pull request yang masih terbuka ikut ditutup."
     },
-    "remote": {
-      "title": "Branch tersisa di origin",
-      "intro": "Branch di origin yang pekerjaannya sudah masuk, menurut fetch terakhir. Papan memeriksa lagi sebelum menghapusnya."
+    "kept": {
+      "title": "Tidak dihapus",
+      "about": "Yang masih dipakai atau menjadi dasar pekerjaan lain, dan yang gagal dihapus."
     },
-    "prMerged": "PR #{{number}} sudah di-merge",
-    "prWasMerged": "PR #{{number}} sudah di-merge pada commit ini",
-    "untracked": {
-      "title": "Worktree tak terlacak",
-      "intro": "Worktree yang tidak dicatat tiket atau workspace mana pun. Daftarkan pada tiketnya, atau hapus."
+    "deleteOne": "Hapus yang ditinggalkan {{name}}",
+    "deleteBranch": "Hapus {{name}}",
+    "deleteAll": "Hapus semua ({{n}})",
+    "include": "Sertakan {{name}} di Hapus semua",
+    "retry": "Coba lagi",
+    "at": {
+      "here": "di sini {{sha}}",
+      "there": "{{host}} {{sha}}"
     },
-    "detached": "detached {{sha}}",
+    "closesPr": "menutup PR #{{number}}",
+    "stopsPreview": "menghentikan preview-nya",
+    "stopsServer": "menghentikan server di :{{port}} jika berjalan dari worktree ini",
+    "entries_other": "{{count}} workspace lama",
+    "warn": {
+      "unmerged": "Belum pernah di-merge",
+      "unmergedCommits_other": "Belum pernah di-merge: {{count}} commit",
+      "uncommitted_other": "Belum pernah di-commit: {{count}} file"
+    },
+    "confirm": {
+      "one": "Hapus yang ditinggalkan #{{id}}?",
+      "many_other": "Hapus yang ditinggalkan {{count}} tiket?",
+      "github_other": "Hapus {{count}} branch di {{host}}?",
+      "everyone": "Di {{host}}, ini hilang untuk semua orang.",
+      "folders": "Folder worktree hilang beserta semua isinya, termasuk file yang diabaikan.",
+      "onlyCopy": "File yang belum di-commit tidak bisa dikembalikan.",
+      "entries": "Hanya entri di board yang hilang: foldernya sudah tidak ada.",
+      "leftOut_other": "{{count}} dengan peringatan tidak disertakan: centang untuk menyertakannya."
+    },
+    "toDelete": "Akan dihapus",
+    "results": {
+      "label": "Hasil penghapusan",
+      "bringBack": "Untuk mengembalikannya",
+      "copyAll": "Salin semua perintah",
+      "dismiss": "Tutup"
+    },
+    "copyCommand": "Salin: {{command}}",
     "uploads": {
       "title": "Unggahan tanpa lampiran",
       "intro": "File yang tidak dipakai apa pun di papan, misalnya yang dihapus dari kiriman sebelum dikirim. Papan menghapusnya sehari setelah diunggah.",
@@ -1238,43 +1212,41 @@
     },
     "keep": "Pertahankan",
     "delete": "Hapus",
-    "keptReason": "Dipertahankan: {{reason}}",
-    "noLocalBranch": "tanpa branch lokal",
-    "kind": {
-      "remote": "di origin",
-      "local": "lokal",
-      "worktrees": "beserta worktree-nya"
-    },
-    "worktreePath": "worktree {{path}}",
-    "stopsPreview": "menghentikan preview-nya ({{state}})",
-    "stopsServer": "menghentikan server di :{{port}} jika berjalan dari worktree ini",
-    "confirmChecked": "Perintah pemulihan ditampilkan sesudahnya.",
-    "toDelete": "Akan dihapus",
-    "toDeleteEdited": "Akan dihapus, diubah",
-    "editedOnTheWay": "Diubah saat masuk: commit ini berbeda dari dasar, tetapi merge tidak akan menambah apa pun",
-    "outcome": {
-      "deleted": "Dihapus",
-      "refused": "Dipertahankan",
-      "failed": "Gagal",
-      "gone": "Sudah hilang"
-    },
-    "advice": {
-      "changes": "Commit atau stash di worktree, lalu segarkan.",
-      "prune": "Jalankan git worktree prune, lalu segarkan.",
-      "moved": "Segarkan, lalu konfirmasi lagi pada commit baru.",
-      "checkedOut": "Checkout branch lain di sana dulu."
-    },
-    "removed": "{{path}} dihapus",
-    "removedLink": "tautan {{path}} ke {{target}} dihapus, target tetap ada",
-    "copyCommand": "Salin: {{command}}",
-    "results": {
-      "label": "Hasil penghapusan",
-      "title": "Penghapusan terakhir",
-      "retry": "Coba lagi yang dipertahankan",
-      "dismiss": "Tutup"
-    },
-    "unchecked": "Belum diperiksa",
-    "checking": "Mencari tahu apa yang sudah digabung. Pertama kali bisa memakan beberapa menit."
+    "checking": "Mencari tahu apa yang sudah digabung. Pertama kali bisa memakan beberapa menit.",
+    "why": {
+      "off": "board ini preview: hapus dari board utama",
+      "base": "branch dasar",
+      "default": "branch default",
+      "baseOf": "dasar dari #{{id}}",
+      "prBase": "dasar dari PR terbuka #{{number}}",
+      "mainBranch": "dipakai di checkout utama",
+      "mainCheckout": "checkout utama",
+      "checkout": "checkout sebuah repo di board",
+      "inUse": "dipakai oleh #{{id}}",
+      "clone": "dipakai di klon lain",
+      "protected": "dilindungi di GitHub",
+      "alias": "nama lain untuk {{branch}}",
+      "unsure": "tiket tidak menyebut repo",
+      "unread": "git tidak bisa membaca {{what}}",
+      "boardHere": "board berjalan dari sana",
+      "locked": "worktree-nya terkunci",
+      "busy": "git sedang sibuk di sana: {{what}}",
+      "holds": "berisi {{path}}",
+      "otherBranch": "{{branch}} sedang dipakai di dalamnya",
+      "plainFolder": "foldernya bukan worktree repo ini",
+      "untracked": "tidak ada tiket yang menyebutnya",
+      "reopened": "tiket ini tidak lagi tertutup",
+      "moved": "{{name}} punya commit baru",
+      "appeared": "{{name}} baru muncul sejak Anda melihatnya",
+      "prAppeared": "PR #{{number}} terbuka untuknya",
+      "unmerged": "ada pekerjaan yang belum pernah di-merge",
+      "uncommitted": "{{path}} punya perubahan yang belum di-commit",
+      "changed": "{{path}} berubah sejak Anda melihatnya",
+      "offline": "{{host}} tidak bisa dihubungi: {{said}}",
+      "prStuck": "PR #{{number}} tidak bisa ditutup: {{said}}",
+      "preview": "sebuah preview dimulai dari {{path}}",
+      "said": "{{said}}"
+    }
   },
   "gallery": {
     "kind": {

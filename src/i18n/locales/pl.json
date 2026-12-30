@@ -1219,68 +1219,24 @@
     "counts": {
       "deleted_one": "usunięto: {{count}}",
       "deleted_other": "usunięto: {{count}}",
-      "kept_one": "zachowano: {{count}}",
-      "kept_other": "zachowano: {{count}}",
-      "gone_one": "już nie istnieje: {{count}}",
-      "gone_other": "już nie istnieje: {{count}}",
       "deleted_few": "usunięto: {{count}}",
       "deleted_many": "usunięto: {{count}}",
+      "kept_one": "zachowano: {{count}}",
+      "kept_other": "zachowano: {{count}}",
       "kept_few": "zachowano: {{count}}",
       "kept_many": "zachowano: {{count}}",
+      "gone_one": "już nie istnieje: {{count}}",
+      "gone_other": "już nie istnieje: {{count}}",
       "gone_few": "już nie istnieje: {{count}}",
       "gone_many": "już nie istnieje: {{count}}"
     },
-    "actions": {
-      "local": {
-        "row": "Usuń gałąź",
-        "title_one": "Usunąć {{count}} gałąź lokalną?",
-        "title_other": "Usunąć {{count}} gałęzi lokalnej?",
-        "confirm_one": "Usuń {{count}} gałąź lokalną",
-        "confirm_other": "Usuń {{count}} gałęzi lokalnej",
-        "what": "Każda gałąź znika z checkoutu. Origin zachowuje swoją kopię.",
-        "title_few": "Usunąć {{count}} gałęzie lokalne?",
-        "title_many": "Usunąć {{count}} gałęzi lokalnych?",
-        "confirm_few": "Usuń {{count}} gałęzie lokalne",
-        "confirm_many": "Usuń {{count}} gałęzi lokalnych"
-      },
-      "remote": {
-        "row": "Usuń na origin",
-        "title_one": "Usunąć {{count}} gałąź na origin?",
-        "title_other": "Usunąć {{count}} gałęzi na origin?",
-        "confirm_one": "Usuń {{count}} gałąź na origin",
-        "confirm_other": "Usuń {{count}} gałęzi na origin",
-        "what": "Każda gałąź znika z origin, dla wszystkich, którzy z nią pracują. Gałęzie lokalne zostają.",
-        "title_few": "Usunąć {{count}} gałęzie na origin?",
-        "title_many": "Usunąć {{count}} gałęzi na origin?",
-        "confirm_few": "Usuń {{count}} gałęzie na origin",
-        "confirm_many": "Usuń {{count}} gałęzi na origin"
-      },
-      "worktrees": {
-        "row": "Usuń worktree i gałąź",
-        "title_one": "Usunąć worktree {{count}} gałęzi i samą gałąź?",
-        "title_other": "Usunąć worktree dla gałęzi ({{count}}) i same gałęzie?",
-        "confirm_one": "Usuń worktree i {{count}} gałąź",
-        "confirm_other": "Usuń worktree i {{count}} gałęzi",
-        "what": "Znika każdy folder worktree, razem z ignorowanymi plikami, jak node_modules, a potem gałąź lokalna. Origin zachowuje swoją kopię.",
-        "title_few": "Usunąć worktree dla gałęzi ({{count}}) i same gałęzie?",
-        "title_many": "Usunąć worktree dla gałęzi ({{count}}) i same gałęzie?",
-        "confirm_few": "Usuń worktree i {{count}} gałęzie",
-        "confirm_many": "Usuń worktree i {{count}} gałęzi"
-      }
-    },
-    "previewState": {
-      "running": "działa na :{{port}}",
-      "building": "budowanie",
-      "starting": "uruchamianie"
-    },
-    "copied": "Skopiowano",
     "sweep": {
       "partial_one": "Usunięto {{count}} plik; {{failed}} nie udało się usunąć i zostaje do następnego przebiegu",
       "partial_other": "Usunięto {{count}} pliku; {{failed}} nie udało się usunąć i zostaje do następnego przebiegu",
-      "done_one": "Usunięto {{count}} plik ({{size}})",
-      "done_other": "Usunięto {{count}} pliku ({{size}})",
       "partial_few": "Usunięto {{count}} pliki; {{failed}} nie udało się usunąć i zostaje do następnego przebiegu",
       "partial_many": "Usunięto {{count}} plików; {{failed}} nie udało się usunąć i zostaje do następnego przebiegu",
+      "done_one": "Usunięto {{count}} plik ({{size}})",
+      "done_other": "Usunięto {{count}} pliku ({{size}})",
       "done_few": "Usunięto {{count}} pliki ({{size}})",
       "done_many": "Usunięto {{count}} plików ({{size}})"
     },
@@ -1291,116 +1247,132 @@
     "noReasonGiven": "nie podano powodu",
     "title": "Porządki",
     "refresh": "Odśwież",
-    "agentsNote": "Agenci mogą usuwać gałęzie lokalne, które trafiły do bazy (<tool>cleanup_delete</tool>); usuwanie worktree i gałęzi na origin zostaje po twojej stronie, z tej strony.",
+    "agentsNote": "Agenci mogą usuwać gałęzie lokalne, które trafiły do bazy (<tool>cleanup_delete</tool>). Całą resztę usuwasz tylko ty, z tej strony.",
     "deleteOff": "Usuwanie jest wyłączone: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Jego gałęzie i worktree są nieznane, więc nic w nim nie można usunąć.",
     "progress": {
       "label": "Postęp usuwania",
       "of": "{{done}} z {{total}}",
-      "starting": "Start…",
-      "failed": "Niepowodzenie · {{reason}}",
-      "succeeded": "Powodzenie · {{counts}}"
+      "starting": "Start…"
     },
-    "empty": "Nic nie zostało. Każde zamknięte zgłoszenie jest uprzątnięte.",
-    "group": {
-      "safe": {
-        "title": "Bezpieczne do usunięcia",
-        "hint": "Każdy commit, albo te same łatki, są w bazie."
-      },
-      "edited": {
-        "title": "Zmienione, ale obecne",
-        "hint": "Commity zmieniły się po drodze, ale scalenie gałęzi niczego by nie dodało."
-      },
-      "unique": {
-        "title": "Ma jeszcze unikalną pracę",
-        "hint": "Gałąź ma zmiany, których brakuje jej bazom. Zachowaj ją albo sprawdź, dokąd poszła praca."
-      },
-      "kept": {
-        "title": "Zachowane",
-        "hint": "Nadal w użyciu: przez zgłoszenie, otwarty PR albo jako podstawa innych gałęzi. Stąd nigdy nie jest usuwana."
-      },
-      "other": {
-        "title": "Nie ma z czym porównać",
-        "hint": "Obszary robocze nadal zarejestrowane bez gałęzi albo gałąź bez bazy, względem której można ją sprawdzić."
-      }
+    "empty": "Nie ma czego usuwać. Wszystkie zamknięte zgłoszenia są posprzątane.",
+    "pending": {
+      "title": "Do usunięcia",
+      "about": "To, co gotowe i anulowane zgłoszenia zostawiły na tym komputerze. Gałąź, która jest też na GitHubie, znika i tam, a jej otwarty pull request zostaje zamknięty."
     },
-    "previewStop": "podgląd: {{state}}; zatrzymaj go w zgłoszeniu",
-    "notLocal": "nie lokalna",
-    "worktreeKept": "{{path}}: zachowany, {{reason}}",
-    "mainCheckout": "główny checkout",
-    "originSha": "origin {{sha}}",
-    "copyRestore": "Kopiuj polecenie przywracania: {{command}}",
-    "col": {
-      "ticket": "Zgłoszenie",
-      "branch": "Gałąź",
-      "reach": "Stan",
-      "worktree": "Worktree",
-      "branchOnOrigin": "Gałąź na origin"
+    "github": {
+      "title": "Zostało na {{host}}",
+      "about": "Gałęzie gotowych i anulowanych zgłoszeń, które są już tylko na {{host}}. Otwarty pull request takiej gałęzi też zostaje zamknięty."
     },
-    "remote": {
-      "title": "Gałęzie pozostałe na origin",
-      "intro": "Gałęzie na origin, których praca już trafiła do bazy, według ostatniego fetch. Tablica sprawdza ponownie, zanim którąś usunie."
+    "kept": {
+      "title": "Nieusunięte",
+      "about": "To, co jest jeszcze używane lub jest bazą dla innych, i to, czego nie udało się usunąć."
     },
-    "prMerged": "PR #{{number}} scalony",
-    "prWasMerged": "PR #{{number}} został scalony na tym commicie",
-    "untracked": {
-      "title": "Nieśledzone worktree",
-      "intro": "Worktree, za które nie odpowiada żadne zgłoszenie ani obszar roboczy. Zarejestruj je przy ich zgłoszeniu albo usuń."
+    "deleteOne": "Usuń to, co zostawiło {{name}}",
+    "deleteBranch": "Usuń {{name}}",
+    "deleteAll": "Usuń wszystko ({{n}})",
+    "include": "Uwzględnij {{name}} w Usuń wszystko",
+    "retry": "Ponów",
+    "at": {
+      "here": "tutaj {{sha}}",
+      "there": "{{host}} {{sha}}"
     },
-    "detached": "odłączony {{sha}}",
+    "closesPr": "zamyka PR #{{number}}",
+    "stopsPreview": "zatrzymuje jego podgląd",
+    "stopsServer": "zatrzymuje serwer na :{{port}}, jeśli działa z tego worktree",
+    "entries_one": "stare obszary robocze: {{count}}",
+    "entries_other": "stare obszary robocze: {{count}}",
+    "entries_few": "stare obszary robocze: {{count}}",
+    "entries_many": "stare obszary robocze: {{count}}",
+    "warn": {
+      "unmerged": "Nigdy nie scalono",
+      "unmergedCommits_one": "Nigdy nie scalono, commity: {{count}}",
+      "unmergedCommits_other": "Nigdy nie scalono, commity: {{count}}",
+      "unmergedCommits_few": "Nigdy nie scalono, commity: {{count}}",
+      "unmergedCommits_many": "Nigdy nie scalono, commity: {{count}}",
+      "uncommitted_one": "Nigdy nie zatwierdzono, pliki: {{count}}",
+      "uncommitted_other": "Nigdy nie zatwierdzono, pliki: {{count}}",
+      "uncommitted_few": "Nigdy nie zatwierdzono, pliki: {{count}}",
+      "uncommitted_many": "Nigdy nie zatwierdzono, pliki: {{count}}"
+    },
+    "confirm": {
+      "one": "Usunąć to, co zostawiło #{{id}}?",
+      "many_one": "Usunąć to, co zostawiły zgłoszenia ({{count}})?",
+      "many_other": "Usunąć to, co zostawiły zgłoszenia ({{count}})?",
+      "many_few": "Usunąć to, co zostawiły zgłoszenia ({{count}})?",
+      "many_many": "Usunąć to, co zostawiły zgłoszenia ({{count}})?",
+      "github_one": "Usunąć gałęzie na {{host}} ({{count}})?",
+      "github_other": "Usunąć gałęzie na {{host}} ({{count}})?",
+      "github_few": "Usunąć gałęzie na {{host}} ({{count}})?",
+      "github_many": "Usunąć gałęzie na {{host}} ({{count}})?",
+      "everyone": "Na {{host}} znika to dla wszystkich.",
+      "folders": "Foldery worktree znikają z całą zawartością, także z ignorowanymi plikami.",
+      "onlyCopy": "Plików, których nigdy nie zatwierdzono, nie da się odzyskać.",
+      "entries": "Znikają tylko wpisy na tablicy: ich folderów już nie ma.",
+      "leftOut_one": "Pominięte z ostrzeżeniem: {{count}}. Zaznacz je, aby je uwzględnić.",
+      "leftOut_other": "Pominięte z ostrzeżeniem: {{count}}. Zaznacz je, aby je uwzględnić.",
+      "leftOut_few": "Pominięte z ostrzeżeniem: {{count}}. Zaznacz je, aby je uwzględnić.",
+      "leftOut_many": "Pominięte z ostrzeżeniem: {{count}}. Zaznacz je, aby je uwzględnić."
+    },
+    "toDelete": "Do usunięcia",
+    "results": {
+      "label": "Wyniki usuwania",
+      "bringBack": "Aby to przywrócić",
+      "copyAll": "Kopiuj wszystkie polecenia",
+      "dismiss": "Zamknij"
+    },
+    "copyCommand": "Kopiuj: {{command}}",
     "uploads": {
       "title": "Niepodpięte pliki",
       "intro": "Pliki, których nic na tablicy nie używa, na przykład usunięte z wpisu przed wysłaniem. Tablica usuwa je dobę po przesłaniu.",
       "summary_one": "{{count}} plik, {{size}}",
       "summary_other": "{{count}} pliku, {{size}}",
+      "summary_few": "{{count}} pliki, {{size}}",
+      "summary_many": "{{count}} plików, {{size}}",
       "deleteNow": "Usuń teraz",
       "confirmTitle": "Usunąć niepodpięte pliki?",
       "confirmText_one": "{{count}} plik ({{size}}), którego nie używa żaden wpis, odpowiedź, zgłoszenie ani obrazek agenta, przesłany ponad dobę temu. Tego nie można cofnąć.",
       "confirmText_other": "{{count}} pliku ({{size}}), których nie używa żaden wpis, odpowiedź, zgłoszenie ani obrazek agenta, przesłanych ponad dobę temu. Tego nie można cofnąć.",
-      "summary_few": "{{count}} pliki, {{size}}",
-      "summary_many": "{{count}} plików, {{size}}",
       "confirmText_few": "{{count}} pliki ({{size}}), których nie używa żaden wpis, odpowiedź, zgłoszenie ani obrazek agenta, przesłane ponad dobę temu. Tego nie można cofnąć.",
       "confirmText_many": "{{count}} plików ({{size}}), których nie używa żaden wpis, odpowiedź, zgłoszenie ani obrazek agenta, przesłanych ponad dobę temu. Tego nie można cofnąć."
     },
     "keep": "Zachowaj",
     "delete": "Usuń",
-    "keptReason": "Zachowane: {{reason}}",
-    "noLocalBranch": "brak gałęzi lokalnej",
-    "kind": {
-      "remote": "na origin",
-      "local": "lokalna",
-      "worktrees": "z jej worktree"
-    },
-    "worktreePath": "worktree {{path}}",
-    "stopsPreview": "zatrzymuje jej podgląd ({{state}})",
-    "stopsServer": "zatrzymuje serwer na :{{port}}, jeśli działa z tego worktree",
-    "confirmChecked": "Polecenia przywracania są pokazane potem.",
-    "toDelete": "Do usunięcia",
-    "toDeleteEdited": "Do usunięcia, zmienione",
-    "editedOnTheWay": "Zmienione po drodze: te commity różnią się od bazy, ale scalenie niczego by nie dodało",
-    "outcome": {
-      "deleted": "Usunięto",
-      "refused": "Zachowano",
-      "failed": "Niepowodzenie",
-      "gone": "Już nie istnieje"
-    },
-    "advice": {
-      "changes": "Zatwierdź lub schowaj (stash) je w worktree, potem odśwież.",
-      "prune": "Uruchom git worktree prune, potem odśwież.",
-      "moved": "Odśwież, potem potwierdź ponownie na nowym commicie.",
-      "checkedOut": "Najpierw przełącz tam checkout na inną gałąź."
-    },
-    "removed": "usunięto {{path}}",
-    "removedLink": "usunięto link {{path}} do {{target}}, który zostaje",
-    "copyCommand": "Kopiuj: {{command}}",
-    "results": {
-      "label": "Wyniki usuwania",
-      "title": "Ostatnie usuwanie",
-      "retry": "Ponów dla zachowanych",
-      "dismiss": "Zamknij"
-    },
-    "unchecked": "Jeszcze nie sprawdzono",
-    "checking": "Sprawdzanie, co jest scalone. Za pierwszym razem może to potrwać kilka minut."
+    "checking": "Sprawdzanie, co jest scalone. Za pierwszym razem może to potrwać kilka minut.",
+    "why": {
+      "off": "ta tablica to podgląd: usuwaj z działającej tablicy",
+      "base": "gałąź bazowa",
+      "default": "gałąź domyślna",
+      "baseOf": "baza #{{id}}",
+      "prBase": "baza otwartego PR #{{number}}",
+      "mainBranch": "otwarta w głównym checkoucie",
+      "mainCheckout": "główny checkout",
+      "checkout": "checkout repozytorium na tablicy",
+      "inUse": "używane przez #{{id}}",
+      "clone": "używane w innym klonie",
+      "protected": "chroniona na GitHubie",
+      "alias": "inna nazwa {{branch}}",
+      "unsure": "zgłoszenie nie wskazuje repozytorium",
+      "unread": "git nie może odczytać {{what}}",
+      "boardHere": "tablica działa z tego folderu",
+      "locked": "jej worktree jest zablokowane",
+      "busy": "git jest tam zajęty: {{what}}",
+      "holds": "zawiera {{path}}",
+      "otherBranch": "jest w nim otwarta gałąź {{branch}}",
+      "plainFolder": "jego folder nie jest worktree tego repozytorium",
+      "untracked": "żadne zgłoszenie go nie wskazuje",
+      "reopened": "zgłoszenie nie jest już zamknięte",
+      "moved": "{{name}} ma nowe commity",
+      "appeared": "{{name}} pojawiło się, odkąd tu patrzysz",
+      "prAppeared": "jest na niej otwarty PR #{{number}}",
+      "unmerged": "jest tu praca, której nigdy nie scalono",
+      "uncommitted": "{{path}} ma zmiany, których nigdy nie zatwierdzono",
+      "changed": "{{path}} zmieniło się, odkąd tu patrzysz",
+      "offline": "{{host}} nie odpowiada: {{said}}",
+      "prStuck": "nie udało się zamknąć PR #{{number}}: {{said}}",
+      "preview": "podgląd uruchomił się z {{path}}",
+      "said": "{{said}}"
+    }
   },
   "gallery": {
     "kind": {
