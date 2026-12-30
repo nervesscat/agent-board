@@ -13,7 +13,7 @@ import {
   shellArg,
 } from './cleanup'
 import { deleteWorkspace } from './features'
-import { eachTrackedFile, gitSaid, removeWorktree } from './git'
+import { eachTrackedFile, gitSaid, headSha, removeWorktree } from './git'
 import { stopLinkPreview } from './linkPreview'
 import { activePreviews, type ManagedPreview, previewsSettled } from './managedPreview'
 import { stopRun } from './runs'
@@ -68,6 +68,9 @@ export async function takeDownTree(
   })
   if (stuck.length) return stopped('link', `${stuck.slice(0, 3).join(', ')}${stuck.length > 3 ? ', …' : ''}`)
   try {
+    // A commit made in it meanwhile leaves it clean, and may be in no branch: it stays.
+    if (fs.existsSync(w.path) && (await headSha(w.path)) !== w.head)
+      return stopped('git', `${w.path} has new commits`)
     await removeWorktree(repoPath, w.path, { withChanges: !!ctx.withChanges })
   } catch (err) {
     return stopped('git', `${w.path}: ${gitSaid(err)}`)

@@ -47,8 +47,11 @@ export interface KeptRow {
   why: Why
 }
 
-/** Whether a branch is on this machine: itself, or a worktree of it. */
-const isHere = (b: LeftoverBranch) => !!b.local || b.worktrees.some((w) => !w.main)
+/** Whether a branch is on this machine: itself, or a worktree of it that goes with it. */
+const isHere = (b: LeftoverBranch) => !!b.local || b.worktrees.some((w) => !w.main && !w.stays)
+/** Whether work of it may have been forgotten: never merged, and not given up by every ticket it is of. */
+const mayBeForgotten = (ticket: LeftoverTicket, b: LeftoverBranch) =>
+  !!b.unmerged && (!ticket.cancelled || b.alsoDone)
 /** Whether its copy on GitHub goes with it. */
 export const goesOnGithub = (b: LeftoverBranch) => !!b.remote && !b.stays && !b.remoteStays
 
@@ -71,7 +74,7 @@ export function pendingRow(ticket: LeftoverTicket): PendingRow | null {
   const entries = ticket.entries.filter((e) => !e.stays)
   if (!branches.length && !entries.length) return null
   const warnings: Warning[] = []
-  if (!ticket.cancelled && branches.some((b) => b.unmerged)) warnings.push('unmerged')
+  if (branches.some((b) => mayBeForgotten(ticket, b))) warnings.push('unmerged')
   if (worktrees.some((w) => w.changes)) warnings.push('uncommitted')
   return { ticket, branches, worktrees, entries, warnings }
 }
@@ -83,7 +86,7 @@ export const githubRows = (ticket: LeftoverTicket): GithubRow[] =>
     .map((branch) => ({
       ticket,
       branch,
-      warnings: !ticket.cancelled && branch.unmerged ? (['unmerged'] as const).slice() : [],
+      warnings: mayBeForgotten(ticket, branch) ? (['unmerged'] as const).slice() : [],
     }))
 
 /** What of the ticket stays, each thing once, with why. */
@@ -140,6 +143,9 @@ export function cardsOf(report: Pick<CleanupReport, 'tickets' | 'untracked'>): C
   }
 }
 
+/** Its open PRs, each by its repo too: two repos number theirs alike. */
+const prsOf = (b: LeftoverBranch) => b.openPrs.map((pr) => ({ repoId: b.repo!.id, number: pr.number }))
+
 /** The request for a row of the first card: all the human was shown, so that nothing else goes. */
 export function ticketItem(row: PendingRow): DeleteItem {
   return {
@@ -154,9 +160,9 @@ export function ticketItem(row: PendingRow): DeleteItem {
         local: b.local,
         remote: goesOnGithub(b) ? b.remote : null,
       })),
-      worktrees: row.worktrees.map((w) => ({ path: w.path, changes: w.changes?.key ?? null })),
+      worktrees: row.worktrees.map((w) => ({ path: w.path, head: w.head, changes: w.changes?.key ?? null })),
       entries: row.entries.map((e) => e.id),
-      prs: row.branches.flatMap((b) => (goesOnGithub(b) ? b.openPrs.map((pr) => pr.number) : [])),
+      prs: row.branches.filter(goesOnGithub).flatMap(prsOf),
     },
     accept: row.warnings,
   }
@@ -171,7 +177,7 @@ export function githubItem(row: GithubRow): DeleteItem {
     kind: 'github',
     sha: b.remote,
     repoId: b.repo!.id,
-    seen: { branches: [], worktrees: [], entries: [], prs: b.openPrs.map((pr) => pr.number) },
+    seen: { branches: [], worktrees: [], entries: [], prs: prsOf(b) },
     accept: row.warnings,
   }
 }
@@ -199,8 +205,10 @@ export function asksNoMore(before: DeleteItem | DeleteResult, next: DeleteItem):
           (!b.remote || b.remote === o.remote),
       ),
     ) &&
-    now.worktrees.every((w) => was.worktrees.some((o) => o.path === w.path && o.changes === w.changes)) &&
+    now.worktrees.every((w) =>
+      was.worktrees.some((o) => o.path === w.path && o.head === w.head && o.changes === w.changes),
+    ) &&
     now.entries.every((e) => was.entries.includes(e)) &&
-    now.prs.every((n) => was.prs.includes(n))
+    now.prs.every((n) => was.prs.some((o) => o.repoId === n.repoId && o.number === n.number))
   )
 }

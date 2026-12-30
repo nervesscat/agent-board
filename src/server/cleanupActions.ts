@@ -71,14 +71,20 @@ const Seen = z.object({
   branches: z
     .array(z.object({ repoId: z.number().int(), name: z.string().min(1).max(250), local: sha, remote: sha }))
     .max(100),
-  /** Each worktree, with the key of its uncommitted changes (null when it had none). */
+  /** Each worktree, with the commit it was at and the key of its uncommitted changes (null when it had none). */
   worktrees: z
-    .array(z.object({ path: z.string().min(1).max(1000), changes: z.string().max(100).nullable() }))
+    .array(
+      z.object({
+        path: z.string().min(1).max(1000),
+        head: sha,
+        changes: z.string().max(100).nullable(),
+      }),
+    )
     .max(100),
   /** The workspaces whose folder is gone, by id. */
   entries: z.array(z.number().int()).max(500),
   /** The open PRs that close. */
-  prs: z.array(z.number().int()).max(100),
+  prs: z.array(z.object({ repoId: z.number().int(), number: z.number().int() })).max(100),
 })
 /** The warnings the human ticked the row in spite of. */
 const Accept = z.array(z.enum(['unmerged', 'uncommitted'])).max(2)
@@ -247,8 +253,11 @@ export async function deleteLeftovers(
     opts.onProgress?.({ done: ++landed, step: `${`#${r.ticketId} ${r.branch}`.trim()}: ${r.outcome}` })
   }
   const groups = new Map<string, { repoPaths: string[]; at: number[] }>()
+  // A lane before the tickets above it: its work was merged into their branch, and is judged by it.
+  const depth = new Map<number, number>()
   items.forEach((item, i) => {
     const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, item.ticketId)).get()
+    depth.set(i, item.kind === 'ticket' && t ? depthOf(t) : 0)
     if (!t || t.projectId !== projectId) {
       results[i] = result(item, 'refused', `#${item.ticketId} is no ticket of this project`)
       return landedNow(i)
@@ -272,6 +281,7 @@ export async function deleteLeftovers(
     if (!groups.has(key)) groups.set(key, { repoPaths, at: [] })
     groups.get(key)!.at.push(i)
   })
+  for (const { at } of groups.values()) at.sort((a, b) => depth.get(b)! - depth.get(a)! || a - b)
   await Promise.all(
     [...groups.values()].map(({ repoPaths, at }) =>
       inTurnOfAll(repoPaths, async () => {
@@ -343,6 +353,16 @@ export function startCleanupDelete(
         onProgress: ({ done, step }) => report(done, step),
       }),
   )
+}
+
+/** How many tickets a ticket is under. */
+function depthOf(t: schema.Ticket): number {
+  let n = 0
+  for (let up = t.parentId; up && n < 50; n++)
+    up =
+      db.select({ up: schema.tickets.parentId }).from(schema.tickets).where(eq(schema.tickets.id, up)).get()
+        ?.up ?? null
+  return n
 }
 
 function titleOf(items: DeleteItem[]) {

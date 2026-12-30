@@ -370,7 +370,7 @@ describe('deleting a row', () => {
       ],
     })
     const item = ticketItem(await rowOf(t.id))
-    item.seen!.prs = [12]
+    item.seen!.prs = [{ repoId, number: 12 }]
     const [r] = await del([item])
     expect(r).toMatchObject({ ok: true, outcome: 'deleted', removed: [at] })
     expect(r!.restore).toEqual([
@@ -519,7 +519,7 @@ describe('deleting a row', () => {
     const at = worktree(t.id, 'feat/half')
     github({ prs: [ghPr(30, 'feat/half')] })
     const item = ticketItem(await rowOf(t.id))
-    item.seen!.prs = [30]
+    item.seen!.prs = [{ repoId, number: 30 }]
     // GitHub refuses the push: the PR is closed by then, and nothing here went.
     const hook = path.join(origin, 'hooks', 'pre-receive')
     fs.writeFileSync(hook, '#!/bin/sh\necho no >&2\nexit 1\n', { mode: 0o755 })
@@ -571,7 +571,7 @@ describe('deleting a branch left on GitHub', () => {
     github({ prs: [ghPr(40, 'feat/there')] })
     const item = githubItem(await row())
     expect((await del([item]))[0]).toMatchObject({ why: { key: 'prAppeared' } })
-    item.seen!.prs = [40]
+    item.seen!.prs = [{ repoId, number: 40 }]
     const [r] = await del([item])
     expect(r).toMatchObject({ outcome: 'deleted' })
     expect(r!.restore).toEqual([
@@ -594,6 +594,178 @@ describe('deleting a branch left on GitHub', () => {
     expect((await del([item]))[0]).toMatchObject({ why: { key: 'appeared' } })
     expect(has('feat/there', origin)).toBe(true)
     expect(itemKey(item)).toBe(`github:${t.id}:${repoId}:feat/there`)
+  })
+})
+
+describe('work of several tickets, repos and clones', () => {
+  it('warns on a cancelled row whose branch a done ticket names too, or whose lane sits on it', async () => {
+    branch('feat/both')
+    ticket('done', 'feat/both')
+    const gaveUp = ticket('cancelled', 'feat/both')
+    expect((await rowOf(gaveUp.id)).warnings).toEqual(['unmerged'])
+    branch('feat/parent')
+    const parent = ticket('done', 'feat/parent')
+    const lane = ticket('cancelled', '', { parentId: parent.id, baseBranch: 'feat/parent' })
+    features.addWorkspace(lane.id, { name: 'on it', branch: 'feat/parent', path: '' }, 'claude')
+    expect((await rowOf(lane.id)).warnings).toEqual(['unmerged'])
+    const item = ticketItem(await rowOf(lane.id))
+    expect((await del([{ ...item, accept: [] }]))[0]).toMatchObject({ why: { key: 'unmerged' } })
+    expect(has('feat/parent')).toBe(true)
+  })
+
+  it('keeps a detached worktree committed in since the page was read, or while GitHub is being asked', async () => {
+    const sha = branch('feat/review', { pushed: true })
+    const t = ticket('cancelled', 'feat/review')
+    const at = path.join(root, 'wt-detached')
+    git('worktree', 'add', '-q', '--detach', at, sha)
+    features.addWorkspace(t.id, { name: 'review', branch: 'feat/review', path: at }, 'claude')
+    const commit = () => gitIn(at)('commit', '-q', '--allow-empty', '-m', 'only here')
+    const old = ticketItem(await rowOf(t.id))
+    commit()
+    expect((await del([old]))[0]).toMatchObject({ outcome: 'refused', why: { key: 'moved' } })
+
+    const item = ticketItem(await rowOf(t.id))
+    const flag = path.join(root, 'pushing')
+    fs.writeFileSync(
+      path.join(origin, 'hooks', 'pre-receive'),
+      `#!/bin/sh\ntouch ${flag}\nwhile [ -e ${flag} ]; do sleep 0.05; done\n`,
+      { mode: 0o755 },
+    )
+    const running = del([item])
+    await expect.poll(() => fs.existsSync(flag), { timeout: 20_000 }).toBe(true)
+    commit()
+    fs.rmSync(flag)
+    expect((await running)[0]).toMatchObject({ outcome: 'failed', removed: [] })
+    expect(fs.existsSync(at)).toBe(true)
+    expect(has('feat/review')).toBe(true)
+  })
+
+  it('keeps a folder an open ticket registered, though its workspace is filed under another repo', async () => {
+    const back = newRepo('back', projectId)
+    branch('feat/borrowed')
+    const t = ticket('cancelled', 'feat/borrowed', { repoId })
+    const at = worktree(t.id, 'feat/borrowed')
+    const item = ticketItem(await rowOf(t.id))
+    const open = ticket('in_progress', '', { repoId: back.id })
+    features.addWorkspace(open.id, { name: 'borrowed', branch: '', path: at }, 'claude')
+    expect(await kept()).toEqual([['feat/borrowed', 'inUse']])
+    expect((await del([item]))[0]).toMatchObject({ outcome: 'refused', why: { key: 'inUse' } })
+    expect(fs.existsSync(at)).toBe(true)
+  })
+
+  it('counts an edit git leaves out of its list beside the others, and sees it edited again', async () => {
+    branch('feat/hidden')
+    const t = ticket('cancelled', 'feat/hidden')
+    const at = worktree(t.id, 'feat/hidden')
+    gitIn(at)('update-index', '--skip-worktree', '.gitignore')
+    fs.writeFileSync(path.join(at, '.gitignore'), 'mine\n')
+    fs.writeFileSync(path.join(at, 'x.txt'), 'x')
+    const row = await rowOf(t.id)
+    expect(row.worktrees[0]!.changes).toMatchObject({ count: 2, files: ['x.txt', '.gitignore'] })
+    fs.writeFileSync(path.join(at, '.gitignore'), 'mine, longer\n')
+    expect((await del([ticketItem(row)]))[0]).toMatchObject({ why: { key: 'changed' } })
+    expect(fs.existsSync(at)).toBe(true)
+  })
+
+  it('deletes here a branch another clone of the origin uses, and keeps it on GitHub', async () => {
+    branch('feat/cloned', { pushed: true })
+    const t = ticket('cancelled', 'feat/cloned')
+    const clone = path.join(root, 'clone')
+    execFileSync('git', ['clone', '-q', origin, clone])
+    const cloneId = dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId, name: 'clone', repoPath: clone, baseBranch: 'main' })
+      .returning()
+      .get().id
+    ticket('in_progress', 'feat/cloned', { repoId: cloneId })
+    const own = features.updateTicket(t.id, { repoId }, 'enrique')
+    expect(await kept()).toEqual([['feat/cloned', 'clone']])
+    expect(await press(own.id)).toMatchObject({ outcome: 'deleted' })
+    expect([has('feat/cloned'), has('feat/cloned', origin)]).toEqual([false, true])
+  })
+
+  it('judges a name in its own repo: plain work here, though a base in the ticket’s other repo', async () => {
+    const back = newRepo('back', projectId, 'develop')
+    back.git('branch', 'develop')
+    back.git('branch', 'feat/x')
+    branch('develop')
+    const t = ticket('cancelled', '', {
+      repos: [
+        { repoId, branch: 'develop' },
+        { repoId: back.id, branch: 'feat/x', baseBranch: 'develop' },
+      ],
+    })
+    expect(await press(t.id)).toMatchObject({ outcome: 'deleted' })
+    expect([has('develop'), has('develop', back.dir), has('feat/x', back.dir)]).toEqual([false, true, false])
+  })
+
+  it('names a PR by its repo: one of the same number in the other repo was not shown', async () => {
+    const back = newRepo('back', projectId)
+    branch('feat/pr', { pushed: true })
+    back.git('push', '-q', 'origin', 'main:refs/heads/feat/pr')
+    back.git('fetch', '-q')
+    back.git('branch', 'feat/pr', 'main')
+    const t = ticket('cancelled', '', {
+      repos: [
+        { repoId, branch: 'feat/pr' },
+        { repoId: back.id, branch: 'feat/pr' },
+      ],
+    })
+    github({ prs: [ghPr(12, 'feat/pr')] })
+    const item = ticketItem(await rowOf(t.id))
+    item.seen!.prs = [{ repoId, number: 12 }]
+    expect((await del([item]))[0]).toMatchObject({ why: { key: 'prAppeared', with: { repoId: back.id } } })
+    expect(calls('pr close')).toEqual([])
+  })
+
+  it('offers a branch left on GitHub alone though its old folder holds other work now', async () => {
+    branch('feat/old', { onlyPushed: true })
+    const t = ticket('cancelled', 'feat/old')
+    branch('feat/new')
+    const at = path.join(root, 'reused')
+    git('worktree', 'add', '-q', at, 'feat/new')
+    features.addWorkspace(t.id, { name: 'reused', branch: 'feat/old', path: at }, 'claude')
+    const all = await cards()
+    expect(all.github.map((r) => r.branch.name)).toEqual(['feat/old'])
+    expect(all.kept.map((r) => r.why.key)).toEqual(['otherBranch'])
+    expect((await del([githubItem(all.github[0]!)]))[0]).toMatchObject({ outcome: 'deleted' })
+    expect([fs.existsSync(at), has('feat/new')]).toEqual([true, true])
+  })
+
+  it('takes a lane before its parent, so that Delete all takes both', async () => {
+    const parentSha = branch('feat/p')
+    git('update-ref', 'refs/heads/feat/l', parentSha)
+    const parent = ticket('cancelled', 'feat/p')
+    ticket('done', 'feat/l', { parentId: parent.id, baseBranch: 'feat/p' })
+    const { pending } = await cards()
+    expect(pending.map((r) => r.warnings)).toEqual([[], []])
+    expect((await del(pending.map(ticketItem))).map((r) => r.outcome)).toEqual(['deleted', 'deleted'])
+  })
+
+  it('keeps why a row stopped, and what brings back the part that went, until it goes', async () => {
+    const sha = branch('feat/stop', { pushed: true })
+    const t = ticket('cancelled', 'feat/stop')
+    const at = worktree(t.id, 'feat/stop')
+    // Git refuses to delete the branch itself, the last step.
+    const item = ticketItem(await rowOf(t.id))
+    const hook = path.join(repo, '.git', 'hooks', 'reference-transaction')
+    fs.mkdirSync(path.dirname(hook), { recursive: true })
+    fs.writeFileSync(
+      hook,
+      '#!/bin/sh\n[ "$1" = prepared ] || exit 0\ngrep -q " 0000000000000000000000000000000000000000 refs/heads/feat/stop$" && exit 1\nexit 0\n',
+      { mode: 0o755 },
+    )
+    expect((await del([item]))[0]).toMatchObject({ outcome: 'failed' })
+    const { stopped } = await cleanup.cleanupReport(projectId)
+    expect(stopped).toHaveLength(1)
+    expect(stopped[0]!.restore).toEqual([
+      `git worktree add ${at} feat/stop`,
+      `git push origin ${sha}:refs/heads/feat/stop`,
+    ])
+    fs.rmSync(hook)
+    const [r] = await del([item])
+    expect(r!.restore).toEqual([`git branch feat/stop ${sha}`, ...stopped[0]!.restore])
+    expect((await cleanup.cleanupReport(projectId)).stopped).toEqual([])
   })
 })
 

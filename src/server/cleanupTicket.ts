@@ -23,6 +23,7 @@ import {
   whySaid,
 } from './cleanup'
 import { type DeleteItem, type DeleteResult, ORIGIN_TIMEOUT, result } from './cleanupActions'
+import { noteAnswer } from './cleanupStops'
 import { linksOut, takeDownTree, type Unlinked } from './cleanupWorktree'
 import { deleteWorkspace } from './features'
 import {
@@ -83,7 +84,11 @@ interface Done {
   entries: number
 }
 
-async function settle(item: DeleteItem, work: (done: Done) => Promise<void>): Promise<DeleteResult> {
+async function settle(
+  projectId: number,
+  item: DeleteItem,
+  work: (done: Done) => Promise<void>,
+): Promise<DeleteResult> {
   const done: Done = { removed: [], unlinked: [], branches: [], trees: [], pushes: [], prs: [], entries: 0 }
   const facts = (w?: Why) => ({
     removed: done.removed,
@@ -95,10 +100,11 @@ async function settle(item: DeleteItem, work: (done: Done) => Promise<void>): Pr
   const touched = () => facts().restore.length > 0 || done.unlinked.length > 0 || done.entries > 0
   try {
     await work(done)
-    return result(item, touched() ? 'deleted' : 'gone', null, facts())
+    return noteAnswer(projectId, result(item, touched() ? 'deleted' : 'gone', null, facts()))
   } catch (err) {
     const w = err instanceof Stop ? err.why : why('said', { said: gitSaid(err) })
-    return result(item, err instanceof Stop && !touched() ? 'refused' : 'failed', whySaid(w), facts(w))
+    const outcome = err instanceof Stop && !touched() ? 'refused' : 'failed'
+    return noteAnswer(projectId, result(item, outcome, whySaid(w), facts(w)))
   }
 }
 
@@ -133,7 +139,12 @@ const logOf = (ctx: Ctx, t: LeftoverTicket, b: LeftoverBranch | null) => (text: 
   })
 
 /** Checks a branch's copy on origin as origin has it now; answers the open PRs that close with it. */
-async function checkRemote(b: LeftoverBranch, at: Place, ctx: Ctx, shown: number[]): Promise<BranchPr[]> {
+async function checkRemote(
+  b: LeftoverBranch,
+  at: Place,
+  ctx: Ctx,
+  shown: { repoId: number; number: number }[],
+): Promise<BranchPr[]> {
   const host = at.github ? 'GitHub' : 'origin'
   const offline = (said: string) => refuse(why('offline', { host, said }))
   const error = ctx.fetchErrors.get(pathKey(at.repoPath))
@@ -150,8 +161,9 @@ async function checkRemote(b: LeftoverBranch, at: Place, ctx: Ctx, shown: number
     offline(gitSaid(err)),
   )
   if (prs.base[0]) refuse(why('prBase', { number: prs.base[0].number }))
-  const unseen = prs.head.find((pr) => !shown.includes(pr.number))
-  if (unseen) refuse(why('prAppeared', { number: unseen.number, name: b.name }))
+  const repoId = b.repo!.id
+  const unseen = prs.head.find((pr) => !shown.some((s) => s.repoId === repoId && s.number === pr.number))
+  if (unseen) refuse(why('prAppeared', { number: unseen.number, name: b.name, repoId }))
   return prs.head
 }
 
@@ -188,7 +200,7 @@ export function deleteTicket(
   ctx: Ctx,
   shared: CleanupReport | null,
 ): Promise<DeleteResult> {
-  return settle(item, async (done) => {
+  return settle(ctx.projectId, item, async (done) => {
     const seen = item.seen!
     const accepts = new Set(item.accept)
     const report = shared ?? (await closedReport(ctx.projectId, [item]))
@@ -217,6 +229,7 @@ export function deleteTicket(
     const shownChanges = (w: LeftoverWorktree) => seen.worktrees.find((was) => sameFolder(was.path, w.path))
     for (const w of trees) {
       const was = shownChanges(w) ?? refuse(why('appeared', { name: w.path }))
+      if (!w.gone && was.head !== w.head) refuse(why('moved', { name: w.path }))
       if (!w.changes) continue
       if (!was.changes || !accepts.has('uncommitted')) refuse(why('uncommitted', { path: w.path }))
       if (was.changes !== w.changes.key) refuse(why('changed', { path: w.path }))
@@ -229,9 +242,13 @@ export function deleteTicket(
     const placeAt = (b: LeftoverBranch) => places.get(b.repo!.id)!
     const branchOf = (w: LeftoverWorktree) =>
       branches.find((b) => b.worktrees.some((x) => x.path === w.path))!
-    const names = branches.map((b) => b.name)
     const paths = trees.map((w) => w.path)
-    const held = () => takenUp(t.id, [...places.values()], names, paths)
+    const going = [...places].map(([id, { rows, clones }]) => {
+      const mine = branches.filter((b) => b.repo!.id === id)
+      const named = (list: LeftoverBranch[]) => list.map((b) => b.name)
+      return { rows, clones, names: named(mine), onOrigin: named(mine.filter(goesOnGithub)) }
+    })
+    const held = () => takenUp(t.id, going, paths)
     const remotes: { b: LeftoverBranch; prs: BranchPr[] }[] = []
     for (const b of branches.filter(goesOnGithub))
       remotes.push({ b, prs: await checkRemote(b, placeAt(b), ctx, seen.prs) })
@@ -318,7 +335,7 @@ async function dropEntries(t: LeftoverTicket, shown: number[], ctx: Ctx, done: D
 
 /** A row of the second card. */
 export function deleteGithub(item: DeleteItem, ctx: Ctx): Promise<DeleteResult> {
-  return settle(item, async (done) => {
+  return settle(ctx.projectId, item, async (done) => {
     const report = await closedReport(ctx.projectId, [item])
     const t = ticketIn(report, item)
     const b = t.branches.find((x) => x.name === item.branch && x.repo?.id === item.repoId)
@@ -337,7 +354,7 @@ export function deleteGithub(item: DeleteItem, ctx: Ctx): Promise<DeleteResult> 
     if (row.warnings.includes('unmerged') && !item.accept?.includes('unmerged')) refuse(why('unmerged'))
     const at = await placeOf(report, b)
     const prs = await checkRemote(b, at, ctx, item.seen!.prs)
-    const held = () => takenUp(t.id, [at], [b.name], [])
+    const held = () => takenUp(t.id, [{ ...at, names: [b.name], onOrigin: [b.name] }], [])
     await dropRemote(b, prs, at, held, done, logOf(ctx, t, b), ctx.projectId)
   })
 }

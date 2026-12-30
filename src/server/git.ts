@@ -670,8 +670,7 @@ const NAMED_FILES = 5
 
 /** What removing a worktree would lose (`worktreeChanges`), counted and named; null when nothing. */
 export async function uncommittedIn(worktreePath: string): Promise<Uncommitted | null> {
-  const changes = await worktreeChanges(worktreePath)
-  if (!changes.length) return null
+  if (!(await worktreeChanges(worktreePath)).length) return null
   const out = await git(
     worktreePath,
     [
@@ -692,10 +691,10 @@ export async function uncommittedIn(worktreePath: string): Promise<Uncommitted |
     { maxBuffer: MANY_BUFFER },
   )
   const listed = out.split('\0').filter((entry) => entry && !entry.startsWith('## '))
-  // Nothing listed: the edits are in files marked to be left out of the list, `<path> (<mark>)`.
-  const marked = !listed.length
-  const entries = marked ? changes : listed
-  const names = entries.map((e) => (marked ? e.replace(/ \([^()]*\)$/, '') : e.slice(3)))
+  // And the edits git leaves out of its list, in files marked so, `<path> (<mark>)`.
+  const marked = await markedChanges(worktreePath)
+  const entries = [...listed, ...marked]
+  const names = [...listed.map((e) => e.slice(3)), ...marked.map((e) => e.replace(/ \([^()]*\)$/, ''))]
   const hash = createHash('sha1')
   entries.forEach((entry, i) => {
     hash.update(`${entry}\0`)

@@ -315,18 +315,22 @@ test('a delete that stops half-way keeps its row with what is left, after a relo
     true,
   ])
 
+  // The last deletion dismissed, and its job with it, the row still says why it stopped.
+  await results.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(results).toHaveCount(0)
+  expect(await ok<JobState[]>(human.get(`/api/projects/${p.id}/jobs`))).toEqual([])
   await page.reload()
   await expect(kept.locator('[data-outcome="failed"]')).toHaveCount(1)
+  await expect(kept.getByRole('button', { name: 'Copy all commands' })).toBeVisible()
+  await expect(page.getByText('Nothing to delete.')).toHaveCount(0)
   fs.rmSync(hook)
   // Less than was agreed to: no second question.
   await kept.getByRole('button', { name: 'Retry' }).click()
   await expect(kept).toHaveCount(0)
   expect(sent).toHaveLength(2)
   expect(p.repo.hasRef('refs/heads/half')).toBe(false)
-  // Dismissed, the last deletion is gone, also from the top bar's list of jobs.
-  await results.getByRole('button', { name: 'Dismiss' }).click()
-  await expect(results).toHaveCount(0)
-  expect(await ok<JobState[]>(human.get(`/api/projects/${p.id}/jobs`))).toEqual([])
+  // All that went can be brought back, the part of the first try too.
+  await expect(results.getByRole('button', { name: /^Copy: git/ })).toHaveCount(3)
 })
 
 test('Delete all is a job: progress, the report read again by itself, and more rows than one page', async ({

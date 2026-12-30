@@ -88,9 +88,9 @@ const githubOffer = (row: GithubRow): Offer => {
 /** The offer again, with the PR its delete found open on a branch: the dialog then says it closes. */
 function withPr(offer: Offer, result: DeleteResult): Offer {
   if (result.why?.key !== 'prAppeared') return offer
-  const { number, name } = result.why.with as { number: number; name: string }
+  const { number, name, repoId } = result.why.with as { number: number; name: string; repoId: number }
   const add = <B extends PendingRow['branches'][number]>(b: B): B =>
-    b.name !== name || b.openPrs.some((pr) => pr.number === number)
+    b.name !== name || b.repo?.id !== repoId || b.openPrs.some((pr) => pr.number === number)
       ? b
       : { ...b, openPrs: [...b.openPrs, { number, url: '' }] }
   return offer.card === 'pending'
@@ -216,18 +216,10 @@ function Cleanup() {
   })
 
   const cards = useMemo(() => cardsOf(data ?? { tickets: [], untracked: [] }), [data])
-  // Each row's last answer, newest delete first: one that stopped is in the third card until it goes.
-  const answers = useMemo(() => {
-    const latest = new Map<string, DeleteResult>()
-    for (const job of deletions)
-      for (const r of answersOf(job) ?? []) if (!latest.has(itemKey(r))) latest.set(itemKey(r), r)
-    return latest
-  }, [deletions])
+  // One that stopped is in the third card until it goes, whatever became of the job that ran it.
+  const answers = new Map((data?.stopped ?? []).map((r) => [itemKey(r), r]))
   const offers = [...cards.pending.map(pendingOffer), ...cards.github.map(githubOffer)]
-  const stopped = (o: Offer) => {
-    const answer = answers.get(o.key)
-    return answer && !answer.ok ? answer : null
-  }
+  const stopped = (o: Offer) => answers.get(o.key) ?? null
   const pending = offers.filter((o) => o.card === 'pending' && !stopped(o))
   const github = offers.filter((o) => o.card === 'github' && !stopped(o))
   const stayed: Stayed[] = [
@@ -416,7 +408,7 @@ function Cleanup() {
         </DelayedLoading>
       ) : (
         <>
-          {data && !pending.length && !github.length && <Empty>{tr('cleanup.empty')}</Empty>}
+          {data && !offers.length && !data.repos.some((r) => r.error) && <Empty>{tr('cleanup.empty')}</Empty>}
           {offerCard(tr('cleanup.pending.title'), tr('cleanup.pending.about'), pending)}
           {offerCard(tr('cleanup.github.title', { host }), tr('cleanup.github.about', { host }), github)}
           {stayed.length > 0 && (
@@ -440,17 +432,20 @@ function Cleanup() {
                     projectId={s.offer.row.ticket.projectId}
                     view={rowView}
                     action={
-                      acts && (
-                        <RetryButton
-                          pending={!!off || busy}
-                          // Only what is left, already agreed to: no second question. Anything more is asked.
-                          onClick={() =>
-                            asksNoMore(s.result, s.offer.item)
-                              ? send([s.offer])
-                              : setAsking({ offers: [s.offer], leftOut: 0 })
-                          }
-                        />
-                      )
+                      <div className="flex shrink-0">
+                        {s.result.restore.length > 0 && <CopyAll commands={s.result.restore} />}
+                        {acts && (
+                          <RetryButton
+                            pending={!!off || busy}
+                            // Only what is left, already agreed to: no second question. Anything more is asked.
+                            onClick={() =>
+                              asksNoMore(s.result, s.offer.item)
+                                ? send([s.offer])
+                                : setAsking({ offers: [s.offer], leftOut: 0 })
+                            }
+                          />
+                        )}
+                      </div>
                     }
                   >
                     <Parts offer={s.offer} view={rowView} />
@@ -604,6 +599,24 @@ function ConfirmDelete({
   )
 }
 
+/** Copies the commands that bring back what went. */
+function CopyAll({ commands }: { commands: string[] }) {
+  const { t: tr } = useTranslation()
+  return (
+    <Tip content={tr('cleanup.results.copyAll')}>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="max-sm:size-11"
+        aria-label={tr('cleanup.results.copyAll')}
+        onClick={() => void copyText(commands.join('\n'))}
+      >
+        <Copy />
+      </Button>
+    </Tip>
+  )
+}
+
 /** A delete under way: how far it is, and what it did last. */
 function Running({ job }: { job: JobState }) {
   const { t: tr } = useTranslation()
@@ -653,19 +666,7 @@ function LastDeletion({
             : countsOf(results).text}
         </p>
         <div className="flex shrink-0 items-center gap-1">
-          {commands.length > 1 && (
-            <Tip content={tr('cleanup.results.copyAll')}>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="max-sm:size-11"
-                aria-label={tr('cleanup.results.copyAll')}
-                onClick={() => void copyText(commands.join('\n'))}
-              >
-                <Copy />
-              </Button>
-            </Tip>
-          )}
+          {commands.length > 1 && <CopyAll commands={commands} />}
           <Tip content={tr('cleanup.results.dismiss')} hoverOnly>
             <Button
               variant="ghost"

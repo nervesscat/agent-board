@@ -32,6 +32,8 @@ import {
   type Refs,
   type Worktree,
 } from './git'
+import type { DeleteResult } from './cleanupActions'
+import { stopsOf } from './cleanupStops'
 import { toolProblem } from './hostTools'
 import { stoppableLinkPort } from './linkPreview'
 import { activePreviews, type ManagedPreview } from './managedPreview'
@@ -485,6 +487,8 @@ export interface LeftoverBranch {
   remoteStays: Why | null
   /** Work of it that no merge took: how many commits, null when git cannot tell. Null when it all landed, or was not looked at. */
   unmerged: { commits: number | null } | null
+  /** Also of another closed ticket that was not cancelled: its unmerged work is then not given up. */
+  alsoDone: boolean
   /** Open PRs from it, as last read from GitHub: deleting its copy there closes them. */
   openPrs: BranchPr[]
 }
@@ -533,6 +537,8 @@ export interface CleanupReport {
   }[]
   /** Why this board deletes nothing; null when it may. */
   deleteOff: string | null
+  /** The Cleanup page's rows whose delete stopped, with why, until they go (`cleanupStops.ts`). */
+  stopped: DeleteResult[]
   counts: {
     tickets: number
     workspaces: number
@@ -577,6 +583,8 @@ interface Guard {
   /** Kept on origin only: what the work of another clone of the same origin uses. */
   origin: Map<string, string>
   inUse: Map<string, number>
+  /** The closed tickets a branch is of that were not cancelled: what they never merged may be forgotten. */
+  finished: Map<string, number[]>
   paths: { path: string; ticketId: number }[]
   /** A detached worktree (by `pathKey`) a ticket in work claims, and which. */
   claims: Map<string, number>
@@ -653,25 +661,51 @@ export async function githubOwner(repoPath: string) {
  */
 export function takenUp(
   ticketId: number,
-  at: { rows: RepoRow[]; clones: RepoRow[] }[],
-  names: string[],
+  /** By repository: the branches that go there, and those whose copy on origin goes. */
+  at: { rows: RepoRow[]; clones: RepoRow[]; names: string[]; onOrigin: string[] }[],
   paths: string[],
 ): Why | null {
   const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
   if (!t || !(t.archivedAt || isClosed(kindOf(listStages(t.projectId), t.status)))) return why('reopened')
   const keys = new Set(paths.map(folderKey))
   let taken: Why | null = null
-  const keep = (name: string, _said: string, as: Why | null) => {
+  const among = (names: string[]) => (name: string, _said: string, as: Why | null) => {
     if (as && names.includes(name)) taken ??= as
   }
-  const registered = (p: string, id: number) => {
-    if (keys.has(folderKey(p))) taken ??= why('inUse', { id })
+  for (const { rows, clones, names, onOrigin } of at) {
+    workOf(rows, among(names))
+    // Another clone has branches of its own: only origin's copy is shared with it.
+    workOf(clones, among(onOrigin))
   }
-  for (const { rows, clones } of at) {
-    workOf(rows, keep, () => {}, registered)
-    workOf(clones, keep)
-  }
+  if (keys.size)
+    for (const w of openWorkspaces())
+      if (keys.has(folderKey(w.path))) taken ??= why('inUse', { id: w.ticketId })
   return taken
+}
+
+/**
+ * The folders registered on every ticket in work on the board, whichever project or repo the workspace is
+ * filed under: that is what an agent said, not where the folder is.
+ */
+function openWorkspaces(): { path: string; ticketId: number }[] {
+  const stages = new Map<number, ReturnType<typeof listStages>>()
+  return db
+    .select({
+      path: schema.workspaces.path,
+      ticketId: schema.tickets.id,
+      projectId: schema.tickets.projectId,
+      status: schema.tickets.status,
+      archivedAt: schema.tickets.archivedAt,
+    })
+    .from(schema.workspaces)
+    .innerJoin(schema.tickets, eq(schema.workspaces.ticketId, schema.tickets.id))
+    .all()
+    .filter((w) => {
+      if (!w.path || w.archivedAt) return false
+      if (!stages.has(w.projectId)) stages.set(w.projectId, listStages(w.projectId))
+      return !isClosed(kindOf(stages.get(w.projectId)!, w.status))
+    })
+    .map(({ path, ticketId }) => ({ path, ticketId }))
 }
 
 async function guardOf(repoPath: string, git: RepoGit, key: (p: string) => string): Promise<Guard> {
@@ -680,7 +714,8 @@ async function guardOf(repoPath: string, git: RepoGit, key: (p: string) => strin
   const originStays = new Map<string, Why>()
   const origin = new Map<string, string>()
   const inUse = new Map<string, number>()
-  const paths: Guard['paths'] = []
+  const paths: Guard['paths'] = openWorkspaces()
+  const finished: Guard['finished'] = new Map()
   const working: { id: number; names: string[]; chain: string[] }[] = []
   const { rows, clones, everyRepo } = await sharersOf(repoPath, git, key)
 
@@ -710,8 +745,9 @@ async function guardOf(repoPath: string, git: RepoGit, key: (p: string) => strin
     (name, id) => {
       if (!inUse.has(name)) inUse.set(name, id)
     },
-    (path, ticketId) => paths.push({ path, ticketId }),
+    () => {},
     (t) => working.push(t),
+    (name, id) => finished.set(name, [...(finished.get(name) ?? []), id]),
   )
   workOf(clones, keepOnOrigin)
   // A detached worktree at a commit of their work belongs to them, whichever project they are in.
@@ -723,7 +759,7 @@ async function guardOf(repoPath: string, git: RepoGit, key: (p: string) => strin
       if (claim) claims.set(pathKey(tree.path), claim.ticketId)
     }
   const checkouts = everyRepo.map((r) => r.repoPath)
-  return { branches, stays, origin, originStays, inUse, paths, claims, checkouts }
+  return { branches, stays, origin, originStays, inUse, finished, paths, claims, checkouts }
 }
 
 /** Rows by the ticket they are of, each ticket's in the order they came. */
@@ -803,7 +839,8 @@ function entryChain(
 /**
  * What the tickets in work and the open PRs of these repo rows use: each branch name to `keep` with
  * why, and to `using` with the ticket; each workspace path registered on one to `registered`; each
- * ticket, with its branch names and base chain, to `ticket`.
+ * ticket, with its branch names and base chain, to `ticket`; each branch of a closed ticket that was not
+ * cancelled to `finished`.
  *
  * `keep` also hears, as a closed ticket's own work sees it (`as`), why the branch stays: null for the
  * head of an open PR, which goes with its branch. And it hears the base of every closed ticket: a branch
@@ -816,6 +853,7 @@ export function workOf(
   using: (name: string, ticketId: number) => void = () => {},
   registered: (path: string, ticketId: number) => void = () => {},
   ticket: (t: { id: number; names: string[]; chain: string[] }) => void = () => {},
+  finished: (name: string, ticketId: number) => void = () => {},
 ) {
   const rowIds = new Set(rows.map((r) => r.id))
   for (const projectId of new Set(rows.map((r) => r.projectId))) {
@@ -836,18 +874,16 @@ export function workOf(
     // A ticket in work counts for each of its repos in this checkout: its branch, base and worktrees there.
     const working = all.filter((t) => !t.archivedAt && !isClosed(kindOf(stages, t.status)))
     const spaces = byTicket(
-      working.length
-        ? db
-            .select()
-            .from(schema.workspaces)
-            .where(
-              inArray(
-                schema.workspaces.ticketId,
-                working.map((t) => t.id),
-              ),
-            )
-            .all()
-        : [],
+      db
+        .select()
+        .from(schema.workspaces)
+        .where(
+          inArray(
+            schema.workspaces.ticketId,
+            all.map((t) => t.id),
+          ),
+        )
+        .all(),
     )
     // Every ticket's, not only those in work: a lane's chain goes through the tickets above it.
     const lists = ticketRepoLists(projectId, all)
@@ -867,8 +903,12 @@ export function workOf(
     }
     for (const t of all) {
       if (working.includes(t)) continue
-      for (const e of reposOf(t.id)) {
-        if (!rowIds.has(e.repoId) || !e.baseBranch) continue
+      const cancelled = kindOf(stages, t.status) === 'cancelled'
+      for (const e of workByRepo(reposOf(t.id), spaces.get(t.id) ?? [], projectRepos)) {
+        if (!rowIds.has(e.repoId)) continue
+        if (!cancelled) for (const name of e.names) finished(name, t.id)
+        // A repo it only has a workspace in has the repo's own base here, kept already.
+        if (!e.baseBranch) continue
         let above = t.parentId ? byId.get(t.parentId) : undefined
         while (above && reposOf(above.id).find((x) => x.repoId === e.repoId)?.branch !== e.baseBranch)
           above = above.parentId ? byId.get(above.parentId) : undefined
@@ -943,6 +983,7 @@ export async function combinedCleanup(
     untracked: reports.flatMap((r) => r.untracked),
     repos: reports.flatMap((r) => r.repos),
     deleteOff: deleteOff(),
+    stopped: reports.flatMap((r) => r.stopped),
     counts: {
       tickets: sum('tickets'),
       workspaces: sum('workspaces'),
@@ -1248,6 +1289,7 @@ async function leftoversOf(
             stays,
             remoteStays: alsoOnOrigin,
             unmerged,
+            alsoDone: !!kept?.finished.get(name)?.some((id) => id !== t.id),
             openPrs: remote
               ? (openPrs.get(name) ?? [])
                   .filter((p) => !p.repoId || p.repoId === repo?.id)
@@ -1449,6 +1491,7 @@ async function leftoversOf(
       github,
     })),
     deleteOff: off,
+    stopped: stopsOf(projectId, new Set(leftovers.map((t) => t.id))),
     counts: {
       tickets: leftovers.length,
       workspaces: leftovers.reduce((n, t) => n + t.workspaces.length, 0),
