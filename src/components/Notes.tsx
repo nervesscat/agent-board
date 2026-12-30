@@ -160,7 +160,7 @@ export function Notes({
               </Button>
             )}
             {!adding && (
-              <Button type="button" variant="ghost" size="sm" onClick={() => write(NEW, EMPTY)}>
+              <Button type="button" variant="outline" size="sm" onClick={() => write(NEW, EMPTY)}>
                 <Plus /> {t('notes.add')}
               </Button>
             )}
