@@ -17,6 +17,7 @@ import {
 } from '#/components/ui/alert-dialog'
 import { RoleBadge } from '#/components/Actor'
 import { InfoTip } from '#/components/InfoTip'
+import { SECTION_TITLE } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
@@ -157,7 +158,7 @@ export function AgentTokenList() {
   const now = Date.now()
   return (
     <section id="agent-tokens" className="scroll-mt-16 space-y-2" aria-labelledby="agent-tokens-title">
-      <h2 id="agent-tokens-title" className="text-sm font-medium">
+      <h2 id="agent-tokens-title" className={SECTION_TITLE}>
         {t('tokens.title')}
       </h2>
       {tokens.error && <p className="text-xs text-destructive">{errorMessage(tokens.error)}</p>}

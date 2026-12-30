@@ -16,7 +16,7 @@ import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { KindPicker } from '#/components/KindPicker'
 import { SaveState } from '#/components/SaveState'
-import { TitleTip } from '#/components/TitleTip'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { errorMessage, patch } from '#/lib/api'
 import { STALL_MINUTES, WAITING_LONG_DAYS } from '#/lib/constants'
 import { defaultTagSuggestionsFor, leadKindOf } from '#/lib/kindWords'
@@ -27,9 +27,6 @@ import { DEFAULT_TAG_SUGGESTIONS, cleanSuggestions } from '#/lib/tags'
 import { addTasks } from '#/lib/tasks'
 import { useUnsaved } from '#/lib/unsaved'
 import { useEdited } from '#/lib/useEdited'
-
-/** How the title of each of this page's sections is drawn. */
-const SECTION_TITLE = 'text-xl font-semibold tracking-tight'
 
 /** One project's settings: the project tab of the Settings page. */
 export function ProjectSettings({ id }: { id: string }) {
@@ -54,7 +51,7 @@ export function ProjectSettings({ id }: { id: string }) {
   // The lead kind names the words the sections below use (the board, the tags a reset offers).
   const lead = leadKindOf(p.kinds, p.principalKind)
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <ProjectKinds key={`kinds-${id}`} projectId={id} saved={p.kinds} principal={p.principalKind} />
       <DefaultPhases key={id} projectId={id} saved={p.defaultPhases} />
       <TagSuggestions

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { InfoTip } from '#/components/InfoTip'
-import { TitleTip } from '#/components/TitleTip'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -96,7 +96,7 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
       <TitleTip
         heading={t('stagesEditor.title')}
         about={boardSentence(lead, t, 'stagesEditor.description', 'kindWords.stagesDescription')}
-        className="text-xl font-semibold tracking-tight"
+        className={SECTION_TITLE}
       />
       <ul className="divide-y rounded-md border">
         {stages.map((s, i) => (

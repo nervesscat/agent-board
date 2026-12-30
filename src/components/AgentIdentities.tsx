@@ -4,6 +4,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { SECTION_TITLE } from '#/components/TitleTip'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -63,7 +64,7 @@ export function AgentIdentities() {
 
   return (
     <section aria-label={t('tokens.title')} className="space-y-2">
-      <h2 className="text-sm font-medium">{t('tokens.title')}</h2>
+      <h2 className={SECTION_TITLE}>{t('tokens.title')}</h2>
       {tokens.error && <p className="text-xs text-destructive">{errorMessage(tokens.error)}</p>}
       {tokens.data?.length === 0 && (
         <p className="text-xs text-muted-foreground">{t('tokens.identities.empty')}</p>

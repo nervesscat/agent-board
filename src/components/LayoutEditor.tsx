@@ -18,7 +18,7 @@ import { toast } from 'sonner'
 
 import { LAYOUT_ICONS } from '#/components/layoutIcons'
 import { SaveState } from '#/components/SaveState'
-import { TitleTip } from '#/components/TitleTip'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
@@ -180,7 +180,7 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
             components={{ lock: <Lock className="inline size-3 align-[-1px]" aria-hidden /> }}
           />
         }
-        className="text-xl font-semibold tracking-tight"
+        className={SECTION_TITLE}
       />
       <div ref={root} className="grid gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">
         <Panel icon={PanelLeft} name={t('layoutEditor.menu')} items={inArea(items, 'nav')}>

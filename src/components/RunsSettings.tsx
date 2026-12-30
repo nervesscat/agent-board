@@ -5,7 +5,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { useDiscardChanges } from '#/components/DiscardChanges'
-import { TitleTip } from '#/components/TitleTip'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -47,7 +47,7 @@ export function RunsSettings({ projectId }: { projectId: string }) {
       <TitleTip
         heading={t('runsSettings.title')}
         about={<Trans i18nKey="runsSettings.description" components={{ strong: <strong /> }} />}
-        className="text-xl font-semibold tracking-tight"
+        className={SECTION_TITLE}
       />
       {p.repos.length === 0 && <p className="text-sm text-muted-foreground">{t('runsSettings.noRepos')}</p>}
       {p.repos.map((r) => (

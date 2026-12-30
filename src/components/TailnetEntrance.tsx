@@ -17,6 +17,7 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { InfoTip } from '#/components/InfoTip'
+import { SECTION_TITLE } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
@@ -72,7 +73,7 @@ export function TailnetEntrance() {
     <section className="min-w-0 space-y-3" aria-labelledby="tailnet-title">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1">
-          <h2 id="tailnet-title" className="text-sm font-medium">
+          <h2 id="tailnet-title" className={SECTION_TITLE}>
             {t('tailnet.title')}
           </h2>
           <InfoTip label={t('infoTip.about', { name: t('tailnet.title') })} text={t('tailnet.text')} />

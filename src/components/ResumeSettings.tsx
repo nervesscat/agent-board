@@ -8,7 +8,7 @@ import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { Tip } from '#/components/ui/tooltip'
-import { TitleTip } from '#/components/TitleTip'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { errorMessage, get, patch, put } from '#/lib/api'
 import { stamp } from '#/lib/format'
 import { useProject } from '#/lib/project'
@@ -77,7 +77,7 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
       <TitleTip
         heading={t('resumeSettings.title')}
         about={t('resumeSettings.about')}
-        className="text-xl font-semibold tracking-tight"
+        className={SECTION_TITLE}
       />
       <div
         className="flex flex-wrap items-center gap-2"

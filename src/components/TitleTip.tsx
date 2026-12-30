@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { InfoTip } from '#/components/InfoTip'
 import { cn } from '#/lib/utils'
 
+/** How the title of a section is drawn on the pages made of sections: both tabs of Settings, and Connect an agent. */
+export const SECTION_TITLE = 'text-base font-semibold'
+
 /**
  * A heading with what it stands for behind one icon beside it, instead of a paragraph under it. The icon is outside the
  * heading, so the heading is named by its own words alone.

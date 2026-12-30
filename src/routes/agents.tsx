@@ -10,7 +10,7 @@ import { BackToModule } from '#/components/BackToModule'
 import { AgentPicker, CopyBlock } from '#/components/AgentPicker'
 import { AgentNameField, AgentTokenList, useAgentToken } from '#/components/AgentTokens'
 import { InfoTip } from '#/components/InfoTip'
-import { TitleTip } from '#/components/TitleTip'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { SkillInstallButton, useSkillToken } from '#/components/SkillInstall'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
@@ -241,7 +241,7 @@ function ConnectAgents() {
       </div>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-medium">{t('connect.step1.title')}</h2>
+        <h2 className={SECTION_TITLE}>{t('connect.step1.title')}</h2>
         {mode === 'automatic' ? (
           <>
             <McpStatusLine
@@ -290,7 +290,7 @@ function ConnectAgents() {
                 components={{ code: <code /> }}
               />
             }
-            className="text-sm font-medium"
+            className={SECTION_TITLE}
           />
           <p className="text-xs text-muted-foreground">{t('connect.install.replaces')}</p>
           {/* Keyed by the CLI and the address: the install answer is reset when the address choice changes. */}
@@ -326,7 +326,7 @@ function ConnectAgents() {
                     components={{ code: <code /> }}
                   />
                 }
-                className="text-sm font-medium"
+                className={SECTION_TITLE}
               />
               <Tabs value={shell} onValueChange={(v) => pickShell(v as Shell)}>
                 <TabsList>
@@ -435,7 +435,7 @@ function ConnectAgents() {
                     )}
                   </>
                 }
-                className="text-sm font-medium"
+                className={SECTION_TITLE}
               />
               <SkillInstallButton
                 kind="review-skills"

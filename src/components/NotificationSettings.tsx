@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { InfoTip } from '#/components/InfoTip'
-import { TitleTip } from '#/components/TitleTip'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { Switch } from '#/components/ui/switch'
 import { ALERT_GROUPS } from '#/lib/alerts'
 import { alertGroupLabel } from '#/lib/alertText'
@@ -43,7 +43,7 @@ export function NotificationSettings({ projectId }: { projectId: string }) {
       <TitleTip
         heading={tr('notificationSettings.title')}
         about={tr('notificationSettings.intro')}
-        className="text-xl font-semibold tracking-tight"
+        className={SECTION_TITLE}
       />
       {data === undefined ? null : (
         <div className="space-y-4">

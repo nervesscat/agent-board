@@ -18,6 +18,7 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { InfoTip } from '#/components/InfoTip'
+import { SECTION_TITLE } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
 import { del, errorMessage, get, post } from '#/lib/api'
 import { shared } from '#/i18n'
@@ -83,7 +84,7 @@ export function Devices() {
     <section className="space-y-3" aria-labelledby="devices-title">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1">
-          <h2 id="devices-title" className="text-sm font-medium">
+          <h2 id="devices-title" className={SECTION_TITLE}>
             {t('devices.title')}
           </h2>
           <InfoTip label={t('infoTip.about', { name: t('devices.title') })} text={t('devices.text')} />

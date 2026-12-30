@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { InfoTip } from '#/components/InfoTip'
-import { TitleTip } from '#/components/TitleTip'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -58,8 +58,8 @@ export function ReportsSettings() {
   // A failed read says so, with a way to read again; the section stays, so the page never loses it.
   if (query.isError && !query.data)
     return (
-      <section id="reports" className="scroll-mt-16 space-y-2">
-        <h2 className="text-sm font-medium">{t('settings.board.reports.title')}</h2>
+      <section id="reports" className="scroll-mt-16 space-y-3">
+        <h2 className={SECTION_TITLE}>{t('settings.board.reports.title')}</h2>
         <p role="alert" className="text-sm text-destructive">
           {errorMessage(query.error)}
         </p>
@@ -71,8 +71,8 @@ export function ReportsSettings() {
   // While the settings load, the section keeps its heading and says in words what it waits for.
   if (!query.data)
     return (
-      <section id="reports" className="scroll-mt-16 space-y-2">
-        <h2 className="text-sm font-medium">{t('settings.board.reports.title')}</h2>
+      <section id="reports" className="scroll-mt-16 space-y-3">
+        <h2 className={SECTION_TITLE}>{t('settings.board.reports.title')}</h2>
         <p role="status" className="text-sm text-muted-foreground">
           {t('loading.reportSettings')}
         </p>
@@ -80,11 +80,11 @@ export function ReportsSettings() {
     )
   const s = query.data
   return (
-    <section id="reports" className="scroll-mt-16 space-y-2">
+    <section id="reports" className="scroll-mt-16 space-y-3">
       <TitleTip
         heading={t('settings.board.reports.title')}
         about={t('settings.board.reports.text')}
-        className="text-sm font-medium"
+        className={SECTION_TITLE}
       />
       <RemoteDesktopNote />
       <div className="flex items-center justify-between gap-3 py-1">

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { SECTION_TITLE } from '#/components/TitleTip'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -85,7 +86,7 @@ export function LookPicker() {
 
   return (
     <section id="look" className="scroll-mt-16 space-y-3">
-      <h2 className="text-sm font-medium">{t('settings.board.look.title')}</h2>
+      <h2 className={SECTION_TITLE}>{t('settings.board.look.title')}</h2>
 
       <div className="space-y-2">
         <Label htmlFor="look-colour" className="text-sm">

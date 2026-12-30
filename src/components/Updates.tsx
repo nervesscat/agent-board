@@ -6,6 +6,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { InfoTip } from '#/components/InfoTip'
+import { SECTION_TITLE } from '#/components/TitleTip'
 import { Markdown } from '#/components/Markdown'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
@@ -100,7 +101,7 @@ export function Updates() {
   return (
     <section id="updates" className="scroll-mt-16 space-y-3" aria-labelledby="updates-title">
       <div className="flex items-center gap-1">
-        <h2 id="updates-title" className="text-sm font-medium">
+        <h2 id="updates-title" className={SECTION_TITLE}>
           {t('updates.title')}
         </h2>
         {about && <InfoTip label={t('infoTip.about', { name: t('updates.title') })} text={about} />}
