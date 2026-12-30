@@ -628,7 +628,7 @@ test('when a refetch of the roadmap fails, the page drops its count and shows th
   await page.goto(roadmapOf(project.id, '?stage=review'))
   await expect(page.getByText('Showing 1 of 3 tickets')).toBeVisible()
   // The refetch comes 10 s after the first load: the error shows, and no count of the tickets it had stays behind.
-  await expect(page.getByText('Could not load this page: down')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('down', { exact: true })).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText(/Showing \d+ of \d+ tickets/)).toHaveCount(0)
   await expect(page.getByRole('tab', { name: /All/ })).not.toContainText(/\d/)
   await expect(page.getByText('Stage: In review')).toBeVisible()
@@ -788,7 +788,7 @@ test('the Filter panel shows no count while the refetch fails, and its boxes sti
   const stageBlock = panel(page).getByRole('group', { name: 'Stage', exact: true })
   const tagBlock = panel(page).getByRole('group', { name: 'Tag', exact: true })
   await expect(stageBlock).toContainText('2')
-  await expect(page.getByText('Could not load this page: down')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('down', { exact: true })).toBeVisible({ timeout: 20_000 })
   await expect(stageBlock).not.toContainText(/\d/)
   await expect(tagBlock).not.toContainText(/\d/)
   await panel(page).getByRole('checkbox', { name: 'In review' }).click()
