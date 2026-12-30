@@ -109,7 +109,7 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { Badge } from '#/components/ui/badge'
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Switch } from '#/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
@@ -2582,7 +2582,7 @@ function StepNav({
           params={{ id: projectId, ticketId: String(to.id) }}
           search={search}
           state={state}
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border hover:bg-muted hover:text-foreground"
+          className={buttonVariants({ variant: 'outline', size: 'icon-sm' })}
           aria-label={tr(dir === 'prev' ? 'ticketPage.previousNoun' : 'ticketPage.nextNoun', { noun })}
           aria-keyshortcuts={dir === 'prev' ? '[' : ']'}
         >
@@ -2590,7 +2590,12 @@ function StepNav({
         </Link>
       </Tip>
     ) : (
-      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border opacity-40">
+      <span
+        className={cn(
+          buttonVariants({ variant: 'outline', size: 'icon-sm' }),
+          'pointer-events-none opacity-50',
+        )}
+      >
         {icon}
       </span>
     )

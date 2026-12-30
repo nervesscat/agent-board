@@ -98,7 +98,7 @@ export function DayPicker({ date, onDate }: { date: string; onDate: (date: strin
     <div className="ml-auto flex items-center gap-1">
       <Tip content={t('daily.previousDay')}>
         <Button
-          variant="ghost"
+          variant="outline"
           size="icon-sm"
           aria-label={t('daily.previousDay')}
           onClick={() => onDate(shiftDate(date, -1))}
@@ -111,7 +111,7 @@ export function DayPicker({ date, onDate }: { date: string; onDate: (date: strin
       <Tip content={t('daily.nextDay')}>
         <span className="inline-flex">
           <Button
-            variant="ghost"
+            variant="outline"
             size="icon-sm"
             aria-label={t('daily.nextDay')}
             onClick={() => onDate(shiftDate(date, 1))}
