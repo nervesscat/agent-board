@@ -425,8 +425,7 @@ function runOf(
   const alone = !handEv && runKindOf(named, known) === null && ['builder', 'maker'].includes(reported)
   const subject = alone ? agent : named
   const kind = runKindOf(subject, known) ?? runNameSegment(subject)
-  if (kind !== reported)
-    throw new HttpError(400, `run ${runId} is a run of ${subject}, not of ${agent}`)
+  if (kind !== reported) throw new HttpError(400, `run ${runId} is a run of ${subject}, not of ${agent}`)
   const keyOf = runKeyOf(events)
   const span = spanEv ? timeline.spans.find((s) => s.id === spanEv.id) : undefined
   const start = span?.start ?? handEv?.at ?? ev.at
