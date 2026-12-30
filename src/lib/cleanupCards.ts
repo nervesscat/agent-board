@@ -41,6 +41,8 @@ export interface KeptRow {
   projectId: number
   kind: 'branch' | 'github' | 'worktree' | 'workspace'
   name: string
+  /** Where a workspace's folder is: its name alone does not say. */
+  path?: string
   repo: string | null
   why: Why
 }
@@ -108,7 +110,7 @@ export function keptRows(ticket: LeftoverTicket): KeptRow[] {
       tree.stays && !branch.stays ? [row('worktree', tree.path, branch.repo, tree.stays)] : [],
     ),
     ...ticket.entries.flatMap((e) =>
-      e.stays ? [{ ...row('workspace', e.name, null, e.stays), id: `workspace:${e.id}` }] : [],
+      e.stays ? [{ ...row('workspace', e.name, null, e.stays), id: `workspace:${e.id}`, path: e.path }] : [],
     ),
   ]
 }

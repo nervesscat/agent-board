@@ -272,7 +272,7 @@ export function KeptParts({ row, view }: { row: KeptRow; view: RowView }) {
   const Icon = row.kind === 'worktree' ? FolderGit2 : row.kind === 'workspace' ? FolderX : GitBranch
   return (
     <div className={PARTS}>
-      <Tip content={row.name}>
+      <Tip content={row.path || row.name}>
         <span className="inline-flex max-w-full min-w-0 items-center gap-1 font-mono text-foreground sm:max-w-80">
           <Icon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
           <CutPath path={row.name} />
