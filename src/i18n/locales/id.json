@@ -1909,12 +1909,7 @@
       "prs": {
         "title": "Antrean PR",
         "subtitle": "Pull request untuk ditinjau dan yang menunggu orang lain",
-        "keywords": "pr, pull request, tinjauan, merge, prs, reviews"
-      },
-      "reviews": {
-        "title": "Tinjauan",
-        "subtitle": "Hasil tinjauan, di antrean PR",
-        "keywords": "putusan, temuan, hasil tinjauan, pr, verdict, findings, review results"
+        "keywords": "pr, pull request, tinjauan, merge, prs, reviews, putusan, temuan, hasil tinjauan, verdict, findings, review results"
       },
       "previews": {
         "title": "Preview",
@@ -1948,7 +1943,7 @@
       },
       "instructions": {
         "title": "Instruksi",
-        "subtitle": "Pengaturan: yang dibaca setiap agen",
+        "subtitle": "Yang dibaca setiap agen",
         "keywords": "pengaturan, aturan, tata letak, fase, tahap, eksekusi, settings, rules, layout, phases, stages, runs"
       },
       "home": {

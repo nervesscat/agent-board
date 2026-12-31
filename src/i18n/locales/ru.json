@@ -2074,12 +2074,7 @@
       "prs": {
         "title": "Очередь PR",
         "subtitle": "Pull request на ревью и ждущие других",
-        "keywords": "pr, pull request, ревью, влить, merge"
-      },
-      "reviews": {
-        "title": "Ревью",
-        "subtitle": "Результаты ревью, в очереди PR",
-        "keywords": "вердикт, находки, результаты ревью, pr, review"
+        "keywords": "pr, pull request, ревью, влить, merge, вердикт, находки, результаты ревью, review"
       },
       "previews": {
         "title": "Превью",
@@ -2113,7 +2108,7 @@
       },
       "instructions": {
         "title": "Инструкции",
-        "subtitle": "Настройки: что читает каждый агент",
+        "subtitle": "Что читает каждый агент",
         "keywords": "настройки, настройки проекта, правила, раскладка, фазы, этапы, запуски, settings"
       },
       "home": {

@@ -2074,12 +2074,7 @@
       "prs": {
         "title": "Kolejka PR",
         "subtitle": "Pull requesty do recenzji i oczekujące na innych",
-        "keywords": "pr, pull requesty, recenzje, merge"
-      },
-      "reviews": {
-        "title": "Recenzje",
-        "subtitle": "Wyniki recenzji, w kolejce PR",
-        "keywords": "werdykt, znaleziska, wyniki recenzji, pr"
+        "keywords": "pr, pull requesty, recenzje, merge, werdykt, znaleziska, wyniki recenzji"
       },
       "previews": {
         "title": "Podglądy",
@@ -2113,7 +2108,7 @@
       },
       "instructions": {
         "title": "Instrukcje",
-        "subtitle": "Ustawienia: to, co czyta każdy agent",
+        "subtitle": "To, co czyta każdy agent",
         "keywords": "ustawienia, ustawienia projektu, reguły, układ, fazy, etapy, uruchomienia"
       },
       "home": {

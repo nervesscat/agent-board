@@ -1964,12 +1964,7 @@
       "prs": {
         "title": "PR-Warteschlange",
         "subtitle": "Pull Requests zum Prüfen und solche, die auf andere warten",
-        "keywords": "prs, pull requests, reviews, merge"
-      },
-      "reviews": {
-        "title": "Reviews",
-        "subtitle": "Review-Ergebnisse, in der PR-Warteschlange",
-        "keywords": "urteil, befunde, review-ergebnisse, prs, verdict, findings"
+        "keywords": "prs, pull requests, reviews, merge, urteil, befunde, review-ergebnisse, verdict, findings"
       },
       "previews": {
         "title": "Previews",
@@ -2003,7 +1998,7 @@
       },
       "instructions": {
         "title": "Anweisungen",
-        "subtitle": "Einstellungen: was jeder Agent liest",
+        "subtitle": "Was jeder Agent liest",
         "keywords": "einstellungen, projekteinstellungen, regeln, layout, phasen, stufen, runs, settings"
       },
       "home": {

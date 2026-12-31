@@ -1964,12 +1964,7 @@
       "prs": {
         "title": "File des PR",
         "subtitle": "Pull requests à revoir et en attente d’autres",
-        "keywords": "prs, pull requests, revues, merge, fusion"
-      },
-      "reviews": {
-        "title": "Revues",
-        "subtitle": "Résultats de revue, dans la file des PR",
-        "keywords": "verdict, constats, résultats de revue, prs, reviews"
+        "keywords": "prs, pull requests, revues, merge, fusion, verdict, constats, résultats de revue, reviews"
       },
       "previews": {
         "title": "Previews",
@@ -2003,7 +1998,7 @@
       },
       "instructions": {
         "title": "Instructions",
-        "subtitle": "Paramètres : ce que lit chaque agent",
+        "subtitle": "Ce que lit chaque agent",
         "keywords": "paramètres, paramètres du projet, règles, disposition, phases, étapes, exécutions, settings"
       },
       "home": {

@@ -1964,12 +1964,7 @@
       "prs": {
         "title": "PR कतार",
         "subtitle": "रिव्यू के लिए और दूसरों की प्रतीक्षा वाले pull request",
-        "keywords": "prs, pull requests, रिव्यू, merge"
-      },
-      "reviews": {
-        "title": "रिव्यू",
-        "subtitle": "रिव्यू नतीजे, PR कतार में",
-        "keywords": "verdict, निष्कर्ष, रिव्यू नतीजे, findings, prs"
+        "keywords": "prs, pull requests, रिव्यू, merge, verdict, निष्कर्ष, रिव्यू नतीजे, findings"
       },
       "previews": {
         "title": "Preview",
@@ -2003,7 +1998,7 @@
       },
       "instructions": {
         "title": "निर्देश",
-        "subtitle": "सेटिंग्स: जो हर एजेंट पढ़ता है",
+        "subtitle": "जो हर एजेंट पढ़ता है",
         "keywords": "सेटिंग्स, प्रोजेक्ट सेटिंग्स, नियम, लेआउट, फ़ेज़, चरण, रन, settings, rules, layout, phases, stages, runs"
       },
       "home": {

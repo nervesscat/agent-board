@@ -1964,12 +1964,7 @@
       "prs": {
         "title": "PR সারি",
         "subtitle": "রিভিউ করার ও অন্যের অপেক্ষার pull request",
-        "keywords": "pr, pull request, রিভিউ, merge"
-      },
-      "reviews": {
-        "title": "রিভিউ",
-        "subtitle": "রিভিউয়ের ফলাফল, PR সারিতে",
-        "keywords": "verdict, ফলাফল, রিভিউ, pr, findings"
+        "keywords": "pr, pull request, রিভিউ, merge, verdict, ফলাফল, findings"
       },
       "previews": {
         "title": "Preview",
@@ -2003,7 +1998,7 @@
       },
       "instructions": {
         "title": "নির্দেশনা",
-        "subtitle": "সেটিংস: প্রতিটি এজেন্ট যা পড়ে",
+        "subtitle": "প্রতিটি এজেন্ট যা পড়ে",
         "keywords": "সেটিংস, প্রজেক্ট সেটিংস, নিয়ম, বিন্যাস, পর্ব, ধাপ, রান, settings, layout"
       },
       "home": {

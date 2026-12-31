@@ -1964,12 +1964,7 @@
       "prs": {
         "title": "PR క్యూ",
         "subtitle": "రివ్యూ చేయాల్సిన, ఇతరుల కోసం వేచి ఉన్న pull requestలు",
-        "keywords": "prs, pull requests, రివ్యూలు, merge"
-      },
-      "reviews": {
-        "title": "రివ్యూలు",
-        "subtitle": "రివ్యూ ఫలితాలు, PR క్యూలో",
-        "keywords": "verdict, findings, రివ్యూ ఫలితాలు, prs"
+        "keywords": "prs, pull requests, రివ్యూలు, merge, verdict, findings, రివ్యూ ఫలితాలు"
       },
       "previews": {
         "title": "Previews",
@@ -2003,7 +1998,7 @@
       },
       "instructions": {
         "title": "సూచనలు",
-        "subtitle": "సెట్టింగ్‌లు: ప్రతి ఏజెంట్ చదివేది",
+        "subtitle": "ప్రతి ఏజెంట్ చదివేది",
         "keywords": "సెట్టింగ్‌లు, ప్రాజెక్ట్ సెట్టింగ్‌లు, నియమాలు, లేఅవుట్, ఫేజ్‌లు, దశలు, settings, rules, layout, phases, stages, runs"
       },
       "home": {

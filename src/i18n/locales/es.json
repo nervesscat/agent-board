@@ -1964,12 +1964,7 @@
       "prs": {
         "title": "Cola de PR",
         "subtitle": "PR por revisar y a la espera de otros",
-        "keywords": "prs, pull requests, revisiones, merge, reviews"
-      },
-      "reviews": {
-        "title": "Revisiones",
-        "subtitle": "Resultados de revisión, en la cola de PR",
-        "keywords": "veredicto, hallazgos, resultados de revisión, prs, verdict, findings, review results"
+        "keywords": "prs, pull requests, revisiones, merge, reviews, veredicto, hallazgos, resultados de revisión, verdict, findings, review results"
       },
       "previews": {
         "title": "Previews",
@@ -2003,7 +1998,7 @@
       },
       "instructions": {
         "title": "Instrucciones",
-        "subtitle": "Ajustes: lo que lee cada agente",
+        "subtitle": "Lo que lee cada agente",
         "keywords": "ajustes, ajustes del proyecto, reglas, diseño, fases, etapas, ejecuciones, settings, project settings, rules, layout, phases, stages, runs"
       },
       "home": {

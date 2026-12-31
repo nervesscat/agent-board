@@ -1964,12 +1964,7 @@
       "prs": {
         "title": "PR रांग",
         "subtitle": "रिव्ह्यू करायचे आणि इतरांची वाट पाहणारे pull request",
-        "keywords": "prs, pull requests, reviews, merge, रिव्ह्यू"
-      },
-      "reviews": {
-        "title": "रिव्ह्यू",
-        "subtitle": "रिव्ह्यू निकाल, PR रांगेत",
-        "keywords": "verdict, findings, review results, prs, निकाल, निष्कर्ष"
+        "keywords": "prs, pull requests, reviews, merge, रिव्ह्यू, verdict, findings, review results, निकाल, निष्कर्ष"
       },
       "previews": {
         "title": "Previews",
@@ -2003,7 +1998,7 @@
       },
       "instructions": {
         "title": "निर्देश",
-        "subtitle": "सेटिंग्ज: प्रत्येक एजंट जे वाचतो",
+        "subtitle": "प्रत्येक एजंट जे वाचतो",
         "keywords": "settings, project settings, rules, layout, phases, stages, runs, सेटिंग्ज, नियम"
       },
       "home": {

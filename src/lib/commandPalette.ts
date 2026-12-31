@@ -39,6 +39,8 @@ export interface PaletteItem {
   title: string
   /** The line above the subtitle: a lane's parent, by number and title. */
   parent?: string
+  /** Whose it is, when the box searches several projects. */
+  project?: string
   /** What it is, in a few words: it is found by them, and they show where they tell something (`shownSubtitle`). */
   subtitle?: string
   /** Words the item is found by beyond its title. */

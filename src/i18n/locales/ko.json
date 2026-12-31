@@ -1909,12 +1909,7 @@
       "prs": {
         "title": "PR 대기열",
         "subtitle": "리뷰할 풀 리퀘스트와 다른 사람을 기다리는 것",
-        "keywords": "pr, 풀 리퀘스트, 리뷰, 병합"
-      },
-      "reviews": {
-        "title": "리뷰",
-        "subtitle": "PR 대기열의 리뷰 결과",
-        "keywords": "판정, 발견 사항, 리뷰 결과, pr"
+        "keywords": "pr, 풀 리퀘스트, 리뷰, 병합, 판정, 발견 사항, 리뷰 결과"
       },
       "previews": {
         "title": "미리보기",
@@ -1948,7 +1943,7 @@
       },
       "instructions": {
         "title": "지침",
-        "subtitle": "설정: 모든 에이전트가 읽는 내용",
+        "subtitle": "모든 에이전트가 읽는 내용",
         "keywords": "설정, 프로젝트 설정, 규칙, 레이아웃, 단계, 실행"
       },
       "home": {

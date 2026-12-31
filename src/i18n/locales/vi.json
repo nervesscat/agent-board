@@ -1909,12 +1909,7 @@
       "prs": {
         "title": "Hàng đợi PR",
         "subtitle": "PR cần review và PR đang chờ người khác",
-        "keywords": "pr, pull request, review, merge"
-      },
-      "reviews": {
-        "title": "Review",
-        "subtitle": "Kết quả review, trong hàng đợi PR",
-        "keywords": "kết luận, phát hiện, kết quả review, pr, verdict"
+        "keywords": "pr, pull request, review, merge, kết luận, phát hiện, kết quả review, verdict"
       },
       "previews": {
         "title": "Preview",
@@ -1948,7 +1943,7 @@
       },
       "instructions": {
         "title": "Hướng dẫn",
-        "subtitle": "Cài đặt: điều mọi agent đọc",
+        "subtitle": "Điều mọi agent đọc",
         "keywords": "cài đặt, cài đặt dự án, quy tắc, bố cục, giai đoạn, cột, lượt chạy, settings"
       },
       "home": {

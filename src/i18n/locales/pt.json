@@ -1964,12 +1964,7 @@
       "prs": {
         "title": "Fila de PRs",
         "subtitle": "Pull requests para revisar e esperando outras pessoas",
-        "keywords": "prs, pull requests, revisões, merge"
-      },
-      "reviews": {
-        "title": "Revisões",
-        "subtitle": "Resultados de revisão, na fila de PRs",
-        "keywords": "veredito, achados, resultados de revisão, prs"
+        "keywords": "prs, pull requests, revisões, merge, veredito, achados, resultados de revisão"
       },
       "previews": {
         "title": "Previews",
@@ -2003,7 +1998,7 @@
       },
       "instructions": {
         "title": "Instruções",
-        "subtitle": "Configurações: o que todo agente lê",
+        "subtitle": "O que todo agente lê",
         "keywords": "configurações, configurações do projeto, regras, layout, fases, etapas, execuções"
       },
       "home": {

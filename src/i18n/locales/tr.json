@@ -1964,12 +1964,7 @@
       "prs": {
         "title": "PR kuyruğu",
         "subtitle": "İncelenecek ve başkalarını bekleyen pull request'ler",
-        "keywords": "pr, pull request, inceleme, merge, review"
-      },
-      "reviews": {
-        "title": "İncelemeler",
-        "subtitle": "İnceleme sonuçları, PR kuyruğunda",
-        "keywords": "karar, bulgular, inceleme sonuçları, pr, verdict, findings"
+        "keywords": "pr, pull request, inceleme, merge, review, incelemeler, karar, bulgular, inceleme sonuçları, verdict, findings"
       },
       "previews": {
         "title": "Preview'lar",
@@ -2003,7 +1998,7 @@
       },
       "instructions": {
         "title": "Talimatlar",
-        "subtitle": "Ayarlar: her ajanın okuduğu",
+        "subtitle": "Her ajanın okuduğu",
         "keywords": "ayarlar, proje ayarları, kurallar, düzen, fazlar, aşamalar, çalıştırmalar, settings, instructions"
       },
       "home": {

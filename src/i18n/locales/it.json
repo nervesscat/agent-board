@@ -1964,12 +1964,7 @@
       "prs": {
         "title": "Coda PR",
         "subtitle": "Pull request da rivedere e in attesa di altri",
-        "keywords": "pr, pull request, revisioni, merge, review"
-      },
-      "reviews": {
-        "title": "Revisioni",
-        "subtitle": "Risultati delle revisioni, nella coda PR",
-        "keywords": "verdetto, problemi, risultati delle revisioni, pr, review"
+        "keywords": "pr, pull request, revisioni, merge, review, verdetto, problemi, risultati delle revisioni"
       },
       "previews": {
         "title": "Preview",
@@ -2003,7 +1998,7 @@
       },
       "instructions": {
         "title": "Istruzioni",
-        "subtitle": "Impostazioni: ciò che ogni agente legge",
+        "subtitle": "Ciò che ogni agente legge",
         "keywords": "impostazioni, impostazioni del progetto, regole, layout, fasi, colonne, esecuzioni, settings"
       },
       "home": {

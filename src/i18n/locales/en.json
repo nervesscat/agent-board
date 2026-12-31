@@ -1964,12 +1964,7 @@
       "prs": {
         "title": "PR queue",
         "subtitle": "Pull requests to review and waiting on others",
-        "keywords": "prs, pull requests, reviews, merge"
-      },
-      "reviews": {
-        "title": "Reviews",
-        "subtitle": "Review results, in the PR queue",
-        "keywords": "verdict, findings, review results, prs"
+        "keywords": "prs, pull requests, reviews, merge, verdict, findings, review results"
       },
       "previews": {
         "title": "Previews",
@@ -2003,7 +1998,7 @@
       },
       "instructions": {
         "title": "Instructions",
-        "subtitle": "Settings: what every agent reads",
+        "subtitle": "What every agent reads",
         "keywords": "settings, project settings, rules, layout, phases, stages, runs"
       },
       "home": {

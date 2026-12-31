@@ -1909,12 +1909,7 @@
       "prs": {
         "title": "PR 队列",
         "subtitle": "待评审和等待他人的 pull request",
-        "keywords": "pr, pull request, 评审, 合并, review, merge"
-      },
-      "reviews": {
-        "title": "评审",
-        "subtitle": "PR 队列中的评审结果",
-        "keywords": "裁决, 发现, 评审结果, verdict, findings"
+        "keywords": "pr, pull request, 评审, 合并, review, merge, 裁决, 发现, 评审结果, verdict, findings"
       },
       "previews": {
         "title": "Previews",
@@ -1948,7 +1943,7 @@
       },
       "instructions": {
         "title": "说明",
-        "subtitle": "设置：每个智能体都会读到的内容",
+        "subtitle": "每个智能体都会读到的内容",
         "keywords": "设置, 项目设置, 规则, 布局, 环节, 阶段, 运行, settings, rules, layout"
       },
       "home": {

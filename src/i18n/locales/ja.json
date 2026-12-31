@@ -1909,12 +1909,7 @@
       "prs": {
         "title": "PRキュー",
         "subtitle": "レビュー待ちと他者待ちのプルリクエスト",
-        "keywords": "pr, プルリクエスト, レビュー, マージ, pull requests"
-      },
-      "reviews": {
-        "title": "レビュー",
-        "subtitle": "PRキューにあるレビュー結果",
-        "keywords": "判定, 指摘, レビュー結果, pr, review"
+        "keywords": "pr, プルリクエスト, レビュー, マージ, pull requests, 判定, 指摘, レビュー結果, review"
       },
       "previews": {
         "title": "プレビュー",
@@ -1948,7 +1943,7 @@
       },
       "instructions": {
         "title": "指示",
-        "subtitle": "設定: すべてのエージェントが読む内容",
+        "subtitle": "すべてのエージェントが読む内容",
         "keywords": "設定, プロジェクト設定, ルール, レイアウト, フェーズ, ステージ, 実行, instructions"
       },
       "home": {
