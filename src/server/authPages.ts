@@ -192,6 +192,13 @@ const form = document.getElementById('form')
 const message = document.getElementById('message')
 form?.addEventListener('submit', async (event) => {
   event.preventDefault()
+  // An empty field is named here, in the page's words, not in the browser's own bubble.
+  const empty = [...form.querySelectorAll('input[required]')].find((input) => !input.value.trim())
+  if (empty) {
+    message.textContent = texts.fillFirst.replace('%s', empty.labels[0].textContent)
+    empty.focus()
+    return
+  }
   const button = form.querySelector('button')
   button.disabled = true
   message.textContent = ''
@@ -231,7 +238,11 @@ const jsonForScript = (value: unknown) =>
 
 function page(language: Language, title: string, body: string, status = 200): Response {
   const t = translator(language)
-  const texts = { noPasskeys: t('signIn.noPasskeys'), promptClosed: t('signIn.promptClosed') }
+  const texts = {
+    noPasskeys: t('signIn.noPasskeys'),
+    promptClosed: t('signIn.promptClosed'),
+    fillFirst: t('common.fillFirst', { fields: '%s' }),
+  }
   const html = `<!doctype html>
 <html lang="${language}">
 <head>
@@ -299,7 +310,7 @@ function setupPage(request: Request, site: SignInSite): Response {
     `<h1>${escape(t('signIn.setupHeading'))}</h1>
 <p>${escape(t('signIn.setupIntro'))}</p>
 <p>${escape(t('signIn.passkeyHelp'))}</p>
-<form id="form" data-flow="setup" data-next="/">
+<form id="form" novalidate data-flow="setup" data-next="/">
 <label for="name">${escape(t('signIn.nameLabel'))}</label>
 <input id="name" name="name" required maxlength="80" value="${escape(lastHuman() ?? '')}" autocomplete="off" autofocus>
 <label for="device">${escape(t('signIn.deviceLabel'))}</label>
@@ -357,7 +368,7 @@ function enrollPage(request: Request, site: SignInSite): Response {
     `<h1>${escape(t('signIn.enrollHeading'))}</h1>
 <p>${t('signIn.enrollIntro', { name: escape(getAccount()!.name) })}</p>
 <p>${escape(t('signIn.passkeyHelp'))}</p>
-<form id="form" data-flow="enrol" data-code="${escape(code)}" data-next="/">
+<form id="form" novalidate data-flow="enrol" data-code="${escape(code)}" data-next="/">
 <label for="device">${escape(t('signIn.deviceLabel'))}</label>
 <input id="device" name="device" required maxlength="60" placeholder="${escape(t('signIn.devicePlaceholder'))}" autocomplete="off" autofocus>
 <button type="submit">${escape(t('signIn.createPasskey'))}</button>

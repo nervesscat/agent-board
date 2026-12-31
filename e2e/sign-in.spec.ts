@@ -115,6 +115,11 @@ test('first boot: the board lands on /setup and gives no data before the account
 
 test('setup creates the account and its passkey, signs the browser in, and is refused after', async () => {
   const { page } = host
+  // No name: the page says so itself, in its own words, and nothing is sent.
+  await page.getByLabel('Your name on the board').fill('')
+  await page.getByRole('button', { name: 'Create passkey' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Fill in first: Your name on the board')
+  await expect(page.getByLabel('Your name on the board')).toBeFocused()
   await page.getByLabel('Your name on the board').fill('Enrique')
   await page.getByLabel('This device').fill('E2E desktop')
   await page.getByRole('button', { name: 'Create passkey' }).click()
