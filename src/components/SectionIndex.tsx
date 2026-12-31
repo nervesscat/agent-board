@@ -114,17 +114,14 @@ export function SectionList({ sections, reading, onPick, className }: Props) {
   )
 }
 
-/**
- * Over the page, where there is not: one row, as the page picker of a project is on a phone. Its place is kept while
- * the sections are still being read, so the page does not move down when they are.
- */
+/** Over the page, where there is not: one row, as the page picker of a project is on a phone. */
 export function SectionPicker({ sections, onPick, className }: Props) {
   const { t } = useTranslation()
   const go = useGo(onPick)
+  if (sections.length < 2) return null
   return (
     <div className={className}>
       <Select
-        disabled={!sections.length}
         value={null}
         onValueChange={(id: string | null) => id && go(id)}
         items={Object.fromEntries(sections.map((s) => [s.id, s.title]))}
