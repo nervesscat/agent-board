@@ -5,7 +5,7 @@ import { localDate, shiftDate } from '#/lib/format'
 import { isoWeekday, periodLabel } from '#/lib/reports'
 import { LOOK_SLUGS } from '#/themes'
 import { inDatabase } from './db'
-import { expect, ok, seedProject, test } from './fixtures'
+import { expect, ok, seedProject, test, tooltip } from './fixtures'
 
 // A daily report left missing shows its reminder on every later test's pages once its shift has ended,
 // so each test here turns its project's reports off when it is done (as `quiet()` does in dailyPage.ts).
@@ -109,9 +109,14 @@ test('a month of daily reports: done, missing and off days, a day opens, the jum
   await expect(page.getByRole('region', { name: 'Activity' })).toContainText('1 action')
 
   // The nearest missing period after the one on show is the Tuesday after it.
-  await calendar.getByRole('button', { name: 'Next missing' }).click()
+  const next = calendar.getByRole('button', { name: 'Next missing' })
+  await next.hover()
+  await expect(tooltip(page)).toContainText(`Open ${periodLabel('daily', tuesday)},`)
+  await next.click()
   await expect(card).toContainText(periodLabel('daily', tuesday))
   await expect(card.getByText('missing', { exact: true })).toBeVisible()
+  // Beside its own day the hour says enough.
+  await expect(card.getByText(/^due /)).toHaveText(/^due \d{1,2}:\d\d\s[AP]M$/)
 })
 
 test('the jump to a missing report shows only when one is missing', async ({ page, human }) => {

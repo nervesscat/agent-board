@@ -170,7 +170,8 @@ function PeriodReport({
         <span className={cn('text-xs', status.text)}>{statusLabel(period.status, t)}</span>
         {!report && (
           <span className="text-xs text-muted-foreground">
-            {t('reportCard.due', { date: clockOn(period.due) })}
+            {/* Beside its own day the hour is enough; a week's report is due on one of its days. */}
+            {t('reportCard.due', { date: clockOn(period.due, `${period.period}T00:00:00`) })}
           </span>
         )}
         {!writing && (

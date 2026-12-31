@@ -14,7 +14,7 @@ import { currentLocale } from '#/i18n'
 import { get, type ReportList, type ReportSettingsView, type ReportStatus } from '#/lib/api'
 import { useBoardZone, wallClock } from '#/lib/boardClock'
 import { localDate, shiftDate } from '#/lib/format'
-import { periodOf } from '#/lib/reports'
+import { periodLabel, periodOf } from '#/lib/reports'
 import { cn } from '#/lib/utils'
 
 const STATUSES = ['done', 'missing', 'upcoming', 'off'] as const
@@ -132,7 +132,11 @@ export function ReportCalendar({
           ))}
         </ul>
         {nextMissing && (
-          <Tip content={t('reportCalendar.openMissing', { period: nextMissing })}>
+          <Tip
+            content={t('reportCalendar.openMissing', {
+              period: periodLabel(cadence, nextMissing, undefined, t),
+            })}
+          >
             <Button type="button" variant="outline" size="sm" onClick={() => onDate(nextMissing)}>
               <SkipForward data-icon="inline-start" /> {t('reportCalendar.nextMissing')}
             </Button>
