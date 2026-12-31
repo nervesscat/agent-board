@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { CardHeading } from '#/components/CardHeading'
 import { InfoTip } from '#/components/InfoTip'
 import {
   AlertDialog,
@@ -178,7 +179,7 @@ export function Leftovers({ projectId }: { projectId?: number }) {
       <CardHeader>
         <CardTitle className="flex min-h-7 flex-wrap items-center gap-2">
           <Unplug className="size-4 text-muted-foreground" aria-hidden />
-          <span id="leftovers-title">{t('leftovers.title')}</span>
+          <CardHeading id="leftovers-title">{t('leftovers.title')}</CardHeading>
           {items.length > 0 && <TitleCount>{items.length}</TitleCount>}
           <InfoTip label={t('leftovers.about')} text={t('leftovers.aboutText')} />
         </CardTitle>

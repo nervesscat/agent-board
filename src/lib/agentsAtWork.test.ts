@@ -71,6 +71,25 @@ describe('petsOf', () => {
     expect(pets[0]!.phase).toBe('Working')
   })
 
+  it('says when it was last heard, as its ticket’s card does, once no run is open and the lease is over', () => {
+    const at = (minutes: number, over = {}) =>
+      petsOf(
+        {
+          liveNow: [live({ phase: null, round: null, lastHeardAt: minutesAgo(minutes), ...over })],
+          recentlyActive: [],
+        },
+        NOW,
+      ).pets[0]!
+    expect(at(3).doing).toBe('Working')
+    expect(at(13)).toMatchObject({
+      state: 'working',
+      doing: 'last word 13 min ago',
+      label: '#1 Ship the importer — agent builder, last heard 13 min ago',
+    })
+    // A run that is open is what it does, however long ago it was heard.
+    expect(at(13, { phase: 'build' }).doing).toBe('Building')
+  })
+
   it('keeps one character for a ticket with no agent name, and none for an empty list of tickets', () => {
     const r = petsOf({ liveNow: [live({ agents: [] })], recentlyActive: [] }, NOW)
     expect(r.pets).toHaveLength(1)

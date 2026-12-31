@@ -480,7 +480,7 @@ describe('4 agent login or CLI problem', () => {
     const housekeeping = await import('./housekeeping')
     const type = housekeeping.alertTypes.find((t) => t.type === 'report-generation-failed')!
     expect(type.description).toBe(
-      'claude could not write the report: it timed out, did not fill the template or failed otherwise',
+      'claude could not write the report: it timed out, did not fill the template or failed otherwise.',
     )
     expect(type.description).not.toMatch(/signed in|installed/)
   })

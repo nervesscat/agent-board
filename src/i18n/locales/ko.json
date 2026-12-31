@@ -622,13 +622,13 @@
       "approved": "승인됨"
     },
     "hint": {
-      "open": "가져가기를 기다리는 중. 담당하면 작업이 시작되는 단계로 이동해요",
-      "active": "작업 중",
-      "blocked": "당신을 기다리는 중",
-      "review": "리뷰를 위해 인계됨",
-      "done": "끝남. 담당 지정 불가",
-      "cancelled": "중단됨. 반려하면 티켓이 여기로 이동하고, 그 작업은 진행률에서 빠져요",
-      "approved": "병합해도 좋다는 당신의 승인. 어떤 에이전트도 티켓을 여기로 옮기지 않아요"
+      "open": "가져가기를 기다리는 중. 담당하면 작업이 시작되는 단계로 이동해요.",
+      "active": "작업 중.",
+      "blocked": "당신을 기다리는 중.",
+      "review": "리뷰를 위해 인계됨.",
+      "done": "끝남. 담당 지정 불가.",
+      "cancelled": "중단됨. 반려하면 티켓이 여기로 이동하고, 그 작업은 진행률에서 빠져요.",
+      "approved": "병합해도 좋다는 당신의 승인. 어떤 에이전트도 티켓을 여기로 옮기지 않아요."
     },
     "color": {
       "gray": "회색",
@@ -1122,7 +1122,7 @@
     "noReasonGiven": "이유 없음",
     "title": "정리",
     "refresh": "새로고침",
-    "agentsNote": "에이전트는 반영된 로컬 브랜치를 삭제할 수 있어요(<tool>cleanup_delete</tool>). 나머지는 모두 이 페이지에서 당신만 삭제해요.",
+    "agentsNote": "에이전트는 반영된 로컬 브랜치를 삭제할 수 있어요. 나머지는 모두 이 페이지에서 당신만 삭제해요.",
     "deleteOff": "삭제가 꺼져 있어요: {{reason}}.",
     "repoError": "{{name}}: {{error}}. 브랜치와 워크트리를 알 수 없으므로 아무것도 삭제할 수 없어요.",
     "progress": {
@@ -1716,7 +1716,6 @@
     "title": "메모",
     "manageAll": "모두 관리({{count}})",
     "add": "메모 추가",
-    "dialogTitle": "메모({{count}})",
     "empty": "메모는 모든 에이전트가 여기서 일하기 전에 읽는 짧은 사실 하나예요. 날짜, 경로, 규칙, 알림 같은 것이죠.",
     "exampleLabel": "릴리스 명령",
     "unpinTip": "이 메모 고정 해제",
@@ -2615,7 +2614,7 @@
     "repository": "저장소",
     "branch": "브랜치",
     "baseBranch": "기본 브랜치",
-    "needsTip": "이 티켓이 완료되려면 브랜치가 이 티켓의 기본 브랜치에 먼저 병합되어야 하는 티켓",
+    "needsTip": "이 티켓이 완료되려면 브랜치가 이 티켓의 기본 브랜치에 먼저 병합되어야 하는 티켓.",
     "needs": "선행 필요",
     "neededBy": "선행 대상",
     "autoTip": {
@@ -2751,6 +2750,8 @@
     "lastHeard": "마지막 소식 {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — 에이전트 {{agent}}, {{phase}}, {{since}}, {{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — 에이전트 {{agent}}, {{since}}",
     "state": {
       "working": "작업 중",
       "waiting": "대기 중",

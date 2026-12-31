@@ -156,7 +156,7 @@ describe('WorkLine', () => {
         now: NOW,
       }),
     )
-    expect(name(out)).toBe('Nothing open')
+    expect(name(out)).toBe('Nothing open · last word 10 min ago')
     expect(out).toContain('data-state="nothing"')
     expect(html(createElement(WorkLine, { timeline: timeline({ live: false }), now: NOW }))).toBe('')
   })
@@ -391,20 +391,20 @@ describe('WorkSummary', () => {
     expect(waited).toBeCloseTo((2 / 45) * 100, 1)
   })
 
-  it('shows an empty bar and zero for worked and waited when only time on you was spent', () => {
-    const out = html(
-      createElement(WorkSummary, { totals: { workingMs: 0, waitingMs: 0, blockedOnHumanMs: 5 * 60_000 } }),
-    )
-    expect(text(out)).toContain('Worked 0')
-    expect(text(out)).toContain('Waited 0')
-    expect(text(out)).not.toContain('On you')
-    expect(barWidths(out)).toEqual([0, 0])
+  it('says only what was worked, with no bar, when nothing waited: a wait on you is not denied by a zero', () => {
+    for (const totals of [
+      { workingMs: 43 * 60_000, waitingMs: 0, blockedOnHumanMs: 17 * 60 * 60_000 },
+      { workingMs: 43 * 60_000, waitingMs: 0, blockedOnHumanMs: 0 },
+    ]) {
+      const out = html(createElement(WorkSummary, { totals }))
+      expect(text(out)).toContain('Worked 43 min')
+      expect(text(out)).not.toContain('Waited')
+      expect(text(out)).not.toContain('On you')
+      expect(barWidths(out)).toEqual([])
+    }
   })
 
-  it('shows zero for worked and waited when there is no time', () => {
-    const out = html(createElement(WorkSummary, { totals: ZERO }))
-    expect(text(out)).toContain('Worked 0')
-    expect(text(out)).toContain('Waited 0')
-    expect(barWidths(out)).toEqual([0, 0])
+  it('shows zero worked when there is no time', () => {
+    expect(text(html(createElement(WorkSummary, { totals: ZERO })))).toContain('Worked 0')
   })
 })

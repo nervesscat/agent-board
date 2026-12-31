@@ -55,14 +55,15 @@ function SelectTrigger({
   )
 }
 
+/** The list opens under its button, from its top, as every other list to choose from does. */
 function SelectContent({
   className,
   children,
   side = 'bottom',
   sideOffset = 4,
-  align = 'center',
+  align = 'start',
   alignOffset = 0,
-  alignItemWithTrigger = true,
+  alignItemWithTrigger = false,
   ...props
 }: SelectPrimitive.Popup.Props &
   Pick<
@@ -131,6 +132,16 @@ function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Prop
   )
 }
 
+/** How many an option holds, at the row's end. After a space, so that it reads "Done 2"; the flex layout drops the space. */
+function SelectCount({ children }: { children: number }) {
+  return (
+    <>
+      {' '}
+      <span className="ml-auto pl-2 text-muted-foreground tabular-nums">{children}</span>
+    </>
+  )
+}
+
 function SelectSeparator({ className, ...props }: SelectPrimitive.Separator.Props) {
   return (
     <SelectPrimitive.Separator
@@ -180,6 +191,7 @@ function SelectScrollDownButton({
 export {
   Select,
   SelectContent,
+  SelectCount,
   SelectGroup,
   SelectItem,
   SelectLabel,

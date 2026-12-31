@@ -52,16 +52,16 @@ test.describe('phone', () => {
     await api.ticket({ title: 'An idea for later', status: 'backlog' })
     await page.goto(`/projects/${project.id}/features`)
     const stage = page.getByRole('combobox', { name: 'Stage' })
-    await expect(stage).toContainText('Backlog (1)')
+    await expect(stage).toContainText('Backlog 1')
     const worked = await api.ticket({ title: 'Being built', status: 'in_progress' })
     await page.reload()
-    await expect(stage).toContainText('In progress (1)')
+    await expect(stage).toContainText('In progress 1')
     await expect(page.locator(`[data-card="${worked.id}"]`)).toBeVisible()
 
     // The backlog picked by hand stays, work or not.
     await pickStage(page, 'Backlog')
     await page.reload()
-    await expect(stage).toContainText('Backlog (1)')
+    await expect(stage).toContainText('Backlog 1')
   })
 
   test('New ticket is beside the page’s name, and the stage is written once', async ({
@@ -81,8 +81,8 @@ test.describe('phone', () => {
       Math.abs((await middle('heading', 'Ongoing features')) - (await middle('button', 'New ticket'))),
     ).toBeLessThanOrEqual(2)
     // The picker says it, with its count: the column under it does not say it again.
-    await expect(page.getByRole('combobox', { name: 'Stage' })).toContainText('In progress (1)')
-    await expect(page.getByText('In progress', { exact: true })).toBeHidden()
+    await expect(page.getByRole('combobox', { name: 'Stage' })).toContainText('In progress 1')
+    await expect(page.getByRole('heading', { name: 'In progress', exact: true })).toBeHidden()
     // A finished column keeps its Archive all.
     await pickStage(page, 'Done')
     await expect(page.getByRole('button', { name: 'Archive all' })).toBeVisible()

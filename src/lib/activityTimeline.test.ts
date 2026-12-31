@@ -193,7 +193,10 @@ describe('the facts the one work-state line reads', () => {
       },
       null,
     )
-    expect(workLine(idle, NOW)).toMatchObject({ state: 'nothing', text: 'Nothing open' })
+    expect(workLine(idle, NOW)).toMatchObject({
+      state: 'nothing',
+      text: 'Nothing open · last word 10 min ago',
+    })
   })
 })
 

@@ -96,7 +96,7 @@ test("a ticket's feed tabs, a long summary with its history open and long lane c
   await expect(history).toHaveAccessibleName('History (1)')
   const historyBox = (await history.boundingBox())!
   for (const el of [
-    summary.getByRole('heading', { level: 3, name: 'Summary', exact: true }),
+    summary.getByRole('heading', { level: 2, name: 'Summary', exact: true }),
     summary.getByText(/updated .*: a change line/),
   ]) {
     const box = await el.boundingBox()

@@ -16,6 +16,7 @@ import { Tip } from '#/components/ui/tooltip'
 import type { GalleryFile } from '#/lib/api'
 import { annotationNotes } from '#/lib/annotations'
 import { ago, fileSize, stamp } from '#/lib/format'
+import { named } from '#/lib/named'
 import { fileUrl } from '#/lib/pictures'
 
 /**
@@ -105,7 +106,7 @@ function FileTile({ file: f, project }: { file: GalleryFile; project: string | u
           </Tip>
         )}
         <div className="mt-auto flex min-h-6 items-center justify-between gap-2 text-muted-foreground">
-          <Tip content={`${f.uploadedBy} · ${stamp(f.createdAt)}`}>
+          <Tip content={t('ticketPage.summaryBy', { name: f.uploadedBy, when: stamp(f.createdAt) })}>
             <time dateTime={f.createdAt}>{ago(f.createdAt)}</time>
           </Tip>
           {/* The post or the reply it came with. */}
@@ -115,7 +116,7 @@ function FileTile({ file: f, project }: { file: GalleryFile; project: string | u
                 to="/projects/$id/features/$ticketId"
                 params={ticket}
                 hash={f.anchor}
-                aria-label={t('files.grid.openThread')}
+                aria-label={named(t('files.grid.openThread'), f.name)}
                 className={buttonVariants({ variant: 'ghost', size: 'icon-xs' })}
               >
                 <MessageSquare />

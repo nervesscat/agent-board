@@ -295,7 +295,7 @@ test('Needs you keeps threads only on tickets being worked, not on done or lined
   await expect(needsYou).not.toContainText('Closed question')
   await expect(needsYou).not.toContainText('Lined up question')
   // The header count is the entries shown: the one thread, and nothing else.
-  await expect(needsYou.locator('[data-slot="card-title"] span')).toHaveText('1')
+  await expect(needsYou.locator('[data-slot="title-count"]')).toHaveText('1')
   await expect(needsYou.locator('li')).toHaveCount(1)
 })
 

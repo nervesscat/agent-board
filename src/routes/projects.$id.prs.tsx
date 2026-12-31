@@ -42,6 +42,7 @@ import {
   type PrReviewer,
 } from '#/lib/prQueue'
 import { headOf, isCombined, itemsOf } from '#/lib/combined'
+import { named } from '#/lib/named'
 import { useProject } from '#/lib/project'
 import { useScopeView } from '#/lib/scopeView'
 import { recall, remember, useRestoreRemembered, whenArrived } from '#/lib/remembered'
@@ -529,7 +530,7 @@ function PrCard({
               <Link
                 to="/projects/$id/features/$ticketId"
                 params={{ id: projectId, ticketId: String(pr.ticket.id) }}
-                aria-label={tr('prQueue.openTicket')}
+                aria-label={named(tr('prQueue.openTicket'), `#${pr.number}`)}
                 className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
               >
                 <Ticket />
@@ -541,7 +542,7 @@ function PrCard({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={tr('prQueue.release')}
+                aria-label={named(tr('prQueue.release'), `#${pr.number}`)}
                 disabled={hold.isPending}
                 onClick={() => hold.mutate({ hold: false, holdNote: '' })}
               >
@@ -555,7 +556,7 @@ function PrCard({
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={tr('prQueue.holdConfirm')}
+                  aria-label={named(tr('prQueue.holdConfirm'), `#${pr.number}`)}
                   onClick={() => setHoldOpen(true)}
                 >
                   <PauseCircle />

@@ -23,7 +23,7 @@ import { Button } from '#/components/ui/button'
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, type Me, patch } from '#/lib/api'
-import type { Kind } from '#/lib/kinds'
+import { type Kind, kindHas } from '#/lib/kinds'
 import {
   type Layout,
   type LayoutArea,
@@ -62,9 +62,20 @@ type DropPoint = { area: LayoutArea; index: number }
  * Overview's cards and a ticket page's two columns. Each element is a tile: its switch shows or hides
  * it, dragging it (or its arrows) moves it, and a ticket section goes to the other column by drag or
  * by its column button. Locked elements move but always show. Nothing applies until Save; Reset to
- * default saves the defaults at once, as the other sections of this page do.
+ * default saves the defaults at once, as the other sections of this page do. A page or a section the
+ * project's kinds do not have has no tile: its place is kept for the day they do.
  */
-export function LayoutEditor({ projectId, saved, lead }: { projectId: string; saved: Layout; lead: Kind }) {
+export function LayoutEditor({
+  projectId,
+  saved,
+  kinds,
+  lead,
+}: {
+  projectId: string
+  saved: Layout
+  kinds: readonly Kind[]
+  lead: Kind
+}) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [items, setItems] = useEdited(saved, sameLayout)
@@ -124,8 +135,18 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
   const [dragging, setDragging] = useState<LayoutId | null>(null)
   const [drop, setDrop] = useState<DropPoint | null>(null)
 
+  const tilesOf = (layout: Layout, area: LayoutArea) =>
+    inArea(layout, area).filter((it) => kindHas(it.id, kinds))
+  // `index` counts the tiles: the layout has the elements without one between them.
   const move = (id: LayoutId, area: LayoutArea, index: number, control?: Control) => {
-    setItems((now) => moveInLayout(now, id, area, index))
+    setItems((now) => {
+      const all = inArea(now, area)
+      const shown = tilesOf(now, area)
+      const next = shown[index]
+      const last = shown.at(-1)
+      const at = next ? all.indexOf(next) : last ? all.indexOf(last) + 1 : all.length
+      return moveInLayout(now, id, area, at)
+    })
     if (control) setFocusAfterMove({ id, control })
   }
   const setHidden = (id: LayoutId, hidden: boolean) =>
@@ -134,7 +155,7 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
   const area = (a: LayoutArea, grid = false) => (
     <Area
       area={a}
-      items={inArea(items, a)}
+      items={tilesOf(items, a)}
       grid={grid}
       dragging={dragging}
       drop={drop?.area === a ? drop.index : null}
@@ -161,7 +182,7 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
             allowedAreas(it.id).length > 1
               ? () => {
                   const other = allowedAreas(it.id).find((x) => x !== a)!
-                  move(it.id, other, inArea(items, other).length, 'column')
+                  move(it.id, other, tilesOf(items, other).length, 'column')
                 }
               : undefined
           }
@@ -188,17 +209,17 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
         className={SECTION_TITLE}
       />
       <div ref={root} className="grid gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">
-        <Panel icon={PanelLeft} name={t('layoutEditor.menu')} items={inArea(items, 'nav')}>
+        <Panel icon={PanelLeft} name={t('layoutEditor.menu')} items={tilesOf(items, 'nav')}>
           {area('nav')}
         </Panel>
         <div className="min-w-0 space-y-4">
-          <Panel icon={LayoutDashboard} name={t('layoutEditor.overview')} items={inArea(items, 'overview')}>
+          <Panel icon={LayoutDashboard} name={t('layoutEditor.overview')} items={tilesOf(items, 'overview')}>
             {area('overview', true)}
           </Panel>
           <Panel
             icon={SquareKanban}
             name={t('layoutEditor.ticketPage')}
-            items={[...inArea(items, 'ticket.main'), ...inArea(items, 'ticket.side')]}
+            items={[...tilesOf(items, 'ticket.main'), ...tilesOf(items, 'ticket.side')]}
           >
             {/* The ticket's title and controls stay where they are: a still bar above the columns. */}
             <div

@@ -196,7 +196,7 @@ test('a delegated build: the builder on its own row, the orchestrator’s wait d
   await expect(card.getByTestId('work-summary')).toHaveCount(0)
   await card.getByRole('button', { name: 'Show more' }).click()
   await expect(card.getByTestId('work-summary')).toContainText('Worked under a minute')
-  await expect(card.getByTestId('work-summary')).toContainText('Waited 0')
+  await expect(card.getByTestId('work-summary')).not.toContainText('Waited')
   await expect(card.getByTestId('work-summary')).not.toContainText('On you')
   const span = bar.locator('[data-kind="span"][data-phase="build"]')
   await expect(span).toHaveText('build')

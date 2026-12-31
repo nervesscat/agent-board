@@ -23,6 +23,7 @@ import { Trans, useTranslation } from 'react-i18next'
 
 import { Actor, ClaimedActor } from '#/components/Actor'
 import { AgentsAtWork } from '#/components/AgentsAtWork'
+import { CardHeading } from '#/components/CardHeading'
 import { AgentAvatar } from '#/components/AgentAvatar'
 import { Empty } from '#/components/Empty'
 import { GettingStarted } from '#/components/GettingStarted'
@@ -44,10 +45,11 @@ import { CHART_HASH } from '#/lib/decisionChart'
 import { WorkLine, WorkMark } from '#/components/WorkStatus'
 import { timelineFromActivity, stallStage } from '#/lib/activityTimeline'
 import { threadAnchor } from '#/lib/anchors'
-import type { AreaId } from '#/lib/layout'
+import { defaultLayout, type AreaId } from '#/lib/layout'
 import { errorMessage, post, type ProjectSummary, type SummaryPayload as Payload } from '#/lib/api'
 import { heardAgo } from '#/lib/agentsAtWork'
 import { ago, clock, sinceClock, stamp } from '#/lib/format'
+import { named } from '#/lib/named'
 import { carriedPosts, needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
 import { readThrough } from '#/lib/kept'
 import { ALL_PROJECTS, BlocksOf, RowProject } from '#/lib/project'
@@ -195,6 +197,22 @@ const BESIDE: readonly AreaId<'overview'>[] = [
 ]
 const COLUMNS = ['', '', 'lg:grid-cols-2', 'lg:grid-cols-3']
 
+const CARD_ORDER = defaultLayout().map((it) => it.id as string)
+/** Whether the project put its cards in an order of its own (Settings, Layout); hiding some keeps the usual one. */
+const reordered = (cards: readonly AreaId<'overview'>[]) =>
+  cards.some((card, i) => i > 0 && CARD_ORDER.indexOf(card) < CARD_ORDER.indexOf(cards[i - 1]!))
+
+/** The cards as rows of a desktop: those that stand side by side share one while they follow each other. */
+function rowsOf(cards: readonly AreaId<'overview'>[]) {
+  const rows: AreaId<'overview'>[][] = []
+  for (const card of cards) {
+    const last = rows.at(-1)
+    if (last && BESIDE.includes(card) && BESIDE.includes(last[0]!)) last.push(card)
+    else rows.push([card])
+  }
+  return rows
+}
+
 /** The project's cards. A name in them is one of its own agents, on Home too, whose address is no project's. */
 function ProjectBlock(props: CardProps) {
   return (
@@ -226,25 +244,41 @@ function ProjectCards({ p, now, dismiss }: CardProps) {
       </Empty>
     )
   const cards = every ? p.project.overview.filter((card) => !NOTHING_IN[card]?.(p)) : p.project.overview
+  const draw = (card: AreaId<'overview'>) => {
+    const Shown = CARDS[card]
+    return <Shown key={card} p={p} now={now} dismiss={dismiss} />
+  }
   return (
     <>
       {every && !p.needsYou.total && !cards.some((card) => NOTHING_IN[card]) && (
         <Quiet>{tr('overview.needsYou.empty')}</Quiet>
       )}
-      {/* On a desktop the first row is Needs you alone, the second Lost contact, In progress and Done today
-          in that order, and Carrying over closes the block full width. A phone keeps the layout's order,
-          stacked, so the order classes start at `lg`. With every project the second row is shared by the ones it has. */}
-      <div
-        className={cn(
-          'grid gap-4 empty:hidden',
-          every ? COLUMNS[cards.filter((card) => BESIDE.includes(card)).length] : 'lg:grid-cols-3',
-        )}
-      >
-        {cards.map((card) => {
-          const Shown = CARDS[card]
-          return <Shown key={card} p={p} now={now} dismiss={dismiss} />
-        })}
-      </div>
+      {reordered(cards) ? (
+        // An order of its own is followed on every screen.
+        <div className="space-y-4 empty:hidden">
+          {rowsOf(cards).map((row) => (
+            <div
+              key={row[0]}
+              className={cn('grid gap-4 empty:hidden lg:[&>*]:order-none!', COLUMNS[row.length])}
+            >
+              {row.map(draw)}
+            </div>
+          ))}
+        </div>
+      ) : (
+        // On a desktop the first row is Needs you alone, the second Lost contact, In progress and Done today
+        // in that order, and Carrying over closes the block full width. A phone keeps the layout's order,
+        // stacked, so the order classes start at `lg`. With every project the second row is shared by the ones it has.
+        <div
+          className={cn(
+            // Tab and a screen reader go through the cards as they are seen (in a browser that knows reading-flow).
+            'grid gap-4 empty:hidden lg:[reading-flow:grid-order]',
+            every ? COLUMNS[cards.filter((card) => BESIDE.includes(card)).length] : 'lg:grid-cols-3',
+          )}
+        >
+          {cards.map(draw)}
+        </div>
+      )}
     </>
   )
 }
@@ -311,7 +345,7 @@ function Section({
     <Card size="sm" className={cn(scroll && ['lg:max-h-[28rem]', !every && 'lg:h-[28rem]'], className)}>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          <Icon className="size-4 text-muted-foreground" /> {title}
+          <Icon className="size-4 text-muted-foreground" /> <CardHeading>{title}</CardHeading>
           {count !== undefined && count > 0 && <TitleCount>{count}</TitleCount>}
           {extra}
         </CardTitle>
@@ -625,7 +659,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     rel="noreferrer"
                     // Wide enough to press, with the margin that gives the row its room back.
                     className="-m-1.5 inline-flex size-6.5 items-center justify-center text-muted-foreground hover:text-foreground pointer-coarse:-m-2.5 pointer-coarse:size-8.5"
-                    aria-label={tr('overview.openOnGithub')}
+                    aria-label={named(tr('overview.openOnGithub'), `#${pr.number}`)}
                     onClick={() => dismiss(needKeys.pr(pr))}
                   >
                     <ExternalLink className="size-3.5" />

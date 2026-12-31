@@ -28,7 +28,14 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectCount,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
 import { WorkLine } from '#/components/WorkStatus'
 import { RowProjectName } from '#/components/Scope'
@@ -37,6 +44,7 @@ import { hasWork, stallStage, timelineFromActivity } from '#/lib/activityTimelin
 import { DEFAULT_COMPLEXITY } from '#/lib/constants'
 import { ago, stamp } from '#/lib/format'
 import { type Dropped, useFlip, useStagger } from '#/lib/motion'
+import { named } from '#/lib/named'
 import { RowProject, useProject } from '#/lib/project'
 import { type MergedColumn, columnOf, mergedColumn, placeInMerged, stageIn } from '#/lib/scopeStages'
 import type { ScopeView } from '#/lib/scopeView'
@@ -101,9 +109,7 @@ export function TicketBoard({
     holding[0] ??
     stages[0]
   )?.key
-  const stageItems = Object.fromEntries(
-    stages.map((s) => [s.key, `${s.name} (${mergedColumn(items, s).length})`]),
-  )
+  const stageItems = stages.map((s) => ({ value: s.key, label: s.name }))
   const dragged = items.find((x) => x.id === dragging)
   const draggedFrom = dragged && columnOf(stages, dragged)?.key
   const endDrag = () => {
@@ -157,12 +163,25 @@ export function TicketBoard({
         <div className="mb-2 md:hidden">
           <Select value={activeStage} onValueChange={(v) => v && pickStage(v)} items={stageItems}>
             <SelectTrigger className="w-full" aria-label={tr('ticketBoard.stage')}>
-              <SelectValue />
+              <SelectValue>
+                {(key: string) => {
+                  const s = stages.find((stage) => stage.key === key)
+                  return (
+                    s && (
+                      <>
+                        <span className="truncate">{s.name}</span>
+                        <SelectCount>{mergedColumn(items, s).length}</SelectCount>
+                      </>
+                    )
+                  )
+                }}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {stages.map((s) => (
                 <SelectItem key={s.key} value={s.key}>
-                  {s.name} ({mergedColumn(items, s).length})
+                  <span className="truncate">{s.name}</span>
+                  <SelectCount>{mergedColumn(items, s).length}</SelectCount>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -225,7 +244,9 @@ export function TicketBoard({
               >
                 <span className="flex min-w-0 items-center gap-1 max-md:hidden">
                   {refuses && <Ban aria-label={tr('ticketBoard.noStage')} className="size-3.5 shrink-0" />}
-                  <span className="truncate">{name}</span>
+                  <span role="heading" aria-level={2} className="truncate">
+                    {name}
+                  </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {archives && (
@@ -380,6 +401,7 @@ function ArchiveAll({ stage, n, onConfirm }: { stage: string; n: number; onConfi
             <Button
               variant="ghost"
               size="xs"
+              aria-label={named(t('ticketBoard.archiveAll'), stage)}
               // Taller than the header's text, it must not push its column's cards below the other columns'.
               className="-my-0.5 h-5 px-1.5 font-normal tracking-normal normal-case"
             />
@@ -884,48 +906,71 @@ export function ArchivedList({
         const stage = stageOf(view.stagesOf(t.projectId), t.status)
         return (
           <RowProject key={t.id} value={t.projectId}>
-            <li className="flex min-w-0 items-center gap-3 px-3 py-2.5">
-              <Tip content={stage.name}>
-                <span
-                  className={`w-20 shrink-0 truncate rounded px-1.5 py-0.5 text-center text-[11px] font-medium ${stageBadge(stage)}`}
-                >
-                  {stage.name}
-                </span>
-              </Tip>
-              <div className="min-w-0 flex-1">
+            <li className="relative flex min-w-0 items-center gap-3 pr-3 transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-muted/50">
+              <div className="min-w-0 flex-1 py-2.5 pl-3">
+                {/* The link lies over the whole row; what has a tooltip of its own stands above it, to be hovered or tapped. */}
                 <Link
                   to="/projects/$id/features/$ticketId"
                   params={{ id: String(t.projectId), ticketId: String(t.id) }}
-                  className="text-sm leading-snug wrap-anywhere hover:underline"
+                  className="flex items-start gap-3 after:absolute after:inset-0"
                 >
-                  <span className="text-muted-foreground">#{t.id}</span> {t.title}
-                </Link>
-                <RowProjectName name={view.nameOf(t.projectId)} className="mt-0.5 flex" />
-                {t.parent && (
-                  <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
-                  </div>
-                )}
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  {t.archivedAt && (
-                    <Tip
-                      content={
-                        t.archivedBy
-                          ? tr('ticketPage.summaryBy', { name: t.archivedBy, when: stamp(t.archivedAt) })
-                          : stamp(t.archivedAt)
-                      }
+                  <Tip content={stage.name}>
+                    <span
+                      className={`relative z-1 mt-px w-20 shrink-0 truncate rounded px-1.5 py-0.5 text-center text-[11px] font-medium ${stageBadge(stage)}`}
                     >
-                      <span>{ago(t.archivedAt)}</span>
-                    </Tip>
-                  )}
-                  {t.lanes.total > 0 && <LaneCount lanes={t.lanes} stages={view.stagesOf(t.projectId)} />}
+                      {stage.name}
+                    </span>
+                  </Tip>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm leading-snug wrap-anywhere">
+                      <span className="text-muted-foreground">#{t.id}</span>{' '}
+                      <span
+                        className={stage.kind === 'cancelled' ? 'text-muted-foreground line-through' : ''}
+                      >
+                        {t.title}
+                      </span>
+                      {ROOM}
+                      {t.tags.length > 0 && (
+                        <span className="mr-2 inline-flex flex-wrap gap-1 align-[1px]">
+                          {[...t.tags].sort(compareTags).map((tag) => (
+                            <Tag key={tag} tag={tag} />
+                          ))}
+                        </span>
+                      )}
+                    </div>
+                    <RowProjectName name={view.nameOf(t.projectId)} className="mt-0.5 flex" />
+                    {t.parent && (
+                      <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
+                      </div>
+                    )}
+                  </div>
+                </Link>
+                {/* Under the title: past the stage and the gap after it. */}
+                <div className="ml-23">
+                  <div className="relative z-1 mt-1 flex w-fit flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {t.archivedAt && (
+                      <Tip
+                        content={
+                          t.archivedBy
+                            ? tr('ticketPage.summaryBy', { name: t.archivedBy, when: stamp(t.archivedAt) })
+                            : stamp(t.archivedAt)
+                        }
+                      >
+                        <span>{ago(t.archivedAt)}</span>
+                      </Tip>
+                    )}
+                    {t.lanes.total > 0 && <LaneCount lanes={t.lanes} stages={view.stagesOf(t.projectId)} />}
+                  </div>
+                  <SearchHit ticket={t} />
                 </div>
-                <SearchHit ticket={t} />
               </div>
               {!t.parent && (
                 <Button
                   variant="outline"
                   size="sm"
+                  className="relative z-1"
+                  aria-label={named(tr('ticketBoard.restore'), `#${t.id}`)}
                   disabled={restoring === t.id}
                   onClick={() => onRestore(t.id)}
                 >

@@ -36,7 +36,14 @@ import {
 import { TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectCount,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '#/components/ui/select'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import {
@@ -270,14 +277,7 @@ function StageFilter({
   const options = [{ key: ALL_STAGES, name: t('previews.allStages') }, ...stages]
   // A list, not an object by key: a key such as `constructor` would be read from its prototype.
   const items = options.map((o) => ({ value: o.key, label: o.name }))
-  // After a space, so the option reads "Done 2" to a screen reader; the flex layout drops the space.
-  const count = (key: string) =>
-    counts && (
-      <>
-        {' '}
-        <span className="ml-auto pl-2 text-muted-foreground tabular-nums">{counts.get(key) ?? 0}</span>
-      </>
-    )
+  const count = (key: string) => counts && <SelectCount>{counts.get(key) ?? 0}</SelectCount>
   return (
     <div className="flex min-w-0 items-center gap-2">
       {/* The stage picked says what it filters by: the label is only read out. */}
@@ -295,9 +295,7 @@ function StageFilter({
             )}
           </SelectValue>
         </SelectTrigger>
-        {/* Below the trigger, from the top of the list: laid over it, near the top of the page, the
-            list would open scrolled to the stage picked. */}
-        <SelectContent alignItemWithTrigger={false} align="start">
+        <SelectContent>
           {options.map((o) => (
             <SelectItem key={o.key} value={o.key}>
               <span className="truncate">{o.name}</span>

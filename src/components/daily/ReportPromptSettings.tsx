@@ -216,7 +216,7 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
         />
         {settings.templateIsDefault && <Badge variant="secondary">{t('reportSettings.theDefault')}</Badge>}
         {!editing && (
-          <Button type="button" variant="ghost" size="xs" className="ml-auto" onClick={edit}>
+          <Button type="button" variant="outline" size="xs" className="ml-auto" onClick={edit}>
             <Pencil data-icon="inline-start" /> {t('reportSettings.edit')}
           </Button>
         )}

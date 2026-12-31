@@ -141,7 +141,7 @@ describe('WorkLine’s keyboard stop', () => {
     })
     expect(nothing).toContain('data-state="nothing"')
     expect(nothing).toContain('tabindex="0"')
-    expect(said(nothing)).toBe('Nothing open')
+    expect(said(nothing)).toBe('Nothing open · last word 10 min ago')
 
     const waiting = html({ liveness: null, stage: { key: 'blocked', kind: 'blocked', since: at('12:00') } })
     expect(waiting).toContain('data-state="waiting"')

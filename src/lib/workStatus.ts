@@ -426,7 +426,17 @@ export function workLine(
       detail,
       why: detail.join('\n'),
     }
-  return { state: 'nothing', text: workStateName('nothing', tr), measure: '', detail, why: '' }
+  // Between the lease and the silence that is No word: whoever is on it was heard from a while ago, and the line says when.
+  const word = l?.lastWordAt
+    ? tr('workStatus.lastWord', { duration: workDuration(n - Date.parse(l.lastWordAt), tr) })
+    : ''
+  return {
+    state: 'nothing',
+    text: [workStateName('nothing', tr), word].filter(Boolean).join(' · '),
+    measure: '',
+    detail,
+    why: '',
+  }
 }
 
 export type WorkShares = {

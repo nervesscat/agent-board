@@ -622,13 +622,13 @@
       "approved": "已批准"
     },
     "hint": {
-      "open": "等待被认领；认领会把它移到开始工作的阶段",
-      "active": "正在处理",
-      "blocked": "等你处理",
-      "review": "已交接等待评审",
-      "done": "已完成；无法认领",
-      "cancelled": "已放弃；驳回会把 ticket 移到这里，其任务不计入进度",
-      "approved": "你同意合并；没有智能体会把 ticket 移到这里"
+      "open": "等待被认领；认领会把它移到开始工作的阶段。",
+      "active": "正在处理。",
+      "blocked": "等你处理。",
+      "review": "已交接等待评审。",
+      "done": "已完成；无法认领。",
+      "cancelled": "已放弃；驳回会把 ticket 移到这里，其任务不计入进度。",
+      "approved": "你同意合并；没有智能体会把 ticket 移到这里。"
     },
     "color": {
       "gray": "灰色",
@@ -1122,7 +1122,7 @@
     "noReasonGiven": "未给出原因",
     "title": "清理",
     "refresh": "刷新",
-    "agentsNote": "智能体可以删除已并入的本地分支（<tool>cleanup_delete</tool>）。其余的只能由你在此页面删除。",
+    "agentsNote": "智能体可以删除已并入的本地分支。其余的只能由你在此页面删除。",
     "deleteOff": "删除已关闭：{{reason}}。",
     "repoError": "{{name}}：{{error}}。其分支和 worktree 未知，因此其中任何内容都不能删除。",
     "progress": {
@@ -1716,7 +1716,6 @@
     "title": "笔记",
     "manageAll": "管理全部（{{count}}）",
     "add": "添加笔记",
-    "dialogTitle": "笔记（{{count}}）",
     "empty": "笔记是每个智能体在这里工作前都会读的一个简短事实：一个日期、一个路径、一条规则、一个提醒。",
     "exampleLabel": "发布命令",
     "unpinTip": "取消置顶此笔记",
@@ -2615,7 +2614,7 @@
     "repository": "仓库",
     "branch": "分支",
     "baseBranch": "基础分支",
-    "needsTip": "其分支必须先合并到本 ticket 基础分支后，本 ticket 才能完成的 ticket",
+    "needsTip": "其分支必须先合并到本 ticket 基础分支后，本 ticket 才能完成的 ticket。",
     "needs": "依赖",
     "neededBy": "被依赖",
     "autoTip": {
@@ -2751,6 +2750,8 @@
     "lastHeard": "最近消息 {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}，{{since}}，{{state}}",
     "labelAgent": "#{{id}} {{title}} — 智能体 {{agent}}，{{phase}}，{{since}}，{{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — 智能体 {{agent}}，{{since}}",
     "state": {
       "working": "工作中",
       "waiting": "等待中",
