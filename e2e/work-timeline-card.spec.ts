@@ -111,16 +111,6 @@ test('the ticket page has a Timeline card: what is open and the story, with no h
   const story = empty.getByRole('list', { name: 'Timeline story' })
   await expect(story).toContainText('created in To do')
   await expect(story).toContainText('moved to In progress')
-  // A move the board made itself (a decision card blocks the ticket) names the board, with its own badge.
-  await ok(
-    agent.post(`/api/tickets/${fresh.id}/decisions`, {
-      data: { body: 'Which one?', options: [{ label: 'One' }, { label: 'Two' }] },
-    }),
-  )
-  const blocked = story.locator(':scope > li').filter({ hasText: 'moved to Blocked' })
-  const board = blocked.locator('[data-role="board"]').first()
-  await expect(board).toContainText(/^board\s*Board$/)
-  await expectTooltip(board, 'the board, recorded automatically')
   // Nobody worked and nobody waited: no totals of zero.
   await expect(empty.getByTestId('work-summary')).toHaveCount(0)
   // The ticket page draws the same one line: a day-long quiet and a review stage's turn.
@@ -135,6 +125,36 @@ test('the ticket page has a Timeline card: what is open and the story, with no h
   await expect(turnCard.getByTestId('work-line')).toHaveAttribute('data-state', 'your-turn')
   await expect(turnCard.getByTestId('work-line')).toHaveAccessibleName(/Your turn · waiting 2d/)
   expect(errors).toEqual([])
+})
+
+test('the story names who moved a ticket, and the board for the move it made itself', async ({
+  page,
+  project,
+  human,
+  agent,
+}) => {
+  const t = await create(human, project, { title: 'Moved twice', status: 'todo' })
+  await ok(agent.patch(`/api/tickets/${t.id}`, { data: { status: 'in_progress' } }))
+  // A decision card blocks the ticket: the board's own move.
+  await ok(
+    agent.post(`/api/tickets/${t.id}/decisions`, {
+      data: { body: 'Which one?', options: [{ label: 'One' }, { label: 'Two' }] },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page.getByRole('region', { name: 'Timeline' })
+  await card.getByRole('button', { name: 'Show more' }).click()
+  const run = (text: string) =>
+    card
+      .getByRole('list', { name: 'Timeline story' })
+      .locator(':scope > li')
+      .filter({ hasText: text })
+      .locator('[data-role]')
+      .first()
+  await expect(run('created in To do')).toContainText(HUMAN)
+  await expect(run('moved to In progress')).toContainText(/^claude/)
+  await expect(run('moved to Blocked')).toContainText(/^board\s*Board$/)
+  await expectTooltip(run('moved to Blocked'), 'the board, recorded automatically')
 })
 
 test('the agent labels keep inner padding and stay inside their cells, on a desktop and on a phone', async ({
