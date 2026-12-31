@@ -1,7 +1,8 @@
+import { CopyButton } from '#/components/CopyButton'
 import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Copy, KeyRound, LogOut, Plus } from 'lucide-react'
+import { KeyRound, LogOut, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -127,21 +128,7 @@ export function Devices() {
                   {l.url}
                 </code>
               </Tip>
-              <Tip content={t('devices.copyLinkAria', { where: placeOf(l) })}>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={t('devices.copyLinkAria', { where: placeOf(l) })}
-                  onClick={() =>
-                    navigator.clipboard.writeText(l.url).then(
-                      () => toast.success(t('connect.copied')),
-                      () => toast.error(t('connect.couldNotCopy')),
-                    )
-                  }
-                >
-                  <Copy />
-                </Button>
-              </Tip>
+              <CopyButton text={l.url} label={t('devices.copyLinkAria', { where: placeOf(l) })} />
             </div>
           ))}
         </div>

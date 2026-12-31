@@ -1,11 +1,9 @@
-import { Copy } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { cn } from 'cn'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '#/components/ui/button'
+import { CopyButton } from '#/components/CopyButton'
 import { Tip } from '#/components/ui/tooltip'
-import { copyText } from '#/lib/copyText'
 
 type Path = Omit<ComponentProps<'span'>, 'children' | 'dir'> & { path: string }
 
@@ -37,18 +35,11 @@ export function CopyPath({ path, className, ...props }: Path) {
   return (
     <span className="flex min-w-0 items-center gap-1">
       <PathText path={path} className={cn('font-mono text-xs', className)} {...props} />
-      <Tip content={t('projectSettings.folders.copyPath')}>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="shrink-0 text-muted-foreground"
-          aria-label={t('projectSettings.folders.copyPath')}
-          onClick={() => void copyText(path)}
-        >
-          <Copy />
-        </Button>
-      </Tip>
+      <CopyButton
+        text={path}
+        label={t('projectSettings.folders.copyPath')}
+        className="shrink-0 text-muted-foreground"
+      />
     </span>
   )
 }

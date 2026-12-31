@@ -12,6 +12,7 @@ import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '#/components/ui/popover'
+import { copyText } from '#/lib/copyText'
 import { useFlip } from '#/lib/motion'
 import { Progress } from '#/components/ui/progress'
 import {
@@ -833,7 +834,6 @@ function AlertButtonView({
   busy: boolean
   onAction: (button: AlertButton) => void
 }) {
-  const { t } = useTranslation()
   const once = useRepeatGuard()
   if (button.kind === 'link') {
     const className = cn(buttonVariants({ variant: button.primary ? 'default' : 'outline', size: 'sm' }))
@@ -857,16 +857,7 @@ function AlertButtonView({
   }
   if (button.kind === 'copy')
     return (
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() =>
-          navigator.clipboard.writeText(button.text).then(
-            () => toast.success(t('notifications.copied')),
-            () => toast.error(t('notifications.copyFailed')),
-          )
-        }
-      >
+      <Button variant="outline" size="sm" onClick={() => void copyText(button.text)}>
         {button.label}
       </Button>
     )

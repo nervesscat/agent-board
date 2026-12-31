@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Copy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { CopyButton } from '#/components/CopyButton'
 import { InfoTip } from '#/components/InfoTip'
 import { SECTION_TITLE } from '#/components/TitleTip'
 import { Markdown } from '#/components/Markdown'
@@ -376,21 +376,7 @@ function ManualCommand({ command }: { command: string }) {
         >
           {command}
         </code>
-        <Tip content={t('updates.copyCommand')}>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={t('updates.copyCommand')}
-            onClick={() =>
-              navigator.clipboard.writeText(command).then(
-                () => toast.success(t('connect.copied')),
-                () => toast.error(t('connect.couldNotCopy')),
-              )
-            }
-          >
-            <Copy />
-          </Button>
-        </Tip>
+        <CopyButton text={command} label={t('updates.copyCommand')} />
       </div>
     </div>
   )

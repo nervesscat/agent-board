@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { Copy, Paperclip, RefreshCw, X } from 'lucide-react'
+import { Paperclip, RefreshCw, X } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -15,6 +15,7 @@ import {
   type RowView,
   whyText,
 } from '#/components/CleanupRows'
+import { CopyButton } from '#/components/CopyButton'
 import { Empty } from '#/components/Empty'
 import { LoadFailed } from '#/components/LoadProblem'
 import { PAGE_TITLE } from '#/components/PageTitle'
@@ -62,7 +63,6 @@ import {
   ticketItem,
 } from '#/lib/cleanupCards'
 import { CLEANUP_DELETE_JOB, countsOf, deleteResults } from '#/lib/cleanupResults'
-import { copyText } from '#/lib/copyText'
 import { fileSize } from '#/lib/format'
 import { headOf, isCombined } from '#/lib/combined'
 import { useScopeView } from '#/lib/scopeView'
@@ -649,19 +649,12 @@ function ConfirmDelete({
 /** Copies commands: the ones that bring back what went, unless `label` says another. */
 function CopyAll({ commands, label }: { commands: string[]; label?: string }) {
   const { t: tr } = useTranslation()
-  const name = label ?? tr('cleanup.results.copyAll')
   return (
-    <Tip content={name}>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        className="max-sm:size-11"
-        aria-label={name}
-        onClick={() => void copyText(commands.join('\n'))}
-      >
-        <Copy />
-      </Button>
-    </Tip>
+    <CopyButton
+      text={commands.join('\n')}
+      label={label ?? tr('cleanup.results.copyAll')}
+      className="max-sm:size-11"
+    />
   )
 }
 
@@ -752,16 +745,12 @@ function LastDeletion({
                       <code className="min-w-0 flex-1 overflow-x-auto font-mono whitespace-nowrap">
                         {cmd}
                       </code>
-                      <Tip content={tr('cleanup.copyCommand', { command: cmd })}>
-                        <button
-                          type="button"
-                          aria-label={tr('cleanup.copyCommand', { command: cmd })}
-                          onClick={() => void copyText(cmd)}
-                          className="relative shrink-0 text-muted-foreground after:absolute after:-inset-2 hover:text-foreground"
-                        >
-                          <Copy className="size-3.5" />
-                        </button>
-                      </Tip>
+                      <CopyButton
+                        text={cmd}
+                        label={tr('cleanup.copyCommand', { command: cmd })}
+                        size="icon-xs"
+                        className="shrink-0 text-muted-foreground"
+                      />
                     </div>
                   ))}
                 </div>
