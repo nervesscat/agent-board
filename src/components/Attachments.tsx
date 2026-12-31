@@ -1,5 +1,5 @@
 import { PlayIcon, X } from 'lucide-react'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { COPY_IMAGE_OVERLAY, CopyImageButton } from '#/components/CopyImage'
@@ -105,12 +105,14 @@ function PictureThumb({ a }: { a: Item }) {
       ? { width: Math.min(width, THUMB, (THUMB * width) / height), aspectRatio: `${width} / ${height}` }
       : undefined
   // A picture whose size the board does not know (an SVG) says it once it is there.
-  const [narrow, setNarrow] = useState(shape !== undefined && shape.width < ROOM_TO_COPY)
+  const box = useRef<HTMLDivElement>(null)
+  const [drawn, setDrawn] = useState<number>()
+  useLayoutEffect(() => {
+    if (picture.settled) setDrawn(box.current?.querySelector('img')?.clientWidth)
+  }, [picture.settled])
+  const wide = shape?.width ?? drawn
   return (
-    <div
-      className="group/thumb relative max-w-72 min-w-0"
-      onLoadCapture={(e) => setNarrow((e.target as HTMLElement).clientWidth < ROOM_TO_COPY)}
-    >
+    <div ref={box} className="group/thumb relative max-w-72 min-w-0">
       <Tip content={a.name}>
         <a
           href={fileUrl(a.url)}
