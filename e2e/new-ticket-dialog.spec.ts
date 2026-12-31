@@ -410,6 +410,9 @@ test('the New ticket dialog with nothing in it does not scroll, and keeps its si
   expect(bottom.x).toBeCloseTo(d.x, 0)
   expect(bottom.width).toBeCloseTo(d.width, 0)
   expect(bottom.y + bottom.height).toBeCloseTo(d.y + d.height, 0)
+  // Create is off until the ticket has a title: with one, both ends of the form can be pressed.
+  await dialog.getByLabel('Title').fill('One')
+  expect(await box(dialog)).toEqual(d)
   await expectEndsInReach(page, dialog, 'New ticket')
 })
 
