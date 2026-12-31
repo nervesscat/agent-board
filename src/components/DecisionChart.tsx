@@ -504,7 +504,7 @@ function Chart({
                 </span>
               )}
             </div>
-            {box.no ? (
+            {box.no && (
               <div className="relative grid grid-cols-2 text-muted-foreground/70">
                 {/* From the question to both sides. */}
                 <span aria-hidden className="absolute top-0 left-1/2 h-3 w-0.5 -translate-x-1/2 bg-current" />
@@ -549,15 +549,9 @@ function Chart({
                 </div>
                 {/* Yes comes back to the middle, to the next box. */}
                 <span aria-hidden className="absolute bottom-0 left-1/4 h-0.5 w-1/4 bg-current" />
-                {next && (
-                  <div className="col-span-2">
-                    <Edge from={box.id} to={next.id} />
-                  </div>
-                )}
               </div>
-            ) : (
-              next && <Edge from={box.id} to={next.id} />
             )}
+            {next && <Edge from={box.id} to={next.id} />}
           </li>
         )
       })}
