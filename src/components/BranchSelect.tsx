@@ -77,7 +77,8 @@ export function BranchSelect({ value, onChange, repoId, repoPath, id, optional, 
       ]}
       value={value || (optional ? NONE : null)}
       onChange={(v) => onChange(v === NONE ? '' : v)}
-      className={`font-mono ${className}`}
+      // "None yet" is words, not a branch.
+      className={`${value ? 'font-mono' : ''} ${className}`}
       label={t('pickers.searchBranches')}
       search={t('pickers.searchBranches')}
     />
