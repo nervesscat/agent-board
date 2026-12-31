@@ -613,14 +613,15 @@ function AgentForm({
             onClick={() => setTemplateOpen(!templateOpen)}
             className="inline-flex items-center gap-1 rounded-sm text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            {t('projectAgents.templateLabel')}
+            {/* The arrow before the words, as in every other fold (FoldSummary). */}
             <ChevronRight
               className={cn(
-                'size-4 shrink-0 text-muted-foreground transition-transform',
+                'size-3.5 shrink-0 text-muted-foreground transition-transform',
                 templateOpen && 'rotate-90',
               )}
               aria-hidden
             />
+            {t('projectAgents.templateLabel')}
           </button>
           <InfoTip
             label={t('infoTip.about', { name: t('projectAgents.templateLabel') })}
