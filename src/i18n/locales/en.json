@@ -3307,16 +3307,7 @@
       "new": "New",
       "changed": "Changed"
     },
-    "scope": "What to change",
-    "scopeChart": "Whole chart",
-    "scopeBox": "This box",
     "uiDraft": "UI draft",
-    "ask": "What should be different?",
-    "askBox": "What should be different about “{{title}}”?",
-    "send": "Ask for this change",
-    "redrawing": "Redrawing the chart…",
-    "answerBox": "One box changed.",
-    "answerChart": "One box added.",
     "draft": {
       "making": "UI draft is being made",
       "ready": "UI draft is ready",
@@ -3332,9 +3323,6 @@
         "failed": "Failed"
       }
     },
-    "waitsChart": "Waits for the chart",
-    "waitsDraft": "Waits for the UI draft",
-    "waitsFailed": "Needs a UI draft: retry it",
     "again": "Changed since you approved it",
     "approve": "Approve",
     "approveAbout": "Approves the chart and the UI draft together. The agent then builds the real thing.",

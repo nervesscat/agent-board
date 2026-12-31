@@ -10,7 +10,6 @@ import {
   Play,
   Plus,
   RotateCcw,
-  SendHorizontal,
   Split,
   Undo2,
   Workflow,
@@ -24,29 +23,19 @@ import { Arrowhead, Edge } from '#/components/WorkflowGraph'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '#/components/ui/dialog'
-import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
-import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import {
-  ADDED,
-  ASK_MS,
   type ChartBox,
   DRAFT_MS,
   type DraftState,
   EXAMPLE_CHART,
   MAX_BOXES,
   MAX_TITLE,
-  REWORDED,
-  REWORDED_OTHER,
 } from '#/lib/decisionChartDraft'
 import { useFlip } from '#/lib/motion'
 import { cn } from '#/lib/utils'
 
-type Scope = 'chart' | 'box' | 'draft'
-
 const countOf = (chart: ChartBox[]) => chart.reduce((n, b) => n + (b.no ? 2 : 1), 0)
-const boxOf = (chart: ChartBox[], id: string | null) =>
-  chart.flatMap((b) => (b.no ? [b, b.no] : [b])).find((b) => b.id === id)
 /** A question is never the first or the last box: it needs a way in and a way on. */
 const fits = (chart: ChartBox[]) => chart.length >= 2 && !chart[0]!.no && !chart.at(-1)!.no
 const patchBox = (chart: ChartBox[], id: string, patch: Partial<ChartBox>) =>
@@ -77,10 +66,6 @@ export function DecisionChart() {
   const [history, setHistory] = useState<ChartBox[][]>([])
   const [selected, setSelected] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
-  const [scope, setScope] = useState<Scope>('chart')
-  const [ask, setAsk] = useState('')
-  const [asking, setAsking] = useState<string | null>(null)
-  const [answer, setAnswer] = useState('')
   const [draft, setDraft] = useState<DraftState>('making')
   const [approval, setApproval] = useState<'open' | 'approved' | 'again'>('open')
   const nextId = useRef(1)
@@ -94,79 +79,24 @@ export function DecisionChart() {
     return () => clearTimeout(timer)
   }, [open, draft])
 
-  const count = countOf(chart)
-  const picked = boxOf(chart, selected)
-
   const reopen = () => setApproval((a) => (a === 'approved' ? 'again' : a))
   const change = (next: ChartBox[]) => {
     setHistory((h) => [...h, chart])
     setChart(next)
-    setAnswer('')
     reopen()
   }
   const select = (id: string | null, edit = false) => {
     setSelected(id)
     setEditing(edit)
-    setScope((s) => (id ? 'box' : s === 'box' ? 'chart' : s))
   }
   const undo = () => {
     const last = history.at(-1)
     if (!last) return
     setChart(last)
     setHistory(history.slice(0, -1))
-    setAnswer('')
     select(null)
     reopen()
   }
-
-  // The answer comes to the chart as it is by then: what the person changed meanwhile stays.
-  const now = useRef({ chart, change })
-  now.current = { chart, change }
-  useEffect(() => {
-    if (asking === null) return
-    const timer = setTimeout(() => {
-      const { chart: current, change: apply } = now.current
-      const box = boxOf(current, asking)
-      if (box) {
-        const title = REWORDED[box.id] ?? REWORDED_OTHER
-        const first = boxOf(EXAMPLE_CHART, box.id)?.title
-        apply(
-          patchBox(current, box.id, {
-            title: box.title === title && first ? first : title,
-            mark: 'changed',
-          }),
-        )
-        setAnswer(t('decisionChart.answerBox'))
-      } else if (boxOf(current, ADDED.id) || countOf(current) >= MAX_BOXES) {
-        apply(patchBox(current, current[0]!.id, { title: REWORDED.explain!, mark: 'changed' }))
-        setAnswer(t('decisionChart.answerBox'))
-      } else {
-        apply([...current, { ...ADDED, mark: 'new' }])
-        setAnswer(t('decisionChart.answerChart'))
-      }
-      setAsking(null)
-    }, ASK_MS)
-    return () => clearTimeout(timer)
-  }, [asking, t])
-
-  const send = () => {
-    if (!ask.trim() || asking !== null) return
-    setAnswer('')
-    if (scope === 'draft') {
-      setDraft('making')
-      reopen()
-    } else setAsking(scope === 'box' && selected ? selected : '')
-    setAsk('')
-  }
-
-  const waits =
-    asking !== null
-      ? t('decisionChart.waitsChart')
-      : draft === 'making'
-        ? t('decisionChart.waitsDraft')
-        : draft === 'failed'
-          ? t('decisionChart.waitsFailed')
-          : null
 
   return (
     <Dialog
@@ -177,7 +107,6 @@ export function DecisionChart() {
         // Closed: what was marked has been looked at.
         setChart(seen)
         select(null)
-        setAnswer('')
       }}
     >
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
@@ -213,165 +142,125 @@ export function DecisionChart() {
           )}
         </div>
 
-        <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_20rem] sm:grid-rows-[auto_minmax(0,1fr)]">
-          <DraftCard state={draft} onState={setDraft} />
-          <div className="min-h-0 overflow-y-auto overscroll-contain bg-muted/30 px-2 py-5 max-sm:border-y sm:col-start-1 sm:row-span-2 sm:row-start-1 sm:border-r">
+        <div className="relative min-h-0 flex-1">
+          <div className="h-full overflow-y-auto overscroll-contain bg-muted/30 px-2 py-5">
             <Chart
               chart={chart}
-              full={count >= MAX_BOXES}
+              full={countOf(chart) >= MAX_BOXES}
               selected={selected}
               editing={editing}
               onSelect={select}
               onChange={change}
               newId={() => `box-${nextId.current++}`}
             />
-          </div>
-          <div className="space-y-2 p-3 sm:col-start-2 sm:self-end sm:p-4">
-            <p role="status" className="text-xs text-muted-foreground empty:hidden">
-              {asking !== null ? (
-                <span className="flex items-center gap-1.5">
-                  <Loader2 className="size-3.5 animate-spin" aria-hidden /> {t('decisionChart.redrawing')}
-                </span>
-              ) : (
-                answer
-              )}
-            </p>
-            <Tabs value={scope} onValueChange={(v) => setScope(v as Scope)}>
-              <TabsList aria-label={t('decisionChart.scope')} className="w-full">
-                <TabsTrigger value="chart">{t('decisionChart.scopeChart')}</TabsTrigger>
-                {picked && <TabsTrigger value="box">{t('decisionChart.scopeBox')}</TabsTrigger>}
-                <TabsTrigger value="draft">{t('decisionChart.uiDraft')}</TabsTrigger>
-              </TabsList>
-            </Tabs>
-            <div className="relative">
-              <Textarea
-                aria-label={t('decisionChart.ask')}
-                placeholder={
-                  scope === 'box' && picked
-                    ? t('decisionChart.askBox', { title: picked.title })
-                    : t('decisionChart.ask')
-                }
-                value={ask}
-                onChange={(e) => setAsk(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
-                  e.preventDefault()
-                  send()
-                }}
-                className="max-h-32 pr-11"
-              />
-              <Tip content={t('decisionChart.send')}>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="absolute right-1.5 bottom-1.5"
-                  aria-label={t('decisionChart.send')}
-                  disabled={!ask.trim() || asking !== null}
-                  onClick={send}
-                >
-                  <SendHorizontal />
-                </Button>
-              </Tip>
-            </div>
+            <TryState state={draft} onState={setDraft} />
           </div>
         </div>
 
-        <div className="flex min-h-14 shrink-0 items-center justify-end gap-3 border-t bg-muted/50 px-4 py-2.5">
-          {approval === 'approved' ? (
-            <>
-              <p role="status" className="flex min-w-0 items-center gap-1.5 font-medium">
-                <CircleCheck className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
-                {t('decisionChart.approved')}
-              </p>
-              <Button variant="outline" onClick={() => setApproval('open')}>
-                <Undo2 /> {t('decisionChart.undo')}
-              </Button>
-            </>
-          ) : (
-            <>
-              <p role="status" className="min-w-0 text-xs text-muted-foreground">
-                {waits ?? (approval === 'again' ? t('decisionChart.again') : null)}
-              </p>
-              <span className="flex shrink-0 items-center gap-1">
+        <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t bg-muted/50 px-4 py-2.5">
+          <DraftStatus state={draft} onRetry={() => setDraft('making')} />
+          <div className="ml-auto flex min-w-0 items-center gap-2">
+            {approval === 'approved' ? (
+              <>
+                <p role="status" className="flex min-w-0 items-center gap-1.5 font-medium">
+                  <CircleCheck
+                    className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                    aria-hidden
+                  />
+                  {t('decisionChart.approved')}
+                </p>
+                <Button variant="outline" onClick={() => setApproval('open')}>
+                  <Undo2 /> {t('decisionChart.undo')}
+                </Button>
+              </>
+            ) : (
+              <>
+                <p role="status" className="min-w-0 text-xs text-muted-foreground empty:hidden">
+                  {approval === 'again' && t('decisionChart.again')}
+                </p>
                 <InfoTip
                   label={t('infoTip.about', { name: t('decisionChart.approve') })}
                   text={t('decisionChart.approveAbout')}
                 />
-                <Button disabled={waits !== null} onClick={() => setApproval('approved')}>
+                <Button disabled={draft !== 'ready'} onClick={() => setApproval('approved')}>
                   {t('decisionChart.approve')}
                 </Button>
-              </span>
-            </>
-          )}
+              </>
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
   )
 }
 
-/** The UI draft's place: what it is doing, and its link once there is one. */
-function DraftCard({ state, onState }: { state: DraftState; onState: (state: DraftState) => void }) {
+/** The UI draft: what it is doing, and its link once there is one. */
+function DraftStatus({ state, onRetry }: { state: DraftState; onRetry: () => void }) {
   const { t } = useTranslation()
   return (
-    <section
-      aria-label={t('decisionChart.uiDraft')}
-      className="space-y-2.5 p-3 sm:col-start-2 sm:row-start-1 sm:p-4"
-    >
-      <div className="flex min-h-8 items-center gap-2" role="status">
-        {state === 'making' ? (
-          <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />
-        ) : state === 'ready' ? (
-          <MonitorSmartphone className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
-        ) : (
-          <CircleAlert className="size-4 shrink-0 text-destructive" aria-hidden />
-        )}
-        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 font-medium">
-          {t(`decisionChart.draft.${state}`)}
-          {state === 'making' && (
-            <InfoTip
-              label={t('infoTip.about', { name: t('decisionChart.uiDraft') })}
-              text={t('decisionChart.draft.makingAbout')}
-            />
-          )}
-          {state === 'failed' && (
-            <span className="w-full text-xs font-normal text-muted-foreground">
-              {t('decisionChart.draft.why')}
-            </span>
-          )}
-        </span>
-        {state === 'ready' && (
-          // The draft of this very ticket is the page it is on.
-          <a
-            href={window.location.href}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonVariants({ variant: 'outline' })}
-          >
-            <ExternalLink /> {t('decisionChart.draft.open')}
-          </a>
-        )}
+    <section aria-label={t('decisionChart.uiDraft')} className="flex min-h-8 min-w-0 items-center gap-2">
+      {state === 'making' ? (
+        <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />
+      ) : state === 'ready' ? (
+        <MonitorSmartphone className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
+      ) : (
+        <CircleAlert className="size-4 shrink-0 text-destructive" aria-hidden />
+      )}
+      <p role="status" className="min-w-0 font-medium">
+        {t(`decisionChart.draft.${state}`)}
         {state === 'failed' && (
-          <Button variant="outline" onClick={() => onState('making')}>
-            <RotateCcw /> {t('decisionChart.draft.retry')}
-          </Button>
+          <span className="block text-xs font-normal text-muted-foreground">
+            {t('decisionChart.draft.why')}
+          </span>
         )}
-      </div>
-      {/* Only in this draft: the real window has one state at a time and no such row. */}
-      <div className="flex flex-wrap items-center gap-1 rounded-lg border border-dashed px-2 py-1 text-xs text-muted-foreground">
-        <span className="mr-auto">{t('decisionChart.draft.show')}</span>
-        {(['making', 'ready', 'failed'] as const).map((s) => (
-          <Button
-            key={s}
-            size="xs"
-            variant={s === state ? 'secondary' : 'ghost'}
-            aria-pressed={s === state}
-            onClick={() => onState(s)}
-          >
-            {t(`decisionChart.draft.pick.${s}`)}
-          </Button>
-        ))}
-      </div>
+      </p>
+      {state === 'making' && (
+        <InfoTip
+          label={t('infoTip.about', { name: t('decisionChart.uiDraft') })}
+          text={t('decisionChart.draft.makingAbout')}
+        />
+      )}
+      {state === 'ready' && (
+        // The draft of this very ticket is the page it is on.
+        <a
+          href={window.location.href}
+          target="_blank"
+          rel="noreferrer"
+          className={buttonVariants({ variant: 'outline' })}
+        >
+          <ExternalLink /> {t('decisionChart.draft.open')}
+        </a>
+      )}
+      {state === 'failed' && (
+        <Button variant="outline" onClick={onRetry}>
+          <RotateCcw /> {t('decisionChart.draft.retry')}
+        </Button>
+      )}
     </section>
+  )
+}
+
+/**
+ * Only in this draft: the real window has one state at a time and no such row. In the corner beside the chart, or below
+ * it where there is no room beside.
+ */
+function TryState({ state, onState }: { state: DraftState; onState: (state: DraftState) => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="mx-auto mt-6 flex w-fit flex-wrap items-center gap-1 rounded-lg border border-dashed px-2 py-1 text-xs text-muted-foreground lg:absolute lg:bottom-3 lg:left-3 lg:mt-0 lg:flex-col lg:items-start">
+      <span>{t('decisionChart.draft.show')}</span>
+      {(['making', 'ready', 'failed'] as const).map((s) => (
+        <Button
+          key={s}
+          size="xs"
+          variant={s === state ? 'secondary' : 'ghost'}
+          aria-pressed={s === state}
+          onClick={() => onState(s)}
+        >
+          {t(`decisionChart.draft.pick.${s}`)}
+        </Button>
+      ))}
+    </div>
   )
 }
 
@@ -421,7 +310,7 @@ function Chart({
   }
 
   return (
-    <ol ref={root} aria-label={t('decisionChart.title')} className="mx-auto flex w-full max-w-md flex-col">
+    <ol ref={root} aria-label={t('decisionChart.title')} className="mx-auto flex w-full max-w-2xl flex-col">
       {chart.map((box, i) => {
         const next = chart[i + 1]
         const canMove = (by: number) => i + by >= 0 && i + by < chart.length && fits(swapped(chart, i, by))

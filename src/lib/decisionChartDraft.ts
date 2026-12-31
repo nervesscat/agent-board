@@ -1,6 +1,6 @@
 /**
  * MADE-UP DATA for the clickable draft of the decision chart. Nothing here is read from or saved to the board: every
- * ticket shows this one chart, and an "agent's" answer is one of the canned ones below. The real thing replaces it.
+ * ticket shows this one chart. The real thing replaces it.
  */
 
 export type ChartBox = {
@@ -19,7 +19,7 @@ export const MAX_TITLE = 50
 
 export const EXAMPLE_CHART: ChartBox[] = [
   { id: 'explain', title: 'You explain an idea' },
-  { id: 'questions', title: 'The AI asks a few questions' },
+  { id: 'questions', title: 'The AI asks a few questions', mark: 'changed' },
   { id: 'appear', title: 'Ticket and chart appear' },
   { id: 'draft', title: 'A UI draft is made while you read the chart', mark: 'new' },
   {
@@ -31,22 +31,5 @@ export const EXAMPLE_CHART: ChartBox[] = [
   { id: 'build', title: 'The agent builds it' },
 ]
 
-/** What an "agent" calls a box when it is asked to change it. */
-export const REWORDED: Record<string, string> = {
-  explain: 'You write down an idea',
-  questions: 'You answer up to three questions',
-  appear: 'You see the ticket and its chart',
-  draft: 'You read the chart, the UI draft follows',
-  question: 'Is everything right?',
-  change: 'Say what should be different',
-  approve: 'You approve both at once',
-  build: 'You get the finished feature',
-}
-export const REWORDED_OTHER = 'The same step, said more simply'
-
-/** The box an "agent" adds when it is asked to change the whole chart. */
-export const ADDED = { id: 'message', title: 'You get a message when it is done' }
-
 /** How long the pretended work takes. */
 export const DRAFT_MS = 8000
-export const ASK_MS = 1800
