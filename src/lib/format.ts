@@ -62,11 +62,15 @@ export function agoLong(iso: string): string {
   return dateText(iso, { dateStyle: 'medium' })
 }
 
-export const clock = (iso: string) => dateText(iso, { hour: '2-digit', minute: '2-digit' })
+/** The time of a moment, as `stamp` writes it: 3:06 PM, or 15:06. */
+export const clock = (iso: string) => dateText(iso, { timeStyle: 'short' })
+
+/** Whether the language's own times start with a zero (03:06), so a time beside a day does too. */
+const hourDigits = () => (clock('2000-01-01T03:06:00').startsWith('0') ? '2-digit' : 'numeric')
 
 /**
  * The hour of a moment, and its day too when that is another one than the day it is read beside (today,
- * or the start of a period for its end): "03:06 PM", "Dec 19, 03:06 PM". An hour alone reads as today's.
+ * or the start of a period for its end): "3:06 PM", "Dec 19, 3:06 PM". An hour alone reads as today's.
  */
 export function clockOn(iso: string, beside: Date | number | string = Date.now()): string {
   const at = new Date(iso)
@@ -76,12 +80,12 @@ export function clockOn(iso: string, beside: Date | number | string = Date.now()
     month: 'short',
     day: 'numeric',
     year: thisYear ? undefined : 'numeric',
-    hour: '2-digit',
+    hour: hourDigits(),
     minute: '2-digit',
   })
 }
 
-/** `clockOn` as the words that start a silence or a run: "since 03:06 PM", "since Dec 19, 03:06 PM". */
+/** `clockOn` as the words that start a silence or a run: "since 3:06 PM", "since Dec 19, 3:06 PM". */
 export const sinceClock = (iso: string, now: Date | number = Date.now(), tr: TFunction = shared.t) =>
   new Date(iso).toDateString() === new Date(now).toDateString()
     ? tr('workStatus.since', { time: clock(iso) })

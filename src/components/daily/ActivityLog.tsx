@@ -83,6 +83,7 @@ export function ActivityLog({
     const h = `${String(new Date(a.createdAt).getHours()).padStart(2, '0')}:00`
     hours.set(h, [...(hours.get(h) ?? []), a])
   }
+  const hourWidth = Math.max(...[...hours.values()].map((items) => hourLabel(items[0]!.createdAt).length))
   const kinds = new Map<string, number>()
   for (const a of activity) kinds.set(a.kind, (kinds.get(a.kind) ?? 0) + 1)
   const actors = new Set(activity.map((a) => a.actor))
@@ -146,7 +147,10 @@ export function ActivityLog({
         {[...hours].map(([hour, items]) => (
           <AccordionItem key={hour} value={hour}>
             <AccordionTrigger>
-              <span className="shrink-0 font-mono text-xs">{hourLabel(items[0]!.createdAt)}</span>
+              {/* 1:00 AM under 12:00 AM: the counts beside them stay in one column. */}
+              <span className="shrink-0 text-right font-mono text-xs" style={{ minWidth: `${hourWidth}ch` }}>
+                {hourLabel(items[0]!.createdAt)}
+              </span>
               <span className="min-w-6 shrink-0 text-right text-xs font-normal text-muted-foreground tabular-nums">
                 <span aria-hidden>{items.length}</span>
                 <span className="sr-only">{t('activityLog.actions', { count: items.length })}</span>

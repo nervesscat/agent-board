@@ -101,14 +101,14 @@ describe('times, dates and numbers follow the language', () => {
   it('gives an hour its day when it is another one than today', async () => {
     await at('en')
     vi.setSystemTime(new Date('2026-03-05T18:00:00'))
-    expect(clockOn('2026-03-05T15:30:00')).toBe('03:30 PM')
-    expect(clockOn('2026-03-04T15:30:00')).toBe('Mar 4, 03:30 PM')
-    expect(clockOn('2025-12-03T15:30:00')).toMatch(/^Dec 3, 2025, 03:30 PM$/)
+    expect(clockOn('2026-03-05T15:30:00')).toBe('3:30 PM')
+    expect(clockOn('2026-03-04T15:30:00')).toBe('Mar 4, 3:30 PM')
+    expect(clockOn('2025-12-03T15:30:00')).toMatch(/^Dec 3, 2025, 3:30 PM$/)
     // The end of a period, read beside its start.
-    expect(clockOn('2026-03-04T17:00:00', '2026-03-04T15:30:00')).toBe('05:00 PM')
-    expect(clockOn('2026-03-05T09:00:00', '2026-03-04T15:30:00')).toBe('Mar 5, 09:00 AM')
-    expect(sinceClock('2026-03-05T15:30:00')).toBe('since 03:30 PM')
-    expect(sinceClock('2026-03-04T15:30:00')).toBe('since Mar 4, 03:30 PM')
+    expect(clockOn('2026-03-04T17:00:00', '2026-03-04T15:30:00')).toBe('5:00 PM')
+    expect(clockOn('2026-03-05T09:00:00', '2026-03-04T15:30:00')).toBe('Mar 5, 9:00 AM')
+    expect(sinceClock('2026-03-05T15:30:00')).toBe('since 3:30 PM')
+    expect(sinceClock('2026-03-04T15:30:00')).toBe('since Mar 4, 3:30 PM')
     // Each language's own words around an hour and around a day.
     await shared.changeLanguage('it')
     expect(sinceClock('2026-03-05T15:30:00')).toBe('dalle 15:30')
