@@ -83,6 +83,28 @@ test('every hour starts closed under the day’s counts; each opens on its own, 
   await expect(activity.getByRole('button', { name: 'Open all' })).toBeVisible()
 })
 
+test('a line about a ticket opens it, and Back returns to the hour left open', async ({
+  page,
+  project,
+  human,
+}) => {
+  const res = await human.post(`/api/projects/${project.id}/tickets`, {
+    data: { title: 'Say what happened' },
+  })
+  expect(res.ok()).toBe(true)
+  const { id } = (await res.json()) as { id: number }
+  await page.goto(`/projects/${project.id}/daily`)
+  await activityOf(page).getByRole('button', { name: 'Open all' }).click()
+  await activityOf(page)
+    .getByRole('link', { name: `created ticket #${id} Say what happened` })
+    .click()
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${id}`))
+  await page.goBack()
+  await expect(
+    activityOf(page).getByRole('link', { name: `created ticket #${id} Say what happened` }),
+  ).toBeVisible()
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 

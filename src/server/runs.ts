@@ -1160,7 +1160,8 @@ export async function stopRun(workspaceId: number, runId: number, reason: string
   e.port = null
   if (url) clearUrl(workspaceId, url)
   save()
-  log(e, actor, `stopped the ${e.runType} (${reason})`)
+  // Who stopped it is the line's own actor: only another reason is said.
+  log(e, actor, `stopped the ${e.runType}${reason === `stopped by ${actor}` ? '' : ` (${reason})`}`)
   notePreview(e, `stopped: ${reason}`)
   return view(e)
 }

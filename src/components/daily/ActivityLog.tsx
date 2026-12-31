@@ -223,6 +223,16 @@ function ActivityLine({ line: a, withProject }: { line: Line; withProject: boole
             {a.text}
           </Markdown>
         </Link>
+      ) : a.ticketProjectId && a.refId ? (
+        <Link
+          to="/projects/$id/features/$ticketId"
+          params={{ id: String(a.ticketProjectId), ticketId: String(a.refId) }}
+          className={cn(DONE, 'hover:underline')}
+        >
+          <Markdown inline links="text">
+            {a.text}
+          </Markdown>
+        </Link>
       ) : (
         <Markdown inline className={DONE}>
           {a.text}
