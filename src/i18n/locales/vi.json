@@ -1725,9 +1725,7 @@
     "pinTip": "Ghim ghi chú này lên trên các ghi chú khác",
     "unpin": "Bỏ ghim {{label}}",
     "pin": "Ghim {{label}}",
-    "editTip": "Sửa ghi chú này",
     "edit": "Sửa {{label}}",
-    "deleteTip": "Xóa ghi chú này",
     "delete": "Xóa {{label}}",
     "labelAria": "Nhãn ghi chú",
     "bodyAria": "Nội dung ghi chú"

@@ -268,7 +268,7 @@ function NoteRow({
             {pinned(note) ? <PinOff /> : <Pin />}
           </Button>
         </Tip>
-        <Tip content={t('notes.editTip')}>
+        <Tip content={t('postTools.edit')}>
           <Button
             type="button"
             variant="ghost"
@@ -280,7 +280,7 @@ function NoteRow({
             <Pencil />
           </Button>
         </Tip>
-        <Tip content={t('notes.deleteTip')}>
+        <Tip content={t('common.delete')}>
           <Button
             type="button"
             variant="ghost"

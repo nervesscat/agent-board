@@ -1775,9 +1775,7 @@
     "pinTip": "Fixe esta nota acima das outras",
     "unpin": "Desafixar {{label}}",
     "pin": "Fixar {{label}}",
-    "editTip": "Edite esta nota",
     "edit": "Editar {{label}}",
-    "deleteTip": "Exclua esta nota",
     "delete": "Excluir {{label}}",
     "labelAria": "Título da nota",
     "bodyAria": "Corpo da nota"

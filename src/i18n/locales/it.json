@@ -1775,9 +1775,7 @@
     "pinTip": "Fissa questa nota sopra le altre",
     "unpin": "Sblocca {{label}}",
     "pin": "Fissa {{label}}",
-    "editTip": "Modifica questa nota",
     "edit": "Modifica {{label}}",
-    "deleteTip": "Elimina questa nota",
     "delete": "Elimina {{label}}",
     "labelAria": "Etichetta della nota",
     "bodyAria": "Testo della nota"

@@ -294,19 +294,19 @@ function StageName({
 function ColorPick({ value, onChange }: { value: StageColor; onChange: (c: StageColor) => void }) {
   const { t } = useTranslation()
   const colorItems = Object.fromEntries(STAGE_COLORS.map((c) => [c, t(`stagesEditor.color.${c}`)]))
+  const name = `${t('stagesEditor.colour')}: ${t(`stagesEditor.color.${value}`)}`
   return (
     <Select value={value} onValueChange={(c) => c && onChange(c as StageColor)} items={colorItems}>
-      <SelectTrigger
-        size="sm"
-        aria-label={`${t('stagesEditor.colour')}: ${t(`stagesEditor.color.${value}`)}`}
-      >
-        {/* The dot is the colour: its name is in the list and in the control's own name. */}
-        <SelectValue>
-          {(c: StageColor) => (
-            <span className={`block size-3 rounded-full forced-color-adjust-none ${STAGE_DOT[c]}`} />
-          )}
-        </SelectValue>
-      </SelectTrigger>
+      <Tip content={name}>
+        <SelectTrigger size="sm" aria-label={name}>
+          {/* The dot is the colour: its name is in the list and in the control's own name. */}
+          <SelectValue>
+            {(c: StageColor) => (
+              <span className={`block size-3 rounded-full forced-color-adjust-none ${STAGE_DOT[c]}`} />
+            )}
+          </SelectValue>
+        </SelectTrigger>
+      </Tip>
       <SelectContent>
         {STAGE_COLORS.map((c) => (
           <SelectItem key={c} value={c}>

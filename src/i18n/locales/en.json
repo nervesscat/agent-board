@@ -1775,9 +1775,7 @@
     "pinTip": "Pin this note above the others",
     "unpin": "Unpin {{label}}",
     "pin": "Pin {{label}}",
-    "editTip": "Edit this note",
     "edit": "Edit {{label}}",
-    "deleteTip": "Delete this note",
     "delete": "Delete {{label}}",
     "labelAria": "Note label",
     "bodyAria": "Note body"

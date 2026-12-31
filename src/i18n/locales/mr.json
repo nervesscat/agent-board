@@ -1775,9 +1775,7 @@
     "pinTip": "ही नोट इतरांच्या वर पिन करा",
     "unpin": "{{label}} अनपिन करा",
     "pin": "{{label}} पिन करा",
-    "editTip": "ही नोट बदला",
     "edit": "{{label}} बदला",
-    "deleteTip": "ही नोट हटवा",
     "delete": "{{label}} हटवा",
     "labelAria": "नोटचे लेबल",
     "bodyAria": "नोटचा मजकूर"

@@ -1775,9 +1775,7 @@
     "pinTip": "Bu notu diğerlerinin üstüne sabitle",
     "unpin": "Sabitlemeyi kaldır: {{label}}",
     "pin": "Sabitle: {{label}}",
-    "editTip": "Bu notu düzenle",
     "edit": "Düzenle: {{label}}",
-    "deleteTip": "Bu notu sil",
     "delete": "Sil: {{label}}",
     "labelAria": "Not etiketi",
     "bodyAria": "Not metni"

@@ -1725,9 +1725,7 @@
     "pinTip": "Sematkan catatan ini di atas yang lain",
     "unpin": "Lepas sematan {{label}}",
     "pin": "Sematkan {{label}}",
-    "editTip": "Ubah catatan ini",
     "edit": "Ubah {{label}}",
-    "deleteTip": "Hapus catatan ini",
     "delete": "Hapus {{label}}",
     "labelAria": "Label catatan",
     "bodyAria": "Isi catatan"

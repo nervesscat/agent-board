@@ -1775,9 +1775,7 @@
     "pinTip": "Diese Notiz über den anderen anpinnen",
     "unpin": "{{label}} lösen",
     "pin": "{{label}} anpinnen",
-    "editTip": "Diese Notiz bearbeiten",
     "edit": "{{label}} bearbeiten",
-    "deleteTip": "Diese Notiz löschen",
     "delete": "{{label}} löschen",
     "labelAria": "Titel der Notiz",
     "bodyAria": "Text der Notiz"

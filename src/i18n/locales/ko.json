@@ -1725,9 +1725,7 @@
     "pinTip": "이 메모를 다른 메모 위에 고정",
     "unpin": "{{label}} 고정 해제",
     "pin": "{{label}} 고정",
-    "editTip": "이 메모 편집",
     "edit": "{{label}} 편집",
-    "deleteTip": "이 메모 삭제",
     "delete": "{{label}} 삭제",
     "labelAria": "메모 레이블",
     "bodyAria": "메모 본문"

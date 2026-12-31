@@ -1725,9 +1725,7 @@
     "pinTip": "このノートを先頭にピン留めする",
     "unpin": "{{label}} のピン留めを外す",
     "pin": "{{label}} をピン留め",
-    "editTip": "このノートを編集",
     "edit": "{{label}} を編集",
-    "deleteTip": "このノートを削除",
     "delete": "{{label}} を削除",
     "labelAria": "ノートのラベル",
     "bodyAria": "ノートの本文"
