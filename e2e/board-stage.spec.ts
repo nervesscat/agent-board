@@ -82,7 +82,7 @@ test.describe('phone', () => {
     ).toBeLessThanOrEqual(2)
     // The picker says it, with its count: the column under it does not say it again.
     await expect(page.getByRole('combobox', { name: 'Stage' })).toContainText('In progress 1')
-    await expect(page.getByText('In progress', { exact: true })).toBeHidden()
+    await expect(page.getByRole('heading', { name: 'In progress', exact: true })).toBeHidden()
     // A finished column keeps its Archive all.
     await pickStage(page, 'Done')
     await expect(page.getByRole('button', { name: 'Archive all' })).toBeVisible()
