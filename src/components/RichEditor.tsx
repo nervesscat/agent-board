@@ -1738,7 +1738,7 @@ const writtenBy = (editor: Editor) => (editor.isEmpty ? '' : tidy(editor.getMark
  */
 // Its sides cover the ring the editor has while it is typed in.
 export const SAVE_BAR =
-  'sticky bottom-0 z-10 -mx-1 flex items-center justify-end gap-2 bg-background px-1 py-2'
+  'sticky bottom-0 z-10 -mx-1 flex items-center justify-end gap-2 bg-[var(--surface,var(--background))] px-1 py-2'
 export const SAVE_BAR_ROOM = { top: 160, bottom: 60 }
 
 /**

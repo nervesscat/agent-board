@@ -645,7 +645,7 @@ function RowsLoading() {
   const { t } = useTranslation()
   return (
     <DelayedLoading label={t('loading.tickets')}>
-      <ul className="divide-y rounded-md border" aria-hidden>
+      <ul className="divide-y rounded-lg border" aria-hidden>
         {Array.from({ length: 6 }, (_, i) => (
           <li key={i} className="flex h-[46px] items-center gap-3 px-3">
             <Skeleton className="h-5 w-20 shrink-0" />

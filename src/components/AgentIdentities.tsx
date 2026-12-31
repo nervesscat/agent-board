@@ -71,7 +71,7 @@ export function AgentIdentities() {
         <p className="text-xs text-muted-foreground">{t('tokens.identities.empty')}</p>
       )}
       {!!tokens.data?.length && (
-        <ul className="divide-y rounded-md border text-sm">
+        <ul className="divide-y rounded-lg border text-sm">
           {tokens.data.map((tk) => {
             const subs = subsOf(tk.name)
             const orchestrator = tk.role === 'orchestrator'

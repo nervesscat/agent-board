@@ -53,7 +53,7 @@ export function NotificationSettings({ projectId }: { projectId: string }) {
             return (
               <div key={group} role="group" aria-label={alertGroupLabel(group)} className="space-y-1">
                 <h3 className="text-sm font-medium">{alertGroupLabel(group)}</h3>
-                <div className="divide-y rounded-md border">
+                <div className="divide-y rounded-lg border">
                   {inGroup.map((t) => (
                     <div
                       key={t.type}

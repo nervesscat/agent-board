@@ -55,7 +55,7 @@ function InstructionsPage() {
             <LoadFailed error={error} />
           ) : (
             <DelayedLoading label={t('loading.instructions')} room="h-46">
-              <div className="rounded-md border p-4">
+              <div className="rounded-lg border p-4">
                 <SkeletonText lines={8} />
               </div>
             </DelayedLoading>

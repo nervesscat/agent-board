@@ -164,7 +164,7 @@ export function AgentTokenList() {
       {tokens.error && <p className="text-xs text-destructive">{errorMessage(tokens.error)}</p>}
       {tokens.data?.length === 0 && <p className="text-xs text-muted-foreground">{t('tokens.none')}</p>}
       {!!tokens.data?.length && (
-        <ul className="divide-y rounded-md border text-sm" aria-label={t('tokens.title')}>
+        <ul className="divide-y rounded-lg border text-sm" aria-label={t('tokens.title')}>
           {tokens.data.map((tk) => {
             const expired = Date.parse(tk.expiresAt) <= now
             const used = tk.lastUsedAt

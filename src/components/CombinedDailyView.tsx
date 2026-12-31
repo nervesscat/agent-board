@@ -51,7 +51,7 @@ export function CombinedDailyView({
       {!!data?.reports.length && (
         <section aria-label={t('scope.reports')} className="space-y-1.5">
           <h2 className="text-sm font-medium">{t('scope.reports')}</h2>
-          <ul className="divide-y rounded-md border">
+          <ul className="divide-y rounded-lg border">
             {data.reports.map((r) => {
               const { dot, text } = REPORT_STATUS[r.status]
               return (

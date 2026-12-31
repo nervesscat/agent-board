@@ -127,7 +127,7 @@ function Entry({
   return (
     <li
       aria-label={t('instructions.changeBy', { name: change.changedBy })}
-      className="space-y-2 rounded-md border p-3 text-sm"
+      className="space-y-2 rounded-lg border p-3 text-sm"
       data-state={change.state}
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

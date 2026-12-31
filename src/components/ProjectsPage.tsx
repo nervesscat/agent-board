@@ -75,7 +75,7 @@ export function ProjectsPage({ scope, page }: { scope: string; page: OwnPage }) 
       {data?.items.length === 0 ? (
         <Empty>{t('projectSwitcher.noMatch')}</Empty>
       ) : data ? (
-        <ul className="divide-y rounded-md border">
+        <ul className="divide-y rounded-lg border">
           {data.items.map((p) => {
             const held = holds(page, p, t)
             return (
@@ -98,7 +98,7 @@ export function ProjectsPage({ scope, page }: { scope: string; page: OwnPage }) 
       ) : (
         !error && (
           <DelayedLoading label={t('loading.projects')}>
-            <ul aria-hidden className="divide-y rounded-md border">
+            <ul aria-hidden className="divide-y rounded-lg border">
               {[0, 1, 2].map((i) => (
                 <li key={i} className="flex min-h-11 items-center px-3">
                   <Skeleton className="h-4 w-1/3" />

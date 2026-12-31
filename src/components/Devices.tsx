@@ -134,7 +134,7 @@ export function Devices() {
         </div>
       )}
 
-      <ul className="divide-y rounded-md border text-sm" aria-label={t('devices.passkeys')}>
+      <ul className="divide-y rounded-lg border text-sm" aria-label={t('devices.passkeys')}>
         {passkeys.data?.map((p) => (
           <li key={p.id} className="flex items-center gap-3 px-3 py-2">
             <KeyRound className="size-4 shrink-0 text-muted-foreground" />
@@ -185,7 +185,7 @@ export function Devices() {
       </ul>
 
       <h3 className="pt-2 text-sm font-medium">{t('devices.signedIn')}</h3>
-      <ul className="divide-y rounded-md border text-sm" aria-label={t('devices.sessions')}>
+      <ul className="divide-y rounded-lg border text-sm" aria-label={t('devices.sessions')}>
         {sessions.data?.map((s) => (
           <li key={s.id} className="flex items-center gap-3 px-3 py-2">
             <div className="min-w-0 flex-1">

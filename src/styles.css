@@ -179,6 +179,18 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* A bordered box on a page is a surface, as a Card is: the same colour on every page, and in the looks whose page
+     has a picture or a grid, nothing runs behind its text. A box with a background of its own keeps that. `--surface`
+     is for what must hide the rows passing under it inside the box. */
+  main
+    :is(ul, ol, dl, div, section, form, details, table).border:where(
+      .rounded-md,
+      .rounded-lg,
+      .rounded-xl
+    ):where(:not(.border-dashed)) {
+    --surface: var(--card);
+    background-color: var(--card);
+  }
   button:not(:disabled),
   [role='button']:not(:disabled) {
     cursor: pointer;

@@ -252,7 +252,7 @@ function GlobalSkills({
       </div>
       {error && <p className="text-xs text-destructive">{errorMessage(error)}</p>}
       {data && (
-        <ul className="divide-y rounded-md border">
+        <ul className="divide-y rounded-lg border">
           <SkillsItem
             label={t('skills.claudeOnMachine')}
             // i18n-ignore: a path
@@ -310,7 +310,7 @@ function RepoSkills({
             {projectId ? t('skills.noReposProject') : t('skills.noReposBoard')}
           </p>
         ) : (
-          <ul className="divide-y rounded-md border">
+          <ul className="divide-y rounded-lg border">
             {data.repos.map((r) => (
               <SkillsItem
                 key={r.repoId}

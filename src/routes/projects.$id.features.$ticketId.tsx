@@ -2740,7 +2740,7 @@ function Lanes({
           <ul
             ref={laneList}
             data-motion-stagger={stagger || undefined}
-            className="divide-y rounded-md border empty:hidden sm:max-h-[36rem] sm:overflow-y-auto"
+            className="divide-y rounded-lg border empty:hidden sm:max-h-[36rem] sm:overflow-y-auto"
           >
             {lanes.map((l) => (
               <li

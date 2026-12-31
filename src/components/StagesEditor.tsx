@@ -95,7 +95,7 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
         about={boardSentence(lead, t, 'stagesEditor.description', 'kindWords.stagesDescription')}
         className={SECTION_TITLE}
       />
-      <ul className="divide-y rounded-md border">
+      <ul className="divide-y rounded-lg border">
         {stages.map((s, i) => (
           <li key={s.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
             <ColorPick value={s.color} onChange={(color) => change.mutate({ id: s.id, color })} />

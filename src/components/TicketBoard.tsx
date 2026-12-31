@@ -781,14 +781,17 @@ export function TicketList({
   useFlip(list, rows.map((t) => t.id).join(','))
   if (!rows.length) return empty
   return (
-    <ul ref={list} data-motion-stagger={stagger || undefined} className="divide-y rounded-md border">
+    <ul ref={list} data-motion-stagger={stagger || undefined} className="divide-y rounded-lg border">
       {rows.map((t) => {
         const stages = view.stagesOf(t.projectId)
         const stage = stageOf(stages, t.status)
         const work = timelineFromActivity(t.activity, t.stalled, hasWork(stage.kind))
         return (
           <RowProject key={t.id} value={t.projectId}>
-            <li data-flip={t.id} className="transition-colors hover:bg-muted/50">
+            <li
+              data-flip={t.id}
+              className="transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-muted/50"
+            >
               <Link
                 to="/projects/$id/features/$ticketId"
                 params={{ id: String(t.projectId), ticketId: String(t.id) }}
@@ -876,7 +879,7 @@ export function ArchivedList({
   )
   if (!rows.length) return <Empty>{tr('ticketBoard.nothingArchived')}</Empty>
   return (
-    <ul className="divide-y rounded-md border">
+    <ul className="divide-y rounded-lg border">
       {rows.map((t) => {
         const stage = stageOf(view.stagesOf(t.projectId), t.status)
         return (
