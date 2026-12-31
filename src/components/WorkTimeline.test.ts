@@ -273,7 +273,7 @@ describe('the hours of the axis', () => {
         stallMinutes: 30,
       })
       const html = renderToStaticMarkup(createElement(WorkTimelineBar, { timeline }))
-      return [...html.matchAll(/>([^<>]*\d\d:\d\d [AP]M)<\/span>/g)].map((m) => m[1])
+      return [...html.matchAll(/>([^<>]*\d{1,2}:\d\d [AP]M)<\/span>/g)].map((m) => m[1])
     }
     const today = labels(at('15:00'))
     expect(today.length).toBeGreaterThan(2)
