@@ -6,6 +6,7 @@ import { SearchSelect } from '#/components/SearchSelect'
 import { Input } from '#/components/ui/input'
 import { Select, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { get } from '#/lib/api'
+import { useDebounced } from '#/lib/useDebounced'
 
 const NONE = '__none__'
 
@@ -24,10 +25,12 @@ interface Props {
 /** The local branches of a checkout as a dropdown, with a search once they are many; a disabled one while they load, a plain text box when there are none. */
 export function BranchSelect({ value, onChange, repoId, repoPath, id, optional, className = '' }: Props) {
   const { t } = useTranslation()
+  // A path is typed letter by letter: asked for each, the field would turn into a list and back at every key.
+  const path = useDebounced(repoPath, 300)
   const source = repoId
     ? `/api/repos/${repoId}/branches`
-    : repoPath
-      ? `/api/branches?path=${encodeURIComponent(repoPath)}`
+    : path
+      ? `/api/branches?path=${encodeURIComponent(path)}`
       : null
   const { data: branches, isPending } = useQuery({
     queryKey: ['branches', source],

@@ -25,6 +25,7 @@ import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, post } from '#/lib/api'
 import { isRemoteDesktop } from '#/lib/desktopMode'
+import { useDebounced } from '#/lib/useDebounced'
 import type { Report } from '../../desktop/app/reports.mjs'
 import type { ReportsSettings as Settings } from '#/server/bugReports'
 
@@ -153,16 +154,6 @@ function RemoteDesktopNote() {
   useEffect(() => setRemote(isRemoteDesktop()), [])
   if (!remote) return null
   return <p className="text-sm text-muted-foreground">{t('settings.board.reports.remoteDesktop')}</p>
-}
-
-/** The text as it is typed, held back until the typing pauses (the preview asks the board only then). */
-function useDebounced<T>(value: T, ms: number): T {
-  const [held, setHeld] = useState(value)
-  useEffect(() => {
-    const id = setTimeout(() => setHeld(value), ms)
-    return () => clearTimeout(id)
-  }, [value, ms])
-  return held
 }
 
 /** The exact body a report carries, as the board would send it: nothing is sent by looking. A skeleton until it comes. */

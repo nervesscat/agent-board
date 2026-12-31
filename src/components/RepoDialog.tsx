@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -49,8 +49,13 @@ export function RepoDialog({
   const [name, setName] = useState('')
   const [repoPath, setRepoPath] = useState('')
   const [baseBranch, setBaseBranch] = useState('main')
+  /** The last one was saved: the next one starts empty. */
+  const saved = useRef(false)
   useEffect(() => {
     if (!open) return
+    // What was typed for a new one is still there after the window was closed, as in New ticket and New project.
+    if (!repo && !saved.current && (projectName || name || repoPath)) return
+    saved.current = false
     setProjectId(String(repo?.projectId ?? defaultProjectId ?? projects?.[0]?.id ?? NEW))
     setProjectName('')
     setName(repo?.name ?? '')
@@ -72,6 +77,7 @@ export function RepoDialog({
     repoPath === repo.repoPath &&
     baseBranch === repo.baseBranch
   const done = () => {
+    saved.current = true
     qc.invalidateQueries({ queryKey: ['repos'] })
     qc.invalidateQueries({ queryKey: ['projects'] })
     qc.invalidateQueries({ queryKey: ['project'] })

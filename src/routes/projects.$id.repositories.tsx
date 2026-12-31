@@ -91,7 +91,7 @@ function Repositories() {
       ) : (
         <Empty>{t('repositories.empty')}</Empty>
       )}
-      <RepoDialog open={adding} onOpenChange={setAdding} defaultProjectId={Number(id)} />
+      <RepoDialog key={id} open={adding} onOpenChange={setAdding} defaultProjectId={Number(id)} />
       {/* The repo stays set while the dialog animates closed, so its title does not flip. */}
       {editing && <RepoDialog open={editOpen} onOpenChange={setEditOpen} repo={editing} />}
     </div>

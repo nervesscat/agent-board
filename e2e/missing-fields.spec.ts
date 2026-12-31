@@ -65,3 +65,23 @@ test('Save is off in a form that edits something until something is changed', as
   await dialog.getByLabel('Name', { exact: true }).fill('renamed')
   await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
 })
+
+/** The windows that add something: what was typed in one is still there after it was closed by accident. */
+const drafts = [
+  { open: 'New repository', at: 'repositories', field: 'Repository path' },
+  { open: 'New workflow', at: 'workflow', field: 'Name' },
+  { open: 'New ticket', at: 'features', field: 'Title' },
+]
+
+for (const form of drafts)
+  test(`${form.open} keeps what was typed when it is closed`, async ({ page, project }) => {
+    await page.goto(`/projects/${project.id}/${form.at}`)
+    await page.getByRole('button', { name: form.open }).first().click()
+    const dialog = page.getByRole('dialog')
+    const field = dialog.getByRole('textbox', { name: form.field, exact: true })
+    await field.fill('Half a thought')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await page.getByRole('button', { name: form.open }).first().click()
+    await expect(field).toHaveValue('Half a thought')
+  })

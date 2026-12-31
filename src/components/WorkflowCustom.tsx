@@ -52,11 +52,17 @@ export function copyChoices(
  */
 function NameForm({
   initial,
+  was,
+  onType,
   submit,
   onSubmit,
   children,
 }: {
   initial: string
+  /** The name it has now, when it is changed: there is nothing to submit while the field still holds it. */
+  was?: string
+  /** Told what is in the field, to keep it for the next time the window opens. */
+  onType?: (name: string) => void
   submit: string
   onSubmit: (name: string) => Promise<string | null>
   children?: ReactNode
@@ -89,6 +95,7 @@ function NameForm({
           aria-describedby={error ? 'workflow-name-error' : undefined}
           onChange={(e) => {
             setName(e.target.value)
+            onType?.(e.target.value)
             setError(null)
           }}
         />
@@ -102,7 +109,7 @@ function NameForm({
       <DialogFooter>
         <SubmitButton
           missing={[!name.trim() && { label: t('workflowCustom.name'), field: 'workflow-name' }]}
-          disabled={busy || (initial !== '' && name === initial)}
+          disabled={busy || name === was}
         >
           {submit}
         </SubmitButton>
@@ -125,13 +132,15 @@ export function NewWorkflowDialog({
   const [open, setOpen] = useState(false)
   const { t } = useTranslation()
   const [source, setSource] = useState(from)
+  // What was typed is still there after the window was closed, as in New ticket and New project.
+  const [draft, setDraft] = useState('')
   const items = Object.fromEntries(choices.map((c) => [c.id, c.label]))
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (next) setSource(choices.some((c) => c.id === from) ? from : (choices[0]?.id ?? from))
+        if (next && !draft) setSource(choices.some((c) => c.id === from) ? from : (choices[0]?.id ?? from))
       }}
     >
       <DialogTrigger render={<Button type="button" data-new-workflow />}>
@@ -142,11 +151,15 @@ export function NewWorkflowDialog({
           <DialogTitle>{t('workflowCustom.new')}</DialogTitle>
         </DialogHeader>
         <NameForm
-          initial=""
+          initial={draft}
+          onType={setDraft}
           submit={t('projectSwitcher.create')}
           onSubmit={async (name) => {
             const reason = await onCreate(name, source)
-            if (reason === null) setOpen(false)
+            if (reason === null) {
+              setDraft('')
+              setOpen(false)
+            }
             return reason
           }}
         >
@@ -201,6 +214,7 @@ export function RenameWorkflowDialog({
           // A fresh form each time it opens: nothing typed before stays.
           key={String(open)}
           initial={name}
+          was={name}
           submit={t('workflowCustom.rename')}
           onSubmit={async (next) => {
             const reason = await onRename(next)
