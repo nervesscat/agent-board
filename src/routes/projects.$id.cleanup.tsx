@@ -361,7 +361,9 @@ function Cleanup() {
               <>
                 <Trans i18nKey="cleanup.agentsNote" components={{ tool: <span className="font-mono" /> }} />
                 {/* One icon beside the title: a second one that looks the same says nothing about which is which. */}
-                {head && head.leftOut.length > 0 && <span className="mt-1.5 block">{leftOutText(head, tr)}</span>}
+                {head && head.leftOut.length > 0 && (
+                  <span className="mt-1.5 block">{leftOutText(head, tr)}</span>
+                )}
               </>
             }
             className={PAGE_TITLE}
