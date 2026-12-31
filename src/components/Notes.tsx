@@ -191,7 +191,9 @@ export function Notes({
       <Dialog open={managing} onOpenChange={setManaging}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{t('notes.dialogTitle', { count: notes.length })}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              {t('notes.title')} <TitleCount>{notes.length}</TitleCount>
+            </DialogTitle>
           </DialogHeader>
           <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
             <ul className="space-y-2">{notes.map((note) => row(note, true))}</ul>

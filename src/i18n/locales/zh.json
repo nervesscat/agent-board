@@ -1716,7 +1716,6 @@
     "title": "笔记",
     "manageAll": "管理全部（{{count}}）",
     "add": "添加笔记",
-    "dialogTitle": "笔记（{{count}}）",
     "empty": "笔记是每个智能体在这里工作前都会读的一个简短事实：一个日期、一个路径、一条规则、一个提醒。",
     "exampleLabel": "发布命令",
     "unpinTip": "取消置顶此笔记",

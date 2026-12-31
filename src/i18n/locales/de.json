@@ -1767,7 +1767,6 @@
     "title": "Notizen",
     "manageAll": "Alle verwalten ({{count}})",
     "add": "Notiz hinzufügen",
-    "dialogTitle": "Notizen ({{count}})",
     "empty": "Eine Notiz ist ein kurzer Fakt, den jeder Agent liest, bevor er hier arbeitet: ein Datum, ein Pfad, eine Regel, eine Erinnerung.",
     "exampleLabel": "Release-Befehl",
     "unpinTip": "Diese Notiz lösen",

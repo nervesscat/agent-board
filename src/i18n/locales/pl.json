@@ -1869,7 +1869,6 @@
     "title": "Notatki",
     "manageAll": "Zarządzaj wszystkimi ({{count}})",
     "add": "Dodaj notatkę",
-    "dialogTitle": "Notatki ({{count}})",
     "empty": "Notatka to jeden krótki fakt, który każdy agent czyta, zanim zacznie tu pracę: data, ścieżka, reguła, przypomnienie.",
     "exampleLabel": "Polecenie wydania",
     "unpinTip": "Odepnij tę notatkę",

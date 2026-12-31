@@ -1767,7 +1767,6 @@
     "title": "Notes",
     "manageAll": "Manage all ({{count}})",
     "add": "Add note",
-    "dialogTitle": "Notes ({{count}})",
     "empty": "A note is one short fact that every agent reads before working here: a date, a path, a rule, a reminder.",
     "exampleLabel": "Release command",
     "unpinTip": "Unpin this note",

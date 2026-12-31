@@ -28,7 +28,14 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectCount,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
 import { WorkLine } from '#/components/WorkStatus'
 import { RowProjectName } from '#/components/Scope'
@@ -101,9 +108,7 @@ export function TicketBoard({
     holding[0] ??
     stages[0]
   )?.key
-  const stageItems = Object.fromEntries(
-    stages.map((s) => [s.key, `${s.name} (${mergedColumn(items, s).length})`]),
-  )
+  const stageItems = stages.map((s) => ({ value: s.key, label: s.name }))
   const dragged = items.find((x) => x.id === dragging)
   const draggedFrom = dragged && columnOf(stages, dragged)?.key
   const endDrag = () => {
@@ -157,12 +162,25 @@ export function TicketBoard({
         <div className="mb-2 md:hidden">
           <Select value={activeStage} onValueChange={(v) => v && pickStage(v)} items={stageItems}>
             <SelectTrigger className="w-full" aria-label={tr('ticketBoard.stage')}>
-              <SelectValue />
+              <SelectValue>
+                {(key: string) => {
+                  const s = stages.find((stage) => stage.key === key)
+                  return (
+                    s && (
+                      <>
+                        <span className="truncate">{s.name}</span>
+                        <SelectCount>{mergedColumn(items, s).length}</SelectCount>
+                      </>
+                    )
+                  )
+                }}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {stages.map((s) => (
                 <SelectItem key={s.key} value={s.key}>
-                  {s.name} ({mergedColumn(items, s).length})
+                  <span className="truncate">{s.name}</span>
+                  <SelectCount>{mergedColumn(items, s).length}</SelectCount>
                 </SelectItem>
               ))}
             </SelectContent>

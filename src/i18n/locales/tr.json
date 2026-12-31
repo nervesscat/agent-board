@@ -1767,7 +1767,6 @@
     "title": "Notlar",
     "manageAll": "Tümünü yönet ({{count}})",
     "add": "Not ekle",
-    "dialogTitle": "Notlar ({{count}})",
     "empty": "Not, her ajanın burada çalışmaya başlamadan önce okuduğu kısa bir bilgidir: bir tarih, bir yol, bir kural, bir hatırlatma.",
     "exampleLabel": "Sürüm komutu",
     "unpinTip": "Bu notun sabitlemesini kaldır",

@@ -1716,7 +1716,6 @@
     "title": "Catatan",
     "manageAll": "Kelola semua ({{count}})",
     "add": "Tambah catatan",
-    "dialogTitle": "Catatan ({{count}})",
     "empty": "Catatan adalah satu fakta singkat yang dibaca setiap agen sebelum bekerja di sini: tanggal, path, aturan, pengingat.",
     "exampleLabel": "Perintah rilis",
     "unpinTip": "Lepas sematan catatan ini",

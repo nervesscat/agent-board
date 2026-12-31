@@ -1716,7 +1716,6 @@
     "title": "Ghi chú",
     "manageAll": "Quản lý tất cả ({{count}})",
     "add": "Thêm ghi chú",
-    "dialogTitle": "Ghi chú ({{count}})",
     "empty": "Ghi chú là một sự việc ngắn mà mọi agent đọc trước khi làm việc ở đây: một ngày, một đường dẫn, một quy tắc, một lời nhắc.",
     "exampleLabel": "Lệnh phát hành",
     "unpinTip": "Bỏ ghim ghi chú này",

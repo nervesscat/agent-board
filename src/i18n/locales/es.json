@@ -1767,7 +1767,6 @@
     "title": "Notas",
     "manageAll": "Gestionar todas ({{count}})",
     "add": "Añadir nota",
-    "dialogTitle": "Notas ({{count}})",
     "empty": "Una nota es un dato breve que cada agente lee antes de trabajar aquí: una fecha, una ruta, una regla, un recordatorio.",
     "exampleLabel": "Comando de release",
     "unpinTip": "Desfijar esta nota",
