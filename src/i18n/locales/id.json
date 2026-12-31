@@ -1,6 +1,7 @@
 {
   "common": {
     "saved": "Tersimpan",
+    "creating": "Membuat…",
     "close": "Tutup",
     "cancel": "Batal",
     "delete": "Hapus",
@@ -134,7 +135,7 @@
         "bugPreview": "Yang dikirim",
         "bugTooLong": "Laporan melebihi batas {{max}} karakter. Persingkat untuk mengirim.",
         "bugSend": "Kirim laporan",
-        "bugSending": "Mengirim",
+        "bugSending": "Mengirim…",
         "bugFailed": "Laporan tidak terkirim: {{error}}",
         "sent": "Laporan terkirim. Terima kasih.",
         "queued": "Kolektor tidak menerima laporan. Laporan menunggu di sini dan dikirim setelah laporan diaktifkan dan kolektor sudah diatur."

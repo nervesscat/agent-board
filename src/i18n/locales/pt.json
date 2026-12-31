@@ -1,6 +1,7 @@
 {
   "common": {
     "saved": "Salvo",
+    "creating": "Criando…",
     "close": "Fechar",
     "cancel": "Cancelar",
     "delete": "Excluir",
@@ -138,7 +139,7 @@
         "bugPreview": "O que é enviado",
         "bugTooLong": "O relatório excede o limite de {{max}} caracteres. Encurte-o para enviar.",
         "bugSend": "Enviar relatório",
-        "bugSending": "A enviar",
+        "bugSending": "Enviando…",
         "bugFailed": "O relatório não foi enviado: {{error}}",
         "sent": "Relatório enviado. Obrigado.",
         "queued": "O coletor não aceitou o relatório. Ele fica aguardando aqui e é enviado quando os relatórios estiverem ativados e o coletor configurado."

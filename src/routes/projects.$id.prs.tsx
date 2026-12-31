@@ -584,7 +584,7 @@ function PrCard({
             />
             <DialogFooter>
               <Button type="submit" disabled={hold.isPending}>
-                {tr('prQueue.holdConfirm')}
+                {hold.isPending ? tr('postTools.saving') : tr('prQueue.holdConfirm')}
               </Button>
             </DialogFooter>
           </form>

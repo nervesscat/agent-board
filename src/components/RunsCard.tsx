@@ -371,7 +371,7 @@ function RunRow({
       href={`/api/workspaces/${run.workspaceId}/runs/${run.id}/log?name=${name}`}
       target="_blank"
       rel="noreferrer"
-      className="underline hover:text-foreground"
+      className="whitespace-nowrap underline hover:text-foreground"
     >
       {label}
     </a>

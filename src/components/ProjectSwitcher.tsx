@@ -195,7 +195,7 @@ export function NewProject({
               missing={[!name.trim() && { label: t('projectSwitcher.name'), field: 'new-project-name' }]}
               disabled={create.isPending || kinds.length === 0}
             >
-              {t('projectSwitcher.create')}
+              {create.isPending ? t('common.creating') : t('projectSwitcher.create')}
             </SubmitButton>
           </DialogFooter>
         </form>
@@ -294,7 +294,7 @@ function ProjectRowEditor({ p, onDeleted }: { p: ProjectRow; onDeleted: () => vo
             missing={[!name.trim() && { label: t('projectSwitcher.name'), field: `project-name-${p.id}` }]}
             disabled={rename.isPending}
           >
-            {t('projectSwitcher.rename')}
+            {rename.isPending ? t('postTools.saving') : t('projectSwitcher.rename')}
           </SubmitButton>
         )}
         <AlertDialog>

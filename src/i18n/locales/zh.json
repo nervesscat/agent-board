@@ -1,6 +1,7 @@
 {
   "common": {
     "saved": "已保存",
+    "creating": "创建中…",
     "close": "关闭",
     "cancel": "取消",
     "delete": "删除",
@@ -134,7 +135,7 @@
         "bugPreview": "将发送的内容",
         "bugTooLong": "报告超过 {{max}} 个字符的上限。请缩短后再发送。",
         "bugSend": "发送报告",
-        "bugSending": "正在发送",
+        "bugSending": "发送中…",
         "bugFailed": "报告未发送：{{error}}",
         "sent": "报告已发送，谢谢。",
         "queued": "收集器没有接收这份报告。报告会留在这里，等报告功能开启且收集器设置好后再发送。"

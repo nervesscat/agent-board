@@ -1,6 +1,7 @@
 {
   "common": {
     "saved": "Salvato",
+    "creating": "Creazione…",
     "close": "Chiudi",
     "cancel": "Annulla",
     "delete": "Elimina",
@@ -138,7 +139,7 @@
         "bugPreview": "Cosa viene inviato",
         "bugTooLong": "Il rapporto supera il limite di {{max}} caratteri. Accorcialo per inviarlo.",
         "bugSend": "Invia segnalazione",
-        "bugSending": "Invio in corso",
+        "bugSending": "Invio…",
         "bugFailed": "La segnalazione non è stata inviata: {{error}}",
         "sent": "Segnalazione inviata. Grazie.",
         "queued": "Il collettore non ha accettato la segnalazione. Resta qui in attesa e viene inviata quando le segnalazioni sono attive e il collettore è configurato."

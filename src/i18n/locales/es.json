@@ -1,6 +1,7 @@
 {
   "common": {
     "saved": "Guardado",
+    "creating": "Creando…",
     "close": "Cerrar",
     "cancel": "Cancelar",
     "delete": "Eliminar",
@@ -138,7 +139,7 @@
         "bugPreview": "Lo que se envía",
         "bugTooLong": "El informe supera el límite de {{max}} caracteres. Acórtelo para enviarlo.",
         "bugSend": "Enviar informe",
-        "bugSending": "Enviando",
+        "bugSending": "Enviando…",
         "bugFailed": "El informe no se envió: {{error}}",
         "sent": "Informe enviado. Gracias.",
         "queued": "El colector no aceptó el informe. Espera aquí y se envía cuando los informes están activados y el colector está configurado."

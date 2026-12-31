@@ -1,6 +1,7 @@
 {
   "common": {
     "saved": "Gespeichert",
+    "creating": "Erstelle…",
     "close": "Schließen",
     "cancel": "Abbrechen",
     "delete": "Löschen",
@@ -138,7 +139,7 @@
         "bugPreview": "Was gesendet wird",
         "bugTooLong": "Der Bericht ist länger als {{max}} Zeichen. Kürzen Sie ihn, um ihn zu senden.",
         "bugSend": "Bericht senden",
-        "bugSending": "Wird gesendet",
+        "bugSending": "Sende…",
         "bugFailed": "Der Bericht wurde nicht gesendet: {{error}}",
         "sent": "Bericht gesendet. Danke.",
         "queued": "Der Collector hat den Bericht nicht angenommen. Er wartet hier und wird gesendet, sobald Berichte eingeschaltet und der Collector eingerichtet ist."

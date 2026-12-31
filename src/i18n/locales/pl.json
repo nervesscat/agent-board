@@ -1,6 +1,7 @@
 {
   "common": {
     "saved": "Zapisano",
+    "creating": "Tworzenie…",
     "close": "Zamknij",
     "cancel": "Anuluj",
     "delete": "Usuń",
@@ -146,7 +147,7 @@
         "bugPreview": "Co zostanie wysłane",
         "bugTooLong": "Raport przekracza limit {{max}} znaków. Skróć go, aby wysłać.",
         "bugSend": "Wyślij raport",
-        "bugSending": "Wysyłanie",
+        "bugSending": "Wysyłanie…",
         "bugFailed": "Raport nie został wysłany: {{error}}",
         "sent": "Raport wysłany. Dziękujemy.",
         "queued": "Kolektor nie przyjął raportu. Czeka tutaj i zostanie wysłany, gdy raporty będą włączone, a kolektor skonfigurowany."

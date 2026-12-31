@@ -571,7 +571,11 @@ export function NewTicket({
               missing={[!title.trim() && { label: t('newTicket.title'), field: 't' }]}
               disabled={create.isPending || files.uploading || !ready || tagsOver}
             >
-              {files.uploading ? t('newTicket.uploading') : t('newTicket.create')}
+              {files.uploading
+                ? t('newTicket.uploading')
+                : create.isPending
+                  ? t('common.creating')
+                  : t('newTicket.create')}
             </SubmitButton>
           </DialogFooter>
         </form>

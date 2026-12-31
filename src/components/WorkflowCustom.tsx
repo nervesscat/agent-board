@@ -55,6 +55,7 @@ function NameForm({
   was,
   onType,
   submit,
+  submitting,
   onSubmit,
   children,
 }: {
@@ -64,6 +65,8 @@ function NameForm({
   /** Told what is in the field, to keep it for the next time the window opens. */
   onType?: (name: string) => void
   submit: string
+  /** What its button says while that is on its way. */
+  submitting: string
   onSubmit: (name: string) => Promise<string | null>
   children?: ReactNode
 }) {
@@ -111,7 +114,7 @@ function NameForm({
           missing={[!name.trim() && { label: t('workflowCustom.name'), field: 'workflow-name' }]}
           disabled={busy || name === was}
         >
-          {submit}
+          {busy ? submitting : submit}
         </SubmitButton>
       </DialogFooter>
     </form>
@@ -154,6 +157,7 @@ export function NewWorkflowDialog({
           initial={draft}
           onType={setDraft}
           submit={t('projectSwitcher.create')}
+          submitting={t('common.creating')}
           onSubmit={async (name) => {
             const reason = await onCreate(name, source)
             if (reason === null) {
@@ -216,6 +220,7 @@ export function RenameWorkflowDialog({
           initial={name}
           was={name}
           submit={t('workflowCustom.rename')}
+          submitting={t('postTools.saving')}
           onSubmit={async (next) => {
             const reason = await onRename(next)
             if (reason === null) setOpen(false)

@@ -1,6 +1,7 @@
 {
   "common": {
     "saved": "Kaydedildi",
+    "creating": "Oluşturuluyor…",
     "close": "Kapat",
     "cancel": "İptal",
     "delete": "Sil",
@@ -138,7 +139,7 @@
         "bugPreview": "Gönderilecek olan",
         "bugTooLong": "Rapor {{max}} karakter sınırını aşıyor. Göndermek için kısaltın.",
         "bugSend": "Raporu gönder",
-        "bugSending": "Gönderiliyor",
+        "bugSending": "Gönderiliyor…",
         "bugFailed": "Rapor gönderilmedi: {{error}}",
         "sent": "Rapor gönderildi. Teşekkürler.",
         "queued": "Toplayıcı raporu kabul etmedi. Rapor burada bekler ve raporlar açılıp toplayıcı kurulduğunda gönderilir."
