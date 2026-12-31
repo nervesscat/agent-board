@@ -33,6 +33,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import { TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
@@ -201,8 +202,8 @@ function Previews() {
           if (!items.length) return null
           return (
             <section key={g.key} aria-label={t(g.title)} className="space-y-1.5">
-              <h2 className="text-sm font-medium">
-                {t(g.title)} <span className="text-muted-foreground">· {items.length}</span>
+              <h2 className="flex items-center gap-2 text-sm font-medium">
+                {t(g.title)} <TitleCount>{items.length}</TitleCount>
               </h2>
               <ul className="space-y-2">
                 {items.map((p) => (

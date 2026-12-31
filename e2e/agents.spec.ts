@@ -38,7 +38,7 @@ async function command(page: Page) {
 
 /** The files an install wrote, folded under its answer: opened, then listed. */
 async function installedFiles(answer: Locator) {
-  await answer.getByText(/^Installed files · \d+$/).click()
+  await answer.getByText(/^Installed files \d+$/).click()
   return answer.getByRole('list', { name: 'Installed files' }).getByRole('listitem')
 }
 

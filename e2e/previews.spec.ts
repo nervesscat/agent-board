@@ -742,7 +742,7 @@ test('the Stage filter starts on In review, offers every stage in board order wi
 
     await pickStage(page, 'All stages')
     await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/previews\\?stage=_all$`))
-    await expect(group(page, 'Running').getByRole('heading')).toHaveText('Running · 1')
+    await expect(group(page, 'Running').getByRole('heading')).toHaveText('Running 1')
     await expect(group(page, 'Not running').getByRole('heading')).toHaveText('Not running · 3')
     // A reload keeps it.
     await page.reload()

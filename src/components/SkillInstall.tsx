@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { FoldSummary } from '#/components/FoldSummary'
+import { TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { ApiError, errorMessage, post } from '#/lib/api'
 import type { AgentClient } from '#/lib/constants'
@@ -170,7 +171,7 @@ export function SkillInstallButton({
             {result.files.length > 0 && (
               <details className="text-xs">
                 <FoldSummary>
-                  {t('skills.installedFiles')} · {result.files.length}
+                  {t('skills.installedFiles')} <TitleCount>{result.files.length}</TitleCount>
                 </FoldSummary>
                 <ul
                   className="mt-1.5 space-y-0.5 font-mono [overflow-wrap:anywhere]"

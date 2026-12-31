@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next'
 import { CutPath } from '#/components/PathText'
 import { RowProjectName } from '#/components/Scope'
 import { TitleTip } from '#/components/TitleTip'
+import { TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader } from '#/components/ui/card'
 import { Tip } from '#/components/ui/tooltip'
@@ -70,7 +71,7 @@ export function CleanupCard<T>({
           <ul className="divide-y">{items.slice(0, shown).map(children)}</ul>
           {items.length > shown && (
             <Button variant="ghost" size="sm" className="mt-2" onClick={() => setShown(shown + PAGE)}>
-              {tr('workTimeline.card.showMore')} · {items.length - shown}
+              {tr('workTimeline.card.showMore')} <TitleCount>{items.length - shown}</TitleCount>
             </Button>
           )}
         </CardContent>
