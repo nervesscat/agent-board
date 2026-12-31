@@ -65,6 +65,12 @@ export function RepoDialog({
   useEffect(() => setRefused(''), [open, projectId, projectName, name, repoPath, baseBranch])
   const aboutPath = repoPath.trim() !== '' && refused.includes(repoPath.trim())
   const isNew = projectId === NEW || !projects?.length
+  const unchanged =
+    repo !== undefined &&
+    projectId === String(repo.projectId) &&
+    name === repo.name &&
+    repoPath === repo.repoPath &&
+    baseBranch === repo.baseBranch
   const done = () => {
     qc.invalidateQueries({ queryKey: ['repos'] })
     qc.invalidateQueries({ queryKey: ['projects'] })
@@ -229,7 +235,7 @@ export function RepoDialog({
                 isNew && !projectName.trim() && { label: t('repoDialog.projectName'), field: 'project-name' },
                 !repoPath.trim() && { label: t('repoDialog.path'), field: 'path' },
               ]}
-              disabled={save.isPending}
+              disabled={save.isPending || unchanged}
             >
               {save.isPending ? t('repoDialog.saving') : repo ? t('repoDialog.save') : t('repoDialog.add')}
             </SubmitButton>

@@ -271,7 +271,7 @@ function FolderForm({
             !name.trim() && { label: t('projectSettings.folders.name'), field: 'folder-name' },
             !folderPath.trim() && { label: t('projectSettings.folders.path'), field: 'folder-path' },
           ]}
-          disabled={save.isPending}
+          disabled={save.isPending || (!!folder && !changed)}
         >
           {save.isPending
             ? t('projectSettings.saving')

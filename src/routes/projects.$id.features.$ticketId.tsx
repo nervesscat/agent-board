@@ -1592,7 +1592,7 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
             <Button type="button" variant="ghost" size="sm" onClick={cancel}>
               {tr('common.cancel')}
             </Button>
-            <Button type="button" size="sm" onClick={save} disabled={saving.isPending}>
+            <Button type="button" size="sm" onClick={save} disabled={!dirty || saving.isPending}>
               {saving.isPending ? tr('instructions.saving') : tr('instructions.save')}
             </Button>
           </div>

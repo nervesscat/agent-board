@@ -2905,7 +2905,6 @@
     "new": "नया workflow",
     "newDescription": "एक कॉपी जिसे आप बदल सकते हैं: स्टेप जोड़ें, हटाएँ और इधर-उधर करें।",
     "startFrom": "यहाँ से शुरू करें",
-    "create": "workflow बनाएँ",
     "rename": "नाम बदलें",
     "renameTitle": "workflow का नाम बदलें",
     "deleteTitle": "{{name}} workflow हटाएँ?",

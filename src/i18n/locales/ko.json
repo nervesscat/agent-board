@@ -2828,7 +2828,6 @@
     "new": "새 워크플로",
     "newDescription": "바꿀 수 있는 사본이에요. 단계를 추가하고, 빼고, 옮겨 보세요.",
     "startFrom": "시작 원본",
-    "create": "워크플로 만들기",
     "rename": "이름 바꾸기",
     "renameTitle": "워크플로 이름 바꾸기",
     "deleteTitle": "{{name}} 워크플로를 삭제할까요?",

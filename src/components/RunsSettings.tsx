@@ -5,6 +5,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { useDiscardChanges } from '#/components/DiscardChanges'
+import { SubmitButton } from '#/components/SubmitButton'
 import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
@@ -280,11 +281,10 @@ function RunForm({
     // The board's own refusal, said where the form is.
     onError: (err) => setProblem(errorMessage(err)),
   })
-  const { cancel, question } = useDiscardChanges(
-    JSON.stringify(input()) !== initial && !save.isPending,
-    onDone,
-    { why: t('discardChanges.form') },
-  )
+  const changed = JSON.stringify(input()) !== initial
+  const { cancel, question } = useDiscardChanges(changed && !save.isPending, onDone, {
+    why: t('discardChanges.form'),
+  })
   const onKeyDown = useInlineForm(cancel)
   const id = (field: string) => `run-${run?.id ?? 'new'}-${repoId}-${field}`
   // `slug` names the field's input (its id); `label` is what is shown.
@@ -436,9 +436,16 @@ function RunForm({
         <Button type="button" variant="ghost" size="sm" onClick={cancel}>
           {t('common.cancel')}
         </Button>
-        <Button type="submit" size="sm" disabled={save.isPending}>
+        <SubmitButton
+          size="sm"
+          missing={[
+            !name.trim() && { label: t('runsSettings.name'), field: id('Name') },
+            !start.trim() && { label: t('runsSettings.start'), field: id('Start') },
+          ]}
+          disabled={save.isPending || (!!run && !changed)}
+        >
           {save.isPending ? t('runsSettings.saving') : t('runsSettings.save')}
-        </Button>
+        </SubmitButton>
       </div>
       {question}
     </form>

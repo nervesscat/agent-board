@@ -3059,7 +3059,6 @@
     "new": "Nowy przepływ pracy",
     "newDescription": "Kopia, którą możesz zmieniać: dodawaj, usuwaj i przesuwaj jej kroki.",
     "startFrom": "Zacznij od",
-    "create": "Utwórz przepływ pracy",
     "rename": "Zmień nazwę",
     "renameTitle": "Zmień nazwę przepływu pracy",
     "deleteTitle": "Usunąć przepływ pracy {{name}}?",

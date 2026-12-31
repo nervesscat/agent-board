@@ -2828,7 +2828,6 @@
     "new": "Quy trình mới",
     "newDescription": "Một bản sao bạn có thể thay đổi: thêm, bỏ và di chuyển các bước.",
     "startFrom": "Bắt đầu từ",
-    "create": "Tạo quy trình",
     "rename": "Đổi tên",
     "renameTitle": "Đổi tên quy trình",
     "deleteTitle": "Xóa quy trình {{name}}?",

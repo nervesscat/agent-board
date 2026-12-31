@@ -647,7 +647,7 @@ function AgentForm({
         <SubmitButton
           size="sm"
           missing={[!name.trim() && { label: t('runsSettings.name'), field: 'agent-name' }]}
-          disabled={save.isPending || pick.isPending}
+          disabled={save.isPending || pick.isPending || (!!agent && !changed)}
         >
           {save.isPending ? t('postTools.saving') : agent ? t('postTools.save') : t('projectAgents.add')}
         </SubmitButton>

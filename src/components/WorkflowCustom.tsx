@@ -102,7 +102,7 @@ function NameForm({
       <DialogFooter>
         <SubmitButton
           missing={[!name.trim() && { label: t('workflowCustom.name'), field: 'workflow-name' }]}
-          disabled={busy}
+          disabled={busy || (initial !== '' && name === initial)}
         >
           {submit}
         </SubmitButton>
@@ -143,7 +143,7 @@ export function NewWorkflowDialog({
         </DialogHeader>
         <NameForm
           initial=""
-          submit={t('workflowCustom.create')}
+          submit={t('projectSwitcher.create')}
           onSubmit={async (name) => {
             const reason = await onCreate(name, source)
             if (reason === null) setOpen(false)

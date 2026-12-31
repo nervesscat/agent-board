@@ -2828,7 +2828,6 @@
     "new": "新建工作流",
     "newDescription": "一份可以修改的副本：添加、移除和移动其中的步骤。",
     "startFrom": "基于",
-    "create": "创建工作流",
     "rename": "重命名",
     "renameTitle": "重命名工作流",
     "deleteTitle": "删除工作流 {{name}}？",

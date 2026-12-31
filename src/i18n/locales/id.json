@@ -2828,7 +2828,6 @@
     "new": "Alur kerja baru",
     "newDescription": "Salinan yang bisa Anda ubah: tambah, hapus, dan pindahkan langkahnya.",
     "startFrom": "Mulai dari",
-    "create": "Buat alur kerja",
     "rename": "Ganti nama",
     "renameTitle": "Ganti nama alur kerja",
     "deleteTitle": "Hapus alur kerja {{name}}?",

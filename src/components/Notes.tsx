@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Pin, PinOff, Plus, StickyNote } from 'lucide-react'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -10,6 +10,7 @@ import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
 import { TitleCount } from '#/components/ui/badge'
+import { SubmitButton } from '#/components/SubmitButton'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '#/components/ui/dialog'
@@ -319,6 +320,7 @@ function NoteForm({
   onCancel: () => void
 }) {
   const { t } = useTranslation()
+  const id = useId()
   const valid = label.trim().length > 0 && body.trim().length > 0
   const changed = label !== saved.label || body !== saved.body
   // An agent may change the note while it is open here: until something is typed the form follows it, then it says so.
@@ -343,6 +345,7 @@ function NoteForm({
     >
       <div className="space-y-1">
         <Input
+          id={`${id}-label`}
           value={label}
           autoFocus
           maxLength={LABEL_MAX}
@@ -355,6 +358,7 @@ function NoteForm({
       </div>
       <div className="space-y-1">
         <Textarea
+          id={`${id}-body`}
           value={body}
           maxLength={BODY_MAX}
           aria-label={t('notes.bodyAria')}
@@ -369,9 +373,16 @@ function NoteForm({
         <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={cancel}>
           {t('common.cancel')}
         </Button>
-        <Button type="submit" size="sm" disabled={!valid || busy}>
+        <SubmitButton
+          size="sm"
+          missing={[
+            !label.trim() && { label: t('notes.labelAria'), field: `${id}-label` },
+            !body.trim() && { label: t('notes.bodyAria'), field: `${id}-body` },
+          ]}
+          disabled={busy || (saved !== EMPTY && !changed)}
+        >
           {busy ? t('postTools.saving') : t('postTools.save')}
-        </Button>
+        </SubmitButton>
       </div>
       {question}
     </form>

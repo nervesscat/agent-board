@@ -2905,7 +2905,6 @@
     "new": "Yeni iş akışı",
     "newDescription": "Değiştirebileceğin bir kopya: adımlarını ekle, çıkar ve taşı.",
     "startFrom": "Başlangıç",
-    "create": "İş akışı oluştur",
     "rename": "Yeniden adlandır",
     "renameTitle": "İş akışını yeniden adlandır",
     "deleteTitle": "{{name}} iş akışı silinsin mi?",

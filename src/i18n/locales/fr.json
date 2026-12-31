@@ -2906,7 +2906,6 @@
     "new": "Nouveau workflow",
     "newDescription": "Une copie que vous pouvez modifier : ajoutez, retirez et déplacez ses étapes.",
     "startFrom": "Partir de",
-    "create": "Créer le workflow",
     "rename": "Renommer",
     "renameTitle": "Renommer le workflow",
     "deleteTitle": "Supprimer le workflow {{name}} ?",

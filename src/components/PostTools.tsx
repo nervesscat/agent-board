@@ -51,7 +51,7 @@ export function EditBox({
         <Button type="button" variant="ghost" size="sm" onClick={cancel}>
           {t('common.cancel')}
         </Button>
-        <Button type="button" size="sm" onClick={save} disabled={!body.trim() || pending}>
+        <Button type="button" size="sm" onClick={save} disabled={!body.trim() || body === value || pending}>
           {pending ? t('postTools.saving') : t('postTools.save')}
         </Button>
       </div>

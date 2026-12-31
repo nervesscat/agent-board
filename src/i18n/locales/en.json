@@ -2905,7 +2905,6 @@
     "new": "New workflow",
     "newDescription": "A copy you can change: add, remove and move its steps.",
     "startFrom": "Start from",
-    "create": "Create workflow",
     "rename": "Rename",
     "renameTitle": "Rename workflow",
     "deleteTitle": "Delete the {{name}} workflow?",

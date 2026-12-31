@@ -2905,7 +2905,6 @@
     "new": "Nuevo flujo de trabajo",
     "newDescription": "Una copia que puedes cambiar: añade, quita y mueve sus pasos.",
     "startFrom": "Partir de",
-    "create": "Crear flujo de trabajo",
     "rename": "Renombrar",
     "renameTitle": "Renombrar flujo de trabajo",
     "deleteTitle": "¿Eliminar el flujo de trabajo {{name}}?",
