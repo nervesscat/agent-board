@@ -66,9 +66,13 @@ describe('how the graph words things', () => {
 })
 
 describe('the sentences the page shows of the resolved workflow', () => {
-  it('says each lock reason as the resolved step carries it (the served text keeps that English)', () => {
+  it('says each lock reason as the resolved step carries it, to the person: agents read "the human" there', () => {
+    const toYou = (reason: string | null) =>
+      reason &&
+      reason.replace("the human's own words", 'your own words').replace('the human reviews', 'you review')
     for (const preset of WORKFLOW_PRESETS)
-      for (const s of resolveWorkflow(preset, null, 'mid').steps) expect(lockReasonText(s)).toBe(s.lockReason)
+      for (const s of resolveWorkflow(preset, null, 'mid').steps)
+        expect(lockReasonText(s)).toBe(toYou(s.lockReason))
   })
 
   it('words a refused move that stops at an end of the order', () => {
