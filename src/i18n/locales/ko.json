@@ -1761,7 +1761,7 @@
     "reserved": "{{name}}(전용)",
     "projectAgents": "프로젝트 에이전트: 이들만 작업해요",
     "connectedAgents": "연결된 에이전트: 공용",
-    "noBranchYet": "— 아직 없음 —",
+    "noBranchYet": "아직 없음",
     "searchBranches": "브랜치 검색",
     "clear": "{{what}} 지우기"
   },
@@ -1983,9 +1983,9 @@
         "keywords": "에이전트, 토큰, 오케스트레이터, 워커, 권한"
       },
       "tailnet": {
-        "title": "테일넷 입구",
+        "title": "다른 기기(테일넷)",
         "subtitle": "다른 기기에서 보드에 접속",
-        "keywords": "tailscale, 네트워크, 원격, 공개"
+        "keywords": "tailscale, 네트워크, 원격, 공개, 테일넷 입구"
       },
       "reports": {
         "title": "버그 및 충돌 보고서",
@@ -1993,9 +1993,9 @@
         "keywords": "버그 신고, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "기기와 패스키",
+        "title": "기기",
         "subtitle": "로그인하는 기기",
-        "keywords": "패스키, 세션, 로그인, 보안"
+        "keywords": "패스키, 세션, 로그인, 보안, 기기와 패스키"
       },
       "instructions": {
         "title": "프로젝트 지침",
@@ -2561,7 +2561,7 @@
   "notifications": {
     "title": "알림",
     "clearFinished": "완료 항목 지우기",
-    "empty": "알림 없음",
+    "empty": "알림 없음.",
     "dismiss": "{{label}} 닫기",
     "of": "{{total}}개 중 {{done}}개",
     "starting": "시작 중…",
@@ -2755,7 +2755,7 @@
   "agentsAtWork": {
     "title": "작업 중인 에이전트",
     "error": "누가 작업 중인지 읽지 못했어요.",
-    "empty": "작업 중인 에이전트 없음",
+    "empty": "작업 중인 에이전트 없음.",
     "more_other": "+{{count}}개 더",
     "round": "{{phase}} {{round}}라운드",
     "waiting": "대기 중: {{what}}",

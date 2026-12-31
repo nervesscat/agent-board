@@ -1811,7 +1811,7 @@
     "reserved": "{{name}} (ayrılmış)",
     "projectAgents": "Proje ajanları: yalnızca onlar çalışır",
     "connectedAgents": "Bağlı ajanlar: ortak",
-    "noBranchYet": "— henüz yok —",
+    "noBranchYet": "Henüz yok",
     "searchBranches": "Branch ara",
     "clear": "Temizle: {{what}}"
   },
@@ -2038,9 +2038,9 @@
         "keywords": "ajanlar, token, orchestrator, worker, izinler, agents, permissions"
       },
       "tailnet": {
-        "title": "Tailnet girişi",
+        "title": "Diğer cihazlar (tailnet)",
         "subtitle": "Panoya başka bir cihazdan eriş",
-        "keywords": "tailscale, ağ, uzak, herkese açık, network, remote, public"
+        "keywords": "tailscale, ağ, uzak, herkese açık, network, remote, public, Tailnet girişi"
       },
       "reports": {
         "title": "Hata ve çökme raporları",
@@ -2048,9 +2048,9 @@
         "keywords": "Hata bildir, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "Cihazlar ve passkey'ler",
+        "title": "Cihazlar",
         "subtitle": "Oturum açan cihazlar",
-        "keywords": "passkey, oturumlar, oturum aç, güvenlik, sessions, sign in, security, devices"
+        "keywords": "passkey, oturumlar, oturum aç, güvenlik, sessions, sign in, security, devices, Cihazlar ve passkey'ler"
       },
       "instructions": {
         "title": "Proje talimatları",
@@ -2630,7 +2630,7 @@
   "notifications": {
     "title": "Bildirimler",
     "clearFinished": "Bitenleri temizle",
-    "empty": "Bildirim yok",
+    "empty": "Bildirim yok.",
     "dismiss": "Kapat: {{label}}",
     "of": "{{total}} içinden {{done}}",
     "starting": "Başlatılıyor…",
@@ -2828,7 +2828,7 @@
   "agentsAtWork": {
     "title": "Çalışan ajanlar",
     "error": "Kimin çalıştığı okunamadı.",
-    "empty": "Çalışan ajan yok",
+    "empty": "Çalışan ajan yok.",
     "more_one": "+{{count}} daha",
     "more_other": "+{{count}} daha",
     "round": "{{phase}} tur {{round}}",

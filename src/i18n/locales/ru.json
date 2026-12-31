@@ -1911,7 +1911,7 @@
     "reserved": "{{name}} (закреплён)",
     "projectAgents": "Агенты проекта: работают только они",
     "connectedAgents": "Подключённые агенты: общий доступ",
-    "noBranchYet": "— пока нет —",
+    "noBranchYet": "Пока нет",
     "searchBranches": "Поиск веток",
     "clear": "Сбросить: {{what}}"
   },
@@ -2148,9 +2148,9 @@
         "keywords": "агенты, токены, оркестратор, воркер, права, roles"
       },
       "tailnet": {
-        "title": "Вход через tailnet",
+        "title": "Другие устройства (tailnet)",
         "subtitle": "Открыть доску с другого устройства",
-        "keywords": "tailscale, сеть, удалённо, публичный, network"
+        "keywords": "tailscale, сеть, удалённо, публичный, network, Вход через tailnet"
       },
       "reports": {
         "title": "Отчёты об ошибках и сбоях",
@@ -2158,9 +2158,9 @@
         "keywords": "Сообщить об ошибке, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "Устройства и ключи доступа",
+        "title": "Устройства",
         "subtitle": "Устройства, с которых входят",
-        "keywords": "ключи доступа, passkey, сеансы, вход, безопасность"
+        "keywords": "ключи доступа, passkey, сеансы, вход, безопасность, Устройства и ключи доступа"
       },
       "instructions": {
         "title": "Инструкции проекта",
@@ -2768,7 +2768,7 @@
   "notifications": {
     "title": "Уведомления",
     "clearFinished": "Убрать завершённые",
-    "empty": "Нет уведомлений",
+    "empty": "Нет уведомлений.",
     "dismiss": "Закрыть: {{label}}",
     "of": "{{done}} из {{total}}",
     "starting": "Запуск…",
@@ -2974,7 +2974,7 @@
   "agentsAtWork": {
     "title": "Агенты за работой",
     "error": "Не удалось узнать, кто работает.",
-    "empty": "Никто не работает",
+    "empty": "Никто не работает.",
     "more_one": "+ещё {{count}}",
     "more_other": "+ещё {{count}}",
     "round": "{{phase}}, раунд {{round}}",

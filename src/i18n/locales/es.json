@@ -1811,7 +1811,7 @@
     "reserved": "{{name}} (reservado)",
     "projectAgents": "Agentes del proyecto: solo ellos lo trabajan",
     "connectedAgents": "Agentes conectados: compartido",
-    "noBranchYet": "— ninguno aún —",
+    "noBranchYet": "Ninguno aún",
     "searchBranches": "Buscar branches",
     "clear": "Quitar {{what}}"
   },
@@ -2038,9 +2038,9 @@
         "keywords": "agentes, tokens, orquestador, trabajador, permisos, agents, tokens, orchestrator, worker, permissions"
       },
       "tailnet": {
-        "title": "Entrada tailnet",
+        "title": "Otros dispositivos (tailnet)",
         "subtitle": "Accede al tablero desde otro dispositivo",
-        "keywords": "tailscale, red, remoto, público, tailscale, network, remote, public"
+        "keywords": "tailscale, red, remoto, público, tailscale, network, remote, public, Entrada tailnet"
       },
       "reports": {
         "title": "Informes de errores y fallos",
@@ -2048,9 +2048,9 @@
         "keywords": "Informar de un error, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "Dispositivos y passkeys",
+        "title": "Dispositivos",
         "subtitle": "Los dispositivos que inician sesión",
-        "keywords": "passkeys, sesiones, iniciar sesión, seguridad, passkeys, sessions, sign in, security"
+        "keywords": "passkeys, sesiones, iniciar sesión, seguridad, passkeys, sessions, sign in, security, Dispositivos y passkeys"
       },
       "instructions": {
         "title": "Instrucciones del proyecto",
@@ -2630,7 +2630,7 @@
   "notifications": {
     "title": "Notificaciones",
     "clearFinished": "Quitar terminadas",
-    "empty": "Sin notificaciones",
+    "empty": "Sin notificaciones.",
     "dismiss": "Descartar {{label}}",
     "of": "{{done}} de {{total}}",
     "starting": "Iniciando…",
@@ -2828,7 +2828,7 @@
   "agentsAtWork": {
     "title": "Agentes trabajando",
     "error": "No se pudo leer quién está trabajando.",
-    "empty": "Ningún agente trabajando",
+    "empty": "Ningún agente trabajando.",
     "more_one": "+{{count}} más",
     "more_other": "+{{count}} más",
     "round": "{{phase}}, ronda {{round}}",

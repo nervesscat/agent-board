@@ -1761,7 +1761,7 @@
     "reserved": "{{name}}（专属）",
     "projectAgents": "项目智能体：仅它们处理",
     "connectedAgents": "已连接的智能体：共享",
-    "noBranchYet": "— 暂无 —",
+    "noBranchYet": "暂无",
     "searchBranches": "搜索分支",
     "clear": "清除 {{what}}"
   },
@@ -1983,9 +1983,9 @@
         "keywords": "智能体, token, 编排者, 执行者, 权限, permissions"
       },
       "tailnet": {
-        "title": "Tailnet 入口",
+        "title": "其他设备（tailnet）",
         "subtitle": "从其他设备访问看板",
-        "keywords": "tailscale, 网络, 远程, 公开, remote"
+        "keywords": "tailscale, 网络, 远程, 公开, remote, Tailnet 入口"
       },
       "reports": {
         "title": "错误与崩溃报告",
@@ -1993,9 +1993,9 @@
         "keywords": "报告错误, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "设备和 passkey",
+        "title": "设备",
         "subtitle": "登录的设备",
-        "keywords": "passkey, 会话, 登录, 安全, sessions, security"
+        "keywords": "passkey, 会话, 登录, 安全, sessions, security, 设备和 passkey"
       },
       "instructions": {
         "title": "项目说明",
@@ -2561,7 +2561,7 @@
   "notifications": {
     "title": "通知",
     "clearFinished": "清除已完成",
-    "empty": "没有通知",
+    "empty": "没有通知。",
     "dismiss": "关闭 {{label}}",
     "of": "{{done}}/{{total}}",
     "starting": "启动中…",
@@ -2755,7 +2755,7 @@
   "agentsAtWork": {
     "title": "工作中的智能体",
     "error": "无法读取谁在工作。",
-    "empty": "没有智能体在工作",
+    "empty": "没有智能体在工作。",
     "more_other": "另有{{count}}个",
     "round": "{{phase}}第{{round}}轮",
     "waiting": "等待：{{what}}",

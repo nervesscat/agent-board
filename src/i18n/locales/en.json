@@ -1811,7 +1811,7 @@
     "reserved": "{{name}} (reserved)",
     "projectAgents": "Project agents: only they work it",
     "connectedAgents": "Connected agents: shared",
-    "noBranchYet": "— none yet —",
+    "noBranchYet": "None yet",
     "searchBranches": "Search branches",
     "clear": "Clear {{what}}"
   },
@@ -2023,9 +2023,9 @@
         "keywords": "agent, claude, codex, opencode, connect"
       },
       "previewsLimit": {
-        "title": "Previews limit",
+        "title": "Preview limit",
         "subtitle": "How many previews run at once",
-        "keywords": "previews, runs, limit, ports"
+        "keywords": "previews, runs, limit, ports, Previews limit"
       },
       "updates": {
         "title": "Updates",
@@ -2038,9 +2038,9 @@
         "keywords": "agents, tokens, orchestrator, worker, permissions"
       },
       "tailnet": {
-        "title": "Tailnet entrance",
+        "title": "Other devices (tailnet)",
         "subtitle": "Reach the board from another device",
-        "keywords": "tailscale, network, remote, public"
+        "keywords": "tailscale, network, remote, public, Tailnet entrance"
       },
       "reports": {
         "title": "Bug and crash reports",
@@ -2048,9 +2048,9 @@
         "keywords": "report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "Devices and passkeys",
+        "title": "Devices",
         "subtitle": "The devices that sign in",
-        "keywords": "passkeys, sessions, sign in, security"
+        "keywords": "passkeys, sessions, sign in, security, Devices and passkeys"
       },
       "instructions": {
         "title": "Project instructions",
@@ -2630,7 +2630,7 @@
   "notifications": {
     "title": "Notifications",
     "clearFinished": "Clear finished",
-    "empty": "No notifications",
+    "empty": "No notifications.",
     "dismiss": "Dismiss {{label}}",
     "of": "{{done}} of {{total}}",
     "starting": "Starting…",
@@ -2828,7 +2828,7 @@
   "agentsAtWork": {
     "title": "Agents at work",
     "error": "Could not read who is working.",
-    "empty": "No agents working",
+    "empty": "No agents working.",
     "more_one": "+{{count}} more",
     "more_other": "+{{count}} more",
     "round": "{{phase}} round {{round}}",

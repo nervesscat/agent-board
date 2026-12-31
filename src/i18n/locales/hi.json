@@ -1811,7 +1811,7 @@
     "reserved": "{{name}} (आरक्षित)",
     "projectAgents": "प्रोजेक्ट के एजेंट: सिर्फ़ वही इस पर काम करते हैं",
     "connectedAgents": "कनेक्टेड एजेंट: साझा",
-    "noBranchYet": "— अभी कोई नहीं —",
+    "noBranchYet": "अभी कोई नहीं",
     "searchBranches": "branch खोजें",
     "clear": "{{what}} साफ़ करें"
   },
@@ -2038,9 +2038,9 @@
         "keywords": "एजेंट, token, ऑर्केस्ट्रेटर, वर्कर, अनुमतियाँ, agents, orchestrator, worker, permissions"
       },
       "tailnet": {
-        "title": "Tailnet एंट्रेंस",
+        "title": "अन्य डिवाइस (tailnet)",
         "subtitle": "दूसरे डिवाइस से बोर्ड तक पहुँचें",
-        "keywords": "tailscale, नेटवर्क, रिमोट, सार्वजनिक, network, remote, public"
+        "keywords": "tailscale, नेटवर्क, रिमोट, सार्वजनिक, network, remote, public, Tailnet एंट्रेंस"
       },
       "reports": {
         "title": "बग और क्रैश रिपोर्ट",
@@ -2048,9 +2048,9 @@
         "keywords": "बग की रिपोर्ट करें, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "डिवाइस और passkey",
+        "title": "डिवाइस",
         "subtitle": "साइन इन करने वाले डिवाइस",
-        "keywords": "passkey, सत्र, साइन इन, सुरक्षा, sessions, sign in, security"
+        "keywords": "passkey, सत्र, साइन इन, सुरक्षा, sessions, sign in, security, डिवाइस और passkey"
       },
       "instructions": {
         "title": "प्रोजेक्ट के निर्देश",
@@ -2630,7 +2630,7 @@
   "notifications": {
     "title": "सूचनाएँ",
     "clearFinished": "पूरी हुई साफ़ करें",
-    "empty": "कोई सूचना नहीं",
+    "empty": "कोई सूचना नहीं।",
     "dismiss": "{{label}} हटाएँ",
     "of": "{{total}} में से {{done}}",
     "starting": "शुरू हो रहा है…",
@@ -2828,7 +2828,7 @@
   "agentsAtWork": {
     "title": "काम पर एजेंट",
     "error": "पढ़ा नहीं जा सका कि कौन काम कर रहा है।",
-    "empty": "कोई एजेंट काम पर नहीं",
+    "empty": "कोई एजेंट काम पर नहीं।",
     "more_one": "+{{count}} और",
     "more_other": "+{{count}} और",
     "round": "{{phase}} राउंड {{round}}",

@@ -1761,7 +1761,7 @@
     "reserved": "{{name}}(専用)",
     "projectAgents": "プロジェクトのエージェント: 担当できるのはこのエージェントだけ",
     "connectedAgents": "接続中のエージェント: 共有",
-    "noBranchYet": "— まだありません —",
+    "noBranchYet": "まだありません",
     "searchBranches": "ブランチを検索",
     "clear": "{{what}} をクリア"
   },
@@ -1983,9 +1983,9 @@
         "keywords": "エージェント, トークン, オーケストレーター, ワーカー, 権限, roles"
       },
       "tailnet": {
-        "title": "テイルネットの入口",
+        "title": "他のデバイス(テイルネット)",
         "subtitle": "他のデバイスからボードにアクセス",
-        "keywords": "tailscale, ネットワーク, リモート, 公開, tailnet"
+        "keywords": "tailscale, ネットワーク, リモート, 公開, tailnet, テイルネットの入口"
       },
       "reports": {
         "title": "バグとクラッシュのレポート",
@@ -1993,9 +1993,9 @@
         "keywords": "バグを報告, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "デバイスとパスキー",
+        "title": "デバイス",
         "subtitle": "ログインするデバイス",
-        "keywords": "パスキー, セッション, ログイン, セキュリティ, passkeys"
+        "keywords": "パスキー, セッション, ログイン, セキュリティ, passkeys, デバイスとパスキー"
       },
       "instructions": {
         "title": "プロジェクトの指示",
@@ -2561,7 +2561,7 @@
   "notifications": {
     "title": "通知",
     "clearFinished": "完了分をクリア",
-    "empty": "通知はありません",
+    "empty": "通知はありません。",
     "dismiss": "{{label}} を閉じる",
     "of": "{{total}}件中{{done}}件",
     "starting": "開始中…",
@@ -2755,7 +2755,7 @@
   "agentsAtWork": {
     "title": "稼働中のエージェント",
     "error": "誰が作業中か読み取れませんでした。",
-    "empty": "作業中のエージェントはいません",
+    "empty": "作業中のエージェントはいません。",
     "more_other": "ほか{{count}}件",
     "round": "{{phase}} 第{{round}}回",
     "waiting": "待機: {{what}}",

@@ -1811,7 +1811,7 @@
     "reserved": "{{name}} (riservato)",
     "projectAgents": "Agenti del progetto: solo loro ci lavorano",
     "connectedAgents": "Agenti connessi: condiviso",
-    "noBranchYet": "— ancora nessuno —",
+    "noBranchYet": "Ancora nessuno",
     "searchBranches": "Cerca branch",
     "clear": "Azzera {{what}}"
   },
@@ -2023,9 +2023,9 @@
         "keywords": "agente, claude, codex, opencode, connetti"
       },
       "previewsLimit": {
-        "title": "Limite delle preview",
+        "title": "Limite preview",
         "subtitle": "Quante preview girano contemporaneamente",
-        "keywords": "preview, esecuzioni, limite, porte"
+        "keywords": "preview, esecuzioni, limite, porte, Limite delle preview"
       },
       "updates": {
         "title": "Aggiornamenti",
@@ -2038,9 +2038,9 @@
         "keywords": "agenti, token, orchestratore, worker, permessi"
       },
       "tailnet": {
-        "title": "Ingresso tailnet",
+        "title": "Altri dispositivi (tailnet)",
         "subtitle": "Raggiungi la bacheca da un altro dispositivo",
-        "keywords": "tailscale, rete, remoto, pubblico"
+        "keywords": "tailscale, rete, remoto, pubblico, Ingresso tailnet"
       },
       "reports": {
         "title": "Segnalazioni di bug e crash",
@@ -2048,9 +2048,9 @@
         "keywords": "Segnala un bug, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "Dispositivi e passkey",
+        "title": "Dispositivi",
         "subtitle": "I dispositivi che accedono",
-        "keywords": "passkey, sessioni, accedi, sicurezza"
+        "keywords": "passkey, sessioni, accedi, sicurezza, Dispositivi e passkey"
       },
       "instructions": {
         "title": "Istruzioni del progetto",
@@ -2630,7 +2630,7 @@
   "notifications": {
     "title": "Notifiche",
     "clearFinished": "Rimuovi concluse",
-    "empty": "Nessuna notifica",
+    "empty": "Nessuna notifica.",
     "dismiss": "Chiudi {{label}}",
     "of": "{{done}} di {{total}}",
     "starting": "Avvio…",
@@ -2828,7 +2828,7 @@
   "agentsAtWork": {
     "title": "Agenti al lavoro",
     "error": "Impossibile leggere chi sta lavorando.",
-    "empty": "Nessun agente al lavoro",
+    "empty": "Nessun agente al lavoro.",
     "more_one": "+{{count}} altro",
     "more_other": "+{{count}} altri",
     "round": "{{phase}} round {{round}}",

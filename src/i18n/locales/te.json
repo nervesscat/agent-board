@@ -1811,7 +1811,7 @@
     "reserved": "{{name}} (రిజర్వ్)",
     "projectAgents": "ప్రాజెక్ట్ ఏజెంట్లు: వారే చేస్తారు",
     "connectedAgents": "కనెక్ట్ అయిన ఏజెంట్లు: ఉమ్మడి",
-    "noBranchYet": "— ఇంకా లేదు —",
+    "noBranchYet": "ఇంకా లేదు",
     "searchBranches": "branchలను వెతకండి",
     "clear": "{{what}} క్లియర్"
   },
@@ -2023,9 +2023,9 @@
         "keywords": "ఏజెంట్, claude, codex, opencode, కనెక్ట్, agent, connect"
       },
       "previewsLimit": {
-        "title": "Previews పరిమితి",
+        "title": "Preview పరిమితి",
         "subtitle": "ఒకేసారి ఎన్ని previews నడుస్తాయి",
-        "keywords": "previews, రన్‌లు, పరిమితి, పోర్ట్‌లు, runs, limit, ports"
+        "keywords": "previews, రన్‌లు, పరిమితి, పోర్ట్‌లు, runs, limit, ports, Previews పరిమితి"
       },
       "updates": {
         "title": "అప్‌డేట్‌లు",
@@ -2038,9 +2038,9 @@
         "keywords": "ఏజెంట్లు, tokens, ఆర్కెస్ట్రేటర్, వర్కర్, అనుమతులు, orchestrator, worker, permissions"
       },
       "tailnet": {
-        "title": "Tailnet ఎంట్రన్స్",
+        "title": "ఇతర పరికరాలు (tailnet)",
         "subtitle": "మరో పరికరం నుండి బోర్డ్‌ను చేరుకోండి",
-        "keywords": "tailscale, నెట్‌వర్క్, రిమోట్, పబ్లిక్, network, remote, public"
+        "keywords": "tailscale, నెట్‌వర్క్, రిమోట్, పబ్లిక్, network, remote, public, Tailnet ఎంట్రన్స్"
       },
       "reports": {
         "title": "బగ్ మరియు క్రాష్ నివేదికలు",
@@ -2048,9 +2048,9 @@
         "keywords": "బగ్ నివేదించు, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "పరికరాలు, passkeyలు",
+        "title": "పరికరాలు",
         "subtitle": "సైన్ ఇన్ అయ్యే పరికరాలు",
-        "keywords": "passkeys, సెషన్లు, సైన్ ఇన్, భద్రత, sessions, sign in, security, devices"
+        "keywords": "passkeys, సెషన్లు, సైన్ ఇన్, భద్రత, sessions, sign in, security, devices, పరికరాలు, passkeyలు"
       },
       "instructions": {
         "title": "ప్రాజెక్ట్ సూచనలు",
@@ -2630,7 +2630,7 @@
   "notifications": {
     "title": "నోటిఫికేషన్‌లు",
     "clearFinished": "ముగిసినవి క్లియర్",
-    "empty": "నోటిఫికేషన్‌లు లేవు",
+    "empty": "నోటిఫికేషన్‌లు లేవు.",
     "dismiss": "{{label}}ను మూసివేయి",
     "of": "{{total}}లో {{done}}",
     "starting": "మొదలవుతోంది…",
@@ -2828,7 +2828,7 @@
   "agentsAtWork": {
     "title": "పనిలో ఏజెంట్లు",
     "error": "ఎవరు పనిచేస్తున్నారో చదవలేకపోయాం.",
-    "empty": "పనిచేస్తున్న ఏజెంట్లు లేరు",
+    "empty": "పనిచేస్తున్న ఏజెంట్లు లేరు.",
     "more_one": "+మరో {{count}}",
     "more_other": "+మరో {{count}}",
     "round": "{{phase}} రౌండ్ {{round}}",

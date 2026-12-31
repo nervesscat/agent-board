@@ -1761,7 +1761,7 @@
     "reserved": "{{name}} (dành riêng)",
     "projectAgents": "Agent của dự án: chỉ họ làm",
     "connectedAgents": "Agent đã kết nối: dùng chung",
-    "noBranchYet": "— chưa có —",
+    "noBranchYet": "Chưa có",
     "searchBranches": "Tìm branch",
     "clear": "Xóa {{what}}"
   },
@@ -1983,9 +1983,9 @@
         "keywords": "agent, token, orchestrator, worker, quyền"
       },
       "tailnet": {
-        "title": "Lối vào tailnet",
+        "title": "Thiết bị khác (tailnet)",
         "subtitle": "Truy cập board từ thiết bị khác",
-        "keywords": "tailscale, mạng, từ xa, công khai, network"
+        "keywords": "tailscale, mạng, từ xa, công khai, network, Lối vào tailnet"
       },
       "reports": {
         "title": "Báo cáo lỗi và sự cố",
@@ -1993,9 +1993,9 @@
         "keywords": "Báo lỗi, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "Thiết bị và passkey",
+        "title": "Thiết bị",
         "subtitle": "Các thiết bị đăng nhập",
-        "keywords": "passkey, phiên, đăng nhập, bảo mật, sessions, security"
+        "keywords": "passkey, phiên, đăng nhập, bảo mật, sessions, security, Thiết bị và passkey"
       },
       "instructions": {
         "title": "Hướng dẫn của dự án",
@@ -2561,7 +2561,7 @@
   "notifications": {
     "title": "Thông báo",
     "clearFinished": "Xóa mục đã xong",
-    "empty": "Không có thông báo",
+    "empty": "Không có thông báo.",
     "dismiss": "Đóng {{label}}",
     "of": "{{done}} trên {{total}}",
     "starting": "Đang bắt đầu…",
@@ -2755,7 +2755,7 @@
   "agentsAtWork": {
     "title": "Agent đang làm việc",
     "error": "Không đọc được ai đang làm việc.",
-    "empty": "Không có agent nào đang làm",
+    "empty": "Không có agent nào đang làm.",
     "more_other": "+{{count}} nữa",
     "round": "{{phase}} vòng {{round}}",
     "waiting": "Đang chờ: {{what}}",

@@ -1811,7 +1811,7 @@
     "reserved": "{{name}} (réservé)",
     "projectAgents": "Agents du projet : eux seuls le traitent",
     "connectedAgents": "Agents connectés : partagé",
-    "noBranchYet": "— aucune pour l’instant —",
+    "noBranchYet": "Aucune pour l’instant",
     "searchBranches": "Rechercher des branches",
     "clear": "Effacer {{what}}"
   },
@@ -2038,9 +2038,9 @@
         "keywords": "agents, tokens, orchestrateur, worker, permissions"
       },
       "tailnet": {
-        "title": "Entrée tailnet",
+        "title": "Autres appareils (tailnet)",
         "subtitle": "Accéder au tableau depuis un autre appareil",
-        "keywords": "tailscale, réseau, distant, public"
+        "keywords": "tailscale, réseau, distant, public, Entrée tailnet"
       },
       "reports": {
         "title": "Rapports de bogues et de plantages",
@@ -2048,9 +2048,9 @@
         "keywords": "Signaler un bogue, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "Appareils et passkeys",
+        "title": "Appareils",
         "subtitle": "Les appareils qui se connectent",
-        "keywords": "passkeys, sessions, connexion, sécurité, sign in"
+        "keywords": "passkeys, sessions, connexion, sécurité, sign in, Appareils et passkeys"
       },
       "instructions": {
         "title": "Instructions du projet",
@@ -2631,7 +2631,7 @@
   "notifications": {
     "title": "Notifications",
     "clearFinished": "Effacer les terminées",
-    "empty": "Aucune notification",
+    "empty": "Aucune notification.",
     "dismiss": "Fermer {{label}}",
     "of": "{{done}} sur {{total}}",
     "starting": "Démarrage…",
@@ -2829,7 +2829,7 @@
   "agentsAtWork": {
     "title": "Agents au travail",
     "error": "Impossible de lire qui travaille.",
-    "empty": "Aucun agent au travail",
+    "empty": "Aucun agent au travail.",
     "more_one": "+{{count}} de plus",
     "more_other": "+{{count}} de plus",
     "round": "{{phase}} tour {{round}}",

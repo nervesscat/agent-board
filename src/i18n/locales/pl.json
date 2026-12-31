@@ -1911,7 +1911,7 @@
     "reserved": "{{name}} (zarezerwowane)",
     "projectAgents": "Agenci projektu: tylko oni nad tym pracują",
     "connectedAgents": "Połączeni agenci: wspólne",
-    "noBranchYet": "— brak —",
+    "noBranchYet": "Brak",
     "searchBranches": "Szukaj gałęzi",
     "clear": "Wyczyść: {{what}}"
   },
@@ -2148,9 +2148,9 @@
         "keywords": "agenci, tokeny, orkiestrator, worker, uprawnienia"
       },
       "tailnet": {
-        "title": "Wejście tailnet",
+        "title": "Inne urządzenia (tailnet)",
         "subtitle": "Dostęp do tablicy z innego urządzenia",
-        "keywords": "tailscale, sieć, zdalnie, publiczny"
+        "keywords": "tailscale, sieć, zdalnie, publiczny, Wejście tailnet"
       },
       "reports": {
         "title": "Raporty o błędach i awariach",
@@ -2158,9 +2158,9 @@
         "keywords": "Zgłoś błąd, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "Urządzenia i klucze dostępu",
+        "title": "Urządzenia",
         "subtitle": "Urządzenia, które się logują",
-        "keywords": "klucze dostępu, sesje, logowanie, bezpieczeństwo"
+        "keywords": "klucze dostępu, sesje, logowanie, bezpieczeństwo, Urządzenia i klucze dostępu"
       },
       "instructions": {
         "title": "Instrukcje projektu",
@@ -2768,7 +2768,7 @@
   "notifications": {
     "title": "Powiadomienia",
     "clearFinished": "Wyczyść zakończone",
-    "empty": "Brak powiadomień",
+    "empty": "Brak powiadomień.",
     "dismiss": "Zamknij {{label}}",
     "of": "{{done}} z {{total}}",
     "starting": "Start…",
@@ -2974,7 +2974,7 @@
   "agentsAtWork": {
     "title": "Agenci przy pracy",
     "error": "Nie udało się odczytać, kto pracuje.",
-    "empty": "Nikt nie pracuje",
+    "empty": "Nikt nie pracuje.",
     "more_one": "+{{count}} więcej",
     "more_other": "+{{count}} więcej",
     "round": "{{phase}}, runda {{round}}",

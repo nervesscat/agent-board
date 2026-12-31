@@ -1811,7 +1811,7 @@
     "reserved": "{{name}} (ஒதுக்கப்பட்டது)",
     "projectAgents": "திட்ட ஏஜென்ட்கள்: அவை மட்டுமே செய்யும்",
     "connectedAgents": "இணைந்த ஏஜென்ட்கள்: பகிரப்பட்டது",
-    "noBranchYet": "— இன்னும் இல்லை —",
+    "noBranchYet": "இன்னும் இல்லை",
     "searchBranches": "branch-களைத் தேடு",
     "clear": "{{what}}-ஐ நீக்கு"
   },
@@ -2023,9 +2023,9 @@
         "keywords": "ஏஜென்ட், claude, codex, opencode, connect"
       },
       "previewsLimit": {
-        "title": "Previews வரம்பு",
+        "title": "Preview வரம்பு",
         "subtitle": "ஒரே நேரத்தில் எத்தனை previews இயங்கும்",
-        "keywords": "previews, இயக்கங்கள், வரம்பு, போர்ட்கள், limit"
+        "keywords": "previews, இயக்கங்கள், வரம்பு, போர்ட்கள், limit, Previews வரம்பு"
       },
       "updates": {
         "title": "புதுப்பிப்புகள்",
@@ -2038,9 +2038,9 @@
         "keywords": "ஏஜென்ட்கள், tokens, orchestrator, worker, அனுமதிகள், roles"
       },
       "tailnet": {
-        "title": "Tailnet நுழைவு",
+        "title": "பிற சாதனங்கள் (tailnet)",
         "subtitle": "வேறு சாதனத்திலிருந்து பலகையை அணுகு",
-        "keywords": "tailscale, வலையமைப்பு, தொலைவு, பொது, network"
+        "keywords": "tailscale, வலையமைப்பு, தொலைவு, பொது, network, Tailnet நுழைவு"
       },
       "reports": {
         "title": "பிழை மற்றும் செயலிழப்பு அறிக்கைகள்",
@@ -2048,9 +2048,9 @@
         "keywords": "பிழையைத் தெரிவி, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "சாதனங்களும் passkeys-உம்",
+        "title": "சாதனங்கள்",
         "subtitle": "உள்நுழையும் சாதனங்கள்",
-        "keywords": "passkeys, அமர்வுகள், உள்நுழை, பாதுகாப்பு, devices, sessions"
+        "keywords": "passkeys, அமர்வுகள், உள்நுழை, பாதுகாப்பு, devices, sessions, சாதனங்களும் passkeys-உம்"
       },
       "instructions": {
         "title": "திட்ட வழிமுறைகள்",
@@ -2630,7 +2630,7 @@
   "notifications": {
     "title": "அறிவிப்புகள்",
     "clearFinished": "முடிந்தவற்றை நீக்கு",
-    "empty": "அறிவிப்புகள் இல்லை",
+    "empty": "அறிவிப்புகள் இல்லை.",
     "dismiss": "{{label}}-ஐ மூடு",
     "of": "{{total}}-இல் {{done}}",
     "starting": "தொடங்குகிறது…",
@@ -2828,7 +2828,7 @@
   "agentsAtWork": {
     "title": "வேலை செய்யும் ஏஜென்ட்கள்",
     "error": "யார் வேலை செய்கிறார்கள் என்பதைப் படிக்க இயலவில்லை.",
-    "empty": "வேலை செய்யும் ஏஜென்ட் இல்லை",
+    "empty": "வேலை செய்யும் ஏஜென்ட் இல்லை.",
     "more_one": "+{{count}} மேலும்",
     "more_other": "+{{count}} மேலும்",
     "round": "{{phase}} சுற்று {{round}}",

@@ -1811,7 +1811,7 @@
     "reserved": "{{name}} (reserviert)",
     "projectAgents": "Projekt-Agents: nur sie bearbeiten es",
     "connectedAgents": "Verbundene Agents: geteilt",
-    "noBranchYet": "— noch keiner —",
+    "noBranchYet": "Noch keiner",
     "searchBranches": "Branches suchen",
     "clear": "{{what}} zurücksetzen"
   },
@@ -2038,9 +2038,9 @@
         "keywords": "agents, tokens, orchestrator, worker, berechtigungen, permissions"
       },
       "tailnet": {
-        "title": "Tailnet-Zugang",
+        "title": "Weitere Geräte (Tailnet)",
         "subtitle": "Das Board von einem anderen Gerät erreichen",
-        "keywords": "tailscale, netzwerk, remote, öffentlich, network, public"
+        "keywords": "tailscale, netzwerk, remote, öffentlich, network, public, Tailnet-Zugang"
       },
       "reports": {
         "title": "Fehler- und Absturzberichte",
@@ -2048,9 +2048,9 @@
         "keywords": "Fehler melden, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "Geräte und Passkeys",
+        "title": "Geräte",
         "subtitle": "Die Geräte, die sich anmelden",
-        "keywords": "passkeys, sitzungen, anmelden, sicherheit, sessions, security"
+        "keywords": "passkeys, sitzungen, anmelden, sicherheit, sessions, security, Geräte und Passkeys"
       },
       "instructions": {
         "title": "Projektanweisungen",
@@ -2630,7 +2630,7 @@
   "notifications": {
     "title": "Benachrichtigungen",
     "clearFinished": "Fertige entfernen",
-    "empty": "Keine Benachrichtigungen",
+    "empty": "Keine Benachrichtigungen.",
     "dismiss": "{{label}} schließen",
     "of": "{{done}} von {{total}}",
     "starting": "Starte…",
@@ -2828,7 +2828,7 @@
   "agentsAtWork": {
     "title": "Agents bei der Arbeit",
     "error": "Wer arbeitet, ließ sich nicht lesen.",
-    "empty": "Keine Agents bei der Arbeit",
+    "empty": "Keine Agents bei der Arbeit.",
     "more_one": "+{{count}} weiterer",
     "more_other": "+{{count}} weitere",
     "round": "{{phase}} Runde {{round}}",

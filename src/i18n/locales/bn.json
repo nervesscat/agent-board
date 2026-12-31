@@ -1811,7 +1811,7 @@
     "reserved": "{{name}} (সংরক্ষিত)",
     "projectAgents": "প্রজেক্টের এজেন্ট: শুধু তারাই করে",
     "connectedAgents": "সংযুক্ত এজেন্ট: সবার",
-    "noBranchYet": "— এখনও নেই —",
+    "noBranchYet": "এখনও নেই",
     "searchBranches": "branch খুঁজুন",
     "clear": "{{what}} সাফ করুন"
   },
@@ -2038,9 +2038,9 @@
         "keywords": "এজেন্ট, token, অর্কেস্ট্রেটর, ওয়ার্কার, অনুমতি, orchestrator, worker"
       },
       "tailnet": {
-        "title": "Tailnet প্রবেশদ্বার",
+        "title": "অন্য ডিভাইস (tailnet)",
         "subtitle": "অন্য ডিভাইস থেকে বোর্ডে পৌঁছান",
-        "keywords": "tailscale, নেটওয়ার্ক, রিমোট, পাবলিক, tailnet"
+        "keywords": "tailscale, নেটওয়ার্ক, রিমোট, পাবলিক, tailnet, Tailnet প্রবেশদ্বার"
       },
       "reports": {
         "title": "বাগ ও ক্র্যাশ প্রতিবেদন",
@@ -2048,9 +2048,9 @@
         "keywords": "বাগ জানান, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "ডিভাইস ও passkey",
+        "title": "ডিভাইস",
         "subtitle": "যে ডিভাইস সাইন ইন করে",
-        "keywords": "passkey, সেশন, সাইন ইন, নিরাপত্তা, devices"
+        "keywords": "passkey, সেশন, সাইন ইন, নিরাপত্তা, devices, ডিভাইস ও passkey"
       },
       "instructions": {
         "title": "প্রজেক্টের নির্দেশনা",
@@ -2630,7 +2630,7 @@
   "notifications": {
     "title": "বিজ্ঞপ্তি",
     "clearFinished": "শেষ হওয়াগুলো সাফ করুন",
-    "empty": "কোনো বিজ্ঞপ্তি নেই",
+    "empty": "কোনো বিজ্ঞপ্তি নেই।",
     "dismiss": "{{label}} সরিয়ে দিন",
     "of": "{{total}}-এর {{done}}",
     "starting": "শুরু হচ্ছে…",
@@ -2828,7 +2828,7 @@
   "agentsAtWork": {
     "title": "কর্মরত এজেন্ট",
     "error": "কে কাজ করছে তা পড়া যায়নি।",
-    "empty": "কোনো এজেন্ট কাজ করছে না",
+    "empty": "কোনো এজেন্ট কাজ করছে না।",
     "more_one": "+আরও {{count}}",
     "more_other": "+আরও {{count}}",
     "round": "{{phase}} রাউন্ড {{round}}",

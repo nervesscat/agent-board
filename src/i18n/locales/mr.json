@@ -1811,7 +1811,7 @@
     "reserved": "{{name}} (राखीव)",
     "projectAgents": "प्रोजेक्ट एजंट: फक्त तेच करतात",
     "connectedAgents": "कनेक्ट केलेले एजंट: सामायिक",
-    "noBranchYet": "— अजून नाही —",
+    "noBranchYet": "अजून नाही",
     "searchBranches": "branch शोधा",
     "clear": "{{what}} साफ करा"
   },
@@ -2023,9 +2023,9 @@
         "keywords": "agent, claude, codex, opencode, connect, एजंट"
       },
       "previewsLimit": {
-        "title": "Previews मर्यादा",
+        "title": "Preview मर्यादा",
         "subtitle": "एकावेळी किती preview चालतात",
-        "keywords": "previews, runs, limit, ports, मर्यादा, पोर्ट"
+        "keywords": "previews, runs, limit, ports, मर्यादा, पोर्ट, Previews मर्यादा"
       },
       "updates": {
         "title": "अपडेट्स",
@@ -2038,9 +2038,9 @@
         "keywords": "agents, tokens, orchestrator, worker, permissions, परवानग्या, भूमिका"
       },
       "tailnet": {
-        "title": "Tailnet प्रवेशद्वार",
+        "title": "इतर डिव्हाइसेस (tailnet)",
         "subtitle": "दुसऱ्या डिव्हाइसवरून बोर्डपर्यंत पोहोचा",
-        "keywords": "tailscale, tailnet, network, remote, public, नेटवर्क"
+        "keywords": "tailscale, tailnet, network, remote, public, नेटवर्क, Tailnet प्रवेशद्वार"
       },
       "reports": {
         "title": "बग आणि क्रॅश अहवाल",
@@ -2048,9 +2048,9 @@
         "keywords": "बग कळवा, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "डिव्हाइसेस आणि passkeys",
+        "title": "डिव्हाइसेस",
         "subtitle": "साइन इन करणारी डिव्हाइसेस",
-        "keywords": "devices, passkeys, sessions, sign in, security, साइन इन, सुरक्षा"
+        "keywords": "devices, passkeys, sessions, sign in, security, साइन इन, सुरक्षा, डिव्हाइसेस आणि passkeys"
       },
       "instructions": {
         "title": "प्रोजेक्ट निर्देश",
@@ -2630,7 +2630,7 @@
   "notifications": {
     "title": "सूचना",
     "clearFinished": "संपलेले साफ करा",
-    "empty": "कोणतीही सूचना नाही",
+    "empty": "कोणतीही सूचना नाही.",
     "dismiss": "{{label}} बंद करा",
     "of": "{{total}} पैकी {{done}}",
     "starting": "सुरू होत आहे…",
@@ -2828,7 +2828,7 @@
   "agentsAtWork": {
     "title": "कामावरचे एजंट",
     "error": "कोण काम करत आहे ते वाचता आले नाही.",
-    "empty": "कोणताही एजंट काम करत नाही",
+    "empty": "कोणताही एजंट काम करत नाही.",
     "more_one": "+आणखी {{count}}",
     "more_other": "+आणखी {{count}}",
     "round": "{{phase}} फेरी {{round}}",

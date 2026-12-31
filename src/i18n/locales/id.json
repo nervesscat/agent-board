@@ -1761,7 +1761,7 @@
     "reserved": "{{name}} (dipesan)",
     "projectAgents": "Agen proyek: hanya mereka yang mengerjakannya",
     "connectedAgents": "Agen terhubung: dibagi",
-    "noBranchYet": "— belum ada —",
+    "noBranchYet": "Belum ada",
     "searchBranches": "Cari branch",
     "clear": "Hapus {{what}}"
   },
@@ -1983,9 +1983,9 @@
         "keywords": "agen, token, orkestrator, pekerja, izin, agents, orchestrator, worker, permissions, roles"
       },
       "tailnet": {
-        "title": "Pintu masuk tailnet",
+        "title": "Perangkat lain (tailnet)",
         "subtitle": "Jangkau papan dari perangkat lain",
-        "keywords": "tailscale, jaringan, jarak jauh, publik, network, remote, public, tailnet"
+        "keywords": "tailscale, jaringan, jarak jauh, publik, network, remote, public, tailnet, Pintu masuk tailnet"
       },
       "reports": {
         "title": "Laporan bug dan crash",
@@ -1993,9 +1993,9 @@
         "keywords": "Laporkan bug, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "Perangkat dan passkey",
+        "title": "Perangkat",
         "subtitle": "Perangkat yang masuk",
-        "keywords": "passkey, sesi, masuk, keamanan, sessions, sign in, security, devices"
+        "keywords": "passkey, sesi, masuk, keamanan, sessions, sign in, security, devices, Perangkat dan passkey"
       },
       "instructions": {
         "title": "Instruksi proyek",
@@ -2561,7 +2561,7 @@
   "notifications": {
     "title": "Notifikasi",
     "clearFinished": "Hapus yang selesai",
-    "empty": "Tidak ada notifikasi",
+    "empty": "Tidak ada notifikasi.",
     "dismiss": "Tutup {{label}}",
     "of": "{{done}} dari {{total}}",
     "starting": "Memulai…",
@@ -2755,7 +2755,7 @@
   "agentsAtWork": {
     "title": "Agen bekerja",
     "error": "Tidak bisa membaca siapa yang bekerja.",
-    "empty": "Tidak ada agen bekerja",
+    "empty": "Tidak ada agen bekerja.",
     "more_other": "+{{count}} lagi",
     "round": "{{phase}} putaran {{round}}",
     "waiting": "Menunggu: {{what}}",
