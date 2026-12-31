@@ -453,6 +453,8 @@ const TicketView = memo(function TicketView({
     qc.invalidateQueries({ queryKey: ['ticket-runs'] })
     // An answer or a move may have started a resume: the Resume card shows it now, not on its next poll.
     qc.invalidateQueries({ queryKey: ['ticket-resume'] })
+    // The Timeline's line and chart go with the stage and the answers: not "Waiting on you" after the answer.
+    qc.invalidateQueries({ queryKey: ['ticket-events', Number(ticketId)] })
     // The tags the project's tickets carry, offered under every tags field.
     qc.invalidateQueries({ queryKey: ['project', id] })
     return qc.invalidateQueries({ queryKey: ['ticket', ticketId] })
