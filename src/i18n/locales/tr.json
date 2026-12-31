@@ -367,7 +367,6 @@
     "manual": "Kurmak için bunu terminalde çalıştır, sonra uygulamayı yeniden başlat:",
     "copyCommand": "Komutu kopyala",
     "card": {
-      "artwork": "Sürüm görseli",
       "available": "CrossBoard {{version}} hazır",
       "skip": "Bu sürümü atla",
       "installNow": "Şimdi kur",

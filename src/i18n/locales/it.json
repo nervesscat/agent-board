@@ -367,7 +367,6 @@
     "manual": "Esegui questo in un terminale per installarla, poi riavvia l'app:",
     "copyCommand": "Copia il comando",
     "card": {
-      "artwork": "Illustrazione della release",
       "available": "È disponibile CrossBoard {{version}}",
       "skip": "Salta questa versione",
       "installNow": "Installa ora",

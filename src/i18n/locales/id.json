@@ -361,7 +361,6 @@
     "manual": "Jalankan ini di terminal untuk memasangnya, lalu mulai aplikasi lagi:",
     "copyCommand": "Salin perintah",
     "card": {
-      "artwork": "Gambar rilis",
       "available": "CrossBoard {{version}} tersedia",
       "skip": "Lewati versi ini",
       "installNow": "Pasang sekarang",

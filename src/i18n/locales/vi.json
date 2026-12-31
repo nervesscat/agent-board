@@ -361,7 +361,6 @@
     "manual": "Chạy lệnh này trong terminal để cài, rồi khởi động lại ứng dụng:",
     "copyCommand": "Sao chép lệnh",
     "card": {
-      "artwork": "Ảnh phát hành",
       "available": "CrossBoard {{version}} đã có",
       "skip": "Bỏ qua phiên bản này",
       "installNow": "Cài ngay",

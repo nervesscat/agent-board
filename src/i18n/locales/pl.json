@@ -379,7 +379,6 @@
     "manual": "Uruchom to w terminalu, aby ją zainstalować, a potem uruchom aplikację ponownie:",
     "copyCommand": "Kopiuj polecenie",
     "card": {
-      "artwork": "Grafika wydania",
       "available": "Dostępny jest CrossBoard {{version}}",
       "skip": "Pomiń tę wersję",
       "installNow": "Zainstaluj teraz",

@@ -361,7 +361,6 @@
     "manual": "请在终端中运行以下命令进行安装，然后重新启动应用：",
     "copyCommand": "复制命令",
     "card": {
-      "artwork": "发布版插图",
       "available": "CrossBoard {{version}} 可用",
       "skip": "跳过此版本",
       "installNow": "立即安装",

@@ -361,7 +361,6 @@
     "manual": "インストールするにはターミナルで次を実行し、その後アプリを再起動してください。",
     "copyCommand": "コマンドをコピー",
     "card": {
-      "artwork": "リリースのアートワーク",
       "available": "CrossBoard {{version}} が利用可能です",
       "skip": "このバージョンをスキップ",
       "installNow": "今すぐインストール",

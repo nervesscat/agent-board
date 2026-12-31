@@ -367,7 +367,6 @@
     "manual": "Führe das in einem Terminal aus, um zu installieren, und starte dann die App neu:",
     "copyCommand": "Befehl kopieren",
     "card": {
-      "artwork": "Release-Grafik",
       "available": "CrossBoard {{version}} ist verfügbar",
       "skip": "Diese Version überspringen",
       "installNow": "Jetzt installieren",

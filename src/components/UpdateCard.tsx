@@ -258,7 +258,6 @@ function UpdateCardPanel({
             >
               <CrossBoardMark className="size-9 text-muted-foreground" />
               <p className="text-sm font-medium">CrossBoard {version}</p>
-              <p className="text-xs text-muted-foreground">{t('updates.card.artwork')}</p>
             </div>
           )}
         </div>
