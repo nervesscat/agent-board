@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -36,10 +36,13 @@ export type Folder = Project['folders'][number]
  * for the project, and the page says where it is: the files an agent makes are there.
  */
 export function ProjectFolders({
+  head,
   projectId,
   folders,
   workFolder,
 }: {
+  /** The page's title line, around the button that adds a folder. */
+  head: (action: ReactNode) => ReactNode
   projectId: string
   folders: Folder[]
   workFolder: string | null
@@ -74,7 +77,23 @@ export function ProjectFolders({
     onError: (err) => toast.error(errorMessage(err)),
   })
   return (
-    <section aria-label={t('projectSettings.folders.title')} className="space-y-3">
+    <section aria-label={t('projectSettings.folders.title')} className="max-w-3xl space-y-4">
+      {head(
+        editing !== 'new' && (
+          <Button ref={addButton} disabled={editing !== null} onClick={() => setEditing('new')}>
+            <Plus data-icon="inline-start" /> {t('projectSettings.folders.add')}
+          </Button>
+        ),
+      )}
+      {editing === 'new' && (
+        <FolderForm
+          projectId={projectId}
+          onDone={() => {
+            setEditing(null)
+            setFocusAdd(true)
+          }}
+        />
+      )}
       {folders.length === 0 && editing !== 'new' && (
         <div>
           <p className="text-sm text-muted-foreground">{t('projectSettings.folders.empty')}</p>
@@ -150,25 +169,6 @@ export function ProjectFolders({
           ),
         )}
       </ul>
-      {editing === 'new' ? (
-        <FolderForm
-          projectId={projectId}
-          onDone={() => {
-            setEditing(null)
-            setFocusAdd(true)
-          }}
-        />
-      ) : (
-        <Button
-          ref={addButton}
-          variant="outline"
-          size="sm"
-          disabled={editing !== null}
-          onClick={() => setEditing('new')}
-        >
-          <Plus /> {t('projectSettings.folders.add')}
-        </Button>
-      )}
     </section>
   )
 }

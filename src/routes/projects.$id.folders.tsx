@@ -1,4 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { InfoTip } from '#/components/InfoTip'
@@ -31,8 +32,9 @@ function Folders() {
   const { id } = Route.useParams()
   const { data: project, isLoading, isError, error } = useProject(id)
   const hydrated = useHydrated()
-  return (
-    <div className="max-w-3xl space-y-4">
+  // The page's title, with what adds to it on the same line, as on Team and Repositories.
+  const head = (action?: ReactNode) => (
+    <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-1">
         <h1 className={PAGE_TITLE}>{layoutLabel('nav.folders', t)}</h1>
         <InfoTip
@@ -40,6 +42,22 @@ function Folders() {
           text={t('projectSettings.folders.description')}
         />
       </div>
+      {action}
+    </div>
+  )
+  if (hydrated && project && !hasGitSide(project.kinds))
+    return (
+      <ProjectFolders
+        key={`folders-${id}`}
+        head={head}
+        projectId={id}
+        folders={project.folders}
+        workFolder={project.workFolder}
+      />
+    )
+  return (
+    <div className="max-w-3xl space-y-4">
+      {head()}
       {!hydrated || isLoading ? (
         <DelayedLoading label={t('loading.folders')}>
           <div aria-hidden className="space-y-2">
@@ -48,7 +66,7 @@ function Folders() {
             ))}
           </div>
         </DelayedLoading>
-      ) : project && hasGitSide(project.kinds) ? (
+      ) : project ? (
         <div className="space-y-3 rounded-lg border p-4 text-sm">
           <p className="text-muted-foreground">{t('folders.software')}</p>
           <Button
@@ -59,13 +77,6 @@ function Folders() {
             {t('layoutEditor.element.nav.repositories')}
           </Button>
         </div>
-      ) : project ? (
-        <ProjectFolders
-          key={`folders-${id}`}
-          projectId={id}
-          folders={project.folders}
-          workFolder={project.workFolder}
-        />
       ) : isError ? (
         <LoadFailed error={error} />
       ) : null}
