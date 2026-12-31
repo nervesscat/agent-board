@@ -311,7 +311,7 @@ function ConnectAgents() {
           <section className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <TitleTip
-                heading={t('connect.step2.title')}
+                heading={t('connect.install.title')}
                 about={
                   <Trans
                     i18nKey={

@@ -161,7 +161,6 @@
       "configOpencode": "Adicione a <code>{{file}}</code> (mescle a entrada do quadro em \"mcp\" se o arquivo já tiver uma)."
     },
     "step2": {
-      "title": "2. Instalar a skill",
       "text": "Baixa a skill atual do quadro para <code>{{path}}</code>, onde {{agent}} a encontra em todos os repositórios.",
       "textCodex": "Baixa a skill atual do quadro para <code>{{path}}</code>, onde {{agent}} a encontra em todos os repositórios. O OpenCode também lê esta pasta.",
       "textOpencode": "Baixa a skill atual do quadro para <code>{{path}}</code>, onde {{agent}} a encontra em todos os repositórios. O OpenCode também lê ~/.claude/skills: pule isto se o Claude Code já a tiver.",

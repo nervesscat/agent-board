@@ -161,7 +161,6 @@
       "configOpencode": "Añade a <code>{{file}}</code> (fusiona la entrada del tablero en \"mcp\" si el archivo ya tiene una)."
     },
     "step2": {
-      "title": "2. Instala la skill",
       "text": "Descarga la skill actual del tablero en <code>{{path}}</code>, donde {{agent}} la encuentra en todos los repositorios.",
       "textCodex": "Descarga la skill actual del tablero en <code>{{path}}</code>, donde {{agent}} la encuentra en todos los repositorios. OpenCode también lee esta carpeta.",
       "textOpencode": "Descarga la skill actual del tablero en <code>{{path}}</code>, donde {{agent}} la encuentra en todos los repositorios. OpenCode también lee ~/.claude/skills: sáltate esto si Claude Code ya la tiene.",

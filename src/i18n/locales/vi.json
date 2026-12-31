@@ -157,7 +157,6 @@
       "configOpencode": "Thêm vào <code>{{file}}</code> (gộp mục board vào \"mcp\" nếu tệp đã có)."
     },
     "step2": {
-      "title": "2. Cài skill",
       "text": "Tải skill hiện tại của board về <code>{{path}}</code>, nơi {{agent}} tìm thấy ở mọi repo.",
       "textCodex": "Tải skill hiện tại của board về <code>{{path}}</code>, nơi {{agent}} tìm thấy ở mọi repo. OpenCode cũng đọc thư mục này.",
       "textOpencode": "Tải skill hiện tại của board về <code>{{path}}</code>, nơi {{agent}} tìm thấy ở mọi repo. OpenCode cũng đọc ~/.claude/skills: bỏ qua bước này nếu Claude Code đã có.",

@@ -161,7 +161,6 @@
       "configOpencode": "Aggiungi a <code>{{file}}</code> (unisci la voce della bacheca a “mcp” se il file ne ha già una)."
     },
     "step2": {
-      "title": "2. Installa la skill",
       "text": "Scarica la skill attuale della bacheca in <code>{{path}}</code>, dove {{agent}} la trova in ogni repository.",
       "textCodex": "Scarica la skill attuale della bacheca in <code>{{path}}</code>, dove {{agent}} la trova in ogni repository. Anche OpenCode legge questa cartella.",
       "textOpencode": "Scarica la skill attuale della bacheca in <code>{{path}}</code>, dove {{agent}} la trova in ogni repository. OpenCode legge anche ~/.claude/skills: salta questo passaggio se Claude Code ce l'ha già.",

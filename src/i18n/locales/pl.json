@@ -169,7 +169,6 @@
       "configOpencode": "Dodaj do <code>{{file}}</code> (jeśli plik ma już „mcp”, scal wpis tablicy z nim)."
     },
     "step2": {
-      "title": "2. Zainstaluj skill",
       "text": "Pobiera aktualny skill tablicy do <code>{{path}}</code>, gdzie {{agent}} znajdzie go w każdym repozytorium.",
       "textCodex": "Pobiera aktualny skill tablicy do <code>{{path}}</code>, gdzie {{agent}} znajdzie go w każdym repozytorium. OpenCode czyta też ten folder.",
       "textOpencode": "Pobiera aktualny skill tablicy do <code>{{path}}</code>, gdzie {{agent}} znajdzie go w każdym repozytorium. OpenCode czyta też ~/.claude/skills: pomiń to, jeśli Claude Code już go ma.",

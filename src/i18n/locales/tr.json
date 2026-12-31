@@ -161,7 +161,6 @@
       "configOpencode": "<code>{{file}}</code> dosyasına ekle (dosyada zaten \"mcp\" varsa pano girdisini ona birleştir)."
     },
     "step2": {
-      "title": "2. Skill'i kur",
       "text": "Panonun güncel skill'ini <code>{{path}}</code> yoluna indirir; {{agent}} onu her repoda bulur.",
       "textCodex": "Panonun güncel skill'ini <code>{{path}}</code> yoluna indirir; {{agent}} onu her repoda bulur. OpenCode da bu klasörü okur.",
       "textOpencode": "Panonun güncel skill'ini <code>{{path}}</code> yoluna indirir; {{agent}} onu her repoda bulur. OpenCode ~/.claude/skills klasörünü de okur: Claude Code'da zaten varsa bunu atla.",

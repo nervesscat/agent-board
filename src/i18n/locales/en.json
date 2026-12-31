@@ -161,7 +161,6 @@
       "configOpencode": "Add to <code>{{file}}</code> (merge the board entry into \"mcp\" if the file already has one)."
     },
     "step2": {
-      "title": "2. Install the skill",
       "text": "Downloads the board's current skill to <code>{{path}}</code>, where {{agent}} finds it in every repo.",
       "textCodex": "Downloads the board's current skill to <code>{{path}}</code>, where {{agent}} finds it in every repo. OpenCode reads this folder too.",
       "textOpencode": "Downloads the board's current skill to <code>{{path}}</code>, where {{agent}} finds it in every repo. OpenCode also reads ~/.claude/skills: skip this if Claude Code has it already.",

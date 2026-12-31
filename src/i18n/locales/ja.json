@@ -157,7 +157,6 @@
       "configOpencode": "<code>{{file}}</code> に追記します(ファイルに「mcp」がすでにある場合は、そこにボードのエントリーをマージしてください)。"
     },
     "step2": {
-      "title": "2. スキルをインストール",
       "text": "ボードの最新のスキルを <code>{{path}}</code> にダウンロードします。{{agent}} はどのリポジトリでもここから見つけます。",
       "textCodex": "ボードの最新のスキルを <code>{{path}}</code> にダウンロードします。{{agent}} はどのリポジトリでもここから見つけます。OpenCodeもこのフォルダーを読みます。",
       "textOpencode": "ボードの最新のスキルを <code>{{path}}</code> にダウンロードします。{{agent}} はどのリポジトリでもここから見つけます。OpenCodeは ~/.claude/skills も読むので、Claude Codeに入っていれば不要です。",

@@ -157,7 +157,6 @@
       "configOpencode": "添加到 <code>{{file}}</code>（如果文件里已有 \"mcp\"，就把看板条目合并进去）。"
     },
     "step2": {
-      "title": "2. 安装 skill",
       "text": "把看板当前的 skill 下载到 <code>{{path}}</code>，{{agent}}在每个仓库中都能找到它。",
       "textCodex": "把看板当前的 skill 下载到 <code>{{path}}</code>，{{agent}}在每个仓库中都能找到它。OpenCode 也会读取这个文件夹。",
       "textOpencode": "把看板当前的 skill 下载到 <code>{{path}}</code>，{{agent}}在每个仓库中都能找到它。OpenCode 也会读取 ~/.claude/skills：如果 Claude Code 已经装过，就跳过这一步。",

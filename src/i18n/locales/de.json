@@ -161,7 +161,6 @@
       "configOpencode": "Zu <code>{{file}}</code> hinzufügen (den Board-Eintrag in „mcp“ einfügen, falls die Datei schon einen hat)."
     },
     "step2": {
-      "title": "2. Skill installieren",
       "text": "Lädt den aktuellen Skill des Boards nach <code>{{path}}</code>, wo {{agent}} ihn in jedem Repo findet.",
       "textCodex": "Lädt den aktuellen Skill des Boards nach <code>{{path}}</code>, wo {{agent}} ihn in jedem Repo findet. OpenCode liest diesen Ordner ebenfalls.",
       "textOpencode": "Lädt den aktuellen Skill des Boards nach <code>{{path}}</code>, wo {{agent}} ihn in jedem Repo findet. OpenCode liest auch ~/.claude/skills: überspringe das, wenn Claude Code ihn schon hat.",

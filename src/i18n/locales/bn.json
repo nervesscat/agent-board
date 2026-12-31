@@ -161,7 +161,6 @@
       "configOpencode": "<code>{{file}}</code>-এ যোগ করুন (ফাইলে \"mcp\" থাকলে বোর্ডের এন্ট্রি তাতে মিলিয়ে দিন)।"
     },
     "step2": {
-      "title": "2. skill ইনস্টল করুন",
       "text": "বোর্ডের বর্তমান skill <code>{{path}}</code>-এ ডাউনলোড করে, যেখানে {{agent}} সব repo-তে তা খুঁজে পায়।",
       "textCodex": "বোর্ডের বর্তমান skill <code>{{path}}</code>-এ ডাউনলোড করে, যেখানে {{agent}} সব repo-তে তা খুঁজে পায়। OpenCode-ও এই ফোল্ডার পড়ে।",
       "textOpencode": "বোর্ডের বর্তমান skill <code>{{path}}</code>-এ ডাউনলোড করে, যেখানে {{agent}} সব repo-তে তা খুঁজে পায়। OpenCode ~/.claude/skills-ও পড়ে: Claude Code-এ আগেই থাকলে এটি বাদ দিন।",

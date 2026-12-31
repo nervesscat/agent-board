@@ -161,7 +161,6 @@
       "configOpencode": "<code>{{file}}</code> मध्ये जोडा (फाइलमध्ये आधीच \"mcp\" असेल तर बोर्डची नोंद त्यात मिसळा)."
     },
     "step2": {
-      "title": "2. skill इन्स्टॉल करा",
       "text": "बोर्डची सध्याची skill <code>{{path}}</code> मध्ये डाउनलोड करते, जिथे {{agent}} ला ती प्रत्येक रेपोत सापडते.",
       "textCodex": "बोर्डची सध्याची skill <code>{{path}}</code> मध्ये डाउनलोड करते, जिथे {{agent}} ला ती प्रत्येक रेपोत सापडते. OpenCode हा फोल्डरही वाचते.",
       "textOpencode": "बोर्डची सध्याची skill <code>{{path}}</code> मध्ये डाउनलोड करते, जिथे {{agent}} ला ती प्रत्येक रेपोत सापडते. OpenCode ~/.claude/skills देखील वाचते: Claude Code कडे ती आधीच असेल तर हे वगळा.",

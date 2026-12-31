@@ -157,7 +157,6 @@
       "configOpencode": "<code>{{file}}</code>에 추가하세요(파일에 이미 “mcp”가 있으면 보드 항목을 그 안에 병합하세요)."
     },
     "step2": {
-      "title": "2. 스킬 설치",
       "text": "보드의 최신 스킬을 <code>{{path}}</code>에 내려받아요. {{agent}} CLI가 모든 저장소에서 여기서 찾아요.",
       "textCodex": "보드의 최신 스킬을 <code>{{path}}</code>에 내려받아요. {{agent}} CLI가 모든 저장소에서 여기서 찾아요. OpenCode도 이 폴더를 읽어요.",
       "textOpencode": "보드의 최신 스킬을 <code>{{path}}</code>에 내려받아요. {{agent}} CLI가 모든 저장소에서 여기서 찾아요. OpenCode는 ~/.claude/skills도 읽으니, Claude Code에 이미 있으면 건너뛰세요.",

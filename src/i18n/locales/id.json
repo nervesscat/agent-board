@@ -157,7 +157,6 @@
       "configOpencode": "Tambahkan ke <code>{{file}}</code> (gabungkan entri papan ke \"mcp\" jika file sudah punya)."
     },
     "step2": {
-      "title": "2. Pasang skill",
       "text": "Mengunduh skill papan terbaru ke <code>{{path}}</code>, tempat {{agent}} menemukannya di semua repo.",
       "textCodex": "Mengunduh skill papan terbaru ke <code>{{path}}</code>, tempat {{agent}} menemukannya di semua repo. OpenCode juga membaca folder ini.",
       "textOpencode": "Mengunduh skill papan terbaru ke <code>{{path}}</code>, tempat {{agent}} menemukannya di semua repo. OpenCode juga membaca ~/.claude/skills: lewati ini jika Claude Code sudah memilikinya.",

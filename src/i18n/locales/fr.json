@@ -161,7 +161,6 @@
       "configOpencode": "À ajouter à <code>{{file}}</code> (fusionnez l’entrée du tableau dans « mcp » si le fichier en a déjà une)."
     },
     "step2": {
-      "title": "2. Installer le skill",
       "text": "Télécharge le skill actuel du tableau dans <code>{{path}}</code>, où {{agent}} le trouve dans chaque dépôt.",
       "textCodex": "Télécharge le skill actuel du tableau dans <code>{{path}}</code>, où {{agent}} le trouve dans chaque dépôt. OpenCode lit aussi ce dossier.",
       "textOpencode": "Télécharge le skill actuel du tableau dans <code>{{path}}</code>, où {{agent}} le trouve dans chaque dépôt. OpenCode lit aussi ~/.claude/skills : ignorez cette étape si Claude Code l’a déjà.",

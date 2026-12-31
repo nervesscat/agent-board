@@ -25,6 +25,7 @@ import { forget, recallJson, rememberJson } from '#/lib/remembered'
 import type { RunReport } from '#/lib/runReports'
 import { useNow, useServerOffset } from '#/lib/useNow'
 import { onServerClock } from '#/lib/workStatus'
+import { cn } from '#/lib/utils'
 
 const ANY = 'any'
 
@@ -308,7 +309,13 @@ export function RunReportsWindow({
         </Button>
       </Tip>
       <Dialog open={open} onOpenChange={show}>
-        <DialogContent className="top-0 left-0 h-dvh max-h-dvh max-w-none translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[85vh] sm:max-w-4xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl">
+        <DialogContent
+          className={cn(
+            'top-0 left-0 h-dvh max-h-dvh max-w-none translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[85vh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl',
+            // As wide as the table of reports needs; with none, one line of words.
+            reports.length ? 'sm:max-w-4xl' : 'sm:max-w-lg',
+          )}
+        >
           <DialogHeader className="pr-8">
             <DialogTitle>
               {report
