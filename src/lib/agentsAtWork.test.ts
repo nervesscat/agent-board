@@ -120,11 +120,12 @@ describe('petsOf', () => {
     })
     expect(r.pets.find((p) => p.ticketId === 2)!.phase).toBe('Waiting: which one?')
     expect(r.pets.find((p) => p.ticketId === 4)!.phase).toBe('Blocked')
-    expect(r.pets.find((p) => p.ticketId === 5)!.phase).toBe('Building, quiet')
-    expect(r.pets.find((p) => p.ticketId === 8)!.phase).toBe('Building, quiet')
+    expect(r.pets.find((p) => p.ticketId === 5)!.phase).toBe('Building · No word')
+    expect(r.pets.find((p) => p.ticketId === 8)!.phase).toBe('Building · Lost contact')
     // The card says what one at work does, and of a sleeping one for how long.
     expect(r.pets.find((p) => p.ticketId === 2)!.doing).toBe('Waiting: which one?')
-    expect(r.pets.find((p) => p.ticketId === 5)!.doing).toBe('Quiet 3m')
+    expect(r.pets.find((p) => p.ticketId === 5)!.doing).toBe('No word 3m')
+    expect(r.pets.find((p) => p.ticketId === 8)!.doing).toBe('Lost contact · 3m')
     expect(r.pets.some((p) => p.ticketId === 7)).toBe(false)
     expect(r.live).toBe(7)
   })
@@ -278,6 +279,6 @@ describe('petsOf', () => {
     // An agent that has the ticket and never spoke: its start is not a word of its own.
     const silent = petsOf({ liveNow: [], recentlyActive: [quiet({ heard: false })] }, NOW).pets[0]!
     expect(silent.since).toBe('not heard from yet')
-    expect(silent.label).toContain('quiet, not heard from yet')
+    expect(silent.label).toContain('No word, not heard from yet')
   })
 })

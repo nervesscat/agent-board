@@ -159,9 +159,9 @@ test('a stalled ticket sleeps', async ({ page, project, human, agent }) => {
     .filter({ hasText: `#${t.id}` })
     .first()
   await expect(sleeper).toHaveAttribute('data-state', 'asleep')
-  await expect(sleeper).toHaveAccessibleName(/quiet/)
-  // How long it has been quiet stands beside its name, once: the rest is in the tooltip.
-  await expect(sleeper).toContainText(/claude · Quiet \d+m$/)
+  await expect(sleeper).toHaveAccessibleName(/No word/)
+  // How long it has said nothing stands beside its name, in its card's words: the rest is in the tooltip.
+  await expect(sleeper).toContainText(/claude · No word \d+m$/)
   await expect(sleeper.locator('svg[data-pet="asleep"]')).toBeVisible()
 })
 
