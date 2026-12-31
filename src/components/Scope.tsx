@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next'
 import { FolderKanban } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { HostToolFix } from '#/components/HostToolFix'
 import { InfoTip } from '#/components/InfoTip'
 import type { CombinedHead } from '#/lib/api'
 import { cn } from '#/lib/utils'
@@ -46,7 +47,9 @@ export function ScopeErrors({ head }: { head: Pick<CombinedHead, 'errors'> | und
   return (
     <ul role="alert" className="space-y-0.5 text-sm break-words text-destructive">
       {head.errors.map((e) => (
-        <li key={e.projectId}>{t('scope.failed', { project: e.project, error: e.error })}</li>
+        <li key={e.projectId}>
+          <HostToolFix>{t('scope.failed', { project: e.project, error: e.error })}</HostToolFix>
+        </li>
       ))}
     </ul>
   )

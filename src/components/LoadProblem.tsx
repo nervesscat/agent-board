@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { HostToolFix } from '#/components/HostToolFix'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage } from '#/lib/api'
@@ -52,7 +53,9 @@ export function LoadProblem({
       data-slot="load-problem"
       className={cn('flex w-fit max-w-full items-center gap-2 text-sm', className)}
     >
-      <span className="min-w-0 break-words">{slow ? t('loading.slow') : text}</span>
+      <span className="min-w-0 break-words">
+        {slow ? t('loading.slow') : <HostToolFix>{text}</HostToolFix>}
+      </span>
       <RetryButton onRetry={onRetry} />
     </div>
   )
@@ -98,7 +101,8 @@ export function LoadFailed({
       className="motion-arrive flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground"
     >
       <p className="max-w-full wrap-anywhere">
-        {text ?? t('loading.failed', { error: errorMessage(error) })}
+        {/* Often a missing tool is why: what to type is code, as in the line over the pages. */}
+        <HostToolFix>{text ?? t('loading.failed', { error: errorMessage(error) })}</HostToolFix>
       </p>
       {/* Whatever the page asked for and did not get. */}
       <RetryButton

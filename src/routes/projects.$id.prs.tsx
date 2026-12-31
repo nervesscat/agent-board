@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { ChipTabs } from '#/components/Chips'
 import { Empty } from '#/components/Empty'
 import { DelayedLoading } from '#/components/Loading'
+import { HostToolFix } from '#/components/HostToolFix'
 import { LoadFailed } from '#/components/LoadProblem'
 import { PAGE_TITLE } from '#/components/PageTitle'
 import { PrState } from '#/components/PrState'
@@ -289,7 +290,11 @@ function PrQueue() {
           />
         </div>
       </div>
-      {error && data && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
+      {error && data && (
+        <p className="text-sm text-destructive">
+          <HostToolFix>{errorMessage(error)}</HostToolFix>
+        </p>
+      )}
       <ScopeErrors head={head} />
       {!data ? (
         error ? (
