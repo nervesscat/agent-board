@@ -44,7 +44,7 @@ test('the ticket page has a Timeline card: what is open and the story, with no h
   // No word.
   const line = card.getByTestId('work-line')
   await expect(line).toHaveAttribute('data-state', 'working')
-  await expect(line).toHaveAccessibleName(/Working now · last word [01]m/)
+  await expect(line).toHaveAccessibleName(/Working now · last word [01] min/)
   const words = /claude · build · \d+ min · last word \d+ min ago/
   await expect(card.getByText(words)).toHaveCount(0)
   await expectTooltip(line, words)
@@ -316,7 +316,7 @@ test('a stalled build says why, and a wait pairs into one row with its duration'
   const card = page.getByRole('region', { name: 'Timeline' })
   const line = card.getByTestId('work-line')
   await expect(line).toHaveAttribute('data-state', 'no-word')
-  await expect(line).toHaveAccessibleName(/No word (39|40)m/)
+  await expect(line).toHaveAccessibleName(/No word (39|40) min/)
   await expectTooltip(line, /nothing open since the build ended \(/)
   await card.getByRole('button', { name: 'Show more' }).click()
   const events = card.getByRole('list', { name: 'Timeline story' })
@@ -407,6 +407,6 @@ test('a stall in another active stage names that stage in its why, on the ticket
   const card = page.getByRole('region', { name: 'Timeline' })
   const line = card.getByTestId('work-line')
   await expect(line).toHaveAttribute('data-state', 'no-word')
-  await expect(line).toHaveAccessibleName(/No word \d+m/)
+  await expect(line).toHaveAccessibleName(/No word \d+ min/)
   await expectTooltip(line, /in Bug Found, no agent heard from since/)
 })

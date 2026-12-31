@@ -140,7 +140,7 @@ test('an agent that claims and posts, and records no events, reads the same in e
   await expect(line).toHaveAccessibleName('Working now · last word 0 min')
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await expect(page.getByRole('region', { name: 'Timeline' }).getByTestId('work-line')).toHaveAccessibleName(
-    /^Working now · last word \d+m$/,
+    /^Working now · last word \d+ min$/,
   )
 
   // A person's own ticket has no agent at work on it.
@@ -161,7 +161,7 @@ test('a stalled ticket sleeps', async ({ page, project, human, agent }) => {
   await expect(sleeper).toHaveAttribute('data-state', 'asleep')
   await expect(sleeper).toHaveAccessibleName(/No word/)
   // How long it has said nothing stands beside its name, in its card's words: the rest is in the tooltip.
-  await expect(sleeper).toContainText(/claude · No word \d+m$/)
+  await expect(sleeper).toContainText(/claude · No word \d+ min$/)
   await expect(sleeper.locator('svg[data-pet="asleep"]')).toBeVisible()
 })
 

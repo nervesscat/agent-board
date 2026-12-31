@@ -33,7 +33,7 @@ test('a stalled ticket shows on its card, in the list and in Needs you, linking 
   const card = page.getByRole('link', { name: new RegExp(`#${t.id} Ship the importer`) })
   const line = card.getByTestId('work-line')
   await expect(line).toHaveAttribute('data-state', 'no-word')
-  await expect(line).toHaveAccessibleName(/No word \d+m/)
+  await expect(line).toHaveAccessibleName(/No word \d+ min/)
   // The line's tooltip keeps the why.
   await expectTooltip(line, /nothing open since the build ended/)
   await expect(
@@ -53,7 +53,7 @@ test('a stalled ticket shows on its card, in the list and in Needs you, linking 
   await page.getByRole('tab', { name: 'List' }).click()
   await expect(
     page.getByRole('link', { name: new RegExp(`#${t.id} Ship the importer`) }).getByTestId('work-line'),
-  ).toHaveAccessibleName(/No word \d+m/)
+  ).toHaveAccessibleName(/No word \d+ min/)
   await expect(
     page.getByRole('link', { name: /All quiet/ }).getByRole('img', { name: /No word/ }),
   ).toHaveCount(0)
@@ -66,16 +66,18 @@ test('a stalled ticket shows on its card, in the list and in Needs you, linking 
 
   await page.goto(`/projects/${project.id}`)
   const needsYou = section(page, 'Needs you')
-  const link = needsYou.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Ship the importer`) })
+  const link = needsYou.getByRole('link', {
+    name: new RegExp(`No word \\d+ min: #${t.id} Ship the importer`),
+  })
   await expect(link).toBeVisible()
   // `has` is matched inside each row, so it takes the link alone, not one scoped to the section.
   const row = needsYou.getByRole('listitem').filter({
-    has: page.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Ship the importer`) }),
+    has: page.getByRole('link', { name: new RegExp(`No word \\d+ min: #${t.id} Ship the importer`) }),
   })
-  await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
+  await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+ min/)
   await expectTooltip(row.getByTestId('work-line'), /nothing open since the build ended/)
   await expect(row).toContainText('claude')
-  await expect(needsYou.getByRole('link', { name: /No word \d+m: .*All quiet/ })).toHaveCount(0)
+  await expect(needsYou.getByRole('link', { name: /No word \d+ min: .*All quiet/ })).toHaveCount(0)
   await link.click()
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${t.id}$`))
   await expect(page.getByRole('region', { name: 'Timeline' })).toBeVisible()
@@ -95,10 +97,10 @@ test('a stalled row names who recorded the last event: a claimed name gets no ba
   await page.goto(`/projects/${project.id}`)
   const needsYou = section(page, 'Needs you')
   const row = needsYou.getByRole('listitem').filter({
-    has: page.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Claimed heartbeat`) }),
+    has: page.getByRole('link', { name: new RegExp(`No word \\d+ min: #${t.id} Claimed heartbeat`) }),
   })
-  await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
-  await expect(row).toContainText(new RegExp(`\\d+m: .*${HUMAN}\\s*by\\s*claude\\s*Agent`))
+  await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+ min/)
+  await expect(row).toContainText(new RegExp(`\\d+ min: .*${HUMAN}\\s*by\\s*claude\\s*Agent`))
   await expect(row.getByTestId('claimed-name')).toHaveText(HUMAN)
   await expect(row.locator('[data-role="human"]')).toHaveCount(0)
   await expect(row.getByTestId('event-by').locator('[data-role="worker"]')).not.toHaveCount(0)
@@ -152,10 +154,10 @@ test("a stalled row names a worker's event under the name 'board' as a claim, wi
   const row = section(page, 'Needs you')
     .getByRole('listitem')
     .filter({
-      has: page.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Board-named heartbeat`) }),
+      has: page.getByRole('link', { name: new RegExp(`No word \\d+ min: #${t.id} Board-named heartbeat`) }),
     })
-  await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
-  await expect(row).toContainText(/\d+m: .*board\s*by\s*claude\s*Agent/)
+  await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+ min/)
+  await expect(row).toContainText(/\d+ min: .*board\s*by\s*claude\s*Agent/)
   await expect(row.getByTestId('claimed-name')).toHaveText('board')
   await expect(row.getByTestId('last-assignee')).toHaveCount(0)
   await expect(row.locator('[data-role="board"]')).toHaveCount(0)
@@ -185,10 +187,10 @@ test('a stalled row with no agent heard from names the assignee as plain text, w
     const row = section(page, 'Needs you')
       .getByRole('listitem')
       .filter({
-        has: page.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Assigned, silent`) }),
+        has: page.getByRole('link', { name: new RegExp(`No word \\d+ min: #${t.id} Assigned, silent`) }),
       })
-    await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
-    await expect(row).toContainText(new RegExp(`\\d+m: .*${name}$`))
+    await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+ min/)
+    await expect(row).toContainText(new RegExp(`\\d+ min: .*${name}$`))
     await expect(row.getByTestId('last-assignee')).toHaveText(name)
     await expect(row.locator('[data-role]')).toHaveCount(0)
     await expect(row.getByTestId('event-by')).toHaveCount(0)
@@ -253,14 +255,14 @@ test('a run whose lease expired mid-span reads Lost contact, never Stalled and n
   await expect(timeline.getByTestId('work-line')).toHaveAccessibleName(/Lost contact/)
   await expectTooltip(
     timeline.getByTestId('work-line'),
-    /^Lost contact \d+m\nclaude · build · \d+ min · last word \d+ min ago$/,
+    /^Lost contact \d+ min\nclaude · build · \d+ min · last word \d+ min ago$/,
   )
 
   // Needs you is the human's turn: the ticket is in the Overview's Lost contact card instead.
   await page.goto(`/projects/${project.id}`)
   const needsYou = section(page, 'Needs you')
   await expect(needsYou.getByRole('link', { name: /Lost contact: .*Ship the importer/ })).toHaveCount(0)
-  await expect(needsYou.getByRole('link', { name: /No word \d+m: .*Ship the importer/ })).toHaveCount(0)
+  await expect(needsYou.getByRole('link', { name: /No word \d+ min: .*Ship the importer/ })).toHaveCount(0)
   const lost = section(page, 'Lost contact')
   const row = lost.getByRole('listitem').filter({ hasText: `#${t.id} Ship the importer` })
   // Which agent and how long ago; the phase it stopped in and the exact times are behind the time.
@@ -286,7 +288,7 @@ test('a long span kept alive by the agent’s posts reads Working, and stays out
   const card = page.getByRole('link', { name: new RegExp(`#${t.id} Review round four`) })
   const line = card.getByTestId('work-line')
   await expect(line).toHaveAttribute('data-state', 'working')
-  await expect(line).toHaveAccessibleName(/Working now · last word \d+m/)
+  await expect(line).toHaveAccessibleName(/Working now · last word \d+ min/)
   await expect(card.getByTestId('work-line')).toHaveCount(1)
   await expect(card.getByRole('img', { name: /No word/ })).toHaveCount(0)
   await expect(card.getByRole('img', { name: /Lost contact/ })).toHaveCount(0)

@@ -138,11 +138,11 @@ test('a stalled ticket says why and since when, in the same words on Needs you, 
   await page.goto(`/projects/${project.id}`)
   const needsYou = section(page, 'Needs you')
   const row = needsYou.getByRole('listitem').filter({
-    has: page.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Ship the importer`) }),
+    has: page.getByRole('link', { name: new RegExp(`No word \\d+ min: #${t.id} Ship the importer`) }),
   })
   const rowLine = row.getByTestId('work-line')
   await expect(rowLine).toHaveAttribute('data-state', 'no-word')
-  await expect(rowLine).toHaveAccessibleName(/No word \d+m/)
+  await expect(rowLine).toHaveAccessibleName(/No word \d+ min/)
   await expectTooltip(rowLine, /nothing open since the build ended \((\w+ \d+, )?\d{1,2}:\d{2}\s*[AP]M\)/)
   await expect(row).toContainText('claude')
   await expect(row).not.toContainText('silent')
@@ -157,7 +157,7 @@ test('a stalled ticket says why and since when, in the same words on Needs you, 
     .getByRole('listitem')
     .filter({ hasText: `#${t.id} Ship the importer` })
   await expect(progress.getByTestId('work-line')).toHaveAttribute('data-state', 'no-word')
-  await expect(progress.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
+  await expect(progress.getByTestId('work-line')).toHaveAccessibleName(/No word \d+ min/)
   await expect(progress).not.toContainText(/last heard|last word/i)
   // A live agent with no progress post in over a day reads Quiet, and a lane's post lifts it out.
   const quietRow = section(page, 'In progress')
@@ -189,11 +189,11 @@ test('a stalled ticket says why and since when, in the same words on Needs you, 
   await page.goto(`/projects/${project.id}/features?view=board`)
   const card = page.getByRole('link', { name: title })
   await expect(card.getByTestId('work-line')).toHaveAttribute('data-state', 'no-word')
-  await expect(card.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
+  await expect(card.getByTestId('work-line')).toHaveAccessibleName(/No word \d+ min/)
   await expect(card.getByTestId('work-line')).toHaveCount(1)
   await page.getByRole('tab', { name: 'List' }).click()
   const listRow = page.getByRole('link', { name: title })
-  await expect(listRow.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
+  await expect(listRow.getByTestId('work-line')).toHaveAccessibleName(/No word \d+ min/)
   await expect(listRow.getByTestId('work-line')).toHaveCount(1)
 })
 
@@ -213,7 +213,7 @@ test('In progress says what a ticket waits on and since when, when a person has 
     .filter({ hasText: `#${t.id} Approve the copy` })
   await expect(row.getByTestId('work-line')).toHaveAttribute('data-state', 'waiting')
   // Its name and how long are in sight, since when is behind them.
-  await expect(row.getByTestId('work-line')).toHaveText(/^ Waiting on you \d+m$/)
+  await expect(row.getByTestId('work-line')).toHaveText(/^ Waiting on you \d+ min$/)
   await expectTooltip(row.getByTestId('work-line'), /^Waiting on you\nsince \d{1,2}:\d{2}\s*[AP]M$/)
 })
 
@@ -261,7 +261,7 @@ test('a ticket handed over while its agent still waits on the human says how lon
     .filter({ has: page.getByRole('link', { name: `#${t.id} Approve the copy`, exact: true }) })
   await expect(row).toContainText('In review')
   await expect(row.getByTestId('work-line')).toHaveAttribute('data-state', 'your-turn')
-  await expect(row.getByTestId('work-line')).toHaveText(/^\s*\d+m$/)
+  await expect(row.getByTestId('work-line')).toHaveText(/^\s*\d+ min$/)
 })
 
 test('Needs you keeps threads only on tickets being worked, not on done or lined-up ones', async ({
@@ -332,7 +332,7 @@ test('a busy card with no other badge shows what it is doing now, as icon and ti
   const card = page.getByRole('link', { name: new RegExp(`#${t.id} Building right now`) })
   const line = card.getByTestId('work-line')
   await expect(line).toHaveAttribute('data-state', 'working')
-  await expect(line).toHaveAccessibleName(/Working now · last word \d+m/)
+  await expect(line).toHaveAccessibleName(/Working now · last word \d+ min/)
   await expect(card.getByTestId('work-line')).toHaveCount(1)
 })
 
