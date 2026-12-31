@@ -1647,7 +1647,6 @@
     "templateLabel": "Çalıştırma raporu şablonu",
     "templateText": "Bu ajanın her çalıştırmasının geri vermeden önce doldurduğu, çalıştırma başına bir rapor.",
     "templatePlaceholder": "## Kural …",
-    "add": "Ajan ekle",
     "called": "Adı {{name}} olacak"
   },
   "characters": {

@@ -1647,7 +1647,6 @@
     "templateLabel": "Modello del report dell'esecuzione",
     "templateText": "Ciò che un'esecuzione di questo agente compila prima di consegnare, un report per esecuzione.",
     "templatePlaceholder": "## La regola …",
-    "add": "Aggiungi agente",
     "called": "Si chiamerà {{name}}"
   },
   "characters": {

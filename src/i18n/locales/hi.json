@@ -1647,7 +1647,6 @@
     "templateLabel": "रन रिपोर्ट टेम्पलेट",
     "templateText": "इस एजेंट का रन लौटाने से पहले जो भरता है, हर रन की एक रिपोर्ट।",
     "templatePlaceholder": "## नियम …",
-    "add": "एजेंट जोड़ें",
     "called": "नाम {{name}} होगा"
   },
   "characters": {

@@ -1647,7 +1647,6 @@
     "templateLabel": "Run report template",
     "templateText": "What a run of this agent fills in before it hands back, one report per run.",
     "templatePlaceholder": "## The rule …",
-    "add": "Add agent",
     "called": "Will be called {{name}}"
   },
   "characters": {

@@ -1599,7 +1599,6 @@
     "templateLabel": "Templat laporan eksekusi",
     "templateText": "Yang diisi satu eksekusi agen ini sebelum menyerahkan kembali, satu laporan per eksekusi.",
     "templatePlaceholder": "## Aturannya …",
-    "add": "Tambah agen",
     "called": "Akan bernama {{name}}"
   },
   "characters": {

@@ -1599,7 +1599,6 @@
     "templateLabel": "运行报告模板",
     "templateText": "该智能体每次运行在交回前填写的内容，每次运行一份报告。",
     "templatePlaceholder": "## 规则 …",
-    "add": "添加智能体",
     "called": "将命名为 {{name}}"
   },
   "characters": {

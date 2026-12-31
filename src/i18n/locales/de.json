@@ -1647,7 +1647,6 @@
     "templateLabel": "Vorlage für den Run-Bericht",
     "templateText": "Was ein Run dieses Agents vor der Rückgabe ausfüllt, ein Bericht pro Run.",
     "templatePlaceholder": "## Die Regel …",
-    "add": "Agent hinzufügen",
     "called": "Wird {{name}} heißen"
   },
   "characters": {

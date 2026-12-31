@@ -1647,7 +1647,6 @@
     "templateLabel": "Modelo de relatório de execução",
     "templateText": "O que uma execução deste agente preenche antes de devolver, um relatório por execução.",
     "templatePlaceholder": "## A regra …",
-    "add": "Adicionar agente",
     "called": "Vai se chamar {{name}}"
   },
   "characters": {

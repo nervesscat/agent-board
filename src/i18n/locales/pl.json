@@ -1741,7 +1741,6 @@
     "templateLabel": "Szablon raportu uruchomienia",
     "templateText": "Co uruchomienie tego agenta wypełnia przed zwróceniem wyniku, jeden raport na uruchomienie.",
     "templatePlaceholder": "## Reguła …",
-    "add": "Dodaj agenta",
     "removeReserved_few": "Jego {{count}} zarezerwowane zgłoszenia stają się wspólne i nieprzypisane.",
     "removeReserved_many": "Jego {{count}} zarezerwowanych zgłoszeń staje się wspólnych i nieprzypisanych.",
     "called": "Będzie się nazywać {{name}}"

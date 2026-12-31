@@ -1599,7 +1599,6 @@
     "templateLabel": "실행 보고서 템플릿",
     "templateText": "이 에이전트의 각 실행이 돌려주기 전에 채우는 것으로, 실행마다 보고서 하나예요.",
     "templatePlaceholder": "## 규칙 …",
-    "add": "에이전트 추가",
     "called": "이름이 {{name}}(으)로 정해집니다"
   },
   "characters": {

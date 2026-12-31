@@ -1599,7 +1599,6 @@
     "templateLabel": "Mẫu báo cáo lượt chạy",
     "templateText": "Điều một lượt chạy của agent này điền trước khi bàn giao lại, mỗi lượt chạy một báo cáo.",
     "templatePlaceholder": "## Quy tắc …",
-    "add": "Thêm agent",
     "called": "Sẽ có tên là {{name}}"
   },
   "characters": {

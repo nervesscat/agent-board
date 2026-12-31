@@ -1647,7 +1647,6 @@
     "templateLabel": "Plantilla del informe de ejecución",
     "templateText": "Lo que rellena una ejecución de este agente antes de devolver el control, un informe por ejecución.",
     "templatePlaceholder": "## La regla …",
-    "add": "Añadir agente",
     "called": "Se llamará {{name}}"
   },
   "characters": {

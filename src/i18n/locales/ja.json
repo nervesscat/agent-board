@@ -1599,7 +1599,6 @@
     "templateLabel": "実行レポートのテンプレート",
     "templateText": "このエージェントの実行が、引き渡す前に埋める内容で、実行ごとに1件です。",
     "templatePlaceholder": "## ルール …",
-    "add": "エージェントを追加",
     "called": "名前は {{name}} になります"
   },
   "characters": {

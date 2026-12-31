@@ -1647,7 +1647,6 @@
     "templateLabel": "Modèle de rapport d’exécution",
     "templateText": "Ce que remplit une exécution de cet agent avant de rendre la main, un rapport par exécution.",
     "templatePlaceholder": "## La règle …",
-    "add": "Ajouter l’agent",
     "called": "S'appellera {{name}}"
   },
   "characters": {

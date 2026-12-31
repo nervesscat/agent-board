@@ -85,7 +85,7 @@ test('a project agent starts with the common part and keeps a template of its ow
   await page.getByLabel('Name', { exact: true }).fill('auditor')
   const own = '## The rule\n\nAudit the audit: one run report, before the hand-off.'
   await template.fill(own)
-  await page.getByRole('button', { name: 'Add agent' }).click()
+  await page.getByRole('button', { name: 'Create', exact: true }).click()
   await expect(page.getByText('auditor', { exact: true })).toBeVisible()
 
   // Reopening the editor shows the template as it was saved.
