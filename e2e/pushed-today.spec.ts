@@ -55,6 +55,12 @@ test('grey until a commit reaches origin, then green with the commits and lines,
   await header(page).click()
   await expect(page.getByText("Nothing reached origin today on this project's repos.")).toBeVisible()
   await page.keyboard.press('Escape')
+  // It is about today: another day's page does not say it.
+  await page.getByRole('button', { name: 'Previous day' }).click()
+  await expect(page).toHaveURL(/date=/)
+  await expect(header(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Next day' }).click()
+  await expect(header(page)).toBeVisible()
 
   repo.push('feat/totals')
   await look(human, project)

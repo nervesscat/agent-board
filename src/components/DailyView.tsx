@@ -58,8 +58,11 @@ export function DailyView({
         <DayPicker date={date} onDate={onDate} />
         {/* Under the title and the day, which keep one line on a phone too. */}
         <div className="flex basis-full flex-wrap items-center gap-2 empty:hidden">
-          {/* Nothing is ever pushed from a project with no code. */}
-          {project && hasGitSide(project.kinds) && <PushedTodayBadge projectId={projectId} />}
+          {/* Nothing is ever pushed from a project with no code. What was pushed is counted for today alone: beside
+              another day it would read as that day's. */}
+          {project && hasGitSide(project.kinds) && date === localDate() && (
+            <PushedTodayBadge projectId={projectId} />
+          )}
           <ShiftClock projectId={projectId} />
         </div>
       </div>
