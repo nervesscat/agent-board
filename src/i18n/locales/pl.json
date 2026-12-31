@@ -3480,5 +3480,11 @@
     "text": "Wczytaj tę stronę ponownie. Jeśli to się powtórzy, skopiuj szczegóły dla agenta lub osoby, która opiekuje się tablicą.",
     "reload": "Wczytaj ponownie",
     "details": "Szczegóły"
+  },
+  "runReason": {
+    "restarted": "Zatrzymano przy ponownym uruchomieniu tablicy",
+    "by": "Zatrzymane przez: {{name}}",
+    "exited": "Zakończył się sam (exit {{code}})",
+    "silent": "Brak odpowiedzi po {{count}} s"
   }
 }

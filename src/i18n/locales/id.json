@@ -3234,5 +3234,11 @@
     "text": "Muat ulang halaman ini. Jika terulang, salin detailnya untuk agen atau orang yang mengurus papan.",
     "reload": "Muat ulang",
     "details": "Detail"
+  },
+  "runReason": {
+    "restarted": "Berhenti saat papan dimulai ulang",
+    "by": "Dihentikan oleh {{name}}",
+    "exited": "Berakhir sendiri (exit {{code}})",
+    "silent": "Tidak ada jawaban setelah {{count}} dtk"
   }
 }

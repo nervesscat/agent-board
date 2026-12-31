@@ -3316,5 +3316,11 @@
     "text": "Ricarica questa pagina. Se succede di nuovo, copia i dettagli per un agente o per chi si occupa della bacheca.",
     "reload": "Ricarica",
     "details": "Dettagli"
+  },
+  "runReason": {
+    "restarted": "Fermata al riavvio della bacheca",
+    "by": "Fermata da {{name}}",
+    "exited": "Si è chiusa da sola (exit {{code}})",
+    "silent": "Nessuna risposta dopo {{count}} s"
   }
 }

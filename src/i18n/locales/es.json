@@ -3316,5 +3316,11 @@
     "text": "Vuelve a cargar esta página. Si se repite, copia los detalles para un agente o para quien cuide del tablero.",
     "reload": "Volver a cargar",
     "details": "Detalles"
+  },
+  "runReason": {
+    "restarted": "Se detuvo al reiniciar el tablero",
+    "by": "Detenido por {{name}}",
+    "exited": "Terminó por sí solo (exit {{code}})",
+    "silent": "Sin respuesta tras {{count}} s"
   }
 }

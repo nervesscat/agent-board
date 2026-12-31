@@ -3316,5 +3316,11 @@
     "text": "Lade diese Seite neu. Passiert es wieder, kopiere die Details für einen Agent oder wer sich um das Board kümmert.",
     "reload": "Neu laden",
     "details": "Details"
+  },
+  "runReason": {
+    "restarted": "Beim Neustart des Boards gestoppt",
+    "by": "Gestoppt von {{name}}",
+    "exited": "Hat sich selbst beendet (Exit {{code}})",
+    "silent": "Keine Antwort nach {{count}} s"
   }
 }

@@ -3317,5 +3317,11 @@
     "text": "Rechargez cette page. Si cela recommence, copiez les détails pour un agent ou la personne qui s’occupe du tableau.",
     "reload": "Recharger",
     "details": "Détails"
+  },
+  "runReason": {
+    "restarted": "Arrêtée au redémarrage du tableau",
+    "by": "Arrêtée par {{name}}",
+    "exited": "S'est arrêtée d'elle-même (exit {{code}})",
+    "silent": "Pas de réponse après {{count}} s"
   }
 }

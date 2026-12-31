@@ -36,6 +36,7 @@ import { clockOn } from '#/lib/format'
 import { previewOpenLinks } from '#/lib/previewLinks'
 import { previewBrowserUrl, previewTab } from '#/lib/previewWindow'
 import { projectTabSearch } from '#/lib/settingsTabs'
+import { failedReason, stoppedLine } from '#/lib/runReason'
 import { cn } from '#/lib/utils'
 import type { TFunction } from 'i18next'
 
@@ -503,10 +504,12 @@ function RunRow({
       )}
       {s && (
         <div className="text-xs text-muted-foreground">
-          {s.status === 'failed' && <span className="text-destructive">{s.reason} · </span>}
+          {s.status === 'failed' && (
+            <span className="text-destructive">{failedReason(s.reason ?? '', t)} · </span>
+          )}
           {s.status === 'stopped' && s.reason && (
             <>
-              {s.reason.charAt(0).toUpperCase() + s.reason.slice(1)}
+              {stoppedLine(s.reason, t)}
               {s.stoppedAt && ` (${clockOn(s.stoppedAt)})`} ·{' '}
             </>
           )}

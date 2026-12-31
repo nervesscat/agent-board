@@ -3316,5 +3316,11 @@
     "text": "Recarregue esta página. Se acontecer de novo, copie os detalhes para um agente ou para quem cuida do quadro.",
     "reload": "Recarregar",
     "details": "Detalhes"
+  },
+  "runReason": {
+    "restarted": "Parou quando o quadro reiniciou",
+    "by": "Parado por {{name}}",
+    "exited": "Terminou sozinho (exit {{code}})",
+    "silent": "Sem resposta após {{count}} s"
   }
 }

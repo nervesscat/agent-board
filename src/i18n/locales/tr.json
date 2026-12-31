@@ -3316,5 +3316,11 @@
     "text": "Bu sayfayı yeniden yükle. Yine olursa ayrıntıları bir ajan ya da panoyla ilgilenen kişi için kopyala.",
     "reload": "Yeniden yükle",
     "details": "Ayrıntılar"
+  },
+  "runReason": {
+    "restarted": "Pano yeniden başlayınca durdu",
+    "by": "{{name}} durdurdu",
+    "exited": "Kendiliğinden sonlandı (exit {{code}})",
+    "silent": "{{count}} sn sonra yanıt yok"
   }
 }

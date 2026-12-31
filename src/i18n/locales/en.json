@@ -3316,5 +3316,11 @@
     "text": "Load this page again. If it stops again, copy the details for an agent or whoever looks after the board.",
     "reload": "Load again",
     "details": "Details"
+  },
+  "runReason": {
+    "restarted": "Stopped when the board restarted",
+    "by": "Stopped by {{name}}",
+    "exited": "It ended by itself (exit {{code}})",
+    "silent": "No answer after {{count}} s"
   }
 }

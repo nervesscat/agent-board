@@ -22,6 +22,7 @@ import {
 import { PREVIEW_LIMIT } from '#/lib/constants'
 import { clock, clockOn, sinceClock } from '#/lib/format'
 import { previewBrowserUrl, previewTab } from '#/lib/previewWindow'
+import { failedReason, stoppedLine } from '#/lib/runReason'
 import { useUnsaved } from '#/lib/unsaved'
 import { cn } from '#/lib/utils'
 import type { Settings } from '#/server/agents'
@@ -337,7 +338,7 @@ export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId
     return (
       <div className="space-y-1 text-xs">
         <div className="text-destructive">
-          {t('previews.failed', { reason: m.reason })}
+          {t('previews.failed', { reason: failedReason(m.reason ?? '', t) })}
           {m.tailLog && (
             <>
               {' '}
@@ -354,11 +355,7 @@ export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId
     )
   return (
     <div className="text-xs text-muted-foreground">
-      {m.reason?.startsWith('stopped')
-        ? m.reason.charAt(0).toUpperCase() + m.reason.slice(1)
-        : m.reason
-          ? t('previews.stoppedReason', { reason: m.reason })
-          : t('runsCard.status.stopped')}
+      {m.reason ? stoppedLine(m.reason, t) : t('runsCard.status.stopped')}
       {m.stoppedAt && ` (${clockOn(m.stoppedAt)})`}
     </div>
   )

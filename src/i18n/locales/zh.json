@@ -3234,5 +3234,11 @@
     "text": "请重新加载此页面。如果再次出现，请复制详细信息交给智能体或负责看板的人。",
     "reload": "重新加载",
     "details": "详细信息"
+  },
+  "runReason": {
+    "restarted": "看板重启时已停止",
+    "by": "由 {{name}} 停止",
+    "exited": "自行退出 (exit {{code}})",
+    "silent": "{{count}} 秒后仍无响应"
   }
 }
