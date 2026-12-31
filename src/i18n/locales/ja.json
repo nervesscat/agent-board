@@ -5,7 +5,8 @@
     "cancel": "キャンセル",
     "delete": "削除",
     "resetToDefault": "既定に戻す",
-    "resetFilters": "フィルターをリセット"
+    "resetFilters": "フィルターをリセット",
+    "fillFirst": "先に入力してください: {{fields}}"
   },
   "loading": {
     "ticket": "チケットを読み込み中…",
@@ -130,7 +131,6 @@
         "bugMessage": "何が起きたか",
         "bugTitleField": "タイトル（任意）",
         "bugPreview": "送られる内容",
-        "bugEmpty": "まず何が起きたかを書いてください。",
         "bugTooLong": "報告が{{max}}文字の上限を超えています。短くしてから送信してください。",
         "bugSend": "レポートを送る",
         "bugSending": "送信中",

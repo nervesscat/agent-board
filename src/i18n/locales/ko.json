@@ -5,7 +5,8 @@
     "cancel": "취소",
     "delete": "삭제",
     "resetToDefault": "기본값으로 되돌리기",
-    "resetFilters": "필터 초기화"
+    "resetFilters": "필터 초기화",
+    "fillFirst": "먼저 입력해 주세요: {{fields}}"
   },
   "loading": {
     "ticket": "티켓 불러오는 중…",
@@ -130,7 +131,6 @@
         "bugMessage": "무슨 일이 있었나요",
         "bugTitleField": "제목(선택)",
         "bugPreview": "보내질 내용",
-        "bugEmpty": "먼저 무슨 일이 있었는지 적어 주세요.",
         "bugTooLong": "보고서가 {{max}}자 제한을 넘었습니다. 줄여야 보낼 수 있습니다.",
         "bugSend": "보고서 보내기",
         "bugSending": "보내는 중",

@@ -5,7 +5,8 @@
     "cancel": "取消",
     "delete": "删除",
     "resetToDefault": "恢复默认",
-    "resetFilters": "重置筛选"
+    "resetFilters": "重置筛选",
+    "fillFirst": "请先填写：{{fields}}"
   },
   "loading": {
     "ticket": "正在加载ticket…",
@@ -130,7 +131,6 @@
         "bugMessage": "发生了什么",
         "bugTitleField": "标题（可选）",
         "bugPreview": "将发送的内容",
-        "bugEmpty": "请先描述发生了什么。",
         "bugTooLong": "报告超过 {{max}} 个字符的上限。请缩短后再发送。",
         "bugSend": "发送报告",
         "bugSending": "正在发送",

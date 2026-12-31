@@ -5,7 +5,8 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "resetToDefault": "Reset to default",
-    "resetFilters": "Reset filters"
+    "resetFilters": "Reset filters",
+    "fillFirst": "Fill in first: {{fields}}"
   },
   "loading": {
     "ticket": "Loading ticket…",
@@ -134,7 +135,6 @@
         "bugMessage": "What happened",
         "bugTitleField": "Title (optional)",
         "bugPreview": "What is sent",
-        "bugEmpty": "Write what happened first.",
         "bugTooLong": "The report is over the limit of {{max}} characters. Shorten it to send.",
         "bugSend": "Send report",
         "bugSending": "Sending",

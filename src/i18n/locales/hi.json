@@ -5,7 +5,8 @@
     "cancel": "रद्द करें",
     "delete": "मिटाएँ",
     "resetToDefault": "डिफ़ॉल्ट पर लौटाएँ",
-    "resetFilters": "फ़िल्टर रीसेट करें"
+    "resetFilters": "फ़िल्टर रीसेट करें",
+    "fillFirst": "पहले भरें: {{fields}}"
   },
   "loading": {
     "ticket": "ticket लोड हो रहा है…",
@@ -134,7 +135,6 @@
         "bugMessage": "क्या हुआ",
         "bugTitleField": "शीर्षक (वैकल्पिक)",
         "bugPreview": "क्या भेजा जाता है",
-        "bugEmpty": "पहले लिखें कि क्या हुआ।",
         "bugTooLong": "रिपोर्ट {{max}} अक्षरों की सीमा से लंबी है। भेजने के लिए इसे छोटा करें।",
         "bugSend": "रिपोर्ट भेजें",
         "bugSending": "भेजा जा रहा है",

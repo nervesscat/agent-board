@@ -18,6 +18,7 @@ import { TagsInput, useTagChoices, useTagExample } from '#/components/TagsInput'
 import { ProjectField } from '#/components/ProjectField'
 import { ListInput } from '#/components/ListInput'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
+import { SubmitButton } from '#/components/SubmitButton'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -563,13 +564,13 @@ export function NewTicket({
                 {aside.label}
               </Button>
             )}
-            <Button
-              type="submit"
+            <SubmitButton
               className={cn(aside && 'max-sm:flex-1')}
+              missing={[!title.trim() && { label: t('newTicket.title'), field: 't' }]}
               disabled={create.isPending || files.uploading || !ready || tagsOver}
             >
               {files.uploading ? t('newTicket.uploading') : t('newTicket.create')}
-            </Button>
+            </SubmitButton>
           </DialogFooter>
         </form>
         {/* Beside the form, not in it: its own submit must not send the ticket. */}

@@ -5,7 +5,8 @@
     "cancel": "Batal",
     "delete": "Hapus",
     "resetToDefault": "Kembalikan ke bawaan",
-    "resetFilters": "Atur ulang filter"
+    "resetFilters": "Atur ulang filter",
+    "fillFirst": "Isi dulu: {{fields}}"
   },
   "loading": {
     "ticket": "Memuat tiket…",
@@ -130,7 +131,6 @@
         "bugMessage": "Apa yang terjadi",
         "bugTitleField": "Judul (opsional)",
         "bugPreview": "Yang dikirim",
-        "bugEmpty": "Tulis dulu apa yang terjadi.",
         "bugTooLong": "Laporan melebihi batas {{max}} karakter. Persingkat untuk mengirim.",
         "bugSend": "Kirim laporan",
         "bugSending": "Mengirim",

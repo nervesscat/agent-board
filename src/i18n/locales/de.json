@@ -5,7 +5,8 @@
     "cancel": "Abbrechen",
     "delete": "Löschen",
     "resetToDefault": "Auf Standard zurücksetzen",
-    "resetFilters": "Filter zurücksetzen"
+    "resetFilters": "Filter zurücksetzen",
+    "fillFirst": "Zuerst ausfüllen: {{fields}}"
   },
   "loading": {
     "ticket": "Lade Ticket…",
@@ -134,7 +135,6 @@
         "bugMessage": "Was passiert ist",
         "bugTitleField": "Titel (optional)",
         "bugPreview": "Was gesendet wird",
-        "bugEmpty": "Schreibe zuerst, was passiert ist.",
         "bugTooLong": "Der Bericht ist länger als {{max}} Zeichen. Kürzen Sie ihn, um ihn zu senden.",
         "bugSend": "Bericht senden",
         "bugSending": "Wird gesendet",

@@ -5,7 +5,8 @@
     "cancel": "Anuluj",
     "delete": "Usuń",
     "resetToDefault": "Przywróć domyślne",
-    "resetFilters": "Resetuj filtry"
+    "resetFilters": "Resetuj filtry",
+    "fillFirst": "Najpierw wypełnij: {{fields}}"
   },
   "loading": {
     "ticket": "Wczytywanie: zgłoszenie…",
@@ -142,7 +143,6 @@
         "bugMessage": "Co się stało",
         "bugTitleField": "Tytuł (opcjonalnie)",
         "bugPreview": "Co zostanie wysłane",
-        "bugEmpty": "Najpierw opisz, co się stało.",
         "bugTooLong": "Raport przekracza limit {{max}} znaków. Skróć go, aby wysłać.",
         "bugSend": "Wyślij raport",
         "bugSending": "Wysyłanie",

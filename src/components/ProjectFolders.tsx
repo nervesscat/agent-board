@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { BrowseButton } from '#/components/FolderPicker'
 import { CopyPath, PathText } from '#/components/PathText'
+import { SubmitButton } from '#/components/SubmitButton'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -264,13 +265,20 @@ function FolderForm({
         <Button type="button" variant="ghost" size="sm" disabled={save.isPending} onClick={cancel}>
           {t('common.cancel')}
         </Button>
-        <Button type="submit" size="sm" disabled={save.isPending || !name.trim() || !folderPath.trim()}>
+        <SubmitButton
+          size="sm"
+          missing={[
+            !name.trim() && { label: t('projectSettings.folders.name'), field: 'folder-name' },
+            !folderPath.trim() && { label: t('projectSettings.folders.path'), field: 'folder-path' },
+          ]}
+          disabled={save.isPending}
+        >
           {save.isPending
             ? t('projectSettings.saving')
             : folder
               ? t('projectSettings.save')
               : t('projectSettings.folders.add')}
-        </Button>
+        </SubmitButton>
       </div>
       {question}
     </form>

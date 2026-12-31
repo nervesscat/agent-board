@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { FoldSummary } from '#/components/FoldSummary'
 import { InfoTip } from '#/components/InfoTip'
 import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
+import { SubmitButton } from '#/components/SubmitButton'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -223,7 +224,6 @@ function ReportBugDialog({
   const [title, setTitle] = useState('')
   const [message, setMessage] = useState('')
   const [showBody, setShowBody] = useState(false)
-  const [empty, setEmpty] = useState(false)
   // Set from the press until its send settles: a second press in the same moment sends nothing.
   const sending = useRef(false)
   const debounced = useDebounced(message.trim(), 250)
@@ -260,11 +260,7 @@ function ReportBugDialog({
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault()
-            if (message.trim() === '') {
-              setEmpty(true)
-              return
-            }
-            if (tooLong || sending.current) return
+            if (message.trim() === '' || tooLong || sending.current) return
             sending.current = true
             send.mutate(
               { title, message },
@@ -287,21 +283,11 @@ function ReportBugDialog({
               rows={5}
               className="min-h-28"
               required
-              aria-invalid={(empty && message.trim() === '') || tooLong ? true : undefined}
-              aria-describedby={
-                empty && message.trim() === '' ? 'report-bug-empty' : tooLong ? 'report-bug-long' : undefined
-              }
+              aria-invalid={tooLong || undefined}
+              aria-describedby={tooLong ? 'report-bug-long' : undefined}
               value={message}
-              onChange={(e) => {
-                setMessage(e.target.value)
-                if (e.target.value.trim() !== '') setEmpty(false)
-              }}
+              onChange={(e) => setMessage(e.target.value)}
             />
-            {empty && message.trim() === '' && (
-              <p id="report-bug-empty" role="alert" className="text-sm text-destructive">
-                {t('settings.board.reports.bugEmpty')}
-              </p>
-            )}
             <p
               className={`text-right text-xs tabular-nums ${tooLong ? 'text-destructive' : 'text-muted-foreground'}`}
             >
@@ -352,9 +338,17 @@ function ReportBugDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" disabled={!configured || send.isPending || tooLong}>
+            <SubmitButton
+              missing={[
+                message.trim() === '' && {
+                  label: t('settings.board.reports.bugMessage'),
+                  field: 'report-bug-message',
+                },
+              ]}
+              disabled={!configured || send.isPending || tooLong}
+            >
               {send.isPending ? t('settings.board.reports.bugSending') : t('settings.board.reports.bugSend')}
-            </Button>
+            </SubmitButton>
           </DialogFooter>
         </form>
       </DialogContent>

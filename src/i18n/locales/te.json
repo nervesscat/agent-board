@@ -5,7 +5,8 @@
     "cancel": "రద్దు",
     "delete": "తొలగించు",
     "resetToDefault": "డిఫాల్ట్‌కు రీసెట్",
-    "resetFilters": "ఫిల్టర్లను రీసెట్ చేయి"
+    "resetFilters": "ఫిల్టర్లను రీసెట్ చేయి",
+    "fillFirst": "ముందు పూరించండి: {{fields}}"
   },
   "loading": {
     "ticket": "ticket లోడ్ అవుతోంది…",
@@ -134,7 +135,6 @@
         "bugMessage": "ఏం జరిగింది",
         "bugTitleField": "శీర్షిక (ఐచ్ఛికం)",
         "bugPreview": "పంపబడేది",
-        "bugEmpty": "ముందు ఏం జరిగిందో రాయండి.",
         "bugTooLong": "నివేదిక {{max}} అక్షరాల పరిమితిని మించింది. పంపడానికి దాన్ని కుదించండి.",
         "bugSend": "నివేదిక పంపు",
         "bugSending": "పంపుతోంది",

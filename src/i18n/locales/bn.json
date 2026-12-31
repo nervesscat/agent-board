@@ -5,7 +5,8 @@
     "cancel": "বাতিল",
     "delete": "মুছুন",
     "resetToDefault": "ডিফল্টে ফেরান",
-    "resetFilters": "ফিল্টার পুনরায় সেট করুন"
+    "resetFilters": "ফিল্টার পুনরায় সেট করুন",
+    "fillFirst": "আগে পূরণ করুন: {{fields}}"
   },
   "loading": {
     "ticket": "ticket লোড হচ্ছে…",
@@ -134,7 +135,6 @@
         "bugMessage": "কী ঘটেছিল",
         "bugTitleField": "শিরোনাম (ঐচ্ছিক)",
         "bugPreview": "যা পাঠানো হয়",
-        "bugEmpty": "আগে লিখুন কী ঘটেছিল।",
         "bugTooLong": "প্রতিবেদনটি {{max}} অক্ষরের সীমা ছাড়িয়েছে। পাঠাতে এটি ছোট করুন।",
         "bugSend": "প্রতিবেদন পাঠান",
         "bugSending": "পাঠানো হচ্ছে",

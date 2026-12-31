@@ -5,7 +5,8 @@
     "cancel": "İptal",
     "delete": "Sil",
     "resetToDefault": "Varsayılana dön",
-    "resetFilters": "Filtreleri sıfırla"
+    "resetFilters": "Filtreleri sıfırla",
+    "fillFirst": "Önce doldur: {{fields}}"
   },
   "loading": {
     "ticket": "ticket yükleniyor…",
@@ -134,7 +135,6 @@
         "bugMessage": "Ne oldu",
         "bugTitleField": "Başlık (isteğe bağlı)",
         "bugPreview": "Gönderilecek olan",
-        "bugEmpty": "Önce ne olduğunu yaz.",
         "bugTooLong": "Rapor {{max}} karakter sınırını aşıyor. Göndermek için kısaltın.",
         "bugSend": "Raporu gönder",
         "bugSending": "Gönderiliyor",

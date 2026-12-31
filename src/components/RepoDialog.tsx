@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import { SubmitButton } from '#/components/SubmitButton'
 import { Button } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
@@ -128,6 +129,7 @@ export function RepoDialog({
             ) : null}
             {isNew && (
               <Input
+                id="project-name"
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
                 placeholder={t('repoDialog.projectName')}
@@ -222,9 +224,15 @@ export function RepoDialog({
                 </AlertDialogContent>
               </AlertDialog>
             )}
-            <Button type="submit" disabled={save.isPending}>
+            <SubmitButton
+              missing={[
+                isNew && !projectName.trim() && { label: t('repoDialog.projectName'), field: 'project-name' },
+                !repoPath.trim() && { label: t('repoDialog.path'), field: 'path' },
+              ]}
+              disabled={save.isPending}
+            >
               {save.isPending ? t('repoDialog.saving') : repo ? t('repoDialog.save') : t('repoDialog.add')}
-            </Button>
+            </SubmitButton>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -27,6 +27,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import { SubmitButton } from '#/components/SubmitButton'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
@@ -640,9 +641,13 @@ function AgentForm({
         <Button type="button" variant="ghost" size="sm" onClick={cancel}>
           {t('common.cancel')}
         </Button>
-        <Button type="submit" size="sm" disabled={save.isPending || pick.isPending || !name.trim()}>
+        <SubmitButton
+          size="sm"
+          missing={[!name.trim() && { label: t('runsSettings.name'), field: 'agent-name' }]}
+          disabled={save.isPending || pick.isPending}
+        >
           {save.isPending ? t('postTools.saving') : agent ? t('postTools.save') : t('projectAgents.add')}
-        </Button>
+        </SubmitButton>
       </div>
       {question}
     </form>

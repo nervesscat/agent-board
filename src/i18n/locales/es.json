@@ -5,7 +5,8 @@
     "cancel": "Cancelar",
     "delete": "Eliminar",
     "resetToDefault": "Restablecer",
-    "resetFilters": "Restablecer filtros"
+    "resetFilters": "Restablecer filtros",
+    "fillFirst": "Rellena primero: {{fields}}"
   },
   "loading": {
     "ticket": "Cargando ticket…",
@@ -134,7 +135,6 @@
         "bugMessage": "Qué ha pasado",
         "bugTitleField": "Título (opcional)",
         "bugPreview": "Lo que se envía",
-        "bugEmpty": "Primero escribe qué ha pasado.",
         "bugTooLong": "El informe supera el límite de {{max}} caracteres. Acórtelo para enviarlo.",
         "bugSend": "Enviar informe",
         "bugSending": "Enviando",

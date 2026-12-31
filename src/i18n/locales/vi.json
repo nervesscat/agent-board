@@ -5,7 +5,8 @@
     "cancel": "Hủy",
     "delete": "Xóa",
     "resetToDefault": "Về mặc định",
-    "resetFilters": "Đặt lại bộ lọc"
+    "resetFilters": "Đặt lại bộ lọc",
+    "fillFirst": "Điền trước: {{fields}}"
   },
   "loading": {
     "ticket": "Đang tải ticket…",
@@ -130,7 +131,6 @@
         "bugMessage": "Chuyện gì đã xảy ra",
         "bugTitleField": "Tiêu đề (không bắt buộc)",
         "bugPreview": "Những gì được gửi",
-        "bugEmpty": "Hãy viết chuyện gì đã xảy ra trước.",
         "bugTooLong": "Báo cáo vượt quá giới hạn {{max}} ký tự. Hãy rút ngắn để gửi.",
         "bugSend": "Gửi báo cáo",
         "bugSending": "Đang gửi",

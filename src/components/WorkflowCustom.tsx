@@ -15,6 +15,7 @@ import {
 } from '#/components/ui/alert-dialog'
 import { InfoTip } from '#/components/InfoTip'
 import { TrashIcon } from '#/components/TrashIcon'
+import { SubmitButton } from '#/components/SubmitButton'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -99,9 +100,12 @@ function NameForm({
       </div>
       {children}
       <DialogFooter>
-        <Button type="submit" disabled={busy || !name.trim()}>
+        <SubmitButton
+          missing={[!name.trim() && { label: t('workflowCustom.name'), field: 'workflow-name' }]}
+          disabled={busy}
+        >
           {submit}
-        </Button>
+        </SubmitButton>
       </DialogFooter>
     </form>
   )
