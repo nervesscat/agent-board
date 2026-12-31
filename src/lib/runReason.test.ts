@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { shared } from '#/i18n'
-import { buildingWords, failedReason, stoppedLine, worktreeProblem } from './runReason'
+import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
+import { buildingWords, failedReason, previewNote, stoppedLine, worktreeProblem } from './runReason'
 
 afterEach(async () => {
   await shared.changeLanguage('en')
@@ -43,4 +44,16 @@ it('says what a run on its way does, each thing once', () => {
   expect(buildingWords('build', t)).toBe('Building')
   expect(buildingWords('copy', t)).toBe('Building · copying the live data')
   expect(buildingWords('server', t)).toBe('Starting')
+})
+
+it('says a preview’s mark in the words of its run, once, with the run’s name when it is not the default', () => {
+  const t = shared.t
+  expect(previewNote('building', t)).toBe('Building')
+  expect(previewNote('stopped: stopped by mara', t)).toBe('Stopped by mara')
+  expect(previewNote('Storybook building', t)).toBe('Storybook: Building')
+  expect(plainText(previewNote('running http://127.0.0.1:47101', t))).toBe('Running: http://127.0.0.1:47101')
+  expect(plainText(previewNote(escapeMarkdown('failed: the server exited (exit 1)'), t))).toBe(
+    'Failed: It ended by itself (exit 1)',
+  )
+  expect(previewNote('opened by an old board', t)).toBe('opened by an old board')
 })

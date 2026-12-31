@@ -17,6 +17,7 @@ import { get } from '#/lib/api'
 import { minutesInWords, spokenDuration } from '#/lib/durations'
 import { clockOn, stamp } from '#/lib/format'
 import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
+import { previewNote } from '#/lib/runReason'
 import type { RunReport } from '#/lib/runReports'
 import { reportsForSpans } from '#/lib/spanReport'
 import {
@@ -131,10 +132,14 @@ export const handoffLabel = (h: { from: string; to: string; at: string; note: st
     note: h.note ? `: ${h.note}` : '',
   })
 
+/** A mark's note, a preview's in the words of its run. */
+const markNote = (m: TimelineMark, tr: TFunction): string =>
+  m.note && m.kind === 'preview' ? previewNote(m.note, tr) : m.note
+
 export const markLabel = (m: TimelineMark, tr: TFunction) =>
   tr('workTimeline.label.mark', {
     name: markName(m.kind, tr),
-    note: m.note ? `: ${m.note}` : '',
+    note: m.note ? `: ${markNote(m, tr)}` : '',
     time: clockOn(m.at),
   })
 
@@ -716,7 +721,10 @@ export function WorkTimelineBar({
                       items={[
                         [tr('workTimeline.fact.event'), markName(m.kind, tr)],
                         [tr('workTimeline.fact.at'), stamp(m.at)],
-                        [tr('workTimeline.fact.note'), <Markdown inline>{markNoteText(m)}</Markdown>],
+                        [
+                          tr('workTimeline.fact.note'),
+                          <Markdown inline>{markNoteText({ ...m, note: markNote(m, tr) })}</Markdown>,
+                        ],
                       ]}
                     />
                   }
