@@ -422,11 +422,10 @@ function PreviewItem({
         <Link
           to="/projects/$id/features/$ticketId"
           params={{ id: String(p.projectId), ticketId: String(t.id) }}
-          className="flex min-w-0 items-center gap-1 font-medium hover:underline"
+          className="min-w-0 font-medium wrap-anywhere hover:underline"
         >
-          {t.parentId && <Layers className="size-3 shrink-0 text-muted-foreground" />}
-          <span className="shrink-0 text-muted-foreground">#{t.id}</span>
-          <span className="truncate">{t.title}</span>
+          {t.parentId && <Layers className="mr-1 inline size-3 align-[-1px] text-muted-foreground" />}
+          <span className="text-muted-foreground">#{t.id}</span> {t.title}
         </Link>
         <span
           className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] leading-none font-medium ${stage ? stageBadge(stage) : 'bg-muted'}`}

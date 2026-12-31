@@ -119,12 +119,10 @@ const TicketLink = ({ ticket: t }: { ticket: Leftover }) => (
   <Link
     to="/projects/$id/features/$ticketId"
     params={{ id: String(t.projectId), ticketId: String(t.id) }}
-    className="flex max-w-full min-w-0 items-center gap-1 text-sm font-medium hover:underline"
+    className="max-w-full min-w-0 text-sm font-medium wrap-anywhere hover:underline"
   >
-    {t.parentId && <Layers aria-hidden className="size-3 shrink-0 text-muted-foreground" />}
-    <span className="min-w-0 truncate">
-      <span className="text-muted-foreground">#{t.id}</span> {t.title}
-    </span>
+    {t.parentId && <Layers aria-hidden className="mr-1 inline size-3 align-[-1px] text-muted-foreground" />}
+    <span className="text-muted-foreground">#{t.id}</span> {t.title}
   </Link>
 )
 
