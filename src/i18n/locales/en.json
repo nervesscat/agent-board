@@ -3105,8 +3105,6 @@
     "back": "Back to reports",
     "none": "No run reports yet.",
     "noMatch": "No reports match these filters.",
-    "count_one": "{{shown}} of {{count}} report",
-    "count_other": "{{shown}} of {{count}} reports",
     "filter": {
       "agent": "Agent",
       "round": "Round",

@@ -3028,7 +3028,6 @@
     "back": "返回报告",
     "none": "还没有运行报告。",
     "noMatch": "没有符合这些筛选条件的报告。",
-    "count_other": "{{count}}份报告中的{{shown}}份",
     "filter": {
       "agent": "智能体",
       "round": "轮次",

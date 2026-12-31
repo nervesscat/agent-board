@@ -3105,8 +3105,6 @@
     "back": "Zurück zu den Berichten",
     "none": "Noch keine Run-Berichte.",
     "noMatch": "Kein Bericht passt zu diesen Filtern.",
-    "count_one": "{{shown}} von {{count}} Bericht",
-    "count_other": "{{shown}} von {{count}} Berichten",
     "filter": {
       "agent": "Agent",
       "round": "Runde",

@@ -3105,8 +3105,6 @@
     "back": "Volver a los informes",
     "none": "Aún no hay informes de ejecución.",
     "noMatch": "Ningún informe coincide con estos filtros.",
-    "count_one": "{{shown}} de {{count}} informe",
-    "count_other": "{{shown}} de {{count}} informes",
     "filter": {
       "agent": "Agente",
       "round": "Ronda",

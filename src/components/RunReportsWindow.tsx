@@ -1,9 +1,10 @@
-import { ArrowLeft, ClipboardList } from 'lucide-react'
+import { ArrowLeft, ClipboardList, FunnelX } from 'lucide-react'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { NothingFound } from '#/components/Empty'
+import { FilterCount } from '#/components/FilterCount'
 import { RunReportRowButton, RunReportView, runReportLabel } from '#/components/RunReport'
 import { Button } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '#/components/ui/dialog'
@@ -195,18 +196,18 @@ function ReportList({
           onChange={(v) => onSort(v as ReportSort)}
         />
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {/* How many the filters leave: without any it is the list itself. */}
-        <p aria-live="polite" className="text-xs text-muted-foreground empty:hidden">
-          {hasFilters(filters) && t('runReportsWindow.count', { shown: shown.length, count: reports.length })}
-        </p>
-        {/* With nothing found, the box in place of the reports offers it. */}
-        {hasFilters(filters) && shown.length > 0 && (
-          <Button variant="ghost" size="xs" onClick={() => onFilters(NO_REPORT_FILTERS)}>
-            {t('common.resetFilters')}
-          </Button>
-        )}
-      </div>
+      {/* How many the filters leave: without any it is the list itself. */}
+      {hasFilters(filters) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterCount count={shown.length} of="reports" />
+          {/* With nothing found, the box in place of the reports offers it. */}
+          {shown.length > 0 && (
+            <Button variant="ghost" size="sm" onClick={() => onFilters(NO_REPORT_FILTERS)}>
+              <FunnelX data-icon="inline-start" /> {t('common.resetFilters')}
+            </Button>
+          )}
+        </div>
+      )}
       {shown.length ? (
         <ul className="space-y-1">
           {shown.map((r) => (

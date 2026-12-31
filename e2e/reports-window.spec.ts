@@ -17,7 +17,7 @@ const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
 const card = (page: Page) => page.getByRole('region', { name: 'Timeline' })
 const dialog = (page: Page) => page.getByRole('dialog')
 const rows = (page: Page) => dialog(page).getByRole('listitem')
-const count = (page: Page) => dialog(page).locator('[aria-live="polite"]')
+const count = (page: Page) => dialog(page).getByRole('status')
 
 /** Chooses `option` in the filter labelled `label`. */
 async function pick(page: Page, label: string, option: string) {
@@ -143,29 +143,29 @@ test('the window lists every report, newest first, and each filter narrows the l
 
   await expect(dialog(page).getByRole('heading', { name: 'Run reports' })).toBeVisible()
   // No filter, no count: the list is all of them.
-  await expect(count(page)).toBeEmpty()
+  await expect(count(page)).toHaveCount(0)
   await order(page, [/hunt.*round 1/, /verify.*round 2/, /hunt.*round 2/, /builder/])
   await expect(dialog(page).getByRole('button', { name: 'Reset filters' })).toHaveCount(0)
 
   await pick(page, 'Agent', 'hunt')
-  await expect(count(page)).toHaveText('2 of 4 reports')
+  await expect(count(page)).toHaveAccessibleName('2 reports')
   await order(page, [/hunt.*round 1/, /hunt.*round 2/])
   await expect(dialog(page).getByRole('button', { name: 'Reset filters' })).toBeVisible()
 
   // Combined with a round: only the hunt of round 2 is left.
   await pick(page, 'Round', 'Round 2')
-  await expect(count(page)).toHaveText('1 of 4 reports')
+  await expect(count(page)).toHaveAccessibleName('1 report')
   await order(page, [/hunt.*round 2/])
 
   // A combination nothing matches says so.
   await pick(page, 'Difficulty', '5')
-  await expect(count(page)).toHaveText('0 of 4 reports')
+  await expect(count(page)).toHaveAccessibleName('0 reports')
   await expect(dialog(page)).toContainText('No reports match these filters.')
   await expect(rows(page)).toHaveCount(0)
 
   // Cleared in one click: everything is back, the filters read Any, and the button is gone.
   await dialog(page).getByRole('button', { name: 'Reset filters' }).click()
-  await expect(count(page)).toBeEmpty()
+  await expect(count(page)).toHaveCount(0)
   await expect(rows(page)).toHaveCount(4)
   await expect(dialog(page).getByRole('button', { name: 'Reset filters' })).toHaveCount(0)
   await expect(dialog(page).getByLabel('Agent', { exact: true })).toContainText('All agents')
@@ -193,7 +193,7 @@ test('the window lists every report, newest first, and each filter narrows the l
   await order(page, [/hunt.*round 1/])
   await pick(page, 'Time', 'Last 7 days')
   await order(page, [/hunt.*round 1/, /verify.*round 2/, /hunt.*round 2/])
-  await expect(count(page)).toHaveText('3 of 4 reports')
+  await expect(count(page)).toHaveAccessibleName('3 reports')
 })
 
 test('a ticket with 25 rounds shows all 25, past round 20, and filters to round 25', async ({
@@ -215,7 +215,7 @@ test('a ticket with 25 rounds shows all 25, past round 20, and filters to round 
   await expect(rows(page).first()).toContainText('round 25')
   await expect(rows(page).last()).toContainText('round 1')
   await pick(page, 'Round', 'Round 25')
-  await expect(count(page)).toHaveText('1 of 25 reports')
+  await expect(count(page)).toHaveAccessibleName('1 report')
   await order(page, [/hunt.*round 25/])
   await rows(page).first().getByRole('button').click()
   await expect(dialog(page).getByRole('heading', { name: 'Run report: hunt round 25' })).toBeVisible()
@@ -259,7 +259,7 @@ test('a report opens in the window, and Back keeps the filters and the sort', as
 
   await dialog(page).getByRole('button', { name: 'Back to reports' }).click()
   await expect(dialog(page).getByRole('heading', { name: 'Run reports' })).toBeVisible()
-  await expect(count(page)).toHaveText('2 of 4 reports')
+  await expect(count(page)).toHaveAccessibleName('2 reports')
   await expect(dialog(page).getByLabel('Agent', { exact: true })).toContainText('hunt')
   await expect(dialog(page).getByLabel('Sort by', { exact: true })).toContainText('Oldest')
   await order(page, [/hunt.*round 2/, /hunt.*round 1/])

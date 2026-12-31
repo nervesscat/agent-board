@@ -3259,8 +3259,6 @@
     "back": "Wróć do raportów",
     "none": "Brak raportów uruchomień.",
     "noMatch": "Żaden raport nie pasuje do tych filtrów.",
-    "count_one": "{{shown}} z {{count}} raportu",
-    "count_other": "{{shown}} z {{count}} raportu",
     "filter": {
       "agent": "Agent",
       "round": "Runda",
@@ -3296,8 +3294,6 @@
       "longest": "Najdłuższe",
       "difficulty": "Najwyższa trudność"
     },
-    "count_few": "{{shown}} z {{count}} raportów",
-    "count_many": "{{shown}} z {{count}} raportów",
     "noneText": "Każdy agent, który pracuje nad częścią zgłoszenia, pisze na koniec jeden."
   },
   "stageHistory": {

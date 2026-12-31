@@ -3028,7 +3028,6 @@
     "back": "Quay lại báo cáo",
     "none": "Chưa có báo cáo lượt chạy.",
     "noMatch": "Không có báo cáo nào khớp các bộ lọc này.",
-    "count_other": "{{shown}} trên {{count}} báo cáo",
     "filter": {
       "agent": "Agent",
       "round": "Vòng",

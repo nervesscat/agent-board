@@ -3106,8 +3106,6 @@
     "back": "Retour aux rapports",
     "none": "Aucun rapport d’exécution pour l’instant.",
     "noMatch": "Aucun rapport ne correspond à ces filtres.",
-    "count_one": "{{shown}} sur {{count}} rapport",
-    "count_other": "{{shown}} sur {{count}} rapports",
     "filter": {
       "agent": "Agent",
       "round": "Tour",
