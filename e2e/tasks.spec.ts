@@ -106,13 +106,13 @@ test('an empty Tasks card is one short line and the field to add one, in every s
     await expect(card.getByRole('progressbar')).toHaveCount(0)
     await expect(card).not.toContainText('0/0')
     await expect(card).not.toContainText('Implementation')
-    await expect(card.getByRole('textbox', { name: 'Add a phase…', exact: true })).toBeVisible()
+    await expect(card.getByRole('textbox', { name: 'Add a phase', exact: true })).toBeVisible()
   }
 
   // The field still adds a top-level task, and the empty state goes once there is one.
   const card = page.getByRole('region', { name: 'Tasks' })
   await card.screenshot({ path: test.info().outputPath('tasks-empty.png') })
-  const field = card.getByRole('textbox', { name: 'Add a phase…', exact: true })
+  const field = card.getByRole('textbox', { name: 'Add a phase', exact: true })
   const sent = page.waitForRequest(
     (r) => r.method() === 'POST' && r.url().endsWith(`/api/tickets/${t.id}/tasks`),
   )

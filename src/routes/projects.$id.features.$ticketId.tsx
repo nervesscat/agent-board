@@ -28,7 +28,6 @@ import {
   MessageSquare,
   Paperclip,
   Pencil,
-  Plus,
   RefreshCw,
   Scale,
   ScrollText,
@@ -80,6 +79,7 @@ import { PathText } from '#/components/PathText'
 import { PendingFiles, UnsentFiles, useFileDrop } from '#/components/PendingFiles'
 import { ResumeCard, useTicketResume } from '#/components/ResumeCard'
 import { RunsCard, useTicketRuns } from '#/components/RunsCard'
+import { AddButton } from '#/components/ListInput'
 import { DelayedLoading, SkeletonCard, SkeletonText } from '#/components/Loading'
 import { Leaving, isLongList, keepHeight, rowHeight, useGrowing, useParts } from '#/components/GrowingList'
 import { TicketArriving } from '#/components/TicketArriving'
@@ -2276,6 +2276,8 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                     className="mt-1.5 ml-6 flex gap-2"
                     onSubmit={(e) => {
                       e.preventDefault()
+                      // A press on + leaves the keyboard in the field, for the next one.
+                      e.currentTarget.querySelector('input')?.focus()
                       if (!subtext.trim()) return
                       add.mutate({ text: subtext.trim(), parentTaskId: task.id })
                       setSubtext('')
@@ -2292,9 +2294,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                       aria-label={tr('ticketPage.newSubtaskOf', { name: task.text })}
                       className="h-7"
                     />
-                    <Button type="submit" size="sm" variant="outline" disabled={!subtext.trim()}>
-                      <Plus data-icon="inline-start" /> {tr('ticketPage.add')}
-                    </Button>
+                    <AddButton type="submit" label={tr('ticketPage.addSubtask')} empty={!subtext.trim()} />
                     <Button
                       type="button"
                       size="sm"
@@ -2315,6 +2315,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
         className="mt-3 flex gap-2"
         onSubmit={(e) => {
           e.preventDefault()
+          e.currentTarget.querySelector('input')?.focus()
           if (!text.trim()) return
           add.mutate({ text: text.trim() })
           setText('')
@@ -2327,9 +2328,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
           aria-label={tr('ticketPage.addPhase')}
           className="h-8"
         />
-        <Button type="submit" size="sm" variant="outline" disabled={!text.trim()}>
-          <Plus data-icon="inline-start" /> {tr('ticketPage.add')}
-        </Button>
+        <AddButton type="submit" label={tr('projectSettings.phases.add')} empty={!text.trim()} />
       </form>
     </section>
   )

@@ -158,27 +158,49 @@ export function ListInput({
           }}
           placeholder={placeholder}
         />
-        <Tip content={addLabel}>
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            // Off only to the eye and to assistive tech while there is no text: a disabled button drops
-            // the focus out of the dialog, both when it turns off under the focus and when it is pressed
-            // (the second click of a double-click). A press on it adds what there is, which may be
-            // nothing, and puts the focus back in the text, where the next item is typed.
-            aria-disabled={!text.trim() || undefined}
-            className="aria-disabled:opacity-50 aria-disabled:hover:bg-background dark:aria-disabled:hover:bg-input/30"
-            onClick={() => {
-              add()
-              input.current?.focus()
-            }}
-            aria-label={addLabel}
-          >
-            <Plus />
-          </Button>
-        </Tip>
+        <AddButton
+          label={addLabel}
+          empty={!text.trim()}
+          onClick={() => {
+            add()
+            input.current?.focus()
+          }}
+        />
       </div>
     </div>
+  )
+}
+
+/** The + beside a field that adds what is typed in it: a list here, a ticket's phases and steps. */
+export function AddButton({
+  label,
+  empty,
+  type = 'button',
+  onClick,
+}: {
+  label: string
+  /** Nothing typed yet. */
+  empty: boolean
+  type?: 'button' | 'submit'
+  onClick?: () => void
+}) {
+  return (
+    <Tip content={label}>
+      <Button
+        type={type}
+        size="icon"
+        variant="outline"
+        // Off only to the eye and to assistive tech while there is no text: a disabled button drops
+        // the focus out of the dialog, both when it turns off under the focus and when it is pressed
+        // (the second click of a double-click). A press on it adds what there is, which may be
+        // nothing, and puts the focus back in the text, where the next item is typed.
+        aria-disabled={empty || undefined}
+        className="aria-disabled:opacity-50 aria-disabled:hover:bg-background dark:aria-disabled:hover:bg-input/30"
+        onClick={onClick}
+        aria-label={label}
+      >
+        <Plus />
+      </Button>
+    </Tip>
   )
 }
