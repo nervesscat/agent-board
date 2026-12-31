@@ -906,41 +906,49 @@ export function ArchivedList({
         const stage = stageOf(view.stagesOf(t.projectId), t.status)
         return (
           <RowProject key={t.id} value={t.projectId}>
-            <li className="flex min-w-0 items-center gap-3 pr-3 transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-muted/50">
-              <Link
-                to="/projects/$id/features/$ticketId"
-                params={{ id: String(t.projectId), ticketId: String(t.id) }}
-                className="flex min-w-0 flex-1 items-start gap-3 py-2.5 pl-3"
-              >
-                <Tip content={stage.name}>
-                  <span
-                    className={`mt-px w-20 shrink-0 truncate rounded px-1.5 py-0.5 text-center text-[11px] font-medium ${stageBadge(stage)}`}
-                  >
-                    {stage.name}
-                  </span>
-                </Tip>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm leading-snug wrap-anywhere">
-                    <span className="text-muted-foreground">#{t.id}</span>{' '}
-                    <span className={stage.kind === 'cancelled' ? 'text-muted-foreground line-through' : ''}>
-                      {t.title}
+            <li className="relative flex min-w-0 items-center gap-3 pr-3 transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-muted/50">
+              <div className="min-w-0 flex-1 py-2.5 pl-3">
+                {/* The link lies over the whole row; what has a tooltip of its own stands above it, to be hovered or tapped. */}
+                <Link
+                  to="/projects/$id/features/$ticketId"
+                  params={{ id: String(t.projectId), ticketId: String(t.id) }}
+                  className="flex items-start gap-3 after:absolute after:inset-0"
+                >
+                  <Tip content={stage.name}>
+                    <span
+                      className={`relative z-1 mt-px w-20 shrink-0 truncate rounded px-1.5 py-0.5 text-center text-[11px] font-medium ${stageBadge(stage)}`}
+                    >
+                      {stage.name}
                     </span>
-                    {ROOM}
-                    {t.tags.length > 0 && (
-                      <span className="mr-2 inline-flex flex-wrap gap-1 align-[1px]">
-                        {[...t.tags].sort(compareTags).map((tag) => (
-                          <Tag key={tag} tag={tag} />
-                        ))}
+                  </Tip>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm leading-snug wrap-anywhere">
+                      <span className="text-muted-foreground">#{t.id}</span>{' '}
+                      <span
+                        className={stage.kind === 'cancelled' ? 'text-muted-foreground line-through' : ''}
+                      >
+                        {t.title}
                       </span>
+                      {ROOM}
+                      {t.tags.length > 0 && (
+                        <span className="mr-2 inline-flex flex-wrap gap-1 align-[1px]">
+                          {[...t.tags].sort(compareTags).map((tag) => (
+                            <Tag key={tag} tag={tag} />
+                          ))}
+                        </span>
+                      )}
+                    </div>
+                    <RowProjectName name={view.nameOf(t.projectId)} className="mt-0.5 flex" />
+                    {t.parent && (
+                      <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
+                      </div>
                     )}
                   </div>
-                  <RowProjectName name={view.nameOf(t.projectId)} className="mt-0.5 flex" />
-                  {t.parent && (
-                    <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
-                    </div>
-                  )}
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                </Link>
+                {/* Under the title: past the stage and the gap after it. */}
+                <div className="ml-23">
+                  <div className="relative z-1 mt-1 flex w-fit flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     {t.archivedAt && (
                       <Tip
                         content={
@@ -956,11 +964,12 @@ export function ArchivedList({
                   </div>
                   <SearchHit ticket={t} />
                 </div>
-              </Link>
+              </div>
               {!t.parent && (
                 <Button
                   variant="outline"
                   size="sm"
+                  className="relative z-1"
                   aria-label={named(tr('ticketBoard.restore'), `#${t.id}`)}
                   disabled={restoring === t.id}
                   onClick={() => onRestore(t.id)}
