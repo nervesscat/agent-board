@@ -91,28 +91,32 @@ export function ListInput({
                 {reorderable && (
                   <>
                     <Tip content={t('lists.moveUp')}>
-                      <button
-                        type="button"
-                        data-move={`up-${i}`}
-                        className={iconButton}
-                        disabled={i === 0}
-                        onClick={() => move(i, 'up')}
-                        aria-label={t('lists.moveItemUp', { item })}
-                      >
-                        <ArrowUp className="size-3.5" />
-                      </button>
+                      <span className="inline-flex">
+                        <button
+                          type="button"
+                          data-move={`up-${i}`}
+                          className={iconButton}
+                          disabled={i === 0}
+                          onClick={() => move(i, 'up')}
+                          aria-label={t('lists.moveItemUp', { item })}
+                        >
+                          <ArrowUp className="size-3.5" />
+                        </button>
+                      </span>
                     </Tip>
                     <Tip content={t('lists.moveDown')}>
-                      <button
-                        type="button"
-                        data-move={`down-${i}`}
-                        className={iconButton}
-                        disabled={i === value.length - 1}
-                        onClick={() => move(i, 'down')}
-                        aria-label={t('lists.moveItemDown', { item })}
-                      >
-                        <ArrowDown className="size-3.5" />
-                      </button>
+                      <span className="inline-flex">
+                        <button
+                          type="button"
+                          data-move={`down-${i}`}
+                          className={iconButton}
+                          disabled={i === value.length - 1}
+                          onClick={() => move(i, 'down')}
+                          aria-label={t('lists.moveItemDown', { item })}
+                        >
+                          <ArrowDown className="size-3.5" />
+                        </button>
+                      </span>
                     </Tip>
                   </>
                 )}

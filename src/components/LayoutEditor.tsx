@@ -447,28 +447,32 @@ function Tile({
       </span>
       <span className="ml-auto flex shrink-0 items-center gap-0.5">
         <Tip content={t('layoutEditor.moveUp')}>
-          <button
-            type="button"
-            data-control={`up:${item.id}`}
-            className={iconButton}
-            disabled={index === 0}
-            onClick={() => onMove('up')}
-            aria-label={t('layoutEditor.moveUpIn', { name, where })}
-          >
-            <ArrowUp className="size-3.5" />
-          </button>
+          <span className="inline-flex">
+            <button
+              type="button"
+              data-control={`up:${item.id}`}
+              className={iconButton}
+              disabled={index === 0}
+              onClick={() => onMove('up')}
+              aria-label={t('layoutEditor.moveUpIn', { name, where })}
+            >
+              <ArrowUp className="size-3.5" />
+            </button>
+          </span>
         </Tip>
         <Tip content={t('layoutEditor.moveDown')}>
-          <button
-            type="button"
-            data-control={`down:${item.id}`}
-            className={iconButton}
-            disabled={index === count - 1}
-            onClick={() => onMove('down')}
-            aria-label={t('layoutEditor.moveDownIn', { name, where })}
-          >
-            <ArrowDown className="size-3.5" />
-          </button>
+          <span className="inline-flex">
+            <button
+              type="button"
+              data-control={`down:${item.id}`}
+              className={iconButton}
+              disabled={index === count - 1}
+              onClick={() => onMove('down')}
+              aria-label={t('layoutEditor.moveDownIn', { name, where })}
+            >
+              <ArrowDown className="size-3.5" />
+            </button>
+          </span>
         </Tip>
         {onColumn && (
           <Tip content={toSide ? t('layoutEditor.toSideTip') : t('layoutEditor.toMainTip')}>

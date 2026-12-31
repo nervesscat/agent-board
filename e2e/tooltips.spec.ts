@@ -1684,7 +1684,7 @@ test('the Attach button in the Instructions header and a stage move arrow show t
     .getByRole('button', { name: /^Move .+ down$/ })
     .first()
   await expect(later).toBeVisible()
-  await expectTooltip(later, (await later.getAttribute('aria-label'))!)
+  await expectTooltip(later, 'Move down')
 })
 
 test("a dialog's close button: Tab onto it shows no tooltip and one Escape closes the dialog; hovering it says Close", async ({
@@ -1844,8 +1844,7 @@ test('a disabled stage move arrow says what it does on hover, and stays disabled
     .getByRole('button', { name: /^Move .+ up$/ })
     .first()
   await expect(earlier).toBeDisabled()
-  const label = (await earlier.getAttribute('aria-label'))!
-  await expectTooltip(earlier.locator('..'), label)
+  await expectTooltip(earlier.locator('..'), 'Move up')
   await expect(earlier).toBeDisabled()
 })
 

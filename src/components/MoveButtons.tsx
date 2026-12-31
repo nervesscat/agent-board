@@ -7,7 +7,8 @@ import { Tip } from '#/components/ui/tooltip'
 
 /**
  * The two buttons that move a row of a list up and down, last on the row and before the one that deletes it. The
- * focus stays with the row that moved: on the button pressed, or on the other one at an end of the list.
+ * focus stays with the row that moved: on the button pressed, or on the other one at an end of the list. The tip is
+ * on a span around each button: a disabled one hears no pointer.
  */
 export function MoveButtons({
   item,
@@ -38,30 +39,34 @@ export function MoveButtons({
   return (
     <span className="flex shrink-0">
       <Tip content={t('lists.moveUp')}>
-        <Button
-          ref={up}
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t('lists.moveItemUp', { item })}
-          disabled={index === 0}
-          onClick={() => move(-1)}
-        >
-          <ArrowUp />
-        </Button>
+        <span className="inline-flex">
+          <Button
+            ref={up}
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('lists.moveItemUp', { item })}
+            disabled={index === 0}
+            onClick={() => move(-1)}
+          >
+            <ArrowUp />
+          </Button>
+        </span>
       </Tip>
       <Tip content={t('lists.moveDown')}>
-        <Button
-          ref={down}
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t('lists.moveItemDown', { item })}
-          disabled={index === count - 1}
-          onClick={() => move(1)}
-        >
-          <ArrowDown />
-        </Button>
+        <span className="inline-flex">
+          <Button
+            ref={down}
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('lists.moveItemDown', { item })}
+            disabled={index === count - 1}
+            onClick={() => move(1)}
+          >
+            <ArrowDown />
+          </Button>
+        </span>
       </Tip>
     </span>
   )
