@@ -673,6 +673,8 @@ function StateFilter({
     <div className="flex items-center gap-1">
       <Popover>
         <PopoverTrigger
+          // A picker as the Tags one beside it: a look that draws its fields and arrows its own way does it here too.
+          data-slot="combobox-trigger"
           data-size="sm"
           className={cn(comboboxTriggerClass, 'min-w-0', value.length === 0 && 'text-muted-foreground')}
         >
