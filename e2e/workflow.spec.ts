@@ -236,7 +236,9 @@ test('a node shows its number, agent, effort, lock and what the human changed; a
   for (const id of ['claim', 'build', 'gate', 'push', 'pr', 'summary', 'handoff', 'intent']) {
     const step = standard.steps.find((s) => s.id === id)!
     expect(step.lockReason, `${id} is locked`).toBeTruthy()
-    await expect(node(page, id).getByRole('img', { name: step.lockReason! })).toBeVisible()
+    // Served to agents it says "the human"; the page says it to the person.
+    const said = step.lockReason!.replace("the human's own words", 'your own words')
+    await expect(node(page, id).getByRole('img', { name: said })).toBeVisible()
   }
   await expect(node(page, 'preview').locator('[data-lock]')).toHaveCount(0)
   await expectTooltip(

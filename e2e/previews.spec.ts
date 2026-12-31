@@ -287,7 +287,7 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
       // Start: the board builds it, and the row says so once the page asked again.
       await expectTooltip(
         row.getByRole('button', { name: 'Start', exact: true }),
-        'Build it and run it on a free port, from the ticket’s worktree',
+        "Build it and run it on a free port, from the ticket's worktree",
       )
       await row.getByRole('button', { name: 'Start', exact: true }).click()
       const building = running.getByRole('listitem').filter({ hasText: 'Run it from here' })

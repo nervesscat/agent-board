@@ -70,7 +70,9 @@ function unsafeParts(
     if (ts.isIdentifier(callee) && callee.text === 'lines') return e.arguments.forEach((x) => again(x))
     if (
       ts.isIdentifier(callee) &&
-      ['escapeMarkdown', 'boardNote', 'gist', 'excerptMarkdown', 'inlineExcerpt'].includes(callee.text)
+      ['escapeMarkdown', 'boardNote', 'gist', 'excerptMarkdown', 'inlineExcerpt', 'fixLine'].includes(
+        callee.text,
+      )
     )
       return
     // plural(count, word): the count is a number; the words after it are text, checked like any other.
