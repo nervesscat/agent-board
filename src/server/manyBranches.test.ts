@@ -163,7 +163,9 @@ describe('many branches from one read of git', () => {
                 '-p',
                 from,
                 '-m',
-                `${of} ${k}`,
+                // Commits of this clone alone: made in the same second as another's they would be the same
+                // commits, and the counts kept for those would answer without a read.
+                `${of} ${k} of ${n} for ${callers}`,
               ],
               { cwd: dir, encoding: 'utf8' },
             ).trim()

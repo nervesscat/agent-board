@@ -348,6 +348,8 @@ test('Enter pressed before the answer takes the first match when it comes; with 
   })
   await page.goto(`/projects/${project.id}/features?view=list`)
   await filter(page).click()
+  // The list takes the focus a moment after it opens: letters typed before that go nowhere.
+  await expect(search(page)).toBeFocused()
   await page.keyboard.type('zzzz')
   await page.keyboard.press('Enter')
   await expect(page.getByText('No tags match')).toBeVisible()
