@@ -23,7 +23,8 @@ export function AgentPicker({
 }) {
   return (
     <Tabs value={value} onValueChange={(v) => onChange(v as AgentClient)}>
-      <TabsList>
+      {/* With the browser's text made larger they do not fit a phone: the row scrolls, not the page. */}
+      <TabsList className="edge-fade max-w-full justify-start overflow-x-auto">
         {AGENT_CLIENTS.map((c) => (
           <Tip key={c} content={AGENTS[c].label}>
             {/* At 320 px (a small phone, or 400 % zoom) the three fit only with less room around them. */}
