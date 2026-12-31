@@ -42,6 +42,7 @@ import { useProject, useProjects } from '#/lib/project'
 import { recall, remember, useRemembered } from '#/lib/remembered'
 import { parseScope, projectsIn } from '#/lib/scope'
 import { newTicketStage, nextTicketStage } from '#/lib/stages'
+import { submitKey } from '#/lib/submitKey'
 import { addTags, overTagLimits } from '#/lib/tags'
 import { addTasks } from '#/lib/tasks'
 import { ticketsKey } from '#/lib/tickets'
@@ -319,6 +320,7 @@ export function NewTicket({
         <form
           // Locked while it is on its way: what is typed then would be in neither the ticket nor the next one.
           inert={create.isPending}
+          onKeyDownCapture={submitKey}
           className="max-h-[calc(100dvh-2rem)] space-y-4 overflow-y-auto p-4"
           style={{ scrollPaddingTop: caretRoom.top, scrollPaddingBottom: caretRoom.bottom }}
           onSubmit={(e) => {

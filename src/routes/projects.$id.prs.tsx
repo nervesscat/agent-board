@@ -45,6 +45,7 @@ import { useProject } from '#/lib/project'
 import { useScopeView } from '#/lib/scopeView'
 import { recall, remember, useRestoreRemembered, whenArrived } from '#/lib/remembered'
 import { anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
+import { submitKey } from '#/lib/submitKey'
 
 // ?result=<id> opens that review result over the queue (a verdict on a card links there); ?filter= is
 // the filter picked (none, or one not offered: the one this browser remembers, else To review);
@@ -566,18 +567,27 @@ function PrCard({
             <DialogTitle>{tr('prQueue.holdTitle', { number: pr.number })}</DialogTitle>
             <DialogDescription>{tr('prQueue.holdText')}</DialogDescription>
           </DialogHeader>
-          <Textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder={tr('prQueue.holdPlaceholder')}
-            rows={3}
-            autoFocus
-          />
-          <DialogFooter>
-            <Button onClick={() => hold.mutate({ hold: true, holdNote: note })} disabled={hold.isPending}>
-              {tr('prQueue.holdConfirm')}
-            </Button>
-          </DialogFooter>
+          <form
+            className="contents"
+            onKeyDownCapture={submitKey}
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!hold.isPending) hold.mutate({ hold: true, holdNote: note })
+            }}
+          >
+            <Textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={tr('prQueue.holdPlaceholder')}
+              rows={3}
+              autoFocus
+            />
+            <DialogFooter>
+              <Button type="submit" disabled={hold.isPending}>
+                {tr('prQueue.holdConfirm')}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

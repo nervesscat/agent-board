@@ -25,6 +25,7 @@ import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, post } from '#/lib/api'
 import { isRemoteDesktop } from '#/lib/desktopMode'
+import { submitKey } from '#/lib/submitKey'
 import { useDebounced } from '#/lib/useDebounced'
 import type { Report } from '../../desktop/app/reports.mjs'
 import type { ReportsSettings as Settings } from '#/server/bugReports'
@@ -248,6 +249,7 @@ function ReportBugDialog({
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <form
           noValidate
+          onKeyDownCapture={submitKey}
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault()

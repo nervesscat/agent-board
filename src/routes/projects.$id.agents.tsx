@@ -55,6 +55,7 @@ import { DEFAULT_AGENT_NAMES, FILES_AGENT_NAMES } from '#/lib/constants'
 import { useInlineForm } from '#/lib/inlineForm'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
+import { submitKey } from '#/lib/submitKey'
 import { cn } from '#/lib/utils'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
 import { useHydrated } from '#/lib/useHydrated'
@@ -524,6 +525,7 @@ function AgentForm({
   return (
     <form
       onKeyDown={onKeyDown}
+      onKeyDownCapture={submitKey}
       // An agent's own row is its frame; a new one has none yet.
       className={cn('space-y-4 p-4', !agent && 'rounded-lg border')}
       onSubmit={(e) => {

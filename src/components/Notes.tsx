@@ -24,6 +24,7 @@ import { hasGitSide } from '#/lib/kinds'
 import { usePending } from '#/lib/pending'
 import { BlocksOf, useProjects } from '#/lib/project'
 import { wasChangedMeanwhile } from '#/lib/sharedText'
+import { submitKey } from '#/lib/submitKey'
 import { undoableDelete } from '#/lib/undoable'
 
 /**
@@ -337,6 +338,7 @@ function NoteForm({
   return (
     <form
       onKeyDown={onKeyDown}
+      onKeyDownCapture={submitKey}
       className="space-y-2 rounded-md border p-2"
       onSubmit={(e) => {
         e.preventDefault()

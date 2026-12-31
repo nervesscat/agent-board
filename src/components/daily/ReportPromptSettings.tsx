@@ -22,6 +22,7 @@ import { composing } from '#/lib/composing'
 import type { ReportFormat } from '#/lib/constants'
 import { DEFAULT_REPORT_TEMPLATE, templateHeadings } from '#/lib/reportTemplate'
 import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
+import { submitKey } from '#/lib/submitKey'
 
 /**
  * What the report must say and how (the prompt), whether it is a text or a file, and the shape a
@@ -230,6 +231,7 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
       ) : (
         <form
           className="space-y-2"
+          onKeyDownCapture={submitKey}
           onSubmit={(e) => {
             e.preventDefault()
             if (!save.isPending) save.mutate(draft)
