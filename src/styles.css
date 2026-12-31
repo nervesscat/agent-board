@@ -414,8 +414,12 @@
 
 /*
  * What a link's #anchor landed on (src/lib/reveal.ts sets the attribute for 3 s): tinted with a halo
- * around it, fading back to its own look. Without motion it just stays tinted while marked.
+ * around it, fading back to its own look. Without motion it just stays tinted while marked. A section with no
+ * frame of its own (Lanes, the sections of Settings) takes a card's corners for it; what has corners keeps them.
  */
+:where([data-revealed]) {
+  border-radius: calc(var(--radius) * 1.4);
+}
 [data-revealed] {
   animation: revealed 2.5s ease-in;
 }
@@ -423,14 +427,14 @@
   0%,
   30% {
     background-color: var(--revealed);
-    box-shadow: 0 0 0 4px var(--revealed);
+    box-shadow: 0 0 0 8px var(--revealed);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-revealed] {
     animation: none;
     background-color: var(--revealed);
-    box-shadow: 0 0 0 4px var(--revealed);
+    box-shadow: 0 0 0 8px var(--revealed);
   }
 }
 
