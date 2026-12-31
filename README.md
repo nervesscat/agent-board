@@ -1371,7 +1371,8 @@ both. Nothing real is built before that.
 
 - **Who gets one.** The agent that writes a ticket for a feature, or for a change to what a person sees or does, draws
   its chart at once and starts a second agent for the UI draft. Small bugs and chores have none; there the window offers
-  to have one drawn, or to draw it yourself. A ticket without a chart, or one already being built, is never held up.
+  to have one drawn, or to draw it yourself. A ticket without a chart, or one already being built, is never held up,
+  unless you take your approval back. A ticket whose chart waits is not made a lane of another.
 - **Changing it.** Click a box to rename, move, add or remove it; **Undo** takes back your own last change. Or tell an
   agent, on the ticket or in the conversation. **New** and **Changed** mark what an agent did since you last looked.
   Changes made at the same moment are merged; when two cannot both hold, the second is refused and nothing is lost.

@@ -144,6 +144,10 @@ export function DecisionChart({
   const [fresh, setFresh] = useState<Fresh | null>(null)
   const [unsaved, setUnsaved] = useState<Unsaved | null>(null)
   const nextEdit = useRef(1)
+  const isOpen = useRef(open)
+  useEffect(() => {
+    isOpen.current = open
+  }, [open])
 
   const select = (id: string | null, edit = false) => {
     setSelected(id)
@@ -206,10 +210,12 @@ export function DecisionChart({
         })
         select(typed.id, true)
       }
-      if (!clash || !back)
+      // The window was closed meanwhile: its field is not there to say it.
+      const unseen = !back || !isOpen.current
+      if (!clash || unseen)
         toast.error(
           clash ? tr('decisionChart.clash') : errorMessage(err),
-          typed && !back ? { description: typed.title } : undefined,
+          typed && unseen ? { description: typed.title } : undefined,
         )
     },
   })

@@ -136,7 +136,8 @@ while the Daily page is hidden or reports are off. A person may still open the h
    the agent that makes the UI draft (`start_ui_draft`, `report_ui_draft`). The human reads it, changes it and approves
    both in the chart's window; no agent can. While `chart.held` is true the build waits for that: a build span and a
    hand-off to the builder are refused (409), and `get_workflow` says what to do instead. A small bug, a chore or
-   any ticket without a chart is worked as always, and one already being built is never held. To change a chart,
+   any ticket without a chart is worked as always, and one already being built is never held, unless the human takes
+   the approval back. To change a chart,
    `get_chart` first and pass its `version`: a change made meanwhile is kept, and changing an approved chart asks for
    approval again. The project's map (`get_project_map`, `set_project_map`) says where its pages, shared parts,
    styles and texts are: correct it when it is wrong.

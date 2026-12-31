@@ -149,7 +149,8 @@ everything, `report_ui_draft` ends it). A small bug or a chore has a chart only 
 
 - `chart` on `get_ticket` is null without one. While `chart.held` is true the build waits for the human: the board
   refuses a build span and a hand-off to the builder, and `get_workflow` says what to do instead. Do not pick such a
-  ticket up to build it. A ticket without a chart, or one already being built, is never held.
+  ticket up to build it. A ticket without a chart, or one already being built, is never held, unless
+  the human took the approval back.
 - Only the human approves, in the chart's window. The board says it on the ticket; `get_workflow` then carries the
   approved chart, which the result is checked against.
 - To change one: `get_chart`, keep the `id` of every box that stays, `set_chart` with the `version` you read. What
