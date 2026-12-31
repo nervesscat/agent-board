@@ -732,7 +732,7 @@ function onePasskeyAlerts(): AlertCandidate[] {
     {
       severity: beyond ? 'warning' : 'info',
       title: 'You have only one passkey',
-      body: `If the device holding ${escapeMarkdown(passkeys[0]!.name)} is lost, nothing else signs you in.`,
+      body: `If the device with the passkey “${escapeMarkdown(passkeys[0]!.name)}” is lost, nothing else signs you in.`,
       buttons: [{ id: 'add', label: 'Add a passkey', kind: 'link', href: '/settings#devices' }],
     },
   ]
