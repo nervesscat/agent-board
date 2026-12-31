@@ -305,10 +305,6 @@
   font-style: normal;
   font-weight: 400;
 }
-[data-theme='editorial'] .prose :where(blockquote p)::before,
-[data-theme='editorial'] .prose :where(blockquote p)::after {
-  content: none;
-}
 [data-theme='editorial'] .prose :where(pre) {
   border-radius: 0;
 }

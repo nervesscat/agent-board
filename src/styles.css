@@ -372,6 +372,35 @@
   margin-top: 0.25em;
 }
 
+/* Headings in rendered markdown and the editor: the typography plugin makes the first level 30px, over the 20px of the
+   page's own title and the 14px of a card's. A text stands inside a card of a page, so its headings stay under both. */
+.prose :where(h1) {
+  margin-block: 0 0.7em;
+  font-size: 1.286em;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.prose :where(h2) {
+  margin-block: 1.5em 0.5em;
+  font-size: 1.143em;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.prose :where(h3) {
+  margin-block: 1.4em 0.4em;
+  font-size: 1em;
+  line-height: 1.5;
+}
+.prose > :where(h1, h2, h3):first-child {
+  margin-top: 0;
+}
+
+/* A quote is what was written: the plugin puts quotation marks of its own around it. */
+.prose :where(blockquote p)::before,
+.prose :where(blockquote p)::after {
+  content: none;
+}
+
 /* Tables in rendered markdown sit in their own scroll box (Markdown.tsx). The typography plugin
    sets them 100% wide, so a wide one squeezes every column to its narrowest word before it
    overflows. Instead it takes its natural width (never less than the box, so a short one looks as
