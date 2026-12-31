@@ -48,6 +48,13 @@ test('the page the server sends does not start with what stands at its end', asy
   await ok(
     human.put(`/api/projects/${project.id}/instructions`, { data: { instructions: 'Run the checks.' } }),
   )
+  // And a hand-off, for the send-backs to count: without one that part leaves the page as soon as it has been read.
+  const handedOff = await ok<{ id: number }>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Look at it', status: 'in_progress' },
+    }),
+  )
+  await ok(human.patch(`/api/tickets/${handedOff.id}`, { data: { status: 'review' } }))
   const ends = [
     { path: 'agents', heading: 'Team', last: page.getByTestId('send-back-stats') },
     { path: 'instructions', heading: 'Instructions', last: page.locator('#instructions-history') },
@@ -64,6 +71,9 @@ test('the page the server sends does not start with what stands at its end', asy
   // Once the page is there, so is its end.
   for (const { path, last } of ends) {
     await page.goto(`/projects/${project.id}/${path}`)
+    await expect(last).toBeVisible()
+    // Still there once everything has been read, not only while it is on its way.
+    await page.waitForLoadState('networkidle')
     await expect(last).toBeVisible()
   }
 })
