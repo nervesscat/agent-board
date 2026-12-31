@@ -1279,10 +1279,7 @@ const Box = z.object({ id: z.string().min(1).max(40).optional(), title: z.string
 const ChartBody = z.object({
   boxes: z
     .array(
-      z.union([
-        z.string().max(1_000),
-        Box.extend({ no: z.union([z.string().max(1_000), Box]).nullish() }),
-      ]),
+      z.union([z.string().max(1_000), Box.extend({ no: z.union([z.string().max(1_000), Box]).nullish() })]),
     )
     .max(200),
   version: z.number().int().min(0).optional(),
@@ -1305,7 +1302,11 @@ api.put('/api/tickets/:id/chart/approval', async ({ request, params }) => {
   const body = await readJson(
     request,
     z.union([
-      z.object({ approved: z.literal(true), version: z.number().int().min(1), draftAt: z.string().nullable() }),
+      z.object({
+        approved: z.literal(true),
+        version: z.number().int().min(1),
+        draftAt: z.string().nullable(),
+      }),
       z.object({ approved: z.literal(false) }),
     ]),
   )

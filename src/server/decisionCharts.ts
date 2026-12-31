@@ -82,7 +82,11 @@ function buildStarted(root: number): boolean {
     family.push(...level)
   }
   return db
-    .select({ kind: schema.ticketEvents.kind, phase: schema.ticketEvents.phase, to: schema.ticketEvents.toAgent })
+    .select({
+      kind: schema.ticketEvents.kind,
+      phase: schema.ticketEvents.phase,
+      to: schema.ticketEvents.toAgent,
+    })
     .from(schema.ticketEvents)
     .where(
       and(
@@ -224,8 +228,7 @@ export function readChart(ticketId: number) {
     ticketId: root.id,
     chart,
     text: drawn(row) ? chartLines(row.boxes) : '',
-    sinceApproval:
-      row?.approvedBoxes && !row.approvedAt ? chartDifference(row.approvedBoxes, row.boxes) : '',
+    sinceApproval: row?.approvedBoxes && !row.approvedAt ? chartDifference(row.approvedBoxes, row.boxes) : '',
     changes,
   }
 }
@@ -300,7 +303,10 @@ function writable(ticketId: number): schema.Ticket {
   if (ticket.archivedAt) throw new HttpError(409, `ticket ${ticketId} is archived`)
   const kind = kindOf(listStages(ticket.projectId), ticket.status)
   if (kind === 'done' || kind === 'cancelled')
-    throw new HttpError(409, `#${ticketId} is finished: its chart shows what it was meant to do and stays as it is`)
+    throw new HttpError(
+      409,
+      `#${ticketId} is finished: its chart shows what it was meant to do and stays as it is`,
+    )
   return ticket
 }
 
@@ -368,7 +374,9 @@ function waitForPerson(ticketId: number) {
   noteStageMove(ticketId, ticket.status, blocked.key, BOARD_MOVE)
 }
 
-export type BoxInput = string | { id?: string; title: string; no?: string | { id?: string; title: string } | null }
+export type BoxInput =
+  | string
+  | { id?: string; title: string; no?: string | { id?: string; title: string } | null }
 
 const newId = () => `b${crypto.randomUUID().slice(0, 8)}`
 const oneLine = (title: string) => title.replace(/\s+/g, ' ').trim()
@@ -397,17 +405,20 @@ function boxesAt(ticketId: number, version: number): ChartBox[] | null {
       .select({ after: schema.ticketChartChanges.after })
       .from(schema.ticketChartChanges)
       .where(
-        and(
-          eq(schema.ticketChartChanges.ticketId, ticketId),
-          eq(schema.ticketChartChanges.version, version),
-        ),
+        and(eq(schema.ticketChartChanges.ticketId, ticketId), eq(schema.ticketChartChanges.version, version)),
       )
       .get()?.after ?? null
   )
 }
 
 /** Writes the next version of the chart, with its marks and its line in the history. */
-function commit(row: Row | undefined, ticketId: number, after: ChartBox[], who: Who, kind: 'changed' | 'undone') {
+function commit(
+  row: Row | undefined,
+  ticketId: number,
+  after: ChartBox[],
+  who: Who,
+  kind: 'changed' | 'undone',
+) {
   const before = row?.boxes ?? []
   const version = (row?.version ?? 0) + 1
   const agent = who.kind === 'agent'
@@ -420,7 +431,8 @@ function commit(row: Row | undefined, ticketId: number, after: ChartBox[], who: 
       boxes: after,
       version,
       // Nobody has looked yet: there is nothing it could differ from.
-      marks: row?.seenAt || !agent ? marksAfter(marks, before, after, { by: who.name, agent, version }) : NO_MARKS,
+      marks:
+        row?.seenAt || !agent ? marksAfter(marks, before, after, { by: who.name, agent, version }) : NO_MARKS,
       ...(agent ? {} : { seenAt: row?.seenAt ?? now() }),
       updatedBy: who.name,
       updatedAt: now(),
@@ -446,7 +458,10 @@ export function saveChart(
   const first = !row
   const software = hasGitSide(getProject(ticket.projectId).kinds)
   if (!software && input.screen)
-    throw new HttpError(400, 'a UI draft is made in the front end of a software project: this project has none')
+    throw new HttpError(
+      400,
+      'a UI draft is made in the front end of a software project: this project has none',
+    )
   if (!first && input.version === undefined)
     throw new HttpError(
       409,
@@ -454,13 +469,18 @@ export function saveChart(
       'changed-meanwhile',
     )
   const base = first ? [] : boxesAt(ticketId, input.version!)
-  if (!base) throw new HttpError(409, `the chart has no version ${input.version}: ${LOOK_AGAIN}`, 'changed-meanwhile')
+  if (!base)
+    throw new HttpError(409, `the chart has no version ${input.version}: ${LOOK_AGAIN}`, 'changed-meanwhile')
   const mine = withIds(input.boxes, base)
   const problem = chartProblem(mine)
   if (problem) throw new HttpError(400, problem, 'chart-limits')
   // Two first charts at once: the second one never replaces the first unseen.
   if (first && input.version)
-    throw new HttpError(409, `#${ticketId} has no chart yet: leave version out for the first`, 'changed-meanwhile')
+    throw new HttpError(
+      409,
+      `#${ticketId} has no chart yet: leave version out for the first`,
+      'changed-meanwhile',
+    )
   const merged = first ? { chart: mine } : mergeCharts(base, mine, row.boxes)
   if ('clash' in merged)
     throw new HttpError(
@@ -469,7 +489,7 @@ export function saveChart(
       'changed-meanwhile',
     )
   const changed = first || !sameChart(merged.chart, row.boxes)
-  const screen = !software ? false : (input.screen ?? (row?.screen ?? true))
+  const screen = !software ? false : (input.screen ?? row?.screen ?? true)
   const screenChanged = !first && screen !== row.screen
   if (changed) commit(known, ticketId, merged.chart, who, 'changed')
   if (first || screenChanged) put(ticketId, { screen })
@@ -489,7 +509,9 @@ function nextFor(ticketId: number, { first, changed }: { first: boolean; changed
   const row = rowOf(ticketId)!
   const start = `start a second agent now for its UI draft, with only this: "Call start_ui_draft on the board for ticket ${ticketId} (project ${projectId}), do the steps it answers in order, then stop." If you cannot start one, do it yourself.`
   if (!row.screen)
-    return first ? 'Stop here: the person reads the chart and approves it on the board. Nothing is built before that.' : ''
+    return first
+      ? 'Stop here: the person reads the chart and approves it on the board. Nothing is built before that.'
+      : ''
   if (first || row.draftState === 'none') return `The ticket changes a screen: ${start}`
   if (changed && row.draftState === 'ready')
     return `The UI draft was made from version ${row.draftVersion}. When this change shows on the screen, ${start}`
@@ -501,7 +523,11 @@ export function undoChart(ticketId: number, who: Who) {
   const { ticket, row } = withChart(ticketId)
   const last = undoable(row, who)
   if (!last)
-    throw new HttpError(409, 'there is nothing to undo, or someone changed the same box since', 'changed-meanwhile')
+    throw new HttpError(
+      409,
+      'there is nothing to undo, or someone changed the same box since',
+      'changed-meanwhile',
+    )
   commit(row, ticketId, last.chart, who, 'undone')
   db.update(schema.ticketChartChanges)
     .set({ undoneAt: now() })
@@ -527,7 +553,11 @@ export function approveChart(ticketId: number, seen: { version: number; draftAt:
   if (who.kind !== 'human') throw new HttpError(403, 'only the human approves')
   const { ticket, row } = withChart(ticketId)
   if (row.version !== seen.version || (row.screen && row.draftAt !== seen.draftAt))
-    throw new HttpError(409, 'something changed since you looked: look again, then approve', 'changed-meanwhile')
+    throw new HttpError(
+      409,
+      'something changed since you looked: look again, then approve',
+      'changed-meanwhile',
+    )
   if (row.screen && row.draftState !== 'ready')
     throw new HttpError(409, 'the UI draft is not ready: the approval is for both', 'draft-not-ready')
   if (row.approvedAt) return answer(ticketId)
@@ -535,7 +565,11 @@ export function approveChart(ticketId: number, seen: { version: number; draftAt:
   put(ticketId, { approvedAt: now(), approvedBy: who.name, approvedBoxes: row.boxes })
   const what = row.screen ? 'the decision chart and its UI draft' : 'the decision chart'
   note(ticket, who, `approved ${what}`)
-  tell(ticketId, `Approved ${what}: build it.${difference ? `\n\nNew since the last approval:\n${difference}` : ''}`, who)
+  tell(
+    ticketId,
+    `Approved ${what}: build it.${difference ? `\n\nNew since the last approval:\n${difference}` : ''}`,
+    who,
+  )
   backFromBlocked(getTicket(ticketId))
   resumeAfterApproval(
     ticketId,
@@ -552,7 +586,11 @@ export function withdrawApproval(ticketId: number, who: Who) {
   if (!row.approvedAt) return answer(ticketId)
   put(ticketId, { approvedAt: null, approvedBy: '', approvedBoxes: null })
   note(ticket, who, 'took back the approval of the decision chart')
-  tell(ticketId, 'Took back the approval of the decision chart: do not build it before it is approved again.', who)
+  tell(
+    ticketId,
+    'Took back the approval of the decision chart: do not build it before it is approved again.',
+    who,
+  )
   return answer(ticketId)
 }
 
@@ -561,7 +599,8 @@ export function withdrawApproval(ticketId: number, who: Who) {
  * itself gets an agent started for it at once.
  */
 export function askForChart(ticketId: number, what: 'chart' | 'draft', who: Who) {
-  if (who.kind !== 'human') throw new HttpError(403, 'a person asks here: an agent draws the chart (set_chart)')
+  if (who.kind !== 'human')
+    throw new HttpError(403, 'a person asks here: an agent draws the chart (set_chart)')
   const ticket = writable(ticketId)
   const row = rowOf(ticketId)
   const asked = { askedFor: what, askedBy: who.name, askedAt: now(), askError: '' }
@@ -586,7 +625,11 @@ export function askForChart(ticketId: number, what: 'chart' | 'draft', who: Who)
   put(ticketId, { ...asked, screen: true, draftState: 'none', draftReason: '', draftAt: now() })
   unapprove(ticket, chart, who, 'its UI draft')
   note(ticket, who, 'asked for a UI draft')
-  tell(ticketId, 'Make the UI draft of this ticket: `start_ui_draft`, then the steps it answers in order. Nothing else.', who)
+  tell(
+    ticketId,
+    'Make the UI draft of this ticket: `start_ui_draft`, then the steps it answers in order. Nothing else.',
+    who,
+  )
   resumeForAsk(
     ticketId,
     `Make its UI draft, and nothing else of the ticket. Call start_ui_draft with ticketId ${ticketId}, do the steps it answers in order and stop. Do not claim the ticket.`,
@@ -605,7 +648,8 @@ export function askFailed(ticketId: number, reason: string) {
 
 /** The person goes without a UI draft: the chart alone is to be approved. */
 export function skipDraft(ticketId: number, who: Who) {
-  if (who.kind !== 'human') throw new HttpError(403, 'a person decides this: an agent saves the chart with screen: false')
+  if (who.kind !== 'human')
+    throw new HttpError(403, 'a person decides this: an agent saves the chart with screen: false')
   const { ticket, row } = withChart(ticketId)
   if (!row.screen) return answer(ticketId)
   put(ticketId, { screen: false, askedFor: '', askedAt: null, askError: '' })
@@ -621,9 +665,20 @@ export function startUiDraft(ticketId: number, who: Who) {
   const { ticket, row } = withChart(ticketId)
   const project = getProject(ticket.projectId)
   if (!hasGitSide(project.kinds))
-    throw new HttpError(400, 'a UI draft is made in the front end of a software project: this project has none')
-  if (row.draftState === 'making' && row.draftBy !== who.name && !silent(row.draftAt, lastAgentSignal(ticketId)))
-    throw new HttpError(409, `${row.draftBy} is making the UI draft of #${ticketId} already: stop here`, 'draft-running')
+    throw new HttpError(
+      400,
+      'a UI draft is made in the front end of a software project: this project has none',
+    )
+  if (
+    row.draftState === 'making' &&
+    row.draftBy !== who.name &&
+    !silent(row.draftAt, lastAgentSignal(ticketId))
+  )
+    throw new HttpError(
+      409,
+      `${row.draftBy} is making the UI draft of #${ticketId} already: stop here`,
+      'draft-running',
+    )
   put(ticketId, {
     screen: true,
     draftState: 'making',
@@ -645,7 +700,9 @@ export function startUiDraft(ticketId: number, who: Who) {
     ...(repo ? [`Main checkout, never edited: ${repo.repoPath}`] : []),
     `Base branch: ${ticket.baseBranch}`,
     ...(ticket.branch ? [`The ticket's branch: ${ticket.branch}`] : []),
-    ...workspaces.filter((w) => w.path).map((w) => `The ticket's worktree: ${w.path} (${w.branch || 'no branch'})`),
+    ...workspaces
+      .filter((w) => w.path)
+      .map((w) => `The ticket's worktree: ${w.path} (${w.branch || 'no branch'})`),
   ]
   return {
     ...answer(ticketId),
@@ -691,7 +748,10 @@ export function reportUiDraft(
   if (page && !isPage(page))
     throw new HttpError(400, 'page is a path in the preview, such as /projects/1, or an http(s) address')
   if (input.version === undefined)
-    throw new HttpError(400, "pass version: the chart's version the draft was made from (start_ui_draft gave it)")
+    throw new HttpError(
+      400,
+      "pass version: the chart's version the draft was made from (start_ui_draft gave it)",
+    )
   if (input.version !== row.version) {
     const base = boxesAt(ticketId, input.version)
     // Still being made, and heard from: the draft follows the chart before the person is told that it is ready.
@@ -703,7 +763,10 @@ export function reportUiDraft(
     )
   }
   if (!hasPreview(ticketId))
-    throw new HttpError(409, 'the ticket has no preview to look at: start_preview first, or report it as failed')
+    throw new HttpError(
+      409,
+      'the ticket has no preview to look at: start_preview first, or report it as failed',
+    )
   put(ticketId, {
     screen: true,
     draftState: 'ready',

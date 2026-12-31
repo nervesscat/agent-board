@@ -2590,7 +2590,10 @@
       "workflowReviewed": "Workflow change marked reviewed",
       "workflowReverted": "Workflow change reverted",
       "waitingDays_one": "waiting {{count}} day",
-      "waitingDays_other": "waiting {{count}} days"
+      "waitingDays_other": "waiting {{count}} days",
+      "chartApprove": "Approve the decision chart",
+      "chartAgain": "Approve the changed decision chart",
+      "chartRead": "Read the decision chart. Its UI draft is not ready yet."
     },
     "lost": {
       "title": "Lost contact",
@@ -3285,9 +3288,10 @@
   },
   "decisionChart": {
     "title": "Decision chart",
-    "about": "What this ticket will do, step by step. Click a box to rename, move or remove it. {{boxes}} boxes at most.",
-    "pretend": "Made-up",
-    "pretendTip": "A draft of this window: the chart is an example and nothing is saved.",
+    "about": "What this ticket will do, step by step. Click a box to rename, move or remove it. {{boxes}} boxes at most. To have it changed, tell an agent on the ticket or in the conversation.",
+    "aboutClosed": "What this ticket was meant to do, step by step.",
+    "changedBy": "Last changed by {{name}}, {{when}}.",
+    "waits": "It waits for your approval",
     "undo": "Undo",
     "start": "Start:",
     "end": "End:",
@@ -3296,6 +3300,8 @@
     "back": "Then back to the question",
     "name": "Title of the box",
     "newBox": "New box",
+    "firstBox": "What you do first",
+    "lastBox": "What you have at the end",
     "up": "Move up",
     "down": "Move down",
     "add": "Add a box below",
@@ -3307,25 +3313,52 @@
       "new": "New",
       "changed": "Changed"
     },
+    "markBy": "By {{name}}",
+    "markWas": "By {{name}}. It was “{{title}}”.",
+    "removedBy": "Removed by {{name}}:",
+    "clash": "Someone changed the same box meanwhile. Look at the chart again.",
+    "lookAgain": "Something changed since you looked. Look again, then approve.",
+    "notSaved": "Not saved. Press Enter to try again.",
+    "renamed": "{{name}} renamed it to “{{title}}” meanwhile. Press Enter to use yours.",
+    "none": "This ticket had no chart.",
+    "empty": "No chart yet. It shows in a few boxes what the ticket will do, and nothing is built before you approve it.",
+    "asked": "An agent was asked to draw it.",
+    "silent": "No agent has answered yet.",
+    "notStarted": "No agent could start: {{reason}}",
+    "ask": "Have it drawn",
+    "askAgain": "Ask again",
+    "draw": "Draw it yourself",
     "uiDraft": "UI draft",
     "draft": {
       "making": "UI draft is being made",
       "ready": "UI draft is ready",
       "failed": "UI draft failed",
+      "none": "No UI draft yet",
+      "asked": "An agent was asked for a UI draft",
+      "silent": "No word about the UI draft",
+      "left": "No UI draft",
       "makingAbout": "You can read and change the chart meanwhile. The UI draft follows it.",
-      "why": "Its preview did not start.",
+      "noneAbout": "A clickable draft of the screen, with made-up data. An agent makes it, and you approve it with the chart.",
       "open": "Open",
+      "start": "Start preview",
+      "starting": "Preview is starting",
+      "ask": "Ask for one",
       "retry": "Retry",
-      "show": "Try a state",
-      "pick": {
-        "making": "Being made",
-        "ready": "Ready",
-        "failed": "Failed"
-      }
+      "skip": "Go without"
     },
     "again": "Changed since you approved it",
     "approve": "Approve",
     "approveAbout": "Approves the chart and the UI draft together. The agent then builds the real thing.",
-    "approved": "Approved. The agent builds it."
+    "approveAboutChart": "Approves the chart. The agent then builds it.",
+    "approved": "Approved. The agent builds it.",
+    "approvedBy": "Approved by {{name}}, {{when}}",
+    "neverApproved": "Never approved"
+  },
+  "projectMap": {
+    "title": "Project map",
+    "about": "Where the pages, shared parts, styles and texts are, and how the preview starts. An agent that makes a UI draft reads it instead of searching. Agents write and correct it.",
+    "empty": "No map yet. The first agent that makes a UI draft writes it, or you can.",
+    "placeholder": "Pages: src/routes, one file per page",
+    "discard": "Your changes to the map are not saved."
   }
 }

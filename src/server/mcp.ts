@@ -1361,7 +1361,11 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
           z.union([
             z.string().max(1_000),
             z.object({
-              id: z.string().max(40).optional().describe('the box as get_chart gave it; left out on a new one'),
+              id: z
+                .string()
+                .max(40)
+                .optional()
+                .describe('the box as get_chart gave it; left out on a new one'),
               title: z.string().max(1_000),
               no: z
                 .union([
@@ -1374,7 +1378,9 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
           ]),
         )
         .max(200)
-        .describe('top to bottom, each a title or {id?, title, no?}; the first is the start, the last the end'),
+        .describe(
+          'top to bottom, each a title or {id?, title, no?}; the first is the start, the last the end',
+        ),
       version: z.number().int().optional().describe('the version you read; left out on the first chart'),
       screen: z
         .boolean()
@@ -1419,7 +1425,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   )
   tool(
     'set_project_map',
-    'Write the project\'s map, or correct it when it is wrong: the whole page, at most 4000 characters, paths and names only. was is the updatedAt of the map you read (left out on the first): a map changed since is not replaced.',
+    "Write the project's map, or correct it when it is wrong: the whole page, at most 4000 characters, paths and names only. was is the updatedAt of the map you read (left out on the first): a map changed since is not replaced.",
     {
       projectId: z.number().int(),
       body: z.string().max(100_000),

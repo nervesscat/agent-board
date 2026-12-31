@@ -1,3 +1,5 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import {
   ArrowDown,
   ArrowUp,
@@ -16,86 +18,251 @@ import {
 } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { InfoTip } from '#/components/InfoTip'
+import { Pressed, previewActive } from '#/components/Preview'
 import { TrashIcon } from '#/components/TrashIcon'
 import { Arrowhead, Edge } from '#/components/WorkflowGraph'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '#/components/ui/dialog'
 import { Tip } from '#/components/ui/tooltip'
+import { ApiError, errorMessage, post, put, type TicketFull } from '#/lib/api'
 import {
+  CHART_HASH,
   type ChartBox,
-  DRAFT_MS,
-  type DraftState,
-  EXAMPLE_CHART,
+  type ChartMark,
+  countBoxes,
+  fits,
   MAX_BOXES,
   MAX_TITLE,
-} from '#/lib/decisionChartDraft'
+} from '#/lib/decisionChart'
+import { ago } from '#/lib/format'
 import { useFlip } from '#/lib/motion'
+import { draftHref } from '#/lib/previewLinks'
+import { useAnchor } from '#/lib/reveal'
+import { wasChangedMeanwhile } from '#/lib/sharedText'
 import { cn } from '#/lib/utils'
+import type { ChartView } from '#/server/decisionCharts'
 
-const countOf = (chart: ChartBox[]) => chart.reduce((n, b) => n + (b.no ? 2 : 1), 0)
-/** A question is never the first or the last box: it needs a way in and a way on. */
-const fits = (chart: ChartBox[]) => chart.length >= 2 && !chart[0]!.no && !chart.at(-1)!.no
-const patchBox = (chart: ChartBox[], id: string, patch: Partial<ChartBox>) =>
-  chart.map((b) =>
-    b.id === id ? { ...b, ...patch } : b.no?.id === id ? { ...b, no: { ...b.no, ...patch } } : b,
-  )
-const without = (chart: ChartBox[], id: string) =>
-  chart
-    .filter((b) => b.id !== id)
-    .map((b): ChartBox => (b.no?.id === id ? { id: b.id, title: b.title, mark: b.mark } : b))
-const swapped = (chart: ChartBox[], at: number, by: number) => {
-  const next = [...chart]
-  const [box] = next.splice(at, 1)
-  next.splice(at + by, 0, box!)
-  return next
-}
-const seen = (chart: ChartBox[]) =>
-  chart.map((b) => ({ ...b, mark: undefined, no: b.no && { ...b.no, mark: undefined } }))
+/** A change of the chart, done to whatever the chart is once its turn comes; null when its box is gone by then. */
+type Edit = (chart: ChartBox[]) => ChartBox[] | null
+type Answer = { chart: ChartView }
+
+/** A box being added: on the chart, and saved once it has its name. */
+type Fresh = { id: string; after?: string; noOf?: string }
+/** What the person typed that could not be saved, for the box it was typed in. */
+type Unsaved = { id: string; title: string; now: string | null; by: string }
+
+const plain = (chart: ChartView): ChartBox[] =>
+  chart.boxes.map((b) => ({
+    id: b.id,
+    title: b.title,
+    ...(b.no ? { no: { id: b.no.id, title: b.no.title } } : {}),
+  }))
+const titled = (chart: readonly ChartBox[], id: string) =>
+  chart.flatMap((b) => (b.no ? [b, b.no] : [b])).find((b) => b.id === id)?.title
+const rename =
+  (id: string, title: string): Edit =>
+  (chart) =>
+    titled(chart, id) === undefined
+      ? null
+      : chart.map((b) =>
+          b.id === id ? { ...b, title } : b.no?.id === id ? { ...b, no: { ...b.no, title } } : b,
+        )
+const without =
+  (id: string) =>
+  (chart: ChartBox[]): ChartBox[] =>
+    chart
+      .filter((b) => b.id !== id)
+      .map((b): ChartBox => (b.no?.id === id ? { id: b.id, title: b.title } : b))
+const moved =
+  (id: string, by: number): Edit =>
+  (chart) => {
+    const at = chart.findIndex((b) => b.id === id)
+    if (at < 0 || at + by < 0 || at + by >= chart.length) return null
+    const next = [...chart]
+    const [box] = next.splice(at, 1)
+    next.splice(at + by, 0, box!)
+    return fits(next) ? next : null
+  }
+const added =
+  ({ id, after, noOf }: Fresh, title: string): Edit =>
+  (chart) => {
+    if (noOf)
+      return chart.some((b) => b.no) || !chart.some((b) => b.id === noOf)
+        ? null
+        : chart.map((b) => (b.id === noOf ? { ...b, no: { id, title } } : b))
+    const at = chart.findIndex((b) => b.id === after)
+    // Its neighbour went meanwhile: before the end, where nothing it says is lost.
+    const place = at < 0 ? chart.length - 1 : at + 1
+    return [...chart.slice(0, place), { id, title }, ...chart.slice(place)]
+  }
+const newId = () => `p${Math.random().toString(36).slice(2, 10)}`
 
 /**
- * A CLICKABLE DRAFT: the ticket's Decision chart button and its window. All of it lives in the page's memory, starts
- * from made-up data (src/lib/decisionChartDraft.ts) and is gone with a reload; no agent is asked and nothing is saved.
+ * The ticket's Decision chart: its button, and the window with the chart, its UI draft and the one Approve for both.
+ * `t.chart` is read with the ticket, so what an agent changes comes in by itself. Each change is saved as it is made
+ * and shown at once; changes are saved one after the other, each done to the chart as the board has it then.
  */
-export function DecisionChart() {
-  const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
-  const [chart, setChart] = useState(EXAMPLE_CHART)
-  const [history, setHistory] = useState<ChartBox[][]>([])
+export function DecisionChart({
+  t,
+  software,
+  closed,
+}: {
+  t: Pick<TicketFull, 'id' | 'chart' | 'workspaces'>
+  /** A project with a front end to make a UI draft in. */
+  software: boolean
+  /** Finished or archived: the chart shows what the ticket was meant to do, and stays as it is. */
+  closed: boolean
+}) {
+  const { t: tr } = useTranslation()
+  const qc = useQueryClient()
+  const navigate = useNavigate()
+  const linked = useAnchor()?.hash === CHART_HASH
+  const [open, setOpen] = useState(linked)
+  // A link to it, followed while the ticket is on the page already.
+  const [was, setWas] = useState(linked)
+  if (was !== linked) {
+    setWas(linked)
+    if (linked) setOpen(true)
+  }
+  // What the board answered to the last change, until the ticket read holds it too: it takes the change's place in the
+  // very render that drops the change, which would else be drawn twice, or not at all, for a moment.
+  const [answered, setAnswered] = useState<ChartView | null>(null)
+  const chart = answered && answered.version > (t.chart?.version ?? 0) ? answered : t.chart
+  const drawn = chart !== null && chart.version > 0
+  const url = `/api/tickets/${t.id}/chart`
+
+  const [edits, setEdits] = useState<{ n: number; edit: Edit }[]>([])
   const [selected, setSelected] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState<DraftState>('making')
-  const [approval, setApproval] = useState<'open' | 'approved' | 'again'>('open')
-  const nextId = useRef(1)
+  const [fresh, setFresh] = useState<Fresh | null>(null)
+  const [unsaved, setUnsaved] = useState<Unsaved | null>(null)
+  const nextEdit = useRef(1)
 
-  // The pretended work: the draft is ready some seconds after it was started, seen or not.
-  const started = useRef(false)
-  if (open) started.current = true
-  useEffect(() => {
-    if (!started.current || draft !== 'making') return
-    const timer = setTimeout(() => setDraft('ready'), DRAFT_MS)
-    return () => clearTimeout(timer)
-  }, [open, draft])
-
-  const reopen = () => setApproval((a) => (a === 'approved' ? 'again' : a))
-  const change = (next: ChartBox[]) => {
-    setHistory((h) => [...h, chart])
-    setChart(next)
-    reopen()
-  }
   const select = (id: string | null, edit = false) => {
     setSelected(id)
     setEditing(edit)
   }
-  const undo = () => {
-    const last = history.at(-1)
-    if (!last) return
-    setChart(last)
-    setHistory(history.slice(0, -1))
-    select(null)
-    reopen()
+
+  // What the board answered last, for the next change in the row: newer than what this render was drawn from.
+  const latest = useRef(chart)
+  if (chart && (!latest.current || chart.version >= latest.current.version)) latest.current = chart
+  const keep = (next: ChartView) => {
+    latest.current = next
+    qc.setQueriesData<TicketFull>({ queryKey: ['ticket', String(t.id)] }, (old) =>
+      old && 'lanes' in old ? { ...old, chart: next } : old,
+    )
+  }
+  /** Read again: the ticket with its stage and posts, and the lists that say what waits. */
+  const readAgain = () => {
+    void qc.invalidateQueries({ queryKey: ['summary'] })
+    return qc.invalidateQueries({ queryKey: ['ticket', String(t.id)] })
+  }
+  // One at a time and in order: a change waits for the one before it, and an approval for them all.
+  const scope = { id: `chart-${t.id}` }
+  const quiet = () => qc.cancelQueries({ queryKey: ['ticket', String(t.id)] })
+
+  const drop = (n: number) => setEdits((list) => list.filter((x) => x.n !== n))
+  const save = useMutation({
+    scope,
+    mutationFn: async ({ edit }: { n: number; edit: Edit; typed?: { id: string; title: string } }) => {
+      await quiet()
+      const now = latest.current
+      const next = edit(now ? plain(now) : [])
+      if (!next) throw new ApiError(tr('decisionChart.clash'), 409, 'changed-meanwhile')
+      return put<Answer>(url, { version: now?.version ?? 0, boxes: next })
+    },
+    onSuccess: ({ chart: next }, { n }) => {
+      setAnswered(next)
+      drop(n)
+      const first = !latest.current || latest.current.version === 0
+      const approved = latest.current?.approval.state !== next.approval.state
+      keep(next)
+      if (first || approved) void readAgain()
+    },
+    onError: async (err, { n, typed }) => {
+      const clash = wasChangedMeanwhile(err)
+      await readAgain()
+      const now = qc.getQueryData<TicketFull>(['ticket', String(t.id), false])?.chart ?? null
+      if (now) latest.current = now
+      drop(n)
+      // What was typed is never lost: it is back in its field, with what the box is called now.
+      const title = typed && now ? titled(plain(now), typed.id) : undefined
+      if (typed && title !== undefined) {
+        setUnsaved({ ...typed, now: clash ? title : null, by: now!.updatedBy })
+        select(typed.id, true)
+      }
+      if (!clash) toast.error(errorMessage(err))
+      else if (!typed || title === undefined)
+        toast.error(tr('decisionChart.clash'), typed ? { description: typed.title } : undefined)
+    },
+  })
+  const change = (edit: Edit, typed?: { id: string; title: string }) => {
+    const n = nextEdit.current++
+    setEdits((list) => [...list, { n, edit }])
+    save.mutate({ n, edit, typed })
+  }
+  /** Undo, Approve, asking for something: one press, one answer. */
+  const act = useMutation({
+    scope,
+    mutationFn: async (what: Act) => {
+      await quiet()
+      switch (what) {
+        case 'undo':
+          return post<Answer>(`${url}/undo`)
+        case 'approve':
+          return put<Answer>(`${url}/approval`, {
+            approved: true,
+            version: chart!.version,
+            draftAt: chart!.draft.at,
+          })
+        case 'withdraw':
+          return put<Answer>(`${url}/approval`, { approved: false })
+        case 'skip':
+          return post<Answer>(`${url}/skip-draft`)
+        default:
+          return post<Answer>(`${url}/ask`, { for: what })
+      }
+    },
+    onSuccess: ({ chart: next }) => keep(next),
+    onError: (err, what) =>
+      toast.error(
+        wasChangedMeanwhile(err)
+          ? tr(what === 'approve' ? 'decisionChart.lookAgain' : 'decisionChart.clash')
+          : errorMessage(err),
+      ),
+    onSettled: readAgain,
+  })
+  const busy = (what: Act) => act.isPending && act.variables === what
+
+  const saved = drawn ? plain(chart) : []
+  const settled = edits.reduce((now, { edit }) => edit(now) ?? now, saved)
+  const shown = (fresh && added(fresh, tr('decisionChart.newBox'))(settled)) || settled
+  const marks = new Map(
+    (chart?.boxes ?? []).flatMap((b) =>
+      [b, ...(b.no ? [b.no] : [])].flatMap((s): [string, ChartMark][] =>
+        s.mark && s.title === titled(settled, s.id) ? [[s.id, s.mark]] : [],
+      ),
+    ),
+  )
+  const waits = drawn && !closed && chart.approval.state !== 'approved'
+
+  const finish = (id: string, title: string, how: Done) => {
+    const mine = fresh?.id === id ? fresh : null
+    const before = titled(saved, id)
+    setFresh(null)
+    setUnsaved(null)
+    if (mine && how !== 'escape') change(added(mine, title || tr('decisionChart.newBox')))
+    else if (!mine && how !== 'escape' && title && title !== before) change(rename(id, title), { id, title })
+    if (how === 'escape') select(null)
+    else select(id)
+  }
+  const begin = (next: Fresh) => {
+    setFresh(next)
+    select(next.id, true)
   }
 
   return (
@@ -104,37 +271,57 @@ export function DecisionChart() {
       onOpenChange={(next) => {
         setOpen(next)
         if (next) return
+        if (linked) void navigate({ to: '.', search: true, hash: '', replace: true, resetScroll: false })
         // Closed: what was marked has been looked at.
-        setChart(seen)
+        if (chart && (chart.removed.length > 0 || marks.size > 0))
+          post<Answer>(`${url}/seen`, { version: chart.version })
+            .then((r) => keep(r.chart))
+            .catch(() => {})
+        setFresh(null)
+        setUnsaved(null)
         select(null)
       }}
     >
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
-        <Workflow /> {t('decisionChart.title')}
+        <Workflow /> {tr('decisionChart.title')}
+        {waits && (
+          <>
+            <span aria-hidden data-slot="chart-waits" className="size-2 rounded-full bg-amber-500" />
+            <span className="sr-only">{tr('decisionChart.waits')}</span>
+          </>
+        )}
       </DialogTrigger>
       <DialogContent
         data-testid="decision-chart"
         className="flex h-[min(52rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 max-sm:h-dvh max-sm:max-w-none max-sm:rounded-none sm:max-w-4xl"
       >
         <div className="flex min-h-12 shrink-0 items-center gap-2 border-b pr-11 pl-4">
-          <DialogTitle>{t('decisionChart.title')}</DialogTitle>
+          <DialogTitle>{tr('decisionChart.title')}</DialogTitle>
           <InfoTip
-            label={t('infoTip.about', { name: t('decisionChart.title') })}
-            text={t('decisionChart.about', { boxes: MAX_BOXES })}
+            label={tr('infoTip.about', { name: tr('decisionChart.title') })}
+            text={
+              <>
+                {tr(closed ? 'decisionChart.aboutClosed' : 'decisionChart.about', { boxes: MAX_BOXES })}
+                {drawn && (
+                  <span className="mt-1 block">
+                    {tr('decisionChart.changedBy', { name: chart.updatedBy, when: ago(chart.updatedAt) })}
+                  </span>
+                )}
+              </>
+            }
           />
-          <Tip content={t('decisionChart.pretendTip')}>
-            <Badge variant="outline" className="text-muted-foreground">
-              {t('decisionChart.pretend')}
-            </Badge>
-          </Tip>
-          {history.length > 0 && (
-            <Tip content={t('decisionChart.undo')}>
+          {drawn && !closed && (chart.canUndo || edits.length > 0) && (
+            <Tip content={tr('decisionChart.undo')}>
               <Button
                 variant="ghost"
                 size="icon-sm"
                 className="ml-auto"
-                aria-label={t('decisionChart.undo')}
-                onClick={undo}
+                aria-label={tr('decisionChart.undo')}
+                disabled={act.isPending}
+                onClick={() => {
+                  select(null)
+                  act.mutate('undo')
+                }}
               >
                 <Undo2 />
               </Button>
@@ -142,125 +329,273 @@ export function DecisionChart() {
           )}
         </div>
 
-        <div className="relative min-h-0 flex-1">
-          <div className="h-full overflow-y-auto overscroll-contain bg-muted/30 px-2 py-5">
-            <Chart
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/30 px-2 py-5">
+          {shown.length === 0 ? (
+            <NoChart
               chart={chart}
-              full={countOf(chart) >= MAX_BOXES}
-              selected={selected}
-              editing={editing}
-              onSelect={select}
-              onChange={change}
-              newId={() => `box-${nextId.current++}`}
+              closed={closed}
+              busy={act.isPending || save.isPending}
+              onAsk={() => act.mutate('chart')}
+              onDraw={() =>
+                change(() => [
+                  { id: newId(), title: tr('decisionChart.firstBox') },
+                  { id: newId(), title: tr('decisionChart.lastBox') },
+                ])
+              }
             />
-            <TryState state={draft} onState={setDraft} />
-          </div>
+          ) : (
+            <>
+              {drawn && chart.removed.length > 0 && (
+                <ul className="mx-auto mb-5 w-full max-w-2xl space-y-1 px-6 text-center text-xs text-muted-foreground">
+                  {chart.removed.map((r) => (
+                    <li key={`${r.version}:${r.title}`} className="wrap-anywhere">
+                      {tr('decisionChart.removedBy', { name: r.by })} <del>{r.title}</del>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Chart
+                chart={shown}
+                marks={marks}
+                fixed={closed}
+                full={countBoxes(shown) >= MAX_BOXES}
+                selected={selected}
+                editing={editing}
+                unsaved={unsaved}
+                onSelect={select}
+                onChange={change}
+                onBegin={begin}
+                onDone={finish}
+              />
+            </>
+          )}
         </div>
 
-        <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t bg-muted/50 px-4 py-2.5">
-          <DraftStatus state={draft} onRetry={() => setDraft('making')} />
-          <div className="ml-auto flex min-w-0 items-center gap-2">
-            {approval === 'approved' ? (
-              <>
-                <p role="status" className="flex min-w-0 items-center gap-1.5 font-medium">
-                  <CircleCheck
-                    className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-                    aria-hidden
-                  />
-                  {t('decisionChart.approved')}
-                </p>
-                <Button variant="outline" onClick={() => setApproval('open')}>
-                  <Undo2 /> {t('decisionChart.undo')}
-                </Button>
-              </>
-            ) : (
-              <>
-                <p role="status" className="min-w-0 text-xs text-muted-foreground empty:hidden">
-                  {approval === 'again' && t('decisionChart.again')}
-                </p>
-                <InfoTip
-                  label={t('infoTip.about', { name: t('decisionChart.approve') })}
-                  text={t('decisionChart.approveAbout')}
-                />
-                <Button disabled={draft !== 'ready'} onClick={() => setApproval('approved')}>
-                  {t('decisionChart.approve')}
-                </Button>
-              </>
+        {drawn && (
+          <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t bg-muted/50 px-4 py-2.5">
+            {(software || chart.screen) && (
+              <DraftStatus
+                chart={chart}
+                workspaces={t.workspaces}
+                closed={closed}
+                busy={busy}
+                pending={act.isPending}
+                onAct={(what) => act.mutate(what)}
+                onStarted={readAgain}
+              />
             )}
+            <div className="ml-auto flex min-w-0 items-center gap-2">
+              {chart.approval.state === 'approved' && edits.length === 0 ? (
+                <>
+                  <p role="status" className="flex min-w-0 items-center gap-1.5 font-medium">
+                    <CircleCheck
+                      className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                      aria-hidden
+                    />
+                    {closed
+                      ? tr('decisionChart.approvedBy', {
+                          name: chart.approval.by,
+                          when: ago(chart.approval.at!),
+                        })
+                      : tr('decisionChart.approved')}
+                  </p>
+                  {!closed && (
+                    <Button variant="outline" disabled={act.isPending} onClick={() => act.mutate('withdraw')}>
+                      <Pressed busy={busy('withdraw')} icon={Undo2} /> {tr('decisionChart.undo')}
+                    </Button>
+                  )}
+                </>
+              ) : closed ? (
+                <p className="text-muted-foreground">{tr('decisionChart.neverApproved')}</p>
+              ) : (
+                <>
+                  <p role="status" className="min-w-0 text-xs text-muted-foreground empty:hidden">
+                    {chart.approval.state !== 'open' && tr('decisionChart.again')}
+                  </p>
+                  <InfoTip
+                    label={tr('infoTip.about', { name: tr('decisionChart.approve') })}
+                    text={tr(chart.screen ? 'decisionChart.approveAbout' : 'decisionChart.approveAboutChart')}
+                  />
+                  <Button
+                    disabled={
+                      (chart.screen && chart.draft.state !== 'ready') || edits.length > 0 || act.isPending
+                    }
+                    onClick={() => {
+                      select(null)
+                      act.mutate('approve')
+                    }}
+                  >
+                    {busy('approve') && <Loader2 className="animate-spin" />} {tr('decisionChart.approve')}
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </DialogContent>
     </Dialog>
   )
 }
 
-/** The UI draft: what it is doing, and its link once there is one. */
-function DraftStatus({ state, onRetry }: { state: DraftState; onRetry: () => void }) {
+type Act = 'undo' | 'approve' | 'withdraw' | 'skip' | 'chart' | 'draft'
+type Done = 'enter' | 'escape' | 'blur'
+
+/** No chart yet: what goes here, and the two ways to one. Asked for: that an agent is on it. */
+function NoChart({
+  chart,
+  closed,
+  busy,
+  onAsk,
+  onDraw,
+}: {
+  chart: ChartView | null
+  closed: boolean
+  busy: boolean
+  onAsk: () => void
+  onDraw: () => void
+}) {
   const { t } = useTranslation()
+  const asked = chart?.asked
+  const waiting = asked && !asked.silent
   return (
-    <section aria-label={t('decisionChart.uiDraft')} className="flex min-h-8 min-w-0 items-center gap-2">
-      {state === 'making' ? (
-        <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />
-      ) : state === 'ready' ? (
-        <MonitorSmartphone className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
-      ) : (
-        <CircleAlert className="size-4 shrink-0 text-destructive" aria-hidden />
-      )}
-      <p role="status" className="min-w-0 font-medium">
-        {t(`decisionChart.draft.${state}`)}
-        {state === 'failed' && (
-          <span className="block text-xs font-normal text-muted-foreground">
-            {t('decisionChart.draft.why')}
-          </span>
-        )}
+    <div
+      data-slot="empty"
+      className="motion-arrive mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground"
+    >
+      <p role="status" className="flex items-center gap-2 wrap-anywhere">
+        {waiting && <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />}
+        {closed
+          ? t('decisionChart.none')
+          : waiting
+            ? t('decisionChart.asked')
+            : asked
+              ? t('decisionChart.silent')
+              : chart?.askError
+                ? t('decisionChart.notStarted', { reason: chart.askError })
+                : t('decisionChart.empty')}
       </p>
-      {state === 'making' && (
-        <InfoTip
-          label={t('infoTip.about', { name: t('decisionChart.uiDraft') })}
-          text={t('decisionChart.draft.makingAbout')}
-        />
+      {!closed && !waiting && (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Button disabled={busy} onClick={onAsk}>
+            {t(asked || chart?.askError ? 'decisionChart.askAgain' : 'decisionChart.ask')}
+          </Button>
+          <Button variant="outline" disabled={busy} onClick={onDraw}>
+            {t('decisionChart.draw')}
+          </Button>
+        </div>
       )}
-      {state === 'ready' && (
-        // The draft of this very ticket is the page it is on.
-        <a
-          href={window.location.href}
-          target="_blank"
-          rel="noreferrer"
-          className={buttonVariants({ variant: 'outline' })}
-        >
-          <ExternalLink /> {t('decisionChart.draft.open')}
-        </a>
-      )}
-      {state === 'failed' && (
-        <Button variant="outline" onClick={onRetry}>
-          <RotateCcw /> {t('decisionChart.draft.retry')}
-        </Button>
-      )}
-    </section>
+    </div>
   )
 }
 
-/**
- * Only in this draft: the real window has one state at a time and no such row. In the corner beside the chart, or below
- * it where there is no room beside.
- */
-function TryState({ state, onState }: { state: DraftState; onState: (state: DraftState) => void }) {
+/** The UI draft: what it is doing, its link once there is one, and the way on when there is none. */
+function DraftStatus({
+  chart,
+  workspaces,
+  closed,
+  busy,
+  pending,
+  onAct,
+  onStarted,
+}: {
+  chart: ChartView
+  workspaces: TicketFull['workspaces']
+  closed: boolean
+  busy: (what: Act) => boolean
+  pending: boolean
+  onAct: (what: Act) => void
+  onStarted: () => Promise<unknown>
+}) {
   const { t } = useTranslation()
+  const { draft, asked, askError } = chart
+  // The ticket's preview: the one that runs, else the one that could.
+  const place =
+    workspaces.find((w) => previewActive(w.managedPreview)) ??
+    workspaces.find((w) => w.managedPreview ?? w.previewUrl)
+  const run = place?.managedPreview ?? null
+  const start = useMutation({
+    mutationFn: () => post(`/api/workspaces/${place!.id}/preview/start`),
+    onSuccess: onStarted,
+    onError: (err) => toast.error(errorMessage(err)),
+  })
+  const waiting = asked?.for === 'draft' && !asked.silent
+  const state = !chart.screen
+    ? 'left'
+    : waiting
+      ? 'asked'
+      : draft.state === 'making' && draft.silent
+        ? 'silent'
+        : draft.state === 'none' && askError
+          ? 'failed'
+          : draft.state
+  const reason = state === 'failed' ? draft.reason || askError : ''
+  const href = state === 'ready' ? draftHref(run, place?.previewUrl, draft.page) : null
+  const starting = previewActive(run) && run!.status !== 'running'
+  // Finished, or gone without: only a draft that can still be opened is worth a word.
+  if (closed && !href) return null
   return (
-    <div className="mx-auto mt-6 flex w-fit flex-wrap items-center gap-1 rounded-lg border border-dashed px-2 py-1 text-xs text-muted-foreground lg:absolute lg:bottom-3 lg:left-3 lg:mt-0 lg:flex-col lg:items-start">
-      <span>{t('decisionChart.draft.show')}</span>
-      {(['making', 'ready', 'failed'] as const).map((s) => (
+    <section aria-label={t('decisionChart.uiDraft')} className="flex min-h-8 min-w-0 items-center gap-2">
+      {state === 'making' || state === 'asked' ? (
+        <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />
+      ) : state === 'failed' || state === 'silent' ? (
+        <CircleAlert className="size-4 shrink-0 text-destructive" aria-hidden />
+      ) : (
+        <MonitorSmartphone
+          className={cn(
+            'size-4 shrink-0',
+            state === 'ready' ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground',
+          )}
+          aria-hidden
+        />
+      )}
+      <p role="status" className={cn('min-w-0', state === 'left' ? 'text-muted-foreground' : 'font-medium')}>
+        {t(`decisionChart.draft.${state}`)}
+        {reason && <span className="block text-xs font-normal text-muted-foreground">{reason}</span>}
+      </p>
+      {(state === 'making' || state === 'none' || state === 'asked') && (
+        <InfoTip
+          label={t('infoTip.about', { name: t('decisionChart.uiDraft') })}
+          text={t(state === 'making' ? 'decisionChart.draft.makingAbout' : 'decisionChart.draft.noneAbout')}
+        />
+      )}
+      {href ? (
+        <a href={href} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'outline' })}>
+          <ExternalLink /> {t('decisionChart.draft.open')}
+        </a>
+      ) : (
+        // The board stopped its preview meanwhile (it does when it restarts): one press brings it back.
+        state === 'ready' &&
+        place && (
+          <Button variant="outline" disabled={starting || start.isPending} onClick={() => start.mutate()}>
+            <Pressed busy={starting || start.isPending} icon={Play} />{' '}
+            {t(starting ? 'decisionChart.draft.starting' : 'decisionChart.draft.start')}
+          </Button>
+        )
+      )}
+      {!closed && (state === 'failed' || state === 'silent' || state === 'none' || state === 'left') && (
         <Button
-          key={s}
-          size="xs"
-          variant={s === state ? 'secondary' : 'ghost'}
-          aria-pressed={s === state}
-          onClick={() => onState(s)}
+          variant={state === 'left' ? 'ghost' : 'outline'}
+          disabled={pending}
+          onClick={() => onAct('draft')}
         >
-          {t(`decisionChart.draft.pick.${s}`)}
+          {state === 'failed' || state === 'silent' ? (
+            <Pressed busy={busy('draft')} icon={RotateCcw} />
+          ) : (
+            busy('draft') && <Loader2 className="animate-spin" />
+          )}{' '}
+          {t(
+            state === 'failed' || state === 'silent'
+              ? 'decisionChart.draft.retry'
+              : 'decisionChart.draft.ask',
+          )}
         </Button>
-      ))}
-    </div>
+      )}
+      {!closed && (state === 'failed' || state === 'silent' || state === 'none') && (
+        <Button variant="ghost" disabled={pending} onClick={() => onAct('skip')}>
+          {t('decisionChart.draft.skip')}
+        </Button>
+      )}
+    </section>
   )
 }
 
@@ -269,54 +604,67 @@ const BACK = 'pointer-events-none absolute right-2 w-4 border-muted-foreground/7
 
 function Chart({
   chart,
+  marks,
+  fixed,
   full,
   selected,
   editing,
+  unsaved,
   onSelect,
   onChange,
-  newId,
+  onBegin,
+  onDone,
 }: {
   chart: ChartBox[]
+  marks: ReadonlyMap<string, ChartMark>
+  /** Only to read. */
+  fixed: boolean
   full: boolean
   selected: string | null
   editing: boolean
+  unsaved: Unsaved | null
   onSelect: (id: string | null, edit?: boolean) => void
-  onChange: (next: ChartBox[]) => void
-  newId: () => string
+  onChange: (edit: Edit) => void
+  onBegin: (box: Fresh) => void
+  onDone: (id: string, title: string, how: Done) => void
 }) {
   const { t } = useTranslation()
   const root = useRef<HTMLOListElement>(null)
-  useFlip(root, chart.map((b) => b.id).join())
+  const order = chart.map((b) => b.id).join()
+  useFlip(root, order)
 
   // A moved box is put back in the page, which drops its focus: the arrow that moved it keeps it.
-  const moved = useRef<string | null>(null)
+  const pressed = useRef<string | null>(null)
   useEffect(() => {
-    if (!moved.current) return
-    const button = root.current?.querySelector<HTMLElement>(`[data-tool="${moved.current}"]:not(:disabled)`)
+    if (!pressed.current) return
+    const button = root.current?.querySelector<HTMLElement>(`[data-tool="${pressed.current}"]:not(:disabled)`)
     ;(button ?? root.current?.querySelector<HTMLElement>('[data-tool]:not(:disabled)'))?.focus()
-    moved.current = null
-  }, [chart])
+    pressed.current = null
+  }, [order])
 
   const shared = (box: ChartBox) => ({
     box,
+    mark: marks.get(box.id),
+    fixed,
     selected: selected === box.id,
     editing: editing && selected === box.id,
+    unsaved: unsaved?.id === box.id ? unsaved : null,
     onSelect,
-    onRename: (title: string) => onChange(patchBox(chart, box.id, { title, mark: undefined })),
+    onDone: (title: string, how: Done) => onDone(box.id, title, how),
   })
   const remove = (id: string) => {
     onSelect(null)
-    onChange(without(chart, id))
+    onChange((now) => (fits(without(id)(now)) ? without(id)(now) : null))
   }
 
   return (
     <ol ref={root} aria-label={t('decisionChart.title')} className="mx-auto flex w-full max-w-2xl flex-col">
       {chart.map((box, i) => {
         const next = chart[i + 1]
-        const canMove = (by: number) => i + by >= 0 && i + by < chart.length && fits(swapped(chart, i, by))
+        const canMove = (by: number) => moved(box.id, by)(chart) !== null
         const move = (by: number, tool: string) => {
-          moved.current = tool
-          onChange(swapped(chart, i, by))
+          pressed.current = tool
+          onChange(moved(box.id, by))
         }
         return (
           <li key={box.id} data-flip={box.id}>
@@ -346,12 +694,7 @@ function Chart({
                       name="add"
                       label={full ? t('decisionChart.full', { boxes: MAX_BOXES }) : t('decisionChart.add')}
                       disabled={full}
-                      onClick={() => {
-                        const id = newId()
-                        const added = { id, title: t('decisionChart.newBox') }
-                        onChange([...chart.slice(0, i + 1), added, ...chart.slice(i + 1)])
-                        onSelect(id, true)
-                      }}
+                      onClick={() => onBegin({ id: newId(), after: box.id })}
                     >
                       <Plus />
                     </Tool>
@@ -360,13 +703,7 @@ function Chart({
                         name="split"
                         label={t('decisionChart.split')}
                         disabled={full}
-                        onClick={() =>
-                          onChange(
-                            patchBox(chart, box.id, {
-                              no: { id: newId(), title: t('decisionChart.newBox') },
-                            }),
-                          )
-                        }
+                        onClick={() => onBegin({ id: newId(), noOf: box.id })}
                       >
                         <Split className="rotate-180" />
                       </Tool>
@@ -374,7 +711,7 @@ function Chart({
                     <Tool
                       name="remove"
                       label={t('decisionChart.remove')}
-                      disabled={!fits(without(chart, box.id))}
+                      disabled={!fits(without(box.id)(chart))}
                       onClick={() => remove(box.id)}
                     >
                       <TrashIcon />
@@ -486,22 +823,30 @@ const LOOK = {
   end: 'rounded-3xl border-primary bg-primary text-primary-foreground',
 }
 
+const FACE = 'flex min-h-11 w-full items-center justify-center gap-2 px-4 py-2 leading-snug'
+
 /** One box: its title. A click selects it and opens the title for a new name, with what else can be done to it below. */
 function Box({
   box,
+  mark,
   look,
+  fixed,
   selected,
   editing,
+  unsaved,
   onSelect,
-  onRename,
+  onDone,
   tools,
 }: {
   box: ChartBox
+  mark?: ChartMark
   look: keyof typeof LOOK
+  fixed: boolean
   selected: boolean
   editing: boolean
+  unsaved: Unsaved | null
   onSelect: (id: string | null, edit?: boolean) => void
-  onRename: (title: string) => void
+  onDone: (title: string, how: Done) => void
   tools: ReactNode
 }) {
   const { t } = useTranslation()
@@ -515,45 +860,66 @@ function Box({
   }, [editing])
   const Icon = look === 'start' ? Play : look === 'end' ? Flag : null
   // Being changed, the end is a plain box: the field and the tools read on the card's own colours.
-  const plain = look === 'end' && selected
+  const onCard = look === 'end' && selected
+  const said =
+    mark &&
+    (mark.was
+      ? t('decisionChart.markWas', { name: mark.by, title: mark.was })
+      : t('decisionChart.markBy', { name: mark.by }))
+  const face = (
+    <>
+      {Icon && <Icon className="size-4 shrink-0" aria-hidden />}
+      {(look === 'start' || look === 'end') && <span className="sr-only">{t(`decisionChart.${look}`)}</span>}
+      <span className="min-w-0 wrap-anywhere">{box.title}</span>
+      {mark && <span className="sr-only">{`${t(`decisionChart.mark.${mark.kind}`)}. ${said}`}</span>}
+    </>
+  )
   return (
     <div
       data-box={box.id}
       className={cn(
         'relative border bg-card text-center text-sm font-medium shadow-xs transition-colors',
         LOOK[look],
-        plain && 'bg-card text-foreground',
+        onCard && 'bg-card text-foreground',
         selected && 'border-solid border-ring ring-3 ring-ring/50',
       )}
     >
-      {box.mark && (
-        <Badge className="absolute -top-2.5 right-3 z-[2] bg-amber-500 text-black">
-          {t(`decisionChart.mark.${box.mark}`)}
-        </Badge>
+      {mark && (
+        <Tip content={said}>
+          <Badge className="absolute -top-2.5 right-3 z-[2] bg-amber-500 text-black">
+            {t(`decisionChart.mark.${mark.kind}`)}
+          </Badge>
+        </Tip>
       )}
       {editing ? (
         <TitleField
-          title={box.title}
+          key={unsaved?.title}
+          title={unsaved?.title ?? box.title}
+          note={
+            unsaved &&
+            (unsaved.now === null
+              ? t('decisionChart.notSaved')
+              : t('decisionChart.renamed', { name: unsaved.by, title: unsaved.now }))
+          }
           onDone={(title, how) => {
-            if (title && title !== box.title) onRename(title)
             back.current = how !== 'blur'
-            if (how === 'escape') onSelect(null)
-            else onSelect(box.id)
+            onDone(title, how)
           }}
         />
+      ) : fixed ? (
+        <p className={FACE}>{face}</p>
       ) : (
         <button
           ref={button}
           type="button"
           aria-pressed={selected}
           onClick={() => onSelect(box.id, true)}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[inherit] px-4 py-2 leading-snug outline-none hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          {Icon && <Icon className="size-4 shrink-0" aria-hidden />}
-          {(look === 'start' || look === 'end') && (
-            <span className="sr-only">{t(`decisionChart.${look}`)}</span>
+          className={cn(
+            FACE,
+            'rounded-[inherit] outline-none hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50',
           )}
-          <span className="min-w-0 wrap-anywhere">{box.title}</span>
+        >
+          {face}
         </button>
       )}
       {selected && <div className="motion-fade flex justify-center gap-1 px-1 pb-1.5">{tools}</div>}
@@ -563,10 +929,13 @@ function Box({
 
 function TitleField({
   title,
+  note,
   onDone,
 }: {
   title: string
-  onDone: (title: string, how: 'enter' | 'escape' | 'blur') => void
+  /** Why the title is still here: it was not saved. */
+  note: string | null
+  onDone: (title: string, how: Done) => void
 }) {
   const { t } = useTranslation()
   const [text, setText] = useState(title)
@@ -576,33 +945,43 @@ function TitleField({
     field.current?.focus()
     field.current?.select()
   }, [])
-  const finish = (how: 'enter' | 'escape' | 'blur') => {
+  const finish = (how: Done) => {
     if (done.current) return
     done.current = true
     onDone(how === 'escape' ? title : text.trim(), how)
   }
   return (
-    <textarea
-      ref={field}
-      rows={1}
-      maxLength={MAX_TITLE}
-      aria-label={t('decisionChart.name')}
-      value={text}
-      onChange={(e) => setText(e.target.value.replace(/\n/g, ' '))}
-      onBlur={() => finish('blur')}
-      onKeyDown={(e) => {
-        if (e.nativeEvent.isComposing) return
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          finish('enter')
-        } else if (e.key === 'Escape') {
-          // Leaves the field, not the window.
-          e.preventDefault()
-          e.stopPropagation()
-          finish('escape')
-        }
-      }}
-      className="block field-sizing-content min-h-11 w-full resize-none bg-transparent px-4 py-3 text-center leading-snug outline-none focus-visible:ring-0 max-sm:text-base"
-    />
+    <>
+      <textarea
+        ref={field}
+        rows={1}
+        maxLength={MAX_TITLE}
+        aria-label={t('decisionChart.name')}
+        value={text}
+        onChange={(e) => setText(e.target.value.replace(/\n/g, ' '))}
+        onBlur={() => finish('blur')}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            finish('enter')
+          } else if (e.key === 'Escape') {
+            // Leaves the field, not the window.
+            e.preventDefault()
+            e.stopPropagation()
+            finish('escape')
+          }
+        }}
+        className="block field-sizing-content min-h-11 w-full resize-none bg-transparent px-4 py-3 text-center leading-snug outline-none focus-visible:ring-0 max-sm:text-base"
+      />
+      {note && (
+        <p
+          role="alert"
+          className="px-4 pb-2 text-xs font-normal text-amber-700 wrap-anywhere dark:text-amber-400"
+        >
+          {note}
+        </p>
+      )}
+    </>
   )
 }

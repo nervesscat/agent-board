@@ -38,7 +38,10 @@ export function setProjectMap(
   const before = rowOf(projectId)
   const body = input.body.replace(/\r\n/g, '\n').trim()
   if (body.length > MAX_MAP)
-    throw new HttpError(400, `the map is at most ${MAX_MAP} characters: keep the paths, drop the explanations`)
+    throw new HttpError(
+      400,
+      `the map is at most ${MAX_MAP} characters: keep the paths, drop the explanations`,
+    )
   if (before?.body === body) return getProjectMap(projectId)
   if (before && input.was !== before.updatedAt)
     throw new HttpError(

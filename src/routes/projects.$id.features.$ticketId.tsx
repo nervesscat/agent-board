@@ -782,7 +782,15 @@ const TicketView = memo(function TicketView({
               className="min-w-0"
             />
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <DecisionChart key={t.id} />
+              {/* A lane is part of its ticket's chart, and a PR's ticket is made from work already done. */}
+              {!t.parentId && !t.prId && (
+                <DecisionChart
+                  key={`chart-${t.id}`}
+                  t={t}
+                  software={gitSide}
+                  closed={!!t.archivedAt || isClosed(kind)}
+                />
+              )}
               <div className="flex items-center gap-1.5">
                 {/* On a phone the header stays on screen over the page: this word would cost it a row. */}
                 <Label

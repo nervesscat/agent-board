@@ -5,7 +5,11 @@ import { MAX_MAP } from './projectMap'
 export const STEP_JOBS = ['chart', 'ui-draft', 'project-map'] as const
 export type StepJob = (typeof STEP_JOBS)[number]
 
-const files = import.meta.glob<string>('./skill/steps/*.md', { query: '?raw', import: 'default', eager: true })
+const files = import.meta.glob<string>('./skill/steps/*.md', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+})
 
 export function jobSteps(job: StepJob): string {
   const text = files[`./skill/steps/${job}.md`]

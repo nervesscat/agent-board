@@ -1061,7 +1061,7 @@ function chartRules(chart: WorkflowChart | null): string[] {
     chart.lines,
     '',
     chart.approved
-      ? `The result is checked against this chart: every step in it works, and it goes with every brief as the person's own words. Ask nothing it answers.${chart.draft ? " Build on the same branch, from the UI draft the person approved with it: keep its look and behaviour, take out its made-up data." : ''}`
+      ? `The result is checked against this chart: every step in it works, and it goes with every brief as the person's own words. Ask nothing it answers.${chart.draft ? ' Build on the same branch, from the UI draft the person approved with it: keep its look and behaviour, take out its made-up data.' : ''}`
       : 'It is not approved as it stands, and this ticket is already being built: go on with what it leaves unchanged (`get_chart`: sinceApproval says what changed), and leave the changed part until the person approves it.',
     '',
   ]

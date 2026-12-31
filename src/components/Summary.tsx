@@ -40,6 +40,7 @@ import { cn } from 'cn'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { stallFor } from '#/components/StallLine'
+import { CHART_HASH } from '#/lib/decisionChart'
 import { WorkLine, WorkMark } from '#/components/WorkStatus'
 import { timelineFromActivity, stallStage } from '#/lib/activityTimeline'
 import { threadAnchor } from '#/lib/anchors'
@@ -472,6 +473,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
     instructionChanges,
     workflowChanges,
     stalled,
+    charts,
     total,
   } = p.needsYou
   const pid = String(p.project.id)
@@ -523,6 +525,36 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     {d.prTicket ? d.ticketTitle : `#${d.ticketId} ${d.ticketTitle}`}
                   </span>
                   <When at={d.createdAt} by={d.author} />
+                </>
+              }
+            />
+          ))}
+          {charts.map((c) => (
+            <Row
+              key={`c${c.ticketId}`}
+              icon={<Workflow className="text-amber-600 dark:text-amber-400" />}
+              title={
+                <Link
+                  to="/projects/$id/features/$ticketId"
+                  params={{ id: pid, ticketId: String(c.ticketId) }}
+                  hash={CHART_HASH}
+                  className="hover:underline"
+                >
+                  {tr(
+                    !c.ready
+                      ? 'overview.needsYou.chartRead'
+                      : c.again
+                        ? 'overview.needsYou.chartAgain'
+                        : 'overview.needsYou.chartApprove',
+                  )}
+                </Link>
+              }
+              meta={
+                <>
+                  <span className="truncate">
+                    #{c.ticketId} {c.ticketTitle}
+                  </span>
+                  <When at={c.at} />
                 </>
               }
             />

@@ -60,7 +60,13 @@ describe('two changes at once', () => {
   it('keeps both when they touch different boxes', () => {
     const mine = chart('Ask it', 'Draw=Sketch it', 'Read it', 'Build it')
     const theirs = chart('Ask it', 'Draw it', 'Check it', 'Read it', 'Build=Make it')
-    expect(titles(merged(base, mine, theirs))).toEqual(['Ask it', 'Sketch it', 'Check it', 'Read it', 'Make it'])
+    expect(titles(merged(base, mine, theirs))).toEqual([
+      'Ask it',
+      'Sketch it',
+      'Check it',
+      'Read it',
+      'Make it',
+    ])
   })
 
   it('keeps both added boxes, one added first and one last too', () => {
@@ -149,6 +155,16 @@ describe('the marks', () => {
     expect(Object.keys(marksAfter(marks, one, mine, person(3)).boxes)).toEqual(['Build'])
   })
 
+  it('keeps the mark of a box the person moved another one past', () => {
+    const one = chart('Ask it', 'Draw=Sketch it', 'Read it', 'Build it')
+    const marks = marksAfter(NO_MARKS, base, one, agent(2))
+    for (const order of [
+      ['Draw=Sketch it', 'Ask it', 'Read it', 'Build it'],
+      ['Ask it', 'Read it', 'Draw=Sketch it', 'Build it'],
+    ])
+      expect(marksAfter(marks, one, chart(...order), person(3))).toEqual(marks)
+  })
+
   it('clears what was there when the person looked, not what came after', () => {
     const one = chart('Ask it', 'Draw=Sketch it', 'Read it', 'Build it')
     const two = chart('Ask it', 'Draw=Sketch it', 'Read=Look at it', 'Build it')
@@ -166,7 +182,9 @@ describe('a chart in words', () => {
 
   it('says what differs between two', () => {
     const to = chart('Ask it', 'Read=Look at it', 'Check it', 'Build it')
-    expect(chartDifference(base, to)).toBe('- Changed: Read it → Look at it\n- New: Check it\n- Removed: Draw it')
+    expect(chartDifference(base, to)).toBe(
+      '- Changed: Read it → Look at it\n- New: Check it\n- Removed: Draw it',
+    )
     expect(chartDifference(base, base)).toBe('')
     expect(sameChart(base, structuredClone(base))).toBe(true)
   })

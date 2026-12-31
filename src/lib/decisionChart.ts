@@ -12,6 +12,9 @@ export const MAX_BOXES = 10
 export const MIN_BOXES = 2
 export const MAX_TITLE = 50
 
+/** The window's place in the ticket page's address: a link to it opens it, and a reload keeps it open. */
+export const CHART_HASH = 'decision-chart'
+
 /** What an agent did to a box since the person last looked. `was`: the title it had; absent when it was moved. */
 export type ChartMark = { kind: 'new' | 'changed'; by: string; was?: string; version: number }
 /** The marks by box id, and the boxes an agent took out since the person last looked. */
@@ -62,7 +65,7 @@ export function chartProblem(chart: readonly ChartBox[]): string | null {
 
 /** The ids of `a` and `b` that kept their order between the two: the longest run of them both have in one order. */
 function inOrder(a: readonly string[], b: readonly string[]): Set<string> {
-  const best = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0))
+  const best = Array.from({ length: a.length + 1 }, () => Array.from({ length: b.length + 1 }, () => 0))
   for (let i = a.length - 1; i >= 0; i--)
     for (let j = b.length - 1; j >= 0; j--)
       best[i]![j] = a[i] === b[j] ? best[i + 1]![j + 1]! + 1 : Math.max(best[i + 1]![j]!, best[i]![j + 1]!)
@@ -158,7 +161,16 @@ export function mergeCharts(
 
 /** The steps of a chart by id, a No side among them. */
 const stepsOf = (chart: readonly ChartBox[]) =>
-  new Map(chart.flatMap((b): [string, ChartStep][] => (b.no ? [[b.id, b], [b.no.id, b.no]] : [[b.id, b]])))
+  new Map(
+    chart.flatMap((b): [string, ChartStep][] =>
+      b.no
+        ? [
+            [b.id, b],
+            [b.no.id, b.no],
+          ]
+        : [[b.id, b]],
+    ),
+  )
 
 /**
  * The marks after a change from `before` to `after`. An agent's change marks what it touched; the person's own clears
@@ -177,7 +189,8 @@ export function marksAfter(
   for (const [id, step] of now) {
     const had = old.get(id)
     const mark = marks.boxes[id]
-    if (had && had.title === step.title && !moved.has(id)) {
+    // Of two boxes that changed places either may count as the moved one: a person's move clears no mark.
+    if (had && had.title === step.title && !(change.agent && moved.has(id))) {
       if (mark) boxes[id] = mark
       continue
     }
@@ -208,7 +221,10 @@ export const marksSeen = (marks: ChartMarks, version: number): ChartMarks => ({
 /** A chart as the numbered lines an agent reads. */
 export function chartLines(chart: readonly ChartBox[]): string {
   return chart
-    .map((b, i) => `${i + 1}. ${b.title}${b.no ? ` No: ${b.no.title}, then back to the question. Yes: go on.` : ''}`)
+    .map(
+      (b, i) =>
+        `${i + 1}. ${b.title}${b.no ? ` No: ${b.no.title}, then back to the question. Yes: go on.` : ''}`,
+    )
     .join('\n')
 }
 
