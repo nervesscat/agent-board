@@ -163,6 +163,8 @@ export function RepoDialog({
             <div className="flex gap-2">
               <Input
                 id="path"
+                // The project is known already: the path is what a new one is about.
+                autoFocus={!repo && !isNew}
                 value={repoPath}
                 onChange={(e) => setRepoPath(e.target.value)}
                 placeholder={t('repoDialog.pathPlaceholder')}
