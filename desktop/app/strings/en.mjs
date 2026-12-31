@@ -41,7 +41,7 @@ export default {
   didNotAnswer: 'It did not answer on {{url}} within a minute.',
   unreachableHeading: 'The board at <code>{{address}}</code> cannot be reached.',
   unreachableBody:
-    'The board runs on another machine: check that this one is online and that the board is running there. The app tries again by itself, and {{retry}} tries at once.',
+    'The board runs on another machine: check that this one is online and that the board is running there. The app tries again by itself.',
   updateAvailable: '{{name}} {{version}} is available',
   updateNotifyLocal: 'Open it to see what changed, and install it from Settings, Updates.',
   updateNotifyDownload:

@@ -40,7 +40,7 @@ export default {
   didNotAnswer: 'Tidak menjawab di {{url}} dalam satu menit.',
   unreachableHeading: 'Papan di <code>{{address}}</code> tidak bisa dijangkau.',
   unreachableBody:
-    'Papan berjalan di mesin lain: pastikan mesin ini daring dan papan berjalan di sana. Aplikasi mencoba lagi sendiri, dan {{retry}} mencoba seketika.',
+    'Papan berjalan di mesin lain: pastikan mesin ini daring dan papan berjalan di sana. Aplikasi mencoba lagi sendiri.',
   updateAvailable: '{{name}} {{version}} tersedia',
   updateNotifyLocal: 'Buka untuk melihat perubahannya, lalu pasang dari Pengaturan, Pembaruan.',
   updateNotifyDownload:

@@ -39,7 +39,7 @@ export default {
   didNotAnswer: 'Nó không trả lời trên {{url}} trong vòng một phút.',
   unreachableHeading: 'Không kết nối được board tại <code>{{address}}</code>.',
   unreachableBody:
-    'Board chạy trên máy khác: hãy kiểm tra máy này đã online và board đang chạy ở đó. Ứng dụng tự thử lại, và {{retry}} thử ngay.',
+    'Board chạy trên máy khác: hãy kiểm tra máy này đã online và board đang chạy ở đó. Ứng dụng tự thử lại.',
   updateAvailable: '{{name}} {{version}} đã có',
   updateNotifyLocal: 'Mở để xem có gì thay đổi, và cài đặt từ Cài đặt, Cập nhật.',
   updateNotifyDownload:

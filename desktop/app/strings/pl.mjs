@@ -43,7 +43,7 @@ export default {
   didNotAnswer: 'Nie odpowiedziała pod {{url}} w ciągu minuty.',
   unreachableHeading: 'Tablica pod <code>{{address}}</code> jest nieosiągalna.',
   unreachableBody:
-    'Tablica działa na innym komputerze: sprawdź, czy ten jest online i czy tablica tam działa. Aplikacja próbuje ponownie sama, a {{retry}} próbuje od razu.',
+    'Tablica działa na innym komputerze: sprawdź, czy ten jest online i czy tablica tam działa. Aplikacja próbuje ponownie sama.',
   updateAvailable: '{{name}} {{version}} jest dostępny',
   updateNotifyLocal: 'Otwórz, aby zobaczyć, co się zmieniło, i zainstaluj w Ustawieniach, Aktualizacje.',
   updateNotifyDownload:

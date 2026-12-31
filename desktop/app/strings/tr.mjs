@@ -41,7 +41,7 @@ export default {
   didNotAnswer: 'Bir dakika içinde {{url}} adresinde yanıt vermedi.',
   unreachableHeading: '<code>{{address}}</code> adresindeki panoya ulaşılamıyor.',
   unreachableBody:
-    'Pano başka bir makinede çalışıyor: bu makinenin çevrimiçi olduğunu ve panonun orada çalıştığını kontrol et. Uygulama kendiliğinden yeniden dener; {{retry}} hemen dener.',
+    'Pano başka bir makinede çalışıyor: bu makinenin çevrimiçi olduğunu ve panonun orada çalıştığını kontrol et. Uygulama kendiliğinden yeniden dener.',
   updateAvailable: '{{name}} {{version}} kullanılabilir',
   updateNotifyLocal: "Nelerin değiştiğini görmek için açın ve Ayarlar, Güncellemeler'den kurun.",
   updateNotifyDownload: 'Bu kopya güncellemeleri kendisi kuramaz: yeni sürümü sürüm sayfasından indirin.',

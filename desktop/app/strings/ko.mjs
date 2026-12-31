@@ -40,7 +40,7 @@ export default {
   didNotAnswer: '1분 안에 {{url}}에서 응답하지 않았어요.',
   unreachableHeading: '<code>{{address}}</code>의 보드에 연결할 수 없어요.',
   unreachableBody:
-    '보드가 다른 컴퓨터에서 실행 중이에요. 이 컴퓨터가 온라인인지, 그곳에서 보드가 실행 중인지 확인하세요. 앱이 스스로 다시 시도하며, 바로 시도하려면 “{{retry}}” 항목을 누르세요.',
+    '보드가 다른 컴퓨터에서 실행 중이에요. 이 컴퓨터가 온라인인지, 그곳에서 보드가 실행 중인지 확인하세요. 앱이 스스로 다시 시도해요.',
   updateAvailable: '{{name}} {{version}} 사용 가능',
   updateNotifyLocal: '열어서 변경 사항을 확인하고 설정의 업데이트에서 설치하세요.',
   updateNotifyDownload:

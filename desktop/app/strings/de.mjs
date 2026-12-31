@@ -41,7 +41,7 @@ export default {
   didNotAnswer: 'Es hat binnen einer Minute auf {{url}} nicht geantwortet.',
   unreachableHeading: 'Das Board unter <code>{{address}}</code> ist nicht erreichbar.',
   unreachableBody:
-    'Das Board läuft auf einem anderen Rechner: Prüfe, ob dieser online ist und das Board dort läuft. Die App versucht es von selbst erneut, und {{retry}} versucht es sofort.',
+    'Das Board läuft auf einem anderen Rechner: Prüfe, ob dieser online ist und das Board dort läuft. Die App versucht es von selbst erneut.',
   updateAvailable: '{{name}} {{version}} ist verfügbar',
   updateNotifyLocal: 'Öffne es, um zu sehen, was neu ist, und installiere es unter Einstellungen, Updates.',
   updateNotifyDownload:

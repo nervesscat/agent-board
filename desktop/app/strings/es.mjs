@@ -41,7 +41,7 @@ export default {
   didNotAnswer: 'No respondió en {{url}} en un minuto.',
   unreachableHeading: 'No se puede llegar al tablero en <code>{{address}}</code>.',
   unreachableBody:
-    'El tablero se ejecuta en otra máquina: comprueba que esta tenga conexión y que el tablero esté en marcha allí. La app lo reintenta sola, y {{retry}} lo intenta al instante.',
+    'El tablero se ejecuta en otra máquina: comprueba que esta tenga conexión y que el tablero esté en marcha allí. La app lo reintenta sola.',
   updateAvailable: '{{name}} {{version}} está disponible',
   updateNotifyLocal: 'Ábrelo para ver qué cambió e instálalo desde Ajustes, Actualizaciones.',
   updateNotifyDownload:

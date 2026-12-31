@@ -1105,21 +1105,29 @@ function unreachablePage(address) {
 <meta charset="utf-8">
 <title>${app.getName()}</title>
 <style>
-  :root { color-scheme: light dark }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
-    font: 16px/1.5 system-ui, sans-serif; background: Canvas; color: CanvasText }
-  main { max-width: 34rem; padding: 2rem }
-  h1 { font-size: 1.3rem; margin: 0 0 0.75rem }
-  p { margin: 0 0 1rem }
-  code { overflow-wrap: anywhere }
-  a { display: inline-block; padding: 0.5rem 1rem; border-radius: 0.5rem;
-    background: #2563eb; color: #fff; text-decoration: none }
+  /* The board's own first look, as its sign-in page has it (src/server/authPages.ts). */
+  :root { color-scheme: light dark; --bg: #f6a6b8; --fg: #0b2b22; --muted: #4f635c; --card: #fff;
+    --primary: #0b2b22; --on-primary: #fff7f0; --ring: #2b4bdb; --ply: #ecc995; --ply-dark: #c08d52 }
+  @media (prefers-color-scheme: dark) { :root { --bg: #5a2433; --fg: #f1f4f1; --muted: #a3b5ad; --card: #17221e;
+    --primary: #f6a6b8; --on-primary: #0b2b22; --ring: #93a6ff; --ply: #b98f58; --ply-dark: #7d5a33 } }
+  * { box-sizing: border-box }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px;
+    font: 15px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--fg) }
+  main { width: 100%; max-width: 440px; padding: 28px; border-radius: 20px; background: var(--card);
+    box-shadow: 0 5px 0 var(--ply), 0 10px 0 var(--ply-dark) }
+  h1 { font-size: 20px; line-height: 1.3; margin: 0 0 8px }
+  p { margin: 0 0 20px; color: var(--muted) }
+  code { font-size: 0.85em; overflow-wrap: anywhere }
+  a { display: inline-block; padding: 9px 14px; border-radius: 10px; font-weight: 600;
+    background: var(--primary); color: var(--on-primary); text-decoration: none }
+  a:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px }
 </style>
 </head>
 <body>
 <main>
 <h1>${t('unreachableHeading', { address: where })}</h1>
-<p>${t('unreachableBody', { retry: `<a href="${where}/">${t('retryNow')}</a>` })}</p>
+<p>${t('unreachableBody')}</p>
+<a href="${where}/">${t('retryNow')}</a>
 </main>
 </body>
 </html>`
