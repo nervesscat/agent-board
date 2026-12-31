@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { type StepTask, stepCounts, timeline } from './roadmap'
+import { type StepTask, taskCounts, timeline } from './roadmap'
 
 let next = 1
 const task = (text: string, more: Partial<StepTask> = {}): StepTask => ({
@@ -31,7 +31,8 @@ describe('timeline', () => {
       [null, ['Pushed:later']],
       [null, ['PR:later']],
     ])
-    expect(stepCounts(timeline(tasks))).toEqual({ done: 1, total: 5 })
+    // The task with subtasks counts too, as on its card and its page.
+    expect(taskCounts(tasks)).toEqual({ done: 1, total: 6 })
   })
 
   it('a blocked first open step takes the pointer; the next open one is next', () => {

@@ -50,8 +50,10 @@ export function timeline(tasks: StepTask[]): StepGroup[] {
   return groups.filter((g) => g.steps.length)
 }
 
-/** The steps a timeline shows: done and total, for its progress. */
-export function stepCounts(groups: StepGroup[]) {
-  const steps = groups.flatMap((g) => g.steps)
-  return { done: steps.filter((s) => s.state === 'done').length, total: steps.length }
+/**
+ * How far a ticket is: its tasks and subtasks done and all of them, as the board's cards and the ticket's page
+ * count them. A timeline shows a task with subtasks as those alone, so its dots can be fewer.
+ */
+export function taskCounts(tasks: Pick<StepTask, 'done'>[]) {
+  return { done: tasks.filter((t) => t.done).length, total: tasks.length }
 }

@@ -28,7 +28,7 @@ import { RowProject } from '#/lib/project'
 import { columnOf } from '#/lib/scopeStages'
 import { useScopeView } from '#/lib/scopeView'
 import { forget, recall, recallJson, rememberJson, useRestoreOnArrival } from '#/lib/remembered'
-import { ROADMAP_KINDS, type Step, type StepGroup, type StepState, stepCounts, timeline } from '#/lib/roadmap'
+import { ROADMAP_KINDS, type Step, type StepGroup, type StepState, taskCounts, timeline } from '#/lib/roadmap'
 import {
   type Choice,
   type Field,
@@ -938,7 +938,7 @@ function Row({
 }) {
   const { t: tr } = useTranslation()
   const { row, stage, groups } = item
-  const { done, total } = stepCounts(groups)
+  const { done, total } = taskCounts(row.tasks)
   const indent = lane ? 40 + lane.depth * 14 : 16
   return (
     <div
@@ -975,7 +975,7 @@ function Row({
             {stage.name}
           </span>
           {children}
-          {total > 0 && (
+          {done > 0 && (
             <Tip content={tr('roadmap.progress', { done, total })}>
               <span className="ml-auto tabular-nums">
                 {done}/{total}
