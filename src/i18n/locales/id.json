@@ -610,8 +610,6 @@
   "stagesEditor": {
     "title": "Tahap",
     "description": "Kolom papan fitur, dari kiri ke kanan. Jenisnya memberi tahu papan arti sebuah tahap: menunggu Anda, ditinjau, selesai.",
-    "moveEarlier": "Majukan {{name}}",
-    "moveLater": "Mundurkan {{name}}",
     "newPlaceholder": "Tahap baru, mis. QA",
     "add": "Tambah tahap",
     "moveAnyway": "Pindahkan saja",

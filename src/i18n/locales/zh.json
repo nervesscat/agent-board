@@ -610,8 +610,6 @@
   "stagesEditor": {
     "title": "阶段",
     "description": "功能看板的列，从左到右。类型告诉看板某个阶段的含义：等待你处理、评审中、已完成。",
-    "moveEarlier": "将 {{name}} 前移",
-    "moveLater": "将 {{name}} 后移",
     "newPlaceholder": "新阶段，如 QA",
     "add": "添加阶段",
     "moveAnyway": "仍然移动",

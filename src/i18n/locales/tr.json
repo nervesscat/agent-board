@@ -622,8 +622,6 @@
   "stagesEditor": {
     "title": "Aşamalar",
     "description": "Özellik panosunun sütunları, soldan sağa. Tür, bir aşamanın ne anlama geldiğini panoya söyler: seni bekliyor, incelemede, bitti.",
-    "moveEarlier": "{{name}} aşamasını öne al",
-    "moveLater": "{{name}} aşamasını geri al",
     "newPlaceholder": "Yeni aşama, ör. QA",
     "add": "Aşama ekle",
     "moveAnyway": "Yine de taşı",

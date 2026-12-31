@@ -102,27 +102,27 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
         {stages.map((s, i) => (
           <li key={s.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
             <div className="flex">
-              <Tip content={t('stagesEditor.moveEarlier', { name: s.name })}>
+              <Tip content={t('lists.moveItemUp', { item: s.name })}>
                 <span className="inline-flex">
                   <Button
                     variant="ghost"
                     size="icon-sm"
                     disabled={i === 0 || reorder.isPending}
                     onClick={() => move(i, -1)}
-                    aria-label={t('stagesEditor.moveEarlier', { name: s.name })}
+                    aria-label={t('lists.moveItemUp', { item: s.name })}
                   >
                     <ArrowUp />
                   </Button>
                 </span>
               </Tip>
-              <Tip content={t('stagesEditor.moveLater', { name: s.name })}>
+              <Tip content={t('lists.moveItemDown', { item: s.name })}>
                 <span className="inline-flex">
                   <Button
                     variant="ghost"
                     size="icon-sm"
                     disabled={i === stages.length - 1 || reorder.isPending}
                     onClick={() => move(i, 1)}
-                    aria-label={t('stagesEditor.moveLater', { name: s.name })}
+                    aria-label={t('lists.moveItemDown', { item: s.name })}
                   >
                     <ArrowDown />
                   </Button>

@@ -234,3 +234,37 @@ test('a Team and an Instructions read that fail leave no loading status behind',
     await expect(page.locator('[role=status][aria-busy]')).toHaveCount(0, { timeout: 10_000 })
   }
 })
+
+for (const { name, at, slow } of [
+  { name: 'Workflow', at: 'workflow', slow: /\/workflow/ },
+  { name: 'PR queue', at: 'prs', slow: /prs/ },
+])
+  test(`the ${name} page has its name at once, and says that the rest is on its way`, async ({
+    page,
+    project,
+  }) => {
+    await delayApi(page, slow)
+    await page.goto(`/projects/${project.id}/${at}`)
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+    await expect(status(page, 'Loading…')).toBeVisible()
+    await expect(status(page, 'Loading…')).toHaveCount(0)
+  })
+
+test("a project's settings say that they are on their way, and that they cannot be read", async ({
+  page,
+  project,
+}) => {
+  const read = new RegExp(`^/api/projects/${project.id}$`)
+  await delayApi(page, read)
+  await page.goto(`/settings?tab=project&project=${project.id}`)
+  await expect(status(page, 'Loading…')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Default phases' })).toBeVisible()
+
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  await page.route(
+    (url) => read.test(url.pathname),
+    (route) => route.fulfill({ status: 500, json: { error: 'database is locked' } }),
+  )
+  await page.reload()
+  await expect(page.getByRole('main').getByRole('button', { name: 'Retry' })).toBeVisible({ timeout: 30_000 })
+})

@@ -622,8 +622,6 @@
   "stagesEditor": {
     "title": "Etapas",
     "description": "Las columnas del tablero de features, de izquierda a derecha. El tipo le dice al tablero qué significa una etapa: te espera, en revisión, hecha.",
-    "moveEarlier": "Mover {{name}} antes",
-    "moveLater": "Mover {{name}} después",
     "newPlaceholder": "Nueva etapa, p. ej. QA",
     "add": "Añadir etapa",
     "moveAnyway": "Moverlos igualmente",

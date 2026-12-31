@@ -622,8 +622,6 @@
   "stagesEditor": {
     "title": "Etapas",
     "description": "As colunas do quadro de funcionalidades, da esquerda para a direita. O tipo diz ao quadro o que uma etapa significa: esperando você, em revisão, concluída.",
-    "moveEarlier": "Mover {{name}} para antes",
-    "moveLater": "Mover {{name}} para depois",
     "newPlaceholder": "Nova etapa, ex.: QA",
     "add": "Adicionar etapa",
     "moveAnyway": "Mover mesmo assim",

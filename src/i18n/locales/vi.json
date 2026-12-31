@@ -610,8 +610,6 @@
   "stagesEditor": {
     "title": "Cột",
     "description": "Các cột của board tính năng, từ trái sang phải. Loại cho board biết một cột nghĩa là gì: đang chờ bạn, đang review, đã xong.",
-    "moveEarlier": "Chuyển {{name}} lên trước",
-    "moveLater": "Chuyển {{name}} ra sau",
     "newPlaceholder": "Cột mới, ví dụ QA",
     "add": "Thêm cột",
     "moveAnyway": "Vẫn chuyển",

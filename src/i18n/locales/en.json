@@ -622,8 +622,6 @@
   "stagesEditor": {
     "title": "Stages",
     "description": "The columns of the features board, left to right. A stage's kind tells the board what it means: waiting on you, in review, done.",
-    "moveEarlier": "Move {{name}} earlier",
-    "moveLater": "Move {{name}} later",
     "newPlaceholder": "New stage, e.g. QA",
     "add": "Add stage",
     "moveAnyway": "Move them anyway",
@@ -821,7 +819,7 @@
     "name": "Name",
     "namePlaceholder": "from GitHub or the folder",
     "baseBranch": "Base branch",
-    "removeRepo": "Remove repo",
+    "removeRepo": "Remove repository",
     "removeTitle": "Remove {{name}}?",
     "removeDescription": "Its PR queue entries go with it. Tickets and review results stay in the project, but its PR tickets go with it. The checkout on disk is untouched.",
     "remove": "Remove",

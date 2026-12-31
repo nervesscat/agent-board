@@ -1679,7 +1679,10 @@ test('the Attach button in the Instructions header and a stage move arrow show t
   await expectTooltip(attach, 'Attach')
 
   await page.goto(`/projects/${project.id}/settings`)
-  const later = page.getByRole('button', { name: /^Move .+ later$/ }).first()
+  const later = page
+    .getByRole('region', { name: 'Stages' })
+    .getByRole('button', { name: /^Move .+ down$/ })
+    .first()
   await expect(later).toBeVisible()
   await expectTooltip(later, (await later.getAttribute('aria-label'))!)
 })
@@ -1834,9 +1837,12 @@ test('a disabled stage move arrow says what it does on hover, and stays disabled
   page,
   project,
 }) => {
-  // The first stage has nothing before it, so its "earlier" arrow is disabled.
+  // The first stage has nothing before it, so its up arrow is disabled.
   await page.goto(`/projects/${project.id}/settings`)
-  const earlier = page.getByRole('button', { name: /^Move .+ earlier$/ }).first()
+  const earlier = page
+    .getByRole('region', { name: 'Stages' })
+    .getByRole('button', { name: /^Move .+ up$/ })
+    .first()
   await expect(earlier).toBeDisabled()
   const label = (await earlier.getAttribute('aria-label'))!
   await expectTooltip(earlier.locator('..'), label)

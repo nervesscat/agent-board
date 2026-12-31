@@ -646,8 +646,6 @@
   "stagesEditor": {
     "title": "Etapy",
     "description": "Kolumny tablicy funkcji, od lewej do prawej. Rodzaj mówi tablicy, co znaczy etap: czeka na ciebie, w recenzji, gotowe.",
-    "moveEarlier": "Przesuń {{name}} wcześniej",
-    "moveLater": "Przesuń {{name}} później",
     "newPlaceholder": "Nowy etap, np. QA",
     "add": "Dodaj etap",
     "moveAnyway": "Przenieś mimo to",

@@ -121,7 +121,7 @@ test("a project's repositories page lists and manages only that project's repos"
   await card(page, theirs).click()
   await page
     .getByRole('dialog', { name: `Edit ${theirs}` })
-    .getByRole('button', { name: 'Remove repo' })
+    .getByRole('button', { name: 'Remove repository' })
     .click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
   await expect(card(page, theirs)).toHaveCount(0)

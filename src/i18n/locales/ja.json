@@ -610,8 +610,6 @@
   "stagesEditor": {
     "title": "ステージ",
     "description": "機能ボードの列で、左から右に並びます。種類は、そのステージの意味をボードに伝えます。あなた待ち、レビュー中、完了などです。",
-    "moveEarlier": "{{name}} を前へ移動",
-    "moveLater": "{{name}} を後ろへ移動",
     "newPlaceholder": "新しいステージ(例: QA)",
     "add": "ステージを追加",
     "moveAnyway": "それでも移動",

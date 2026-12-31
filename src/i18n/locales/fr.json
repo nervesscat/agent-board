@@ -622,8 +622,6 @@
   "stagesEditor": {
     "title": "Étapes",
     "description": "Les colonnes du tableau des fonctionnalités, de gauche à droite. Le type indique au tableau ce que signifie une étape : vous attend, en revue, terminée.",
-    "moveEarlier": "Avancer {{name}}",
-    "moveLater": "Reculer {{name}}",
     "newPlaceholder": "Nouvelle étape, p. ex. QA",
     "add": "Ajouter l’étape",
     "moveAnyway": "Les déplacer quand même",

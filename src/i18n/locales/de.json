@@ -622,8 +622,6 @@
   "stagesEditor": {
     "title": "Stufen",
     "description": "Die Spalten des Feature-Boards, von links nach rechts. Die Art sagt dem Board, was eine Stufe bedeutet: wartet auf dich, im Review, erledigt.",
-    "moveEarlier": "{{name}} nach vorn",
-    "moveLater": "{{name}} nach hinten",
     "newPlaceholder": "Neue Stufe, z. B. QA",
     "add": "Stufe hinzufügen",
     "moveAnyway": "Trotzdem verschieben",

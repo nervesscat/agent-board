@@ -610,8 +610,6 @@
   "stagesEditor": {
     "title": "단계",
     "description": "기능 보드의 열이며 왼쪽에서 오른쪽 순서예요. 종류는 단계의 의미를 보드에 알려줘요. 당신을 기다림, 리뷰 중, 완료 같은 것이에요.",
-    "moveEarlier": "{{name}} 앞으로 이동",
-    "moveLater": "{{name}} 뒤로 이동",
     "newPlaceholder": "새 단계(예: QA)",
     "add": "단계 추가",
     "moveAnyway": "그래도 이동",
