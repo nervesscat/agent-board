@@ -239,7 +239,7 @@ test('a human wait is amber and filled on the waiting agent’s row, not hatched
   await expect(card.getByTestId('work-summary')).toBeVisible()
   await expect(card.getByTestId('work-summary')).not.toContainText('On you')
   const humanWait = bar.locator('[data-kind="wait"][data-reason="human"]')
-  await expect(humanWait).toHaveText('human')
+  await expect(humanWait).toHaveText('you')
   await expect(humanWait).toHaveClass(/bg-amber-500/)
   expect(await humanWait.evaluate((el) => getComputedStyle(el).backgroundImage)).toBe('none')
   await expect(bar.locator('[data-kind="human-overlay"]')).toHaveCount(0)

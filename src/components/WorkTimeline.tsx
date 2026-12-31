@@ -34,6 +34,7 @@ import {
   type Window,
 } from '#/lib/timelineRows'
 import { useNow, useServerOffset } from '#/lib/useNow'
+import { waitTarget } from '#/lib/waitTarget'
 import { markNoteText, noteText } from '#/lib/workTimeline'
 import type { TimelineMark, TimelineSpan, WorkTimeline } from '#/lib/workTimeline'
 import { onServerClock } from '#/lib/workStatus'
@@ -103,7 +104,7 @@ export const spanLabel = (s: TimelineSpan, live: boolean, tr: TFunction = shared
 
 export const waitLabel = (w: ChartWait, live: boolean, tr: TFunction = shared.t) =>
   tr('workTimeline.label.wait', {
-    reason: escapeMarkdown(w.reason),
+    reason: escapeMarkdown(w.reason === 'human' ? tr('workTimeline.story.you') : w.reason),
     agent: escapeMarkdown(w.agent),
     from: clockOn(w.start),
     to: until(w, live, tr),
@@ -231,7 +232,7 @@ function RowLabel({ name, depth, parent }: { name: string; depth: number; parent
       <span
         data-testid="agent-label"
         aria-label={full}
-        className="flex min-w-0 items-baseline gap-1"
+        className="flex min-w-0 items-baseline"
         style={{ paddingLeft: prefix ? undefined : `${depth * 0.75}rem` }}
       >
         {prefix && (
@@ -239,8 +240,11 @@ function RowLabel({ name, depth, parent }: { name: string; depth: number; parent
             {prefix}/
           </span>
         )}
-        <FaceOf name={name} className="size-3.5 self-center" />
-        <span className="min-w-0 max-w-full truncate font-medium">{shortName(name, 16)}</span>
+        {/* One name, so nothing stands between its two halves but the agent's face, when it has one. */}
+        <span className="flex min-w-0 max-w-full items-baseline gap-1">
+          <FaceOf name={name} className="size-3.5 self-center" />
+          <span className="min-w-0 max-w-full truncate font-medium">{shortName(name, 16)}</span>
+        </span>
       </span>
     </Tip>
   )
@@ -326,7 +330,7 @@ function WaitSegment({
         <Facts
           items={[
             [tr('workTimeline.fact.waiting'), w.agent],
-            [tr('workTimeline.fact.on'), w.reason === 'human' ? tr('workTimeline.story.you') : w.reason],
+            [tr('workTimeline.fact.on'), waitTarget(w.reason, '', tr)],
             [tr('workTimeline.fact.started'), stamp(w.start)],
             [tr('workTimeline.fact.ended'), endedWhen(w, chart.going, tr)],
             [tr('workTimeline.fact.duration'), longDuration(Date.parse(w.end) - Date.parse(w.start), tr)],
@@ -347,7 +351,10 @@ function WaitSegment({
         <>
           <Icon className="size-3 shrink-0" aria-hidden />
           {/* The pill hides the hatch behind the word; a human wait has no hatch, so its own colour shows. */}
-          <span className={`truncate rounded-sm px-0.5 ${human ? '' : 'bg-card'}`}>{w.reason}</span>
+          <span className={`truncate rounded-sm px-0.5 ${human ? '' : 'bg-card'}`}>
+            {/* A bar is short: `lock` says it sooner than `the lock (test machine)`, which its tooltip has. */}
+            {human || w.reason === 'other' ? waitTarget(w.reason, w.note ?? '', tr) : w.reason}
+          </span>
         </>
       )}
     </Segment>

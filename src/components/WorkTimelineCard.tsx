@@ -21,6 +21,7 @@ import { stallStage } from '#/lib/activityTimeline'
 import { useStages } from '#/lib/project'
 import { useEntryFlag } from '#/lib/remembered'
 import { useNow, useServerOffset } from '#/lib/useNow'
+import { waitTarget } from '#/lib/waitTarget'
 import { onServerClock } from '#/lib/workStatus'
 
 /**
@@ -272,22 +273,6 @@ export function sentence(e: TicketEvent, stageName: (key: string) => string, tr:
       return tr('workTimeline.story.preview', { note: e.note })
     default:
       return e.note || e.kind
-  }
-}
-
-/** What a wait is for: its reason, or for `other` the note that says what (`spec`). */
-function waitTarget(reason: string, note: string, tr: TFunction): string {
-  switch (reason) {
-    case 'other':
-      return note || tr('workTimeline.story.somethingElse')
-    case 'lock':
-      return note ? tr('workTimeline.story.lockNote', { note }) : tr('workTimeline.story.lock')
-    case 'human':
-      return tr('workTimeline.story.you')
-    case 'mcp':
-      return tr('workTimeline.story.mcp')
-    default:
-      return reason || tr('workTimeline.story.somethingElse')
   }
 }
 
