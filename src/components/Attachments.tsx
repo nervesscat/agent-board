@@ -1,4 +1,5 @@
 import { PlayIcon, X } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { COPY_IMAGE_OVERLAY, CopyImageButton } from '#/components/CopyImage'
@@ -80,13 +81,15 @@ function Tile({ a }: { a: Item }) {
       className="min-w-0 text-sm wrap-anywhere underline underline-offset-4"
       {...gallery}
     >
-      {a.name} <span className="text-muted-foreground">({fileSize(a.size)})</span>
+      {a.name} <span className="whitespace-nowrap text-muted-foreground">({fileSize(a.size)})</span>
     </a>
   )
 }
 
 /** The most a thumbnail takes of the page, each way: max-w-72 and max-h-72. */
 const THUMB = 288
+/** Narrower than this, the copy button would cover the picture and take the press that opens it: the viewer has one. */
+const ROOM_TO_COPY = 100
 
 /**
  * One picture as a thumbnail: its small copy, in a place of its own shape from the start, so what follows it
@@ -101,8 +104,13 @@ function PictureThumb({ a }: { a: Item }) {
     width && height
       ? { width: Math.min(width, THUMB, (THUMB * width) / height), aspectRatio: `${width} / ${height}` }
       : undefined
+  // A picture whose size the board does not know (an SVG) says it once it is there.
+  const [narrow, setNarrow] = useState(shape !== undefined && shape.width < ROOM_TO_COPY)
   return (
-    <div className="group/thumb relative max-w-72 min-w-0">
+    <div
+      className="group/thumb relative max-w-72 min-w-0"
+      onLoadCapture={(e) => setNarrow((e.target as HTMLElement).clientWidth < ROOM_TO_COPY)}
+    >
       <Tip content={a.name}>
         <a
           href={fileUrl(a.url)}
@@ -120,7 +128,9 @@ function PictureThumb({ a }: { a: Item }) {
           />
         </a>
       </Tip>
-      <CopyImageButton src={a.url} mime={a.mime} name={a.name} className={COPY_IMAGE_OVERLAY} />
+      {!narrow && (
+        <CopyImageButton src={a.url} mime={a.mime} name={a.name} className={COPY_IMAGE_OVERLAY} />
+      )}
       <PictureRetry picture={picture} />
       {notes.length > 0 && (
         <ol

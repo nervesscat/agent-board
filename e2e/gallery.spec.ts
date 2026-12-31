@@ -300,6 +300,24 @@ test('a file on a post says its size as the Gallery does, a tiny one and a large
     )
 })
 
+test('a small picture on a ticket opens when it is pressed: the copy button is in the viewer', async ({
+  page,
+  project,
+  api,
+  agent,
+}) => {
+  const t = await api.ticket({ title: 'An icon', status: 'in_progress' })
+  const icon = await upload(agent, 'icon.png', png(40))
+  await ok(
+    agent.post(`/api/tickets/${t.id}/updates`, {
+      data: { body: 'The icon.', attachmentIds: [icon.id], progress: false },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await page.getByRole('img', { name: 'icon.png' }).click()
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Copy image' })).toBeVisible()
+})
+
 test('an image attachment on a ticket, and the lightbox it opens, copy it from their own button', async ({
   page,
   context,
@@ -309,7 +327,7 @@ test('an image attachment on a ticket, and the lightbox it opens, copy it from t
 }, testInfo) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: env.baseURL })
   const t = await api.ticket({ title: 'Screens on a ticket', status: 'in_progress' })
-  const shot = await upload(agent, 'ticket-shot.png', png(64))
+  const shot = await upload(agent, 'ticket-shot.png', png(240))
   const doc = await upload(agent, 'ticket-spec.pdf', pdf('Spec'))
   // In the Main tab, where the page opens.
   await ok(
@@ -380,7 +398,7 @@ test("an attachment's copy button goes under the ticket's sticky header as the p
     body: Array.from({ length: 4 }, (_, i) => `Paragraph ${i + 1} of the instructions.`).join('\n\n'),
   })
   await addPosts(human, t.id)
-  const shot = await upload(agent, 'scrolled-shot.png', png(64))
+  const shot = await upload(agent, 'scrolled-shot.png', png(240))
   await ok(
     human.post(`/api/tickets/${t.id}/updates`, {
       data: { body: 'A picture.', attachmentIds: [shot.id], progress: false },
@@ -952,7 +970,7 @@ test.describe('on a phone', () => {
     agent,
   }) => {
     const t = await api.ticket({ title: 'Phone attachment', status: 'in_progress' })
-    const shot = await upload(agent, 'phone-shot.png', png())
+    const shot = await upload(agent, 'phone-shot.png', png(240))
     await ok(
       agent.post(`/api/tickets/${t.id}/updates`, {
         data: { body: 'A phone picture.', attachmentIds: [shot.id], progress: false },
