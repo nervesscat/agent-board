@@ -634,13 +634,13 @@
       "approved": "Approved"
     },
     "hint": {
-      "open": "waiting to be picked up; claiming moves it to the stage work starts in",
-      "active": "being worked on",
-      "blocked": "waiting on you",
-      "review": "handed off for review",
-      "done": "finished; cannot be claimed",
-      "cancelled": "dropped; disapproving moves a ticket here, and its tasks leave the progress",
-      "approved": "your go-ahead to merge; no agent moves a ticket here"
+      "open": "Waiting to be picked up; claiming moves it to the stage work starts in.",
+      "active": "Being worked on.",
+      "blocked": "Waiting on you.",
+      "review": "Handed off for review.",
+      "done": "Finished; cannot be claimed.",
+      "cancelled": "Dropped; disapproving moves a ticket here, and its tasks leave the progress.",
+      "approved": "Your go-ahead to merge; no agent moves a ticket here."
     },
     "color": {
       "gray": "gray",
@@ -1156,7 +1156,7 @@
     "noReasonGiven": "no reason given",
     "title": "Cleanup",
     "refresh": "Refresh",
-    "agentsNote": "Agents may delete local branches that landed (<tool>cleanup_delete</tool>). Everything else goes only from this page, by you.",
+    "agentsNote": "Agents may delete local branches that landed. Everything else goes only from this page, by you.",
     "deleteOff": "Deleting is off: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Its branches and worktrees are unknown, so nothing in it can be deleted.",
     "progress": {
@@ -2682,7 +2682,7 @@
     "repository": "Repository",
     "branch": "Branch",
     "baseBranch": "Base branch",
-    "needsTip": "Tickets whose branches must be merged into this one's base before it can be done",
+    "needsTip": "Tickets whose branches must be merged into this one's base before it can be done.",
     "needs": "Needs",
     "neededBy": "needed by",
     "autoTip": {

@@ -622,13 +622,13 @@
       "approved": "Đã duyệt"
     },
     "hint": {
-      "open": "chờ được nhận; khi nhận sẽ chuyển sang cột bắt đầu làm việc",
-      "active": "đang được làm",
-      "blocked": "đang chờ bạn",
-      "review": "đã bàn giao để review",
-      "done": "đã xong; không thể nhận",
-      "cancelled": "đã bỏ; không duyệt sẽ chuyển ticket về đây, và các tác vụ của nó rời khỏi tiến độ",
-      "approved": "sự đồng ý của bạn để merge; không agent nào chuyển ticket vào đây"
+      "open": "Chờ được nhận; khi nhận sẽ chuyển sang cột bắt đầu làm việc.",
+      "active": "Đang được làm.",
+      "blocked": "Đang chờ bạn.",
+      "review": "Đã bàn giao để review.",
+      "done": "Đã xong; không thể nhận.",
+      "cancelled": "Đã bỏ; không duyệt sẽ chuyển ticket về đây, và các tác vụ của nó rời khỏi tiến độ.",
+      "approved": "Sự đồng ý của bạn để merge; không agent nào chuyển ticket vào đây."
     },
     "color": {
       "gray": "xám",
@@ -1122,7 +1122,7 @@
     "noReasonGiven": "không nêu lý do",
     "title": "Dọn dẹp",
     "refresh": "Làm mới",
-    "agentsNote": "Agent có thể xóa các branch cục bộ đã vào gốc (<tool>cleanup_delete</tool>). Mọi thứ khác chỉ bạn xóa, từ trang này.",
+    "agentsNote": "Agent có thể xóa các branch cục bộ đã vào gốc. Mọi thứ khác chỉ bạn xóa, từ trang này.",
     "deleteOff": "Xóa đang tắt: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Không biết các branch và worktree của nó, nên không thể xóa gì trong đó.",
     "progress": {
@@ -2611,7 +2611,7 @@
     "repository": "Repo",
     "branch": "Branch",
     "baseBranch": "Branch gốc",
-    "needsTip": "Các ticket mà branch của chúng phải được merge vào branch gốc của ticket này trước khi nó xong",
+    "needsTip": "Các ticket mà branch của chúng phải được merge vào branch gốc của ticket này trước khi nó xong.",
     "needs": "Cần",
     "neededBy": "được cần bởi",
     "autoTip": {

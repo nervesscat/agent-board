@@ -634,13 +634,13 @@
       "approved": "Aprobada"
     },
     "hint": {
-      "open": "esperando a que lo tomen; al reclamarlo pasa a la etapa donde empieza el trabajo",
-      "active": "en trabajo",
-      "blocked": "esperándote",
-      "review": "entregado para revisión",
-      "done": "terminado; no se puede reclamar",
-      "cancelled": "descartado; desaprobar un ticket lo trae aquí, y sus tareas salen del progreso",
-      "approved": "tu visto bueno para fusionar; ningún agente mueve un ticket aquí"
+      "open": "Esperando a que lo tomen; al reclamarlo pasa a la etapa donde empieza el trabajo.",
+      "active": "En trabajo.",
+      "blocked": "Esperándote.",
+      "review": "Entregado para revisión.",
+      "done": "Terminado; no se puede reclamar.",
+      "cancelled": "Descartado; desaprobar un ticket lo trae aquí, y sus tareas salen del progreso.",
+      "approved": "Tu visto bueno para fusionar; ningún agente mueve un ticket aquí."
     },
     "color": {
       "gray": "gris",
@@ -1156,7 +1156,7 @@
     "noReasonGiven": "sin motivo",
     "title": "Limpieza",
     "refresh": "Actualizar",
-    "agentsNote": "Los agentes pueden eliminar los branches locales que ya se integraron (<tool>cleanup_delete</tool>). Todo lo demás solo lo eliminas tú, desde esta página.",
+    "agentsNote": "Los agentes pueden eliminar los branches locales que ya se integraron. Todo lo demás solo lo eliminas tú, desde esta página.",
     "deleteOff": "Eliminar está desactivado: {{reason}}.",
     "repoError": "{{name}}: {{error}}. No se conocen sus branches ni worktrees, así que no se puede eliminar nada de él.",
     "progress": {
@@ -2682,7 +2682,7 @@
     "repository": "Repositorio",
     "branch": "Branch",
     "baseBranch": "Branch base",
-    "needsTip": "Tickets cuyos branches deben fusionarse en la base de este antes de que pueda darse por hecho",
+    "needsTip": "Tickets cuyos branches deben fusionarse en la base de este antes de que pueda darse por hecho.",
     "needs": "Necesita",
     "neededBy": "necesitado por",
     "autoTip": {

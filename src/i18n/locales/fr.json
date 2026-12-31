@@ -634,13 +634,13 @@
       "approved": "Approuvée"
     },
     "hint": {
-      "open": "en attente de prise en charge ; la prise en charge le place dans l’étape où le travail démarre",
-      "active": "en cours de travail",
-      "blocked": "vous attend",
-      "review": "remis pour revue",
-      "done": "terminé ; ne peut pas être pris en charge",
-      "cancelled": "abandonné ; la désapprobation y place un ticket, et ses tâches sortent de la progression",
-      "approved": "votre feu vert pour fusionner ; aucun agent n’y déplace un ticket"
+      "open": "En attente de prise en charge ; la prise en charge le place dans l’étape où le travail démarre.",
+      "active": "En cours de travail.",
+      "blocked": "Vous attend.",
+      "review": "Remis pour revue.",
+      "done": "Terminé ; ne peut pas être pris en charge.",
+      "cancelled": "Abandonné ; la désapprobation y place un ticket, et ses tâches sortent de la progression.",
+      "approved": "Votre feu vert pour fusionner ; aucun agent n’y déplace un ticket."
     },
     "color": {
       "gray": "gris",
@@ -1156,7 +1156,7 @@
     "noReasonGiven": "aucune raison donnée",
     "title": "Nettoyage",
     "refresh": "Actualiser",
-    "agentsNote": "Les agents peuvent supprimer les branches locales déjà intégrées (<tool>cleanup_delete</tool>). Tout le reste ne part que d’ici, par vous.",
+    "agentsNote": "Les agents peuvent supprimer les branches locales déjà intégrées. Tout le reste ne part que d’ici, par vous.",
     "deleteOff": "La suppression est désactivée : {{reason}}.",
     "repoError": "{{name}} : {{error}}. Ses branches et worktrees sont inconnus, rien n’y peut donc être supprimé.",
     "progress": {
@@ -2683,7 +2683,7 @@
     "repository": "Dépôt",
     "branch": "Branche",
     "baseBranch": "Branche de base",
-    "needsTip": "Les tickets dont les branches doivent être fusionnées dans la base de celui-ci avant qu’il puisse être terminé",
+    "needsTip": "Les tickets dont les branches doivent être fusionnées dans la base de celui-ci avant qu’il puisse être terminé.",
     "needs": "Dépend de",
     "neededBy": "requis par",
     "autoTip": {

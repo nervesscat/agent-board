@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { Paperclip, RefreshCw, X } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import {
@@ -359,7 +359,7 @@ function Cleanup() {
             heading={tr('cleanup.title')}
             about={
               <>
-                <Trans i18nKey="cleanup.agentsNote" components={{ tool: <span className="font-mono" /> }} />
+                {t('cleanup.agentsNote')}
                 {/* One icon beside the title: a second one that looks the same says nothing about which is which. */}
                 {head && head.leftOut.length > 0 && (
                   <span className="mt-1.5 block">{leftOutText(head, tr)}</span>

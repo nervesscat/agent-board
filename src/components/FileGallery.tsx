@@ -106,7 +106,7 @@ function FileTile({ file: f, project }: { file: GalleryFile; project: string | u
           </Tip>
         )}
         <div className="mt-auto flex min-h-6 items-center justify-between gap-2 text-muted-foreground">
-          <Tip content={`${f.uploadedBy} · ${stamp(f.createdAt)}`}>
+          <Tip content={t('ticketPage.summaryBy', { name: f.uploadedBy, when: stamp(f.createdAt) })}>
             <time dateTime={f.createdAt}>{ago(f.createdAt)}</time>
           </Tip>
           {/* The post or the reply it came with. */}

@@ -477,7 +477,7 @@ test(`${ALSO}: a post's delete, and the gallery's close`, async ({ page, api, hu
 test(`${ALSO}: a stage's kind, in the stages editor`, async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/settings`)
   const kind = page.getByRole('combobox').filter({ hasText: 'Open' }).first()
-  await expectTooltip(kind, 'waiting to be picked up; claiming moves it to the stage work starts in')
+  await expectTooltip(kind, 'Waiting to be picked up; claiming moves it to the stage work starts in.')
   await kind.click()
   await expect(page.getByRole('option', { name: 'Active' })).toBeVisible()
   await page.keyboard.press('Escape')

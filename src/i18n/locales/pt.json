@@ -634,13 +634,13 @@
       "approved": "Aprovada"
     },
     "hint": {
-      "open": "esperando para ser assumido; assumir o move para a etapa em que o trabalho começa",
-      "active": "em andamento",
-      "blocked": "esperando você",
-      "review": "entregue para revisão",
-      "done": "finalizado; não pode ser assumido",
-      "cancelled": "descartado; reprovar move um ticket para cá, e as tarefas dele saem do progresso",
-      "approved": "sua aprovação para mesclar; nenhum agente move um ticket para cá"
+      "open": "Esperando para ser assumido; assumir o move para a etapa em que o trabalho começa.",
+      "active": "Em andamento.",
+      "blocked": "Esperando você.",
+      "review": "Entregue para revisão.",
+      "done": "Finalizado; não pode ser assumido.",
+      "cancelled": "Descartado; reprovar move um ticket para cá, e as tarefas dele saem do progresso.",
+      "approved": "Sua aprovação para mesclar; nenhum agente move um ticket para cá."
     },
     "color": {
       "gray": "cinza",
@@ -1156,7 +1156,7 @@
     "noReasonGiven": "nenhum motivo informado",
     "title": "Limpeza",
     "refresh": "Atualizar",
-    "agentsNote": "Os agentes podem excluir branches locais já incorporados (<tool>cleanup_delete</tool>). Todo o resto só você exclui, nesta página.",
+    "agentsNote": "Os agentes podem excluir branches locais já incorporados. Todo o resto só você exclui, nesta página.",
     "deleteOff": "A exclusão está desativada: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Seus branches e worktrees são desconhecidos, então nada nele pode ser excluído.",
     "progress": {
@@ -2682,7 +2682,7 @@
     "repository": "Repositório",
     "branch": "Branch",
     "baseBranch": "Branch base",
-    "needsTip": "Tickets cujos branches precisam ser mesclados na base deste antes de ele poder ser concluído",
+    "needsTip": "Tickets cujos branches precisam ser mesclados na base deste antes de ele poder ser concluído.",
     "needs": "Depende de",
     "neededBy": "requerido por",
     "autoTip": {

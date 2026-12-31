@@ -227,7 +227,7 @@ function skillsOutdatedType(edges: SetupEdges): AlertType {
     group: 'setup',
     label: 'Skills were updated',
     description:
-      'The board, session or review skills installed on this machine differ from what the board serves',
+      'The board, session or review skills installed on this machine differ from what the board serves.',
     scope: 'board',
     async check() {
       const [{ global: review }, outdated] = await Promise.all([
@@ -288,7 +288,7 @@ function repoSkillsOutdatedType(): AlertType {
     idea: 1,
     group: 'setup',
     label: 'Repo skills were updated',
-    description: "The review skills in a repo's own .claude folder differ from what the board serves",
+    description: "The review skills in a repo's own .claude folder differ from what the board serves.",
     scope: 'project',
     async check(ctx) {
       if (ctx.projectId === null) return []
@@ -349,7 +349,7 @@ function boardUpdateType(edges: SetupEdges): AlertType {
     idea: 2,
     group: 'setup',
     label: 'Board update available',
-    description: 'A newer release of CrossBoard is out',
+    description: 'A newer release of CrossBoard is out.',
     scope: 'board',
     applies: edges.updates.checks,
     /**
@@ -553,7 +553,8 @@ function stuckUpdateType(edges: SetupEdges): AlertType {
     idea: 17,
     group: 'setup',
     label: 'Update needs a manual step',
-    description: 'The desktop app downloaded an update it could not install, or its last update check failed',
+    description:
+      'The desktop app downloaded an update it could not install, or its last update check failed.',
     scope: 'board',
     applies: edges.updates.inside,
     async check() {
@@ -617,7 +618,7 @@ function repoWithoutSkillsType(edges: SetupEdges): AlertType {
     idea: 18,
     group: 'setup',
     label: 'Repo without the board skills',
-    description: 'A repo of the project has no board skill, in its own .claude folder or on this machine',
+    description: 'A repo of the project has no board skill, in its own .claude folder or on this machine.',
     scope: 'project',
     stickyDismiss: true,
     async check(ctx) {
@@ -708,7 +709,7 @@ function hostToolType(edges: SetupEdges): AlertType {
     idea: 19,
     group: 'setup',
     label: 'A tool the board needs is missing',
-    description: 'git, node or pnpm is missing, does not run or is older than the board needs',
+    description: 'git, node or pnpm is missing, does not run or is older than the board needs.',
     scope: 'board',
     check: () => {
       if (!gitSideInUse()) return []

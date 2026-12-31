@@ -622,13 +622,13 @@
       "approved": "Disetujui"
     },
     "hint": {
-      "open": "menunggu diambil; mengklaim memindahkannya ke tahap tempat pekerjaan dimulai",
-      "active": "sedang dikerjakan",
-      "blocked": "menunggu Anda",
-      "review": "diserahkan untuk ditinjau",
-      "done": "selesai; tidak bisa diklaim",
-      "cancelled": "dibuang; menolak memindahkan tiket ke sini, dan tugasnya keluar dari kemajuan",
-      "approved": "persetujuan Anda untuk di-merge; tidak ada agen yang memindahkan tiket ke sini"
+      "open": "Menunggu diambil; mengklaim memindahkannya ke tahap tempat pekerjaan dimulai.",
+      "active": "Sedang dikerjakan.",
+      "blocked": "Menunggu Anda.",
+      "review": "Diserahkan untuk ditinjau.",
+      "done": "Selesai; tidak bisa diklaim.",
+      "cancelled": "Dibuang; menolak memindahkan tiket ke sini, dan tugasnya keluar dari kemajuan.",
+      "approved": "Persetujuan Anda untuk di-merge; tidak ada agen yang memindahkan tiket ke sini."
     },
     "color": {
       "gray": "abu-abu",
@@ -1122,7 +1122,7 @@
     "noReasonGiven": "tanpa alasan",
     "title": "Pembersihan",
     "refresh": "Segarkan",
-    "agentsNote": "Agen boleh menghapus branch lokal yang sudah mendarat (<tool>cleanup_delete</tool>). Selebihnya hanya Anda yang menghapus, dari halaman ini.",
+    "agentsNote": "Agen boleh menghapus branch lokal yang sudah mendarat. Selebihnya hanya Anda yang menghapus, dari halaman ini.",
     "deleteOff": "Penghapusan mati: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Branch dan worktree-nya tidak diketahui, jadi tidak ada yang bisa dihapus di dalamnya.",
     "progress": {
@@ -2611,7 +2611,7 @@
     "repository": "Repositori",
     "branch": "Branch",
     "baseBranch": "Branch dasar",
-    "needsTip": "Tiket yang branch-nya harus di-merge ke dasar tiket ini sebelum bisa selesai",
+    "needsTip": "Tiket yang branch-nya harus di-merge ke dasar tiket ini sebelum bisa selesai.",
     "needs": "Butuh",
     "neededBy": "dibutuhkan oleh",
     "autoTip": {

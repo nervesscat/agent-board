@@ -658,13 +658,13 @@
       "approved": "Zatwierdzone"
     },
     "hint": {
-      "open": "czeka na podjęcie; przejęcie przenosi je do etapu, w którym zaczyna się praca",
-      "active": "w trakcie pracy",
-      "blocked": "czeka na ciebie",
-      "review": "przekazane do recenzji",
-      "done": "ukończone; nie można go przejąć",
-      "cancelled": "porzucone; odrzucenie przenosi tu zgłoszenie, a jego zadania znikają z postępu",
-      "approved": "twoja zgoda na scalenie; żaden agent nie przenosi tu zgłoszenia"
+      "open": "Czeka na podjęcie; przejęcie przenosi je do etapu, w którym zaczyna się praca.",
+      "active": "W trakcie pracy.",
+      "blocked": "Czeka na ciebie.",
+      "review": "Przekazane do recenzji.",
+      "done": "Ukończone; nie można go przejąć.",
+      "cancelled": "Porzucone; odrzucenie przenosi tu zgłoszenie, a jego zadania znikają z postępu.",
+      "approved": "Twoja zgoda na scalenie; żaden agent nie przenosi tu zgłoszenia."
     },
     "color": {
       "gray": "szary",
@@ -1224,7 +1224,7 @@
     "noReasonGiven": "nie podano powodu",
     "title": "Porządki",
     "refresh": "Odśwież",
-    "agentsNote": "Agenci mogą usuwać gałęzie lokalne, które trafiły do bazy (<tool>cleanup_delete</tool>). Całą resztę usuwasz tylko ty, z tej strony.",
+    "agentsNote": "Agenci mogą usuwać gałęzie lokalne, które trafiły do bazy. Całą resztę usuwasz tylko ty, z tej strony.",
     "deleteOff": "Usuwanie jest wyłączone: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Jego gałęzie i worktree są nieznane, więc nic w nim nie można usunąć.",
     "progress": {
@@ -2822,7 +2822,7 @@
     "repository": "Repozytorium",
     "branch": "Gałąź",
     "baseBranch": "Gałąź bazowa",
-    "needsTip": "Zgłoszenia, których gałęzie trzeba scalić do bazy tego zgłoszenia, zanim będzie mogło być gotowe",
+    "needsTip": "Zgłoszenia, których gałęzie trzeba scalić do bazy tego zgłoszenia, zanim będzie mogło być gotowe.",
     "needs": "Wymaga",
     "neededBy": "wymagane przez",
     "autoTip": {

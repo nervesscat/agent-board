@@ -634,13 +634,13 @@
       "approved": "Approvato"
     },
     "hint": {
-      "open": "in attesa di essere preso in carico; prenderlo lo sposta nella colonna in cui parte il lavoro",
-      "active": "in lavorazione",
-      "blocked": "in attesa di te",
-      "review": "consegnato per la revisione",
-      "done": "finito; non si può prendere in carico",
-      "cancelled": "scartato; la disapprovazione sposta qui un ticket e le sue attività escono dall'avanzamento",
-      "approved": "il tuo via libera al merge; nessun agente sposta qui un ticket"
+      "open": "In attesa di essere preso in carico; prenderlo lo sposta nella colonna in cui parte il lavoro.",
+      "active": "In lavorazione.",
+      "blocked": "In attesa di te.",
+      "review": "Consegnato per la revisione.",
+      "done": "Finito; non si può prendere in carico.",
+      "cancelled": "Scartato; la disapprovazione sposta qui un ticket e le sue attività escono dall'avanzamento.",
+      "approved": "Il tuo via libera al merge; nessun agente sposta qui un ticket."
     },
     "color": {
       "gray": "grigio",
@@ -1156,7 +1156,7 @@
     "noReasonGiven": "nessun motivo indicato",
     "title": "Pulizia",
     "refresh": "Aggiorna",
-    "agentsNote": "Gli agenti possono eliminare i branch locali già integrati (<tool>cleanup_delete</tool>). Tutto il resto lo elimini solo tu, da questa pagina.",
+    "agentsNote": "Gli agenti possono eliminare i branch locali già integrati. Tutto il resto lo elimini solo tu, da questa pagina.",
     "deleteOff": "L'eliminazione è disattivata: {{reason}}.",
     "repoError": "{{name}}: {{error}}. I suoi branch e worktree non sono noti, quindi non si può eliminare nulla al suo interno.",
     "progress": {
@@ -2682,7 +2682,7 @@
     "repository": "Repository",
     "branch": "Branch",
     "baseBranch": "Branch di base",
-    "needsTip": "Ticket i cui branch devono essere integrati nella base di questo prima che possa essere fatto",
+    "needsTip": "Ticket i cui branch devono essere integrati nella base di questo prima che possa essere fatto.",
     "needs": "Richiede",
     "neededBy": "richiesto da",
     "autoTip": {

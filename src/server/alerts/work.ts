@@ -173,7 +173,7 @@ const ticketStalled: AlertType = {
   idea: 7,
   group: 'work',
   label: 'Ticket stalled',
-  description: "An active ticket is silent past the project's stall time, or its agent lost contact",
+  description: "An active ticket is silent past the project's stall time, or its agent lost contact.",
   scope: 'project',
   async check(ctx) {
     const projectId = projectOf(ctx)
@@ -231,7 +231,7 @@ const approvedNotMerged: AlertType = {
   idea: 8,
   group: 'work',
   label: 'Approved but not merged',
-  description: 'A ticket in Approved has a PR that cannot merge: conflicts or failing checks',
+  description: 'A ticket in Approved has a PR that cannot merge: conflicts or failing checks.',
   scope: 'project',
   check(ctx) {
     const projectId = projectOf(ctx)
@@ -262,7 +262,7 @@ const prChecksFailed: AlertType = {
   idea: 9,
   group: 'work',
   label: 'PR checks failed or branch out of date',
-  description: 'The PR of a ticket in review has failing checks, conflicts or fell behind its base',
+  description: 'The PR of a ticket in review has failing checks, conflicts or fell behind its base.',
   scope: 'project',
   check(ctx) {
     const projectId = projectOf(ctx)
@@ -427,7 +427,7 @@ const archiveRequested: AlertType = {
   idea: 26,
   group: 'work',
   label: 'Archive requested',
-  description: 'An agent asked to archive finished tickets and the request is unanswered',
+  description: 'An agent asked to archive finished tickets and the request is unanswered.',
   scope: 'project',
   check(ctx) {
     const projectId = projectOf(ctx)

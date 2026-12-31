@@ -634,13 +634,13 @@
       "approved": "Onaylandı"
     },
     "hint": {
-      "open": "alınmayı bekliyor; üstlenme onu işin başladığı aşamaya taşır",
-      "active": "üzerinde çalışılıyor",
-      "blocked": "seni bekliyor",
-      "review": "incelemeye devredildi",
-      "done": "bitti; üstlenilemez",
-      "cancelled": "vazgeçildi; reddetme ticket'ı buraya taşır ve görevleri ilerlemeden çıkar",
-      "approved": "merge için onayın; hiçbir ajan ticket'ı buraya taşımaz"
+      "open": "Alınmayı bekliyor; üstlenme onu işin başladığı aşamaya taşır.",
+      "active": "Üzerinde çalışılıyor.",
+      "blocked": "Seni bekliyor.",
+      "review": "Incelemeye devredildi.",
+      "done": "Bitti; üstlenilemez.",
+      "cancelled": "Vazgeçildi; reddetme ticket'ı buraya taşır ve görevleri ilerlemeden çıkar.",
+      "approved": "Merge için onayın; hiçbir ajan ticket'ı buraya taşımaz."
     },
     "color": {
       "gray": "gri",
@@ -1156,7 +1156,7 @@
     "noReasonGiven": "neden belirtilmedi",
     "title": "Temizlik",
     "refresh": "Yenile",
-    "agentsNote": "Ajanlar base'e ulaşmış yerel branch'leri silebilir (<tool>cleanup_delete</tool>). Geri kalan her şeyi yalnızca sen, bu sayfadan silersin.",
+    "agentsNote": "Ajanlar base'e ulaşmış yerel branch'leri silebilir. Geri kalan her şeyi yalnızca sen, bu sayfadan silersin.",
     "deleteOff": "Silme kapalı: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Branch'leri ve worktree'leri bilinmiyor, bu yüzden içinden hiçbir şey silinemez.",
     "progress": {
@@ -2682,7 +2682,7 @@
     "repository": "Repo",
     "branch": "Branch",
     "baseBranch": "Ana branch",
-    "needsTip": "Bu ticket'ın bitebilmesi için branch'leri onun base'ine merge edilmesi gereken ticket'lar",
+    "needsTip": "Bu ticket'ın bitebilmesi için branch'leri onun base'ine merge edilmesi gereken ticket'lar.",
     "needs": "Bağımlı olduğu",
     "neededBy": "bağımlı olanlar",
     "autoTip": {

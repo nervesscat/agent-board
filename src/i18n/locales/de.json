@@ -634,13 +634,13 @@
       "approved": "Genehmigt"
     },
     "hint": {
-      "open": "wartet auf Übernahme; beim Übernehmen wandert es in die Stufe, in der die Arbeit beginnt",
-      "active": "in Arbeit",
-      "blocked": "wartet auf dich",
-      "review": "zum Review übergeben",
-      "done": "abgeschlossen; kann nicht übernommen werden",
-      "cancelled": "verworfen; Ablehnen verschiebt ein Ticket hierher, und seine Aufgaben zählen nicht mehr zum Fortschritt",
-      "approved": "dein Okay zum Mergen; kein Agent verschiebt ein Ticket hierher"
+      "open": "Wartet auf Übernahme; beim Übernehmen wandert es in die Stufe, in der die Arbeit beginnt.",
+      "active": "In Arbeit.",
+      "blocked": "Wartet auf dich.",
+      "review": "Zum Review übergeben.",
+      "done": "Abgeschlossen; kann nicht übernommen werden.",
+      "cancelled": "Verworfen; Ablehnen verschiebt ein Ticket hierher, und seine Aufgaben zählen nicht mehr zum Fortschritt.",
+      "approved": "Dein Okay zum Mergen; kein Agent verschiebt ein Ticket hierher."
     },
     "color": {
       "gray": "Grau",
@@ -1156,7 +1156,7 @@
     "noReasonGiven": "kein Grund angegeben",
     "title": "Aufräumen",
     "refresh": "Aktualisieren",
-    "agentsNote": "Agents dürfen gelandete lokale Branches löschen (<tool>cleanup_delete</tool>). Alles andere löschst nur du, auf dieser Seite.",
+    "agentsNote": "Agents dürfen gelandete lokale Branches löschen. Alles andere löschst nur du, auf dieser Seite.",
     "deleteOff": "Löschen ist aus: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Seine Branches und Worktrees sind unbekannt, daher lässt sich darin nichts löschen.",
     "progress": {
@@ -2682,7 +2682,7 @@
     "repository": "Repository",
     "branch": "Branch",
     "baseBranch": "Basis-Branch",
-    "needsTip": "Tickets, deren Branches in die Basis dieses Tickets gemergt sein müssen, bevor es erledigt sein kann",
+    "needsTip": "Tickets, deren Branches in die Basis dieses Tickets gemergt sein müssen, bevor es erledigt sein kann.",
     "needs": "Braucht",
     "neededBy": "gebraucht von",
     "autoTip": {
