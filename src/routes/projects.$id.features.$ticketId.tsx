@@ -1442,16 +1442,18 @@ function InlineTags({
         />
       </div>
     )
+  const inOrder = [...t.tags].sort(compareTags)
+  // In the order they were read in: a tag does not change places when the field opens.
   const open = () => {
-    setOpened(t.tags)
-    setValue(t.tags)
+    setOpened(inOrder)
+    setValue(inOrder)
     setText('')
     setEditing(true)
   }
   return t.tags.length > 0 ? (
     <Tip content={tr('ticketPage.editTagsTip')}>
       <button type="button" onClick={open} className="inline-flex flex-wrap gap-1">
-        {[...t.tags].sort(compareTags).map((tag) => (
+        {inOrder.map((tag) => (
           <Tag key={tag} tag={tag} />
         ))}
       </button>
