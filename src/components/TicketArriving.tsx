@@ -5,6 +5,7 @@ import { type ReactNode, memo, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ComplexitySelect } from '#/components/Complexity'
+import { ChartButtonPlace } from '#/components/DecisionChart'
 import { LoadProblem, SLOW_LOAD_MS } from '#/components/LoadProblem'
 import { NeedsStatus } from '#/components/Needs'
 import { RowProjectName } from '#/components/Scope'
@@ -125,6 +126,7 @@ export const TicketArriving = memo(function TicketArriving({
                 className="min-w-0"
               />
               <div className="flex min-w-0 flex-wrap items-center gap-2">
+                {known.parentId === null && !known.prId && <ChartButtonPlace />}
                 {known.complexity && (
                   <div className="flex items-center gap-1.5">
                     <Label

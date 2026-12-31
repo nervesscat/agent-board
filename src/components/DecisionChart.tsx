@@ -323,11 +323,15 @@ export function DecisionChart({
         select(null)
       }}
     >
-      <DialogTrigger render={<Button variant="outline" size="sm" />}>
+      <DialogTrigger render={<ChartButton />}>
         <Workflow /> {tr('decisionChart.title')}
         {waits && (
           <>
-            <span aria-hidden data-slot="chart-waits" className="size-2 rounded-full bg-amber-500" />
+            <span
+              aria-hidden
+              data-slot="chart-waits"
+              className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-amber-500"
+            />
             <span className="sr-only">{tr('decisionChart.waits')}</span>
           </>
         )}
@@ -494,6 +498,21 @@ export function DecisionChart({
 
 type Act = 'undo' | 'approve' | 'withdraw' | 'skip' | 'chart' | 'draft'
 type Done = 'enter' | 'escape' | 'blur'
+
+/** The button on the ticket. Its dot takes no room: the header is the same width with and without it. */
+const ChartButton = ({ className, ...props }: React.ComponentProps<typeof Button>) => (
+  <Button variant="outline" size="sm" className={cn('relative', className)} {...props} />
+)
+
+/** Its place in the header of a ticket that is still on its way. */
+export function ChartButtonPlace() {
+  const { t } = useTranslation()
+  return (
+    <ChartButton tabIndex={-1}>
+      <Workflow /> {t('decisionChart.title')}
+    </ChartButton>
+  )
+}
 
 /** Why what was asked or approved waits, with the way to have the board start an agent for it. */
 function NobodyStarts({ projectId }: { projectId: number }) {
