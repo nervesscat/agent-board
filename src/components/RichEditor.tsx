@@ -2447,7 +2447,7 @@ function caretToggle(style: BlockStyle): (chain: ChainedCommands) => ChainedComm
 
 const toolClass = (on: boolean) =>
   cn(
-    'rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground',
+    'rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:px-1.5 pointer-coarse:py-2.5',
     on && 'bg-muted text-foreground',
   )
 
@@ -2530,7 +2530,8 @@ function Toolbar({
     <div
       role="toolbar"
       aria-label={t('editor.formatting')}
-      className="flex flex-wrap gap-0.5 border-b px-1.5 py-1"
+      // On a touch screen the buttons fill the bar: as large as they can be with all of them on one line of a phone.
+      className="flex flex-wrap gap-0.5 border-b px-1.5 py-1 pointer-coarse:gap-0 pointer-coarse:py-0"
     >
       {onAttach && (
         <Tip content={attachLabel}>
@@ -2540,7 +2541,7 @@ function Toolbar({
             aria-busy={attaching}
             onMouseDown={(e) => e.preventDefault()}
             onClick={onAttach}
-            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className={toolClass(false)}
           >
             {attaching ? <Loader2 className="size-3.5 animate-spin" /> : <Paperclip className="size-3.5" />}
           </button>
