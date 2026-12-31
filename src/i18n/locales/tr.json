@@ -4,7 +4,8 @@
     "close": "Kapat",
     "cancel": "İptal",
     "delete": "Sil",
-    "resetToDefault": "Varsayılana dön"
+    "resetToDefault": "Varsayılana dön",
+    "resetFilters": "Filtreleri sıfırla"
   },
   "loading": {
     "ticket": "ticket yükleniyor…",
@@ -1303,7 +1304,6 @@
       "sort": "Sırala",
       "archivedTip": "Arşivlenmiş ticket'ların dosyaları da",
       "includeArchived": "Arşivlenenleri dahil et",
-      "clearFilters": "Filtreleri temizle",
       "loadError": "Dosyalar yüklenemedi: {{error}}",
       "noMatch": "Bu filtrelere uyan dosya yok.",
       "none": "Bu projede henüz dosya yok.",
@@ -2249,7 +2249,6 @@
     "tickets_other": "{{count}} ticket",
     "showEveryTag": "Tüm etiketleri göster",
     "clearTag": "Etiket filtresini temizle",
-    "resetFilters": "Filtreleri sıfırla",
     "resetFiltersTip": "Etiketi, durumu ve aramayı temizler ve bu proje için unutur",
     "loadingTags": "Etiketler yükleniyor…",
     "couldNotLoadTags": "Etiketler yüklenemedi.",
@@ -2575,8 +2574,6 @@
       "searchPeople": "Atananlarda ara",
       "searchRepos": "Repolarda ara",
       "noOptions": "Eşleşme yok",
-      "noMatch": "Bu filtrelere uyan ticket yok.",
-      "reset": "Filtreleri sıfırla",
       "removeFilter": "Filtreyi kaldır: {{field}} {{value}}",
       "showing_one": "{{total}} ticket'tan {{shown}} tanesi gösteriliyor",
       "showing_other": "{{total}} ticket'tan {{shown}} tanesi gösteriliyor"
@@ -3165,7 +3162,6 @@
     "noMatch": "Bu filtrelere uyan rapor yok.",
     "count_one": "{{count}} rapordan {{shown}}",
     "count_other": "{{count}} rapordan {{shown}}",
-    "clearFilters": "Filtreleri temizle",
     "filter": {
       "agent": "Ajan",
       "round": "Tur",

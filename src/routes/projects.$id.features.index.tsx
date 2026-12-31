@@ -450,7 +450,7 @@ function Features() {
                     phone, where the header wraps and nothing hovers, says them. */}
                 <Button variant="ghost" size="sm" className="sm:w-7 sm:px-0" onClick={resetFilters}>
                   <FunnelX className="max-sm:hidden sm:size-4" />
-                  <span className="sm:sr-only">{t('ticketList.resetFilters')}</span>
+                  <span className="sm:sr-only">{t('common.resetFilters')}</span>
                 </Button>
               </Tip>
             )}

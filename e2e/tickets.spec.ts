@@ -554,7 +554,7 @@ test('a project with no tickets says what goes on its board, and filters that ke
   api,
 }) => {
   const yet = page.getByText(/^No tickets yet\. .*“New ticket”/)
-  const none = page.getByText('No tickets match the filters.')
+  const none = page.getByText('No tickets match these filters.')
   await page.goto(`/projects/${project.id}/features?view=board`)
   // In the first column alone, and not counted as a ticket there.
   await expect(page.locator('[data-column="backlog"]')).toContainText('No tickets yet.')

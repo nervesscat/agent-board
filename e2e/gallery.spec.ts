@@ -606,7 +606,7 @@ test('the type, day and archived filters live in the URL, survive a reload, and 
   await pickDay(page, 'From', shiftDate(day, -3))
   await pickDay(page, 'To', shiftDate(day, -1))
   await expect(page.getByText('No files match these filters.')).toBeVisible()
-  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await page.getByRole('button', { name: 'Reset filters' }).click()
   await expect(tiles(page)).toHaveCount(3)
   expect(errors).toEqual([])
 

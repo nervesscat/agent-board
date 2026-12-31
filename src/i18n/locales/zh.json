@@ -4,7 +4,8 @@
     "close": "关闭",
     "cancel": "取消",
     "delete": "删除",
-    "resetToDefault": "恢复默认"
+    "resetToDefault": "恢复默认",
+    "resetFilters": "重置筛选"
   },
   "loading": {
     "ticket": "正在加载ticket…",
@@ -1261,7 +1262,6 @@
       "sort": "排序",
       "archivedTip": "同时包含已归档 ticket 的文件",
       "includeArchived": "包含已归档",
-      "clearFilters": "清除筛选",
       "loadError": "无法加载文件：{{error}}",
       "noMatch": "没有符合这些筛选条件的文件。",
       "none": "此项目还没有文件。",
@@ -2185,7 +2185,6 @@
     "tickets_other": "{{count}}个 ticket",
     "showEveryTag": "显示所有标签",
     "clearTag": "清除标签筛选",
-    "resetFilters": "重置筛选",
     "resetFiltersTip": "清除标签、状态和搜索，并且不再为此项目记住它们",
     "loadingTags": "正在加载标签…",
     "couldNotLoadTags": "无法加载标签。",
@@ -2509,8 +2508,6 @@
       "searchPeople": "搜索负责人",
       "searchRepos": "搜索仓库",
       "noOptions": "没有匹配项",
-      "noMatch": "没有 ticket 符合这些筛选条件。",
-      "reset": "重置筛选",
       "removeFilter": "移除筛选：{{field}} {{value}}",
       "showing_other": "显示 {{total}} 个中的 {{shown}} 个 ticket"
     },
@@ -3083,7 +3080,6 @@
     "none": "还没有运行报告。",
     "noMatch": "没有符合这些筛选条件的报告。",
     "count_other": "{{count}}份报告中的{{shown}}份",
-    "clearFilters": "清除筛选",
     "filter": {
       "agent": "智能体",
       "round": "轮次",

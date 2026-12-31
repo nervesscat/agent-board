@@ -4,7 +4,8 @@
     "close": "Закрыть",
     "cancel": "Отмена",
     "delete": "Удалить",
-    "resetToDefault": "По умолчанию"
+    "resetToDefault": "По умолчанию",
+    "resetFilters": "Сбросить фильтры"
   },
   "loading": {
     "ticket": "Загрузка: тикет…",
@@ -1387,7 +1388,6 @@
       "sort": "Сортировка",
       "archivedTip": "Также файлы архивных тикетов",
       "includeArchived": "С архивными",
-      "clearFilters": "Сбросить фильтры",
       "loadError": "Не удалось загрузить файлы: {{error}}",
       "noMatch": "Нет файлов под эти фильтры.",
       "none": "В этом проекте пока нет файлов.",
@@ -2373,7 +2373,6 @@
     "tickets_other": "{{count}} тикета",
     "showEveryTag": "Показать все теги",
     "clearTag": "Сбросить фильтр тега",
-    "resetFilters": "Сбросить фильтры",
     "resetFiltersTip": "Убирает тег, статус и поиск и забывает их для этого проекта",
     "loadingTags": "Загрузка тегов…",
     "couldNotLoadTags": "Не удалось загрузить теги.",
@@ -2707,8 +2706,6 @@
       "searchPeople": "Поиск исполнителей",
       "searchRepos": "Поиск репозиториев",
       "noOptions": "Нет совпадений",
-      "noMatch": "Ни один тикет не подходит под эти фильтры.",
-      "reset": "Сбросить фильтры",
       "removeFilter": "Убрать фильтр: {{field}} {{value}}",
       "showing_one": "Показано {{shown}} из {{total}} тикета",
       "showing_few": "Показано {{shown}} из {{total}} тикетов",
@@ -3327,7 +3324,6 @@
     "noMatch": "Нет отчётов под эти фильтры.",
     "count_one": "{{shown}} из {{count}} отчёта",
     "count_other": "{{shown}} из {{count}} отчёта",
-    "clearFilters": "Сбросить фильтры",
     "filter": {
       "agent": "Агент",
       "round": "Раунд",

@@ -154,7 +154,7 @@ test('a search that matches nothing says so, and Reset brings the tickets back',
   const { billing } = await seed(api)
   await page.goto(roadmapOf(project.id))
   await search(page).fill('no such ticket')
-  await expect(page.getByText('No ticket matches these filters.')).toBeVisible()
+  await expect(page.getByText('No tickets match these filters.')).toBeVisible()
 
   await page.locator('[data-slot="empty"]').getByRole('button', { name: 'Reset filters' }).click()
   await expect(search(page)).toHaveValue('')
@@ -299,13 +299,13 @@ test('a repo the project lost stops filtering the Roadmap', async ({ page, proje
   )
   await page.goto(roadmapOf(project.id, `?repo=${second.id}`))
   await expect(page.getByText('Repository: second repo')).toBeVisible()
-  await expect(page.getByText('No ticket matches these filters.')).toBeVisible()
+  await expect(page.getByText('No tickets match these filters.')).toBeVisible()
 
   // The repo is deleted: its tickets fall to the first repo, and the address still names it.
   await ok(human.delete(`/api/repos/${second.id}`))
   await page.reload()
   await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
-  await expect(page.getByText('No ticket matches these filters.')).toBeHidden()
+  await expect(page.getByText('No tickets match these filters.')).toBeHidden()
   await expect(page.getByText('Repository:')).toBeHidden()
   await expect(page.getByText(/Showing \d+ of/)).toBeHidden()
 })
@@ -349,7 +349,7 @@ test('with the project request failing, a repo the address names is a chip that 
   await projectDown(page, project.id)
   await page.goto(roadmapOf(project.id, '?repo=987654'))
   await expect(page.getByText('Repository: #987654')).toBeVisible()
-  await expect(page.getByText('No ticket matches these filters.')).toBeVisible()
+  await expect(page.getByText('No tickets match these filters.')).toBeVisible()
 
   await page.getByRole('button', { name: 'Remove filter: Repository #987654' }).click()
   await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
@@ -386,7 +386,7 @@ test('with the project request failing, a stored repo the project lost is a chip
   )
   await page.goto(roadmapOf(project.id))
   await expect(page.getByText('Repository: #987654')).toBeVisible()
-  await expect(page.getByText('No ticket matches these filters.')).toBeVisible()
+  await expect(page.getByText('No tickets match these filters.')).toBeVisible()
 })
 
 test('with the project request failing, a Needs review ticket still counts under Needs review and is listed', async ({
@@ -867,7 +867,7 @@ test('a search typed as a JSON object or array is no search: the Roadmap stays w
     await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
     await expect(ticket(page, feed.id, 'Import the feed')).toBeVisible()
     await expect(ticket(page, review.id, 'Feed review')).toBeVisible()
-    await expect(page.getByText('No ticket matches these filters.')).toHaveCount(0)
+    await expect(page.getByText('No tickets match these filters.')).toHaveCount(0)
   }
   for (const q of ['%7B%22a%22%3A1%7D', '%5B1%2C2%5D']) {
     await page.goto(roadmapOf(project.id, `?q=${q}`))
@@ -896,7 +896,7 @@ test('a JSON-shaped search typed over an active search keeps the text in the box
   // The text is sent once the typing pauses (200 ms): wait past that, then the box must still hold what was typed.
   await page.waitForTimeout(600)
   await expect(search(page)).toHaveValue('{"a":1}')
-  await expect(page.getByText('No ticket matches these filters.')).toHaveCount(0)
+  await expect(page.getByText('No tickets match these filters.')).toHaveCount(0)
   await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
   await expect(ticket(page, feed.id, 'Import the feed')).toBeVisible()
   await expect(ticket(page, review.id, 'Feed review')).toBeVisible()

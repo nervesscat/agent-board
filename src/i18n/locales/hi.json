@@ -4,7 +4,8 @@
     "close": "बंद करें",
     "cancel": "रद्द करें",
     "delete": "मिटाएँ",
-    "resetToDefault": "डिफ़ॉल्ट पर लौटाएँ"
+    "resetToDefault": "डिफ़ॉल्ट पर लौटाएँ",
+    "resetFilters": "फ़िल्टर रीसेट करें"
   },
   "loading": {
     "ticket": "ticket लोड हो रहा है…",
@@ -1303,7 +1304,6 @@
       "sort": "क्रम",
       "archivedTip": "आर्काइव किए ticket की फ़ाइलें भी",
       "includeArchived": "आर्काइव शामिल करें",
-      "clearFilters": "फ़िल्टर साफ़ करें",
       "loadError": "फ़ाइलें लोड नहीं हो सकीं: {{error}}",
       "noMatch": "इन फ़िल्टर से कोई फ़ाइल नहीं मिली।",
       "none": "इस प्रोजेक्ट में अभी कोई फ़ाइल नहीं।",
@@ -2249,7 +2249,6 @@
     "tickets_other": "{{count}} ticket",
     "showEveryTag": "हर टैग दिखाएँ",
     "clearTag": "टैग फ़िल्टर साफ़ करें",
-    "resetFilters": "फ़िल्टर रीसेट करें",
     "resetFiltersTip": "टैग, स्थिति और खोज हटाता है, और इस प्रोजेक्ट के लिए इन्हें याद नहीं रखता",
     "loadingTags": "टैग लोड हो रहे हैं…",
     "couldNotLoadTags": "टैग लोड नहीं हो सके।",
@@ -2575,8 +2574,6 @@
       "searchPeople": "असाइनी खोजें",
       "searchRepos": "रिपॉज़िटरी खोजें",
       "noOptions": "कोई मिलान नहीं",
-      "noMatch": "इन फ़िल्टरों से कोई ticket मेल नहीं खाता।",
-      "reset": "फ़िल्टर रीसेट करें",
       "removeFilter": "फ़िल्टर हटाएँ: {{field}} {{value}}",
       "showing_one": "{{total}} में से {{shown}} ticket दिखाया जा रहा है",
       "showing_other": "{{total}} में से {{shown}} ticket दिखाए जा रहे हैं"
@@ -3165,7 +3162,6 @@
     "noMatch": "इन फ़िल्टर से कोई रिपोर्ट नहीं मिलती।",
     "count_one": "{{count}} रिपोर्ट में से {{shown}}",
     "count_other": "{{count}} रिपोर्ट में से {{shown}}",
-    "clearFilters": "फ़िल्टर साफ़ करें",
     "filter": {
       "agent": "एजेंट",
       "round": "राउंड",

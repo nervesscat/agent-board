@@ -4,7 +4,8 @@
     "close": "Schließen",
     "cancel": "Abbrechen",
     "delete": "Löschen",
-    "resetToDefault": "Auf Standard zurücksetzen"
+    "resetToDefault": "Auf Standard zurücksetzen",
+    "resetFilters": "Filter zurücksetzen"
   },
   "loading": {
     "ticket": "Lade Ticket…",
@@ -1303,7 +1304,6 @@
       "sort": "Sortieren",
       "archivedTip": "Auch die Dateien archivierter Tickets",
       "includeArchived": "Archivierte einbeziehen",
-      "clearFilters": "Filter zurücksetzen",
       "loadError": "Dateien konnten nicht geladen werden: {{error}}",
       "noMatch": "Keine Dateien passen zu diesen Filtern.",
       "none": "Noch keine Dateien in diesem Projekt.",
@@ -2249,7 +2249,6 @@
     "tickets_other": "{{count}} Tickets",
     "showEveryTag": "Alle Tags zeigen",
     "clearTag": "Tag-Filter zurücksetzen",
-    "resetFilters": "Filter zurücksetzen",
     "resetFiltersTip": "Leert Tag, Status und Suche und vergisst sie für dieses Projekt",
     "loadingTags": "Lade Tags…",
     "couldNotLoadTags": "Tags konnten nicht geladen werden.",
@@ -2575,8 +2574,6 @@
       "searchPeople": "Bearbeiter suchen",
       "searchRepos": "Repositorys suchen",
       "noOptions": "Keine Treffer",
-      "noMatch": "Kein Ticket passt zu diesen Filtern.",
-      "reset": "Filter zurücksetzen",
       "removeFilter": "Filter entfernen: {{field}} {{value}}",
       "showing_one": "{{shown}} von {{total}} Ticket wird angezeigt",
       "showing_other": "{{shown}} von {{total}} Tickets werden angezeigt"
@@ -3165,7 +3162,6 @@
     "noMatch": "Kein Bericht passt zu diesen Filtern.",
     "count_one": "{{shown}} von {{count}} Bericht",
     "count_other": "{{shown}} von {{count}} Berichten",
-    "clearFilters": "Filter zurücksetzen",
     "filter": {
       "agent": "Agent",
       "round": "Runde",

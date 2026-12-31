@@ -2723,7 +2723,7 @@ function Lanes({
                   className="underline underline-offset-2 hover:text-foreground"
                   onClick={() => onFilter(NO_FILTER)}
                 >
-                  {tr('roadmap.filters.reset')}
+                  {tr('common.resetFilters')}
                 </button>
               </div>
             )}

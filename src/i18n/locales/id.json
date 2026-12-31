@@ -4,7 +4,8 @@
     "close": "Tutup",
     "cancel": "Batal",
     "delete": "Hapus",
-    "resetToDefault": "Kembalikan ke bawaan"
+    "resetToDefault": "Kembalikan ke bawaan",
+    "resetFilters": "Atur ulang filter"
   },
   "loading": {
     "ticket": "Memuat tiket…",
@@ -1261,7 +1262,6 @@
       "sort": "Urutkan",
       "archivedTip": "Termasuk file tiket yang diarsipkan",
       "includeArchived": "Sertakan arsip",
-      "clearFilters": "Hapus filter",
       "loadError": "Tidak bisa memuat file: {{error}}",
       "noMatch": "Tidak ada file yang cocok dengan filter ini.",
       "none": "Belum ada file di proyek ini.",
@@ -2185,7 +2185,6 @@
     "tickets_other": "{{count}} tiket",
     "showEveryTag": "Tampilkan semua tag",
     "clearTag": "Hapus filter tag",
-    "resetFilters": "Atur ulang filter",
     "resetFiltersTip": "Menghapus tag, status, dan pencarian, dan tidak mengingatnya untuk proyek ini",
     "loadingTags": "Memuat tag…",
     "couldNotLoadTags": "Tidak bisa memuat tag.",
@@ -2509,8 +2508,6 @@
       "searchPeople": "Cari penerima tugas",
       "searchRepos": "Cari repositori",
       "noOptions": "Tidak ada yang cocok",
-      "noMatch": "Tidak ada tiket yang cocok dengan filter ini.",
-      "reset": "Atur ulang filter",
       "removeFilter": "Hapus filter: {{field}} {{value}}",
       "showing_other": "Menampilkan {{shown}} dari {{total}} tiket"
     },
@@ -3083,7 +3080,6 @@
     "none": "Belum ada laporan eksekusi.",
     "noMatch": "Tidak ada laporan yang cocok dengan filter ini.",
     "count_other": "{{shown}} dari {{count}} laporan",
-    "clearFilters": "Hapus filter",
     "filter": {
       "agent": "Agen",
       "round": "Putaran",

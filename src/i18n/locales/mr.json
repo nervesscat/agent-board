@@ -4,7 +4,8 @@
     "close": "बंद करा",
     "cancel": "रद्द करा",
     "delete": "हटवा",
-    "resetToDefault": "डिफॉल्टवर आणा"
+    "resetToDefault": "डिफॉल्टवर आणा",
+    "resetFilters": "फिल्टर रीसेट करा"
   },
   "loading": {
     "ticket": "ticket लोड होत आहे…",
@@ -1303,7 +1304,6 @@
       "sort": "क्रम",
       "archivedTip": "संग्रहित ticket च्या फाइलीही",
       "includeArchived": "संग्रहित धरा",
-      "clearFilters": "फिल्टर साफ करा",
       "loadError": "फाइली लोड करता आल्या नाहीत: {{error}}",
       "noMatch": "या फिल्टरशी कोणतीही फाइल जुळत नाही.",
       "none": "या प्रोजेक्टवर अजून फाइली नाहीत.",
@@ -2249,7 +2249,6 @@
     "tickets_other": "{{count}} ticket",
     "showEveryTag": "प्रत्येक टॅग दाखवा",
     "clearTag": "टॅग फिल्टर साफ करा",
-    "resetFilters": "फिल्टर रीसेट करा",
     "resetFiltersTip": "टॅग, स्थिती आणि शोध काढते आणि या प्रोजेक्टसाठी ते लक्षात ठेवत नाही",
     "loadingTags": "टॅग लोड होत आहेत…",
     "couldNotLoadTags": "टॅग लोड करता आले नाहीत.",
@@ -2575,8 +2574,6 @@
       "searchPeople": "नियुक्त व्यक्ती शोधा",
       "searchRepos": "रिपॉझिटरी शोधा",
       "noOptions": "जुळणारे नाही",
-      "noMatch": "या फिल्टरशी जुळणारा ticket नाही.",
-      "reset": "फिल्टर रीसेट करा",
       "removeFilter": "फिल्टर काढा: {{field}} {{value}}",
       "showing_one": "{{total}} पैकी {{shown}} ticket दाखवत आहे",
       "showing_other": "{{total}} पैकी {{shown}} ticket दाखवत आहे"
@@ -3165,7 +3162,6 @@
     "noMatch": "या फिल्टरशी जुळणारा अहवाल नाही.",
     "count_one": "{{count}} अहवालापैकी {{shown}}",
     "count_other": "{{count}} अहवालांपैकी {{shown}}",
-    "clearFilters": "फिल्टर साफ करा",
     "filter": {
       "agent": "एजंट",
       "round": "फेरी",

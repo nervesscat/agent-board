@@ -200,7 +200,7 @@ function ReportList({
         </p>
         {hasFilters(filters) && (
           <Button variant="ghost" size="xs" onClick={() => onFilters(NO_REPORT_FILTERS)}>
-            {t('runReportsWindow.clearFilters')}
+            {t('common.resetFilters')}
           </Button>
         )}
       </div>

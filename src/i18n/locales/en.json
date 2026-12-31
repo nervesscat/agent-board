@@ -4,7 +4,8 @@
     "close": "Close",
     "cancel": "Cancel",
     "delete": "Delete",
-    "resetToDefault": "Reset to default"
+    "resetToDefault": "Reset to default",
+    "resetFilters": "Reset filters"
   },
   "loading": {
     "ticket": "Loading ticket…",
@@ -1303,7 +1304,6 @@
       "sort": "Sort",
       "archivedTip": "Also the files of archived tickets",
       "includeArchived": "Include archived",
-      "clearFilters": "Clear filters",
       "loadError": "Could not load the files: {{error}}",
       "noMatch": "No files match these filters.",
       "none": "No files on this project yet.",
@@ -2226,7 +2226,7 @@
     "nothingArchived": "Nothing archived.",
     "restore": "Restore",
     "noStage": "Its project has no such stage",
-    "noneMatch": "No tickets match the filters.",
+    "noneMatch": "No tickets match these filters.",
     "empty": "No tickets yet. Write what you want done with “{{button}}”, and an agent can pick it up."
   },
   "ticketList": {
@@ -2249,7 +2249,6 @@
     "tickets_other": "{{count}} tickets",
     "showEveryTag": "Show every tag",
     "clearTag": "Clear the tag filter",
-    "resetFilters": "Reset filters",
     "resetFiltersTip": "Clears the tag, state and search, and forgets them for this project",
     "loadingTags": "Loading tags…",
     "couldNotLoadTags": "Couldn't load tags.",
@@ -2575,8 +2574,6 @@
       "searchPeople": "Search assignees",
       "searchRepos": "Search repositories",
       "noOptions": "No matches",
-      "noMatch": "No ticket matches these filters.",
-      "reset": "Reset filters",
       "removeFilter": "Remove filter: {{field}} {{value}}",
       "showing_one": "Showing {{shown}} of {{total}} ticket",
       "showing_other": "Showing {{shown}} of {{total}} tickets"
@@ -3162,10 +3159,9 @@
     "description": "The run reports of this ticket, with filters and a sort. Opening one shows it in full.",
     "back": "Back to reports",
     "none": "No run reports yet.",
-    "noMatch": "No report matches these filters.",
+    "noMatch": "No reports match these filters.",
     "count_one": "{{shown}} of {{count}} report",
     "count_other": "{{shown}} of {{count}} reports",
-    "clearFilters": "Clear filters",
     "filter": {
       "agent": "Agent",
       "round": "Round",

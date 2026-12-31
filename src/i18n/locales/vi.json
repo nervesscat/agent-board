@@ -4,7 +4,8 @@
     "close": "Đóng",
     "cancel": "Hủy",
     "delete": "Xóa",
-    "resetToDefault": "Về mặc định"
+    "resetToDefault": "Về mặc định",
+    "resetFilters": "Đặt lại bộ lọc"
   },
   "loading": {
     "ticket": "Đang tải ticket…",
@@ -1261,7 +1262,6 @@
       "sort": "Sắp xếp",
       "archivedTip": "Gồm cả tệp của ticket đã lưu trữ",
       "includeArchived": "Gồm đã lưu trữ",
-      "clearFilters": "Xóa bộ lọc",
       "loadError": "Không tải được các tệp: {{error}}",
       "noMatch": "Không có tệp nào khớp các bộ lọc này.",
       "none": "Dự án này chưa có tệp.",
@@ -2185,7 +2185,6 @@
     "tickets_other": "{{count}} ticket",
     "showEveryTag": "Hiện mọi tag",
     "clearTag": "Xóa bộ lọc tag",
-    "resetFilters": "Đặt lại bộ lọc",
     "resetFiltersTip": "Xóa tag, trạng thái và tìm kiếm, và không nhớ chúng cho dự án này",
     "loadingTags": "Đang tải tag…",
     "couldNotLoadTags": "Không tải được tag.",
@@ -2509,8 +2508,6 @@
       "searchPeople": "Tìm người được giao",
       "searchRepos": "Tìm repo",
       "noOptions": "Không có kết quả",
-      "noMatch": "Không có ticket nào khớp với bộ lọc này.",
-      "reset": "Đặt lại bộ lọc",
       "removeFilter": "Bỏ bộ lọc: {{field}} {{value}}",
       "showing_other": "Đang hiện {{shown}} trên {{total}} ticket"
     },
@@ -3083,7 +3080,6 @@
     "none": "Chưa có báo cáo lượt chạy.",
     "noMatch": "Không có báo cáo nào khớp các bộ lọc này.",
     "count_other": "{{shown}} trên {{count}} báo cáo",
-    "clearFilters": "Xóa bộ lọc",
     "filter": {
       "agent": "Agent",
       "round": "Vòng",

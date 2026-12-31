@@ -4,7 +4,8 @@
     "close": "Chiudi",
     "cancel": "Annulla",
     "delete": "Elimina",
-    "resetToDefault": "Ripristina predefinito"
+    "resetToDefault": "Ripristina predefinito",
+    "resetFilters": "Azzera i filtri"
   },
   "loading": {
     "ticket": "Caricamento di ticket…",
@@ -1303,7 +1304,6 @@
       "sort": "Ordina",
       "archivedTip": "Anche i file dei ticket archiviati",
       "includeArchived": "Includi archiviati",
-      "clearFilters": "Azzera i filtri",
       "loadError": "Impossibile caricare i file: {{error}}",
       "noMatch": "Nessun file corrisponde a questi filtri.",
       "none": "Ancora nessun file in questo progetto.",
@@ -2249,7 +2249,6 @@
     "tickets_other": "{{count}} ticket",
     "showEveryTag": "Mostra ogni tag",
     "clearTag": "Azzera il filtro dei tag",
-    "resetFilters": "Azzera i filtri",
     "resetFiltersTip": "Toglie tag, stato e ricerca, e li dimentica per questo progetto",
     "loadingTags": "Caricamento tag…",
     "couldNotLoadTags": "Impossibile caricare i tag.",
@@ -2575,8 +2574,6 @@
       "searchPeople": "Cerca assegnatari",
       "searchRepos": "Cerca repository",
       "noOptions": "Nessuna corrispondenza",
-      "noMatch": "Nessun ticket corrisponde a questi filtri.",
-      "reset": "Reimposta i filtri",
       "removeFilter": "Rimuovi filtro: {{field}} {{value}}",
       "showing_one": "Mostrato {{shown}} di {{total}} ticket",
       "showing_other": "Mostrati {{shown}} di {{total}} ticket"
@@ -3165,7 +3162,6 @@
     "noMatch": "Nessun report corrisponde a questi filtri.",
     "count_one": "{{shown}} di {{count}} report",
     "count_other": "{{shown}} di {{count}} report",
-    "clearFilters": "Azzera i filtri",
     "filter": {
       "agent": "Agente",
       "round": "Round",

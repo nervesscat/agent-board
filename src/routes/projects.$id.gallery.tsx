@@ -10,7 +10,7 @@ import {
   Loader2,
   type LucideIcon,
   Shapes,
-  X,
+  FunnelX,
 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -234,7 +234,7 @@ function GalleryPage() {
               set({ type: undefined, from: undefined, to: undefined, sort: undefined, archived: undefined })
             }
           >
-            <X data-icon="inline-start" /> {t('gallery.page.clearFilters')}
+            <FunnelX data-icon="inline-start" /> {t('common.resetFilters')}
           </Button>
         )}
       </div>

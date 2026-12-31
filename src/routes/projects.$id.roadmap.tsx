@@ -360,7 +360,7 @@ function Roadmap() {
             </span>
           ))}
           <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={notRepeated(reset)}>
-            {tr('roadmap.filters.reset')}
+            {tr('common.resetFilters')}
           </Button>
         </div>
       )}
@@ -395,9 +395,9 @@ function Roadmap() {
         </DelayedLoading>
       ) : kept.length === 0 && filtering ? (
         <Empty>
-          <p>{tr('roadmap.filters.noMatch')}</p>
+          <p>{tr('ticketBoard.noneMatch')}</p>
           <Button variant="outline" size="sm" className="mt-3 max-sm:h-11" onClick={notRepeated(reset)}>
-            {tr('roadmap.filters.reset')}
+            {tr('common.resetFilters')}
           </Button>
         </Empty>
       ) : shown.length === 0 ? (
@@ -670,7 +670,7 @@ function FilterPanel({
             disabled={!anySet}
             onClick={notRepeated(onReset)}
           >
-            {tr('roadmap.filters.reset')}
+            {tr('common.resetFilters')}
           </Button>
         </div>
       </PopoverContent>

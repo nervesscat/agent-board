@@ -4,7 +4,8 @@
     "close": "మూసివేయి",
     "cancel": "రద్దు",
     "delete": "తొలగించు",
-    "resetToDefault": "డిఫాల్ట్‌కు రీసెట్"
+    "resetToDefault": "డిఫాల్ట్‌కు రీసెట్",
+    "resetFilters": "ఫిల్టర్లను రీసెట్ చేయి"
   },
   "loading": {
     "ticket": "ticket లోడ్ అవుతోంది…",
@@ -1303,7 +1304,6 @@
       "sort": "క్రమం",
       "archivedTip": "ఆర్కైవ్ చేసిన ticketsల ఫైల్‌లు కూడా",
       "includeArchived": "ఆర్కైవ్ చేసినవి చేర్చు",
-      "clearFilters": "ఫిల్టర్‌లు క్లియర్",
       "loadError": "ఫైల్‌లను లోడ్ చేయలేకపోయాం: {{error}}",
       "noMatch": "ఈ ఫిల్టర్‌లకు సరిపోయే ఫైల్‌లు లేవు.",
       "none": "ఈ ప్రాజెక్ట్‌లో ఇంకా ఫైల్‌లు లేవు.",
@@ -2249,7 +2249,6 @@
     "tickets_other": "{{count}} tickets",
     "showEveryTag": "ప్రతి ట్యాగ్ చూపు",
     "clearTag": "ట్యాగ్ ఫిల్టర్ క్లియర్",
-    "resetFilters": "ఫిల్టర్లను రీసెట్ చేయి",
     "resetFiltersTip": "ట్యాగ్, స్థితి, శోధనను తీసివేసి ఈ ప్రాజెక్ట్ కోసం వాటిని గుర్తుంచుకోదు",
     "loadingTags": "ట్యాగ్‌లు లోడ్ అవుతున్నాయి…",
     "couldNotLoadTags": "ట్యాగ్‌లను లోడ్ చేయలేకపోయాం.",
@@ -2575,8 +2574,6 @@
       "searchPeople": "కేటాయించిన వారిని వెతుకు",
       "searchRepos": "రిపోజిటరీలను వెతుకు",
       "noOptions": "సరిపోలికలు లేవు",
-      "noMatch": "ఈ ఫిల్టర్లకు సరిపోయే tickets లేవు.",
-      "reset": "ఫిల్టర్లను రీసెట్ చేయి",
       "removeFilter": "ఫిల్టర్ తొలగించు: {{field}} {{value}}",
       "showing_one": "{{total}}లో {{shown}} ticket చూపిస్తోంది",
       "showing_other": "{{total}}లో {{shown}} tickets చూపిస్తోంది"
@@ -3165,7 +3162,6 @@
     "noMatch": "ఈ ఫిల్టర్‌లకు సరిపోయే నివేదిక లేదు.",
     "count_one": "{{count}} నివేదికలో {{shown}}",
     "count_other": "{{count}} నివేదికలలో {{shown}}",
-    "clearFilters": "ఫిల్టర్‌లు క్లియర్",
     "filter": {
       "agent": "ఏజెంట్",
       "round": "రౌండ్",

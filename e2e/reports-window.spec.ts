@@ -127,7 +127,7 @@ test('a ticket without reports still has the button, and its window says there a
   await expect(dialog(page)).toContainText('No run reports yet.')
   // And what one is, for who has never seen any.
   await expect(dialog(page)).toContainText('Each agent that works a part of the ticket writes one')
-  await expect(dialog(page).getByRole('button', { name: 'Clear filters' })).toHaveCount(0)
+  await expect(dialog(page).getByRole('button', { name: 'Reset filters' })).toHaveCount(0)
 })
 
 test('the window lists every report, newest first, and each filter narrows the list with its count', async ({
@@ -145,12 +145,12 @@ test('the window lists every report, newest first, and each filter narrows the l
   // No filter, no count: the list is all of them.
   await expect(count(page)).toBeEmpty()
   await order(page, [/hunt.*round 1/, /verify.*round 2/, /hunt.*round 2/, /builder/])
-  await expect(dialog(page).getByRole('button', { name: 'Clear filters' })).toHaveCount(0)
+  await expect(dialog(page).getByRole('button', { name: 'Reset filters' })).toHaveCount(0)
 
   await pick(page, 'Agent', 'hunt')
   await expect(count(page)).toHaveText('2 of 4 reports')
   await order(page, [/hunt.*round 1/, /hunt.*round 2/])
-  await expect(dialog(page).getByRole('button', { name: 'Clear filters' })).toBeVisible()
+  await expect(dialog(page).getByRole('button', { name: 'Reset filters' })).toBeVisible()
 
   // Combined with a round: only the hunt of round 2 is left.
   await pick(page, 'Round', 'Round 2')
@@ -160,14 +160,14 @@ test('the window lists every report, newest first, and each filter narrows the l
   // A combination nothing matches says so.
   await pick(page, 'Difficulty', '5')
   await expect(count(page)).toHaveText('0 of 4 reports')
-  await expect(dialog(page)).toContainText('No report matches these filters.')
+  await expect(dialog(page)).toContainText('No reports match these filters.')
   await expect(rows(page)).toHaveCount(0)
 
   // Cleared in one click: everything is back, the filters read Any, and the button is gone.
-  await dialog(page).getByRole('button', { name: 'Clear filters' }).click()
+  await dialog(page).getByRole('button', { name: 'Reset filters' }).click()
   await expect(count(page)).toBeEmpty()
   await expect(rows(page)).toHaveCount(4)
-  await expect(dialog(page).getByRole('button', { name: 'Clear filters' })).toHaveCount(0)
+  await expect(dialog(page).getByRole('button', { name: 'Reset filters' })).toHaveCount(0)
   await expect(dialog(page).getByLabel('Agent', { exact: true })).toContainText('All agents')
 
   await pick(page, 'Round', 'No round')
@@ -180,14 +180,14 @@ test('the window lists every report, newest first, and each filter narrows the l
 
   await pick(page, 'Difficulty', '4')
   await order(page, [/hunt.*round 1/])
-  await dialog(page).getByRole('button', { name: 'Clear filters' }).click()
+  await dialog(page).getByRole('button', { name: 'Reset filters' }).click()
 
   // None of these reports names a run, so none has a measured duration: the agent's own figures are not kept as one.
   await pick(page, 'Duration', 'Not reported')
   await expect(rows(page)).toHaveCount(4)
   await pick(page, 'Duration', 'Reported')
   await expect(rows(page)).toHaveCount(0)
-  await dialog(page).getByRole('button', { name: 'Clear filters' }).click()
+  await dialog(page).getByRole('button', { name: 'Reset filters' }).click()
 
   await pick(page, 'Time', 'Last hour')
   await order(page, [/hunt.*round 1/])

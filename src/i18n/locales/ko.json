@@ -4,7 +4,8 @@
     "close": "닫기",
     "cancel": "취소",
     "delete": "삭제",
-    "resetToDefault": "기본값으로 되돌리기"
+    "resetToDefault": "기본값으로 되돌리기",
+    "resetFilters": "필터 초기화"
   },
   "loading": {
     "ticket": "티켓 불러오는 중…",
@@ -1261,7 +1262,6 @@
       "sort": "정렬",
       "archivedTip": "보관된 티켓의 파일도 포함",
       "includeArchived": "보관됨 포함",
-      "clearFilters": "필터 지우기",
       "loadError": "파일을 불러오지 못했어요: {{error}}",
       "noMatch": "이 필터에 맞는 파일이 없어요.",
       "none": "이 프로젝트에는 아직 파일이 없어요.",
@@ -2185,7 +2185,6 @@
     "tickets_other": "티켓 {{count}}개",
     "showEveryTag": "모든 태그 표시",
     "clearTag": "태그 필터 지우기",
-    "resetFilters": "필터 초기화",
     "resetFiltersTip": "태그, 상태, 검색을 지우고 이 프로젝트에서는 기억하지 않습니다",
     "loadingTags": "태그 불러오는 중…",
     "couldNotLoadTags": "태그를 불러오지 못했어요.",
@@ -2509,8 +2508,6 @@
       "searchPeople": "담당자 검색",
       "searchRepos": "저장소 검색",
       "noOptions": "일치 항목 없음",
-      "noMatch": "이 필터와 일치하는 티켓이 없습니다.",
-      "reset": "필터 초기화",
       "removeFilter": "필터 제거: {{field}} {{value}}",
       "showing_other": "{{total}}개 중 {{shown}}개 표시 중"
     },
@@ -3083,7 +3080,6 @@
     "none": "아직 실행 보고서가 없어요.",
     "noMatch": "이 필터에 맞는 보고서가 없어요.",
     "count_other": "보고서 {{count}}개 중 {{shown}}개",
-    "clearFilters": "필터 지우기",
     "filter": {
       "agent": "에이전트",
       "round": "라운드",

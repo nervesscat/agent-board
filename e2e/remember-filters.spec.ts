@@ -279,8 +279,8 @@ test('the gallery keeps its order and archived switch per project, and its dates
   await expect(fresh.getByRole('combobox', { name: 'Sort' })).toContainText('Oldest first')
   await expect(fresh.getByRole('switch', { name: 'Include archived' })).toBeChecked()
 
-  // Clear filters clears the order and the switch, and the stored choice with them.
-  await fresh.getByRole('button', { name: 'Clear filters' }).click()
+  // Reset filters clears the order and the switch, and the stored choice with them.
+  await fresh.getByRole('button', { name: 'Reset filters' }).click()
   await expect(fresh).not.toHaveURL(/sort=|archived=/)
   await fresh.goto(`/projects/${project.id}/gallery`)
   await expect(fresh.getByRole('combobox', { name: 'Sort' })).toContainText('Newest first')

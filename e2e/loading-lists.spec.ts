@@ -39,7 +39,7 @@ test('Gallery: slow tiles are labeled, a filter dims the tiles, and a text file 
   await expect(status(page, 'Loading files…')).toHaveCount(0)
   await expect(tiles).toHaveCount(1)
 
-  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await page.getByRole('button', { name: 'Reset filters' }).click()
   await expect(tiles).toHaveCount(2)
   await delayApi(page, /^\/api\/uploads\/\d+$/)
   await tiles.filter({ hasText: 'notes.txt' }).getByRole('link', { name: 'Open notes.txt' }).click()
@@ -169,7 +169,7 @@ test('Gallery: an empty result kept for a new filter is not its empty state', as
   await page.goto(`/projects/${project.id}/gallery?type=video`)
   await expect(page.getByText('No files match these filters.')).toBeVisible()
   await delayApi(page, new RegExp(`^/api/projects/${project.id}/gallery`))
-  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await page.getByRole('button', { name: 'Reset filters' }).click()
   await expect(status(page, 'Loading files…')).toBeVisible()
   await expect(page.getByText('No files match these filters.')).toHaveCount(0)
   await expect(page.locator('li[data-file]')).toHaveCount(1)

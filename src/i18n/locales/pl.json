@@ -4,7 +4,8 @@
     "close": "Zamknij",
     "cancel": "Anuluj",
     "delete": "Usuń",
-    "resetToDefault": "Przywróć domyślne"
+    "resetToDefault": "Przywróć domyślne",
+    "resetFilters": "Resetuj filtry"
   },
   "loading": {
     "ticket": "Wczytywanie: zgłoszenie…",
@@ -1387,7 +1388,6 @@
       "sort": "Sortuj",
       "archivedTip": "Także pliki zarchiwizowanych zgłoszeń",
       "includeArchived": "Uwzględnij zarchiwizowane",
-      "clearFilters": "Wyczyść filtry",
       "loadError": "Nie udało się wczytać plików: {{error}}",
       "noMatch": "Żaden plik nie pasuje do tych filtrów.",
       "none": "Ten projekt nie ma jeszcze plików.",
@@ -2373,7 +2373,6 @@
     "tickets_other": "{{count}} zgłoszenia",
     "showEveryTag": "Pokaż każdy tag",
     "clearTag": "Wyczyść filtr tagu",
-    "resetFilters": "Resetuj filtry",
     "resetFiltersTip": "Usuwa tag, stan i wyszukiwanie i zapomina je dla tego projektu",
     "loadingTags": "Wczytywanie tagów…",
     "couldNotLoadTags": "Nie udało się wczytać tagów.",
@@ -2707,8 +2706,6 @@
       "searchPeople": "Szukaj osób",
       "searchRepos": "Szukaj repozytoriów",
       "noOptions": "Brak dopasowań",
-      "noMatch": "Żadne zgłoszenie nie pasuje do tych filtrów.",
-      "reset": "Resetuj filtry",
       "removeFilter": "Usuń filtr: {{field}} {{value}}",
       "showing_one": "Pokazano {{shown}} z {{total}} zgłoszenia",
       "showing_few": "Pokazano {{shown}} z {{total}} zgłoszeń",
@@ -3327,7 +3324,6 @@
     "noMatch": "Żaden raport nie pasuje do tych filtrów.",
     "count_one": "{{shown}} z {{count}} raportu",
     "count_other": "{{shown}} z {{count}} raportu",
-    "clearFilters": "Wyczyść filtry",
     "filter": {
       "agent": "Agent",
       "round": "Runda",

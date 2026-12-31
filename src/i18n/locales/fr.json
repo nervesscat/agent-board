@@ -4,7 +4,8 @@
     "close": "Fermer",
     "cancel": "Annuler",
     "delete": "Supprimer",
-    "resetToDefault": "Rétablir par défaut"
+    "resetToDefault": "Rétablir par défaut",
+    "resetFilters": "Réinitialiser les filtres"
   },
   "loading": {
     "ticket": "Chargement du ticket…",
@@ -1303,7 +1304,6 @@
       "sort": "Trier",
       "archivedTip": "Aussi les fichiers des tickets archivés",
       "includeArchived": "Inclure les archivés",
-      "clearFilters": "Effacer les filtres",
       "loadError": "Impossible de charger les fichiers : {{error}}",
       "noMatch": "Aucun fichier ne correspond à ces filtres.",
       "none": "Aucun fichier dans ce projet pour l’instant.",
@@ -2249,7 +2249,6 @@
     "tickets_other": "{{count}} tickets",
     "showEveryTag": "Afficher tous les tags",
     "clearTag": "Effacer le filtre de tag",
-    "resetFilters": "Réinitialiser les filtres",
     "resetFiltersTip": "Efface le tag, l’état et la recherche, et les oublie pour ce projet",
     "loadingTags": "Chargement des tags…",
     "couldNotLoadTags": "Impossible de charger les tags.",
@@ -2575,8 +2574,6 @@
       "searchPeople": "Rechercher des assignés",
       "searchRepos": "Rechercher des dépôts",
       "noOptions": "Aucun résultat",
-      "noMatch": "Aucun ticket ne correspond à ces filtres.",
-      "reset": "Réinitialiser les filtres",
       "removeFilter": "Retirer le filtre : {{field}} {{value}}",
       "showing_one": "{{shown}} ticket sur {{total}} affiché",
       "showing_other": "{{shown}} tickets sur {{total}} affichés"
@@ -3166,7 +3163,6 @@
     "noMatch": "Aucun rapport ne correspond à ces filtres.",
     "count_one": "{{shown}} sur {{count}} rapport",
     "count_other": "{{shown}} sur {{count}} rapports",
-    "clearFilters": "Effacer les filtres",
     "filter": {
       "agent": "Agent",
       "round": "Tour",
