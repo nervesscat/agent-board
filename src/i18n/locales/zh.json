@@ -1058,7 +1058,7 @@
     "bothEmpty": "两者都为空。",
     "state": {
       "pending": "待你处理",
-      "accepted": "已保留",
+      "accepted": "已评审",
       "reverted": "已还原"
     },
     "dialogTitle": "报告{{field}}的更改",
@@ -1066,17 +1066,13 @@
     "loading": "加载中…",
     "byAgent": "由 <who>{{name}}</who>（智能体）",
     "by": "由 <who>{{name}}</who>",
-    "keptBy": "由 {{name}} 保留",
-    "revertedBy": "由 {{name}} 还原",
     "showChange": "显示更改内容",
     "noticesRegion": "智能体待评审的更改",
-    "keptToast": "已保留新的报告{{field}}",
     "revertedToast": "已还原报告{{field}}",
     "noticeLabel": "{{name}} 更改了报告{{field}}",
     "noticeText": "报告{{field}}被 <who>{{name}}</who> 更改，要还原吗？",
     "hideChange": "隐藏更改",
     "showTheChange": "显示更改",
-    "accept": "接受",
     "revert": "还原",
     "laterChange": "{{field}}此后又被更改：请先还原那次更改",
     "templateAbout": "生成的报告包含模板的标题，并按此顺序排列。"

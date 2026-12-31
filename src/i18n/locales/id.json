@@ -1058,7 +1058,7 @@
     "bothEmpty": "Keduanya kosong.",
     "state": {
       "pending": "menunggu Anda",
-      "accepted": "dipertahankan",
+      "accepted": "ditinjau",
       "reverted": "dibatalkan"
     },
     "dialogTitle": "Perubahan {{field}} laporan",
@@ -1066,17 +1066,13 @@
     "loading": "Memuat…",
     "byAgent": "oleh <who>{{name}}</who> (agen)",
     "by": "oleh <who>{{name}}</who>",
-    "keptBy": "dipertahankan oleh {{name}}",
-    "revertedBy": "dibatalkan oleh {{name}}",
     "showChange": "Tampilkan yang berubah",
     "noticesRegion": "Perubahan oleh agen untuk ditinjau",
-    "keptToast": "{{field}} laporan baru dipertahankan",
     "revertedToast": "{{field}} laporan dikembalikan",
     "noticeLabel": "{{field}} laporan diubah oleh {{name}}",
     "noticeText": "{{field}} laporan diubah oleh <who>{{name}}</who>, batalkan?",
     "hideChange": "Sembunyikan perubahan",
     "showTheChange": "Tampilkan perubahan",
-    "accept": "Terima",
     "revert": "Batalkan",
     "laterChange": "{{field}} berubah lagi sejak itu: batalkan perubahan itu dulu",
     "templateAbout": "Laporan yang dibuat memakai judul-judul templat ini, dalam urutan ini."

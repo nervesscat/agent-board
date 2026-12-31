@@ -1087,7 +1087,7 @@
     "bothEmpty": "Les deux sont vides.",
     "state": {
       "pending": "vous attend",
-      "accepted": "conservée",
+      "accepted": "validée",
       "reverted": "annulée"
     },
     "dialogTitle": "Modification de {{field}} du rapport",
@@ -1095,17 +1095,13 @@
     "loading": "Chargement…",
     "byAgent": "par <who>{{name}}</who> (un agent)",
     "by": "par <who>{{name}}</who>",
-    "keptBy": "conservée par {{name}}",
-    "revertedBy": "annulée par {{name}}",
     "showChange": "Afficher ce qui a changé",
     "noticesRegion": "Modifications d’agents à valider",
-    "keptToast": "Nouvelle valeur de {{field}} du rapport conservée",
     "revertedToast": "{{field}} du rapport rétabli",
     "noticeLabel": "{{field}} du rapport modifié par {{name}}",
     "noticeText": "{{field}} du rapport a été modifié par <who>{{name}}</who>. L’annuler ?",
     "hideChange": "Masquer la modification",
     "showTheChange": "Afficher la modification",
-    "accept": "Accepter",
     "revert": "Annuler",
     "laterChange": "{{field}} a encore changé depuis : annulez d’abord cette modification",
     "templateAbout": "Un rapport généré reprend les titres du modèle, dans cet ordre."

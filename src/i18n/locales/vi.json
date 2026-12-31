@@ -1058,7 +1058,7 @@
     "bothEmpty": "Cả hai đều trống.",
     "state": {
       "pending": "chờ bạn",
-      "accepted": "đã giữ",
+      "accepted": "đã xem",
       "reverted": "đã hoàn tác"
     },
     "dialogTitle": "Thay đổi {{field}} của báo cáo",
@@ -1066,17 +1066,13 @@
     "loading": "Đang tải…",
     "byAgent": "bởi <who>{{name}}</who> (một agent)",
     "by": "bởi <who>{{name}}</who>",
-    "keptBy": "được {{name}} giữ",
-    "revertedBy": "được {{name}} hoàn tác",
     "showChange": "Hiện những gì đã đổi",
     "noticesRegion": "Thay đổi của agent cần xem",
-    "keptToast": "Đã giữ {{field}} mới của báo cáo",
     "revertedToast": "Đã hoàn tác {{field}} của báo cáo",
     "noticeLabel": "{{field}} của báo cáo đã bị {{name}} đổi",
     "noticeText": "{{field}} của báo cáo đã bị <who>{{name}}</who> đổi, hoàn tác?",
     "hideChange": "Ẩn thay đổi",
     "showTheChange": "Hiện thay đổi",
-    "accept": "Chấp nhận",
     "revert": "Hoàn tác",
     "laterChange": "{{field}} đã đổi lại từ đó: hãy hoàn tác thay đổi đó trước",
     "templateAbout": "Báo cáo được tạo có các tiêu đề của mẫu, theo thứ tự này."

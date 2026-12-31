@@ -1087,7 +1087,7 @@
     "bothEmpty": "Beide sind leer.",
     "state": {
       "pending": "wartet auf dich",
-      "accepted": "behalten",
+      "accepted": "geprüft",
       "reverted": "zurückgenommen"
     },
     "dialogTitle": "Änderung an {{field}} des Berichts",
@@ -1095,17 +1095,13 @@
     "loading": "Lade…",
     "byAgent": "von <who>{{name}}</who> (ein Agent)",
     "by": "von <who>{{name}}</who>",
-    "keptBy": "behalten von {{name}}",
-    "revertedBy": "zurückgenommen von {{name}}",
     "showChange": "Änderung anzeigen",
     "noticesRegion": "Änderungen von Agents zur Prüfung",
-    "keptToast": "Neue {{field}} des Berichts behalten",
     "revertedToast": "{{field}} des Berichts zurückgenommen",
     "noticeLabel": "{{field}} des Berichts geändert von {{name}}",
     "noticeText": "{{field}} des Berichts wurde von <who>{{name}}</who> geändert, zurücknehmen?",
     "hideChange": "Änderung ausblenden",
     "showTheChange": "Änderung anzeigen",
-    "accept": "Annehmen",
     "revert": "Zurücknehmen",
     "laterChange": "{{field}} wurde seitdem erneut geändert: Nimm zuerst diese Änderung zurück",
     "templateAbout": "Ein erzeugter Bericht hat die Überschriften der Vorlage, in dieser Reihenfolge."

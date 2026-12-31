@@ -1058,7 +1058,7 @@
     "bothEmpty": "どちらも空です。",
     "state": {
       "pending": "対応待ち",
-      "accepted": "保持",
+      "accepted": "確認済み",
       "reverted": "取り消し済み"
     },
     "dialogTitle": "レポートの{{field}}の変更",
@@ -1066,17 +1066,13 @@
     "loading": "読み込み中…",
     "byAgent": "<who>{{name}}</who>(エージェント)による変更",
     "by": "<who>{{name}}</who>による変更",
-    "keptBy": "{{name}} が保持",
-    "revertedBy": "{{name}} が取り消し",
     "showChange": "変更内容を表示",
     "noticesRegion": "エージェントによる確認待ちの変更",
-    "keptToast": "新しいレポートの{{field}}を保持しました",
     "revertedToast": "レポートの{{field}}を取り消しました",
     "noticeLabel": "{{name}} がレポートの{{field}}を変更しました",
     "noticeText": "<who>{{name}}</who> がレポートの{{field}}を変更しました。取り消しますか?",
     "hideChange": "変更を隠す",
     "showTheChange": "変更を表示",
-    "accept": "承認",
     "revert": "取り消す",
     "laterChange": "その後も{{field}}が変更されています。先にその変更を取り消してください",
     "templateAbout": "生成されるレポートには、テンプレートの見出しがこの順で入ります。"

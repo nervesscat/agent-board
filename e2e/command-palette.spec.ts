@@ -307,7 +307,7 @@ test('a section the page does not draw with sign-in off is not offered', async (
   // This board runs with sign-in off, so Settings draws no #devices: the palette must not send it there.
   await box(page).fill('passkeys')
   await expect(page.getByText('No matches for “passkeys”.')).toBeVisible()
-  await expect(page.getByRole('option').filter({ hasText: 'Devices and passkeys' })).toHaveCount(0)
+  await expect(page.getByRole('option').filter({ hasText: /^Devices/ })).toHaveCount(0)
 
   // The rest of Settings is still there.
   await box(page).fill('settings')

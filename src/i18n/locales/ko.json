@@ -1058,7 +1058,7 @@
     "bothEmpty": "둘 다 비어 있어요.",
     "state": {
       "pending": "확인 대기",
-      "accepted": "유지됨",
+      "accepted": "검토됨",
       "reverted": "되돌림"
     },
     "dialogTitle": "보고서 {{field}} 변경",
@@ -1066,17 +1066,13 @@
     "loading": "불러오는 중…",
     "byAgent": "<who>{{name}}</who>(에이전트)",
     "by": "<who>{{name}}</who>",
-    "keptBy": "{{name}} 유지",
-    "revertedBy": "{{name}} 되돌림",
     "showChange": "바뀐 내용 보기",
     "noticesRegion": "검토할 에이전트의 변경",
-    "keptToast": "새 보고서 {{field}} 유지됨",
     "revertedToast": "보고서 {{field}} 되돌림",
     "noticeLabel": "보고서 {{field}} 변경됨, 변경자 {{name}}",
     "noticeText": "보고서 {{field}} 변경(<who>{{name}}</who>). 되돌릴까요?",
     "hideChange": "변경 숨기기",
     "showTheChange": "변경 보기",
-    "accept": "수락",
     "revert": "되돌리기",
     "laterChange": "그 후 다시 변경됨({{field}}). 나중 변경을 먼저 되돌리세요",
     "templateAbout": "생성된 보고서는 템플릿의 제목을 이 순서로 가져요."

@@ -1087,7 +1087,7 @@
     "bothEmpty": "Entrambi sono vuoti.",
     "state": {
       "pending": "in attesa di te",
-      "accepted": "mantenuta",
+      "accepted": "rivista",
       "reverted": "annullata"
     },
     "dialogTitle": "Modifica del {{field}} del report",
@@ -1095,17 +1095,13 @@
     "loading": "Caricamento…",
     "byAgent": "di <who>{{name}}</who> (un agente)",
     "by": "di <who>{{name}}</who>",
-    "keptBy": "mantenuta da {{name}}",
-    "revertedBy": "annullata da {{name}}",
     "showChange": "Mostra cosa è cambiato",
     "noticesRegion": "Modifiche degli agenti da rivedere",
-    "keptToast": "Nuovo {{field}} del report mantenuto",
     "revertedToast": "{{field}} del report ripristinato",
     "noticeLabel": "{{field}} del report modificato da {{name}}",
     "noticeText": "{{field}} del report modificato da <who>{{name}}</who>: annullare la modifica?",
     "hideChange": "Nascondi la modifica",
     "showTheChange": "Mostra la modifica",
-    "accept": "Accetta",
     "revert": "Annulla modifica",
     "laterChange": "{{field}} è cambiato di nuovo da allora: annulla prima quella modifica",
     "templateAbout": "Un report generato ha i titoli del modello, in quest'ordine."

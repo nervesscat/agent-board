@@ -1145,7 +1145,7 @@
     "bothEmpty": "Oba są puste.",
     "state": {
       "pending": "czeka na ciebie",
-      "accepted": "zachowane",
+      "accepted": "przejrzane",
       "reverted": "cofnięte"
     },
     "dialogTitle": "Zmiana: {{field}} raportu",
@@ -1153,17 +1153,13 @@
     "loading": "Wczytywanie…",
     "byAgent": "przez <who>{{name}}</who> (agenta)",
     "by": "przez <who>{{name}}</who>",
-    "keptBy": "zachowane przez {{name}}",
-    "revertedBy": "cofnięte przez {{name}}",
     "showChange": "Pokaż, co się zmieniło",
     "noticesRegion": "Zmiany agentów do przejrzenia",
-    "keptToast": "Zachowano nowy {{field}} raportu",
     "revertedToast": "Cofnięto {{field}} raportu",
     "noticeLabel": "{{field}} raportu zmieniony przez {{name}}",
     "noticeText": "{{field}} raportu zmienił <who>{{name}}</who>, cofnąć?",
     "hideChange": "Ukryj zmianę",
     "showTheChange": "Pokaż zmianę",
-    "accept": "Zaakceptuj",
     "revert": "Cofnij",
     "laterChange": "Od tego czasu {{field}} znów się zmienił: najpierw cofnij tę zmianę",
     "templateAbout": "Wygenerowany raport ma nagłówki szablonu, w tej kolejności."

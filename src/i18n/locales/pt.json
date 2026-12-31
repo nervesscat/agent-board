@@ -1087,7 +1087,7 @@
     "bothEmpty": "Ambos estão vazios.",
     "state": {
       "pending": "esperando você",
-      "accepted": "mantida",
+      "accepted": "revisada",
       "reverted": "revertida"
     },
     "dialogTitle": "Alteração do {{field}} do relatório",
@@ -1095,17 +1095,13 @@
     "loading": "Carregando…",
     "byAgent": "por <who>{{name}}</who> (um agente)",
     "by": "por <who>{{name}}</who>",
-    "keptBy": "mantida por {{name}}",
-    "revertedBy": "revertida por {{name}}",
     "showChange": "Mostrar o que mudou",
     "noticesRegion": "Alterações de agentes para revisar",
-    "keptToast": "Novo {{field}} do relatório mantido",
     "revertedToast": "{{field}} do relatório revertido",
     "noticeLabel": "O {{field}} do relatório foi alterado por {{name}}",
     "noticeText": "O {{field}} do relatório foi alterado por <who>{{name}}</who>. Reverter?",
     "hideChange": "Ocultar a alteração",
     "showTheChange": "Mostrar a alteração",
-    "accept": "Aceitar",
     "revert": "Reverter",
     "laterChange": "O {{field}} mudou de novo desde então: reverta primeiro essa alteração",
     "templateAbout": "Um relatório gerado tem os títulos do modelo, nesta ordem."

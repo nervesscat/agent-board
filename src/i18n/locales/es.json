@@ -1087,7 +1087,7 @@
     "bothEmpty": "Ambos están vacíos.",
     "state": {
       "pending": "esperándote",
-      "accepted": "conservado",
+      "accepted": "revisado",
       "reverted": "revertido"
     },
     "dialogTitle": "Cambio en {{field}} del informe",
@@ -1095,17 +1095,13 @@
     "loading": "Cargando…",
     "byAgent": "por <who>{{name}}</who> (un agente)",
     "by": "por <who>{{name}}</who>",
-    "keptBy": "conservado por {{name}}",
-    "revertedBy": "revertido por {{name}}",
     "showChange": "Mostrar qué cambió",
     "noticesRegion": "Cambios de agentes por revisar",
-    "keptToast": "Cambio conservado: {{field}} del informe",
     "revertedToast": "Cambio revertido: {{field}} del informe",
     "noticeLabel": "Cambio en {{field}} del informe, hecho por {{name}}",
     "noticeText": "Cambio en {{field}} del informe, hecho por <who>{{name}}</who>. ¿Revertir?",
     "hideChange": "Ocultar el cambio",
     "showTheChange": "Mostrar el cambio",
-    "accept": "Aceptar",
     "revert": "Revertir",
     "laterChange": "Hubo un cambio posterior en {{field}}: revierte ese cambio primero",
     "templateAbout": "Un informe generado tiene los títulos de la plantilla, en este orden."

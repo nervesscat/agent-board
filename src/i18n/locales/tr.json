@@ -1087,7 +1087,7 @@
     "bothEmpty": "İkisi de boş.",
     "state": {
       "pending": "seni bekliyor",
-      "accepted": "saklandı",
+      "accepted": "incelendi",
       "reverted": "geri alındı"
     },
     "dialogTitle": "Rapor alanı değişikliği: {{field}}",
@@ -1095,17 +1095,13 @@
     "loading": "Yükleniyor…",
     "byAgent": "<who>{{name}}</who> (bir ajan)",
     "by": "<who>{{name}}</who>",
-    "keptBy": "saklayan: {{name}}",
-    "revertedBy": "geri alan: {{name}}",
     "showChange": "Ne değiştiğini göster",
     "noticesRegion": "İncelenecek ajan değişiklikleri",
-    "keptToast": "Yeni rapor alanı saklandı: {{field}}",
     "revertedToast": "Rapor alanı geri alındı: {{field}}",
     "noticeLabel": "Rapor alanını {{name}} değiştirdi: {{field}}",
     "noticeText": "<who>{{name}}</who> raporun {{field}} alanını değiştirdi; geri alınsın mı?",
     "hideChange": "Değişikliği gizle",
     "showTheChange": "Değişikliği göster",
-    "accept": "Kabul et",
     "revert": "Geri al",
     "laterChange": "{{field}} o zamandan beri yine değişti: önce o değişikliği geri al",
     "templateAbout": "Üretilen raporda şablonun başlıkları bu sırayla yer alır."

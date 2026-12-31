@@ -117,10 +117,10 @@ function ChangeDialog({ changeId, onClose }: { changeId: number | null; onClose:
               </Badge>
               {data.resolvedBy && data.resolvedAt && (
                 <span>
-                  {t(data.state === 'reverted' ? 'reportSettings.revertedBy' : 'reportSettings.keptBy', {
+                  {t(data.state === 'reverted' ? 'instructions.revertedBy' : 'instructions.reviewedBy', {
                     name: data.resolvedBy,
-                  })}{' '}
-                  · {stamp(data.resolvedAt)}
+                    when: stamp(data.resolvedAt),
+                  })}
                 </span>
               )}
             </div>

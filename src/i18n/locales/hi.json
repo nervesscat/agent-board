@@ -1087,7 +1087,7 @@
     "bothEmpty": "दोनों खाली हैं।",
     "state": {
       "pending": "आपकी प्रतीक्षा में",
-      "accepted": "रखा गया",
+      "accepted": "रिव्यू हुआ",
       "reverted": "वापस किया गया"
     },
     "dialogTitle": "रिपोर्ट {{field}} का बदलाव",
@@ -1095,17 +1095,13 @@
     "loading": "लोड हो रहा है…",
     "byAgent": "<who>{{name}}</who> द्वारा (एक एजेंट)",
     "by": "<who>{{name}}</who> द्वारा",
-    "keptBy": "{{name}} ने रखा",
-    "revertedBy": "{{name}} ने वापस किया",
     "showChange": "बदलाव दिखाएँ",
     "noticesRegion": "एजेंट के बदलाव, रिव्यू के लिए",
-    "keptToast": "नया रिपोर्ट {{field}} रखा गया",
     "revertedToast": "रिपोर्ट {{field}} वापस किया गया",
     "noticeLabel": "रिपोर्ट {{field}} को {{name}} ने बदला",
     "noticeText": "रिपोर्ट {{field}} को <who>{{name}}</who> ने बदला, वापस करें?",
     "hideChange": "बदलाव छिपाएँ",
     "showTheChange": "बदलाव दिखाएँ",
-    "accept": "स्वीकार करें",
     "revert": "वापस करें",
     "laterChange": "{{field}} तब से फिर बदला है: पहले वह बदलाव वापस करें",
     "templateAbout": "बनी हुई रिपोर्ट में टेम्पलेट के शीर्षक इसी क्रम में होते हैं।"

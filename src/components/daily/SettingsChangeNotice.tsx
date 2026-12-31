@@ -43,9 +43,7 @@ function Notice({ projectId, change }: { projectId: number; change: ReportSettin
     mutationFn: (action: 'accept' | 'revert') => post(`/api/report-settings/changes/${change.id}/${action}`),
     onSuccess: (_, action) => {
       toast.success(
-        action === 'accept'
-          ? t('reportSettings.keptToast', { field })
-          : t('reportSettings.revertedToast', { field }),
+        action === 'accept' ? t('instructions.markedReviewed') : t('reportSettings.revertedToast', { field }),
       )
       void qc.invalidateQueries({ queryKey: ['report-settings-change', change.id] })
       void refreshReports(qc, projectId)
@@ -83,7 +81,7 @@ function Notice({ projectId, change }: { projectId: number; change: ReportSettin
             disabled={settle.isPending}
             onClick={() => settle.mutate('accept')}
           >
-            {t('reportSettings.accept')}
+            {t('instructions.reviewed')}
           </Button>
           <Tip content={later ? t('reportSettings.laterChange', { field }) : undefined}>
             <span className="inline-flex">

@@ -1145,7 +1145,7 @@
     "bothEmpty": "Оба пусты.",
     "state": {
       "pending": "ждёт вас",
-      "accepted": "оставлено",
+      "accepted": "проверено",
       "reverted": "откачено"
     },
     "dialogTitle": "Изменение поля отчёта «{{field}}»",
@@ -1153,17 +1153,13 @@
     "loading": "Загрузка…",
     "byAgent": "<who>{{name}}</who> (агент)",
     "by": "<who>{{name}}</who>",
-    "keptBy": "оставил {{name}}",
-    "revertedBy": "откатил {{name}}",
     "showChange": "Показать изменения",
     "noticesRegion": "Изменения агентов на проверку",
-    "keptToast": "Новое поле отчёта «{{field}}» оставлено",
     "revertedToast": "Поле отчёта «{{field}}» откачено",
     "noticeLabel": "Поле отчёта «{{field}}» изменил {{name}}",
     "noticeText": "Поле отчёта «{{field}}» изменил <who>{{name}}</who>. Откатить?",
     "hideChange": "Скрыть изменение",
     "showTheChange": "Показать изменение",
-    "accept": "Принять",
     "revert": "Откатить",
     "laterChange": "Поле «{{field}}» с тех пор менялось снова: сначала откатите то изменение",
     "templateAbout": "В созданном отчёте — заголовки шаблона, в этом порядке."

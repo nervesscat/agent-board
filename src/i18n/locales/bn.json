@@ -1087,7 +1087,7 @@
     "bothEmpty": "দুটোই খালি।",
     "state": {
       "pending": "আপনার অপেক্ষায়",
-      "accepted": "রাখা হয়েছে",
+      "accepted": "রিভিউ হয়েছে",
       "reverted": "ফেরানো হয়েছে"
     },
     "dialogTitle": "রিপোর্ট {{field}}-এর বদল",
@@ -1095,17 +1095,13 @@
     "loading": "লোড হচ্ছে…",
     "byAgent": "<who>{{name}}</who>-এর (একজন এজেন্ট)",
     "by": "<who>{{name}}</who>-এর",
-    "keptBy": "{{name}} রেখেছে",
-    "revertedBy": "{{name}} ফিরিয়েছে",
     "showChange": "কী বদলেছে দেখান",
     "noticesRegion": "রিভিউ করার মতো এজেন্টের বদল",
-    "keptToast": "নতুন রিপোর্ট {{field}} রাখা হয়েছে",
     "revertedToast": "রিপোর্ট {{field}} ফেরানো হয়েছে",
     "noticeLabel": "{{name}} রিপোর্ট {{field}} বদলেছে",
     "noticeText": "<who>{{name}}</who> রিপোর্ট {{field}} বদলেছে, ফেরাবেন?",
     "hideChange": "বদল লুকান",
     "showTheChange": "বদল দেখান",
-    "accept": "মেনে নিন",
     "revert": "ফেরান",
     "laterChange": "এরপর {{field}} আবার বদলেছে: আগে সেই বদল ফেরান",
     "templateAbout": "তৈরি রিপোর্টে টেমপ্লেটের শিরোনামগুলো এই ক্রমেই থাকে।"

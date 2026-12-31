@@ -88,7 +88,7 @@ test('an agent’s change of the prompt is flagged until the human accepts it; t
   const { pending } = await ok<ReportSettingsView>(human.get(`/api/projects/${project.id}/report-settings`))
   expect(pending).toMatchObject([{ field: 'prompt', changedBy: 'claude', byAgent: true, state: 'pending' }])
 
-  await notice.getByRole('button', { name: 'Accept' }).click()
+  await notice.getByRole('button', { name: 'Reviewed' }).click()
   await expect(notices).toHaveCount(0)
   const after = await ok<ReportSettingsView>(human.get(`/api/projects/${project.id}/report-settings`))
   expect(after).toMatchObject({ prompt: 'Theirs.', pending: [] })
@@ -172,9 +172,9 @@ test('Revert is offered only on the newest change while a later one stands, even
   await notices.nth(0).getByRole('button', { name: 'Revert' }).click()
   await expect(notices).toHaveCount(1)
   expect((await ok<ReportSettingsView>(human.get(settingsUrl))).prompt).toBe('Y')
-  // The human's Y still stands after the first change: its Revert stays off, Accept settles it.
+  // The human's Y still stands after the first change: its Revert stays off, Reviewed settles it.
   await expect(notices.getByRole('button', { name: 'Revert' })).toBeDisabled()
-  await notices.getByRole('button', { name: 'Accept' }).click()
+  await notices.getByRole('button', { name: 'Reviewed' }).click()
   await expect(notices).toHaveCount(0)
   expect(await ok<ReportSettingsView>(human.get(settingsUrl))).toMatchObject({ prompt: 'Y', pending: [] })
 })

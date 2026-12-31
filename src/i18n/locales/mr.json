@@ -1087,7 +1087,7 @@
     "bothEmpty": "दोन्ही रिकामे आहेत.",
     "state": {
       "pending": "तुमच्यासाठी",
-      "accepted": "ठेवले",
+      "accepted": "रिव्ह्यू केले",
       "reverted": "रिव्हर्ट केले"
     },
     "dialogTitle": "अहवाल {{field}} चा बदल",
@@ -1095,17 +1095,13 @@
     "loading": "लोड होत आहे…",
     "byAgent": "<who>{{name}}</who> कडून (एजंट)",
     "by": "<who>{{name}}</who> कडून",
-    "keptBy": "{{name}} ने ठेवले",
-    "revertedBy": "{{name}} ने रिव्हर्ट केले",
     "showChange": "काय बदलले ते दाखवा",
     "noticesRegion": "रिव्ह्यू करायचे एजंटचे बदल",
-    "keptToast": "नवीन अहवाल {{field}} ठेवले",
     "revertedToast": "अहवाल {{field}} रिव्हर्ट केले",
     "noticeLabel": "अहवाल {{field}} {{name}} ने बदलले",
     "noticeText": "अहवाल {{field}} <who>{{name}}</who> ने बदलले, रिव्हर्ट करायचे?",
     "hideChange": "बदल लपवा",
     "showTheChange": "बदल दाखवा",
-    "accept": "स्वीकारा",
     "revert": "रिव्हर्ट",
     "laterChange": "{{field}} त्यानंतर पुन्हा बदलले: आधी तो बदल रिव्हर्ट करा",
     "templateAbout": "तयार केलेल्या अहवालात टेम्पलेटची शीर्षके याच क्रमाने असतात."

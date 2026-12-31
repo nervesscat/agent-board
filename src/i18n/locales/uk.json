@@ -1145,7 +1145,7 @@
     "bothEmpty": "Обидва порожні.",
     "state": {
       "pending": "чекає на вас",
-      "accepted": "залишено",
+      "accepted": "переглянуто",
       "reverted": "скасовано"
     },
     "dialogTitle": "Зміна поля звіту «{{field}}»",
@@ -1153,17 +1153,13 @@
     "loading": "Завантаження…",
     "byAgent": "від <who>{{name}}</who> (агента)",
     "by": "від <who>{{name}}</who>",
-    "keptBy": "залишив {{name}}",
-    "revertedBy": "скасував {{name}}",
     "showChange": "Показати, що змінилося",
     "noticesRegion": "Зміни агентів на перегляд",
-    "keptToast": "Нове поле звіту «{{field}}» залишено",
     "revertedToast": "Поле звіту «{{field}}» скасовано",
     "noticeLabel": "Поле звіту «{{field}}» змінив {{name}}",
     "noticeText": "Поле звіту «{{field}}» змінив <who>{{name}}</who>, скасувати?",
     "hideChange": "Сховати зміну",
     "showTheChange": "Показати зміну",
-    "accept": "Прийняти",
     "revert": "Скасувати",
     "laterChange": "Поле «{{field}}» відтоді змінилося ще раз: спершу скасуйте ту зміну",
     "templateAbout": "Згенерований звіт має заголовки шаблону, у цьому порядку."
