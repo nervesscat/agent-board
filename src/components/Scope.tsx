@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import { FolderKanban } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -27,16 +28,15 @@ export function RowProjectName({ name, className }: { name: string | undefined; 
   )
 }
 
+/** Which of the picked projects hide this page in their menu, in a sentence. */
+export const leftOutText = (head: CombinedHead, t: TFunction) =>
+  t('scope.leftOut', { names: head.leftOut.map((p) => p.name).join(', ') })
+
 /** Beside a page's title: the picked projects that hide this page in their menu, behind an icon. */
 export function LeftOut({ head }: { head: CombinedHead | undefined }) {
   const { t } = useTranslation()
   if (!head?.leftOut.length) return null
-  return (
-    <InfoTip
-      label={t('scope.leftOutTitle')}
-      text={t('scope.leftOut', { names: head.leftOut.map((p) => p.name).join(', ') })}
-    />
-  )
+  return <InfoTip label={t('scope.leftOutTitle')} text={leftOutText(head, t)} />
 }
 
 /** Above a page's rows: each project whose part could not be read, with why. The others' rows are there. */

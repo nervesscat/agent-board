@@ -21,7 +21,7 @@ import { PAGE_TITLE } from '#/components/PageTitle'
 import { TitleTip } from '#/components/TitleTip'
 import { DelayedLoading } from '#/components/Loading'
 import { RefreshButton } from '#/components/RefreshButton'
-import { LeftOut, ScopeErrors } from '#/components/Scope'
+import { leftOutText, ScopeErrors } from '#/components/Scope'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -358,11 +358,14 @@ function Cleanup() {
             as="h1"
             heading={tr('cleanup.title')}
             about={
-              <Trans i18nKey="cleanup.agentsNote" components={{ tool: <span className="font-mono" /> }} />
+              <>
+                <Trans i18nKey="cleanup.agentsNote" components={{ tool: <span className="font-mono" /> }} />
+                {/* One icon beside the title: a second one that looks the same says nothing about which is which. */}
+                {head && head.leftOut.length > 0 && <span className="mt-1.5 block">{leftOutText(head, tr)}</span>}
+              </>
             }
             className={PAGE_TITLE}
           />
-          <LeftOut head={head} />
         </div>
         <RefreshButton busy={isFetching} spinning={spinning} onClick={() => void refetch()} />
       </div>
