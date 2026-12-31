@@ -714,7 +714,7 @@ test('the Stage filter starts on In review, offers every stage in board order wi
     await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/previews$`))
     await expect(previewRows(page)).toHaveCount(1)
     await expect(group(page, 'Not running').getByRole('listitem')).toContainText('Waiting for review')
-    await expect(group(page, 'Not running').getByRole('heading')).toHaveText('Not running · 1')
+    await expect(group(page, 'Not running').getByRole('heading')).toHaveText('Not running 1')
     await expect(group(page, 'Running')).toHaveCount(0)
     // The usage bar and Stop all are the project's: a preview runs, if not in this stage.
     await expect(page.getByRole('button', { name: 'Stop all' })).toBeVisible()
@@ -734,7 +734,7 @@ test('the Stage filter starts on In review, offers every stage in board order wi
     await expect(shownStage(page)).toHaveText(/^Done\s*2$/)
     await expect(previewRows(page)).toHaveCount(2)
     await expect(previewRows(page).filter({ hasText: 'Waiting for review' })).toHaveCount(0)
-    await expect(group(page, 'Not running').getByRole('heading')).toHaveText('Not running · 2')
+    await expect(group(page, 'Not running').getByRole('heading')).toHaveText('Not running 2')
     await stageFilter(page).click()
     await expect(page.getByRole('option', { selected: true })).toHaveCount(1)
     await expect(stageOption(page, 'Done')).toHaveAttribute('aria-selected', 'true')
@@ -743,7 +743,7 @@ test('the Stage filter starts on In review, offers every stage in board order wi
     await pickStage(page, 'All stages')
     await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/previews\\?stage=_all$`))
     await expect(group(page, 'Running').getByRole('heading')).toHaveText('Running 1')
-    await expect(group(page, 'Not running').getByRole('heading')).toHaveText('Not running · 3')
+    await expect(group(page, 'Not running').getByRole('heading')).toHaveText('Not running 3')
     // A reload keeps it.
     await page.reload()
     await expect(shownStage(page)).toHaveText(/^All stages\s*4$/)
