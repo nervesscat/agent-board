@@ -45,6 +45,31 @@ test('Ctrl+F opens the palette, a ticket number finds its ticket, Enter opens it
   await expect(searchButton(page)).toBeFocused()
 })
 
+test('the pages stand in the order of the menu, the project’s own too', async ({ page, project, human }) => {
+  const menu = page.locator('aside nav').getByRole('link')
+  const pages = page.getByRole('option')
+  const sameOrder = async () => {
+    const names = await menu.allInnerTexts()
+    expect(names.length).toBeGreaterThan(8)
+    await openPalette(page)
+    await expect
+      .poll(async () => (await pages.allInnerTexts()).map((t) => t.split('\n')[0]).slice(0, names.length))
+      .toEqual(names)
+    return names
+  }
+  await page.goto(`/projects/${project.id}`)
+  const first = await sameOrder()
+  const { layout } = await ok<{ layout: { id: string; area: string }[] }>(
+    human.get(`/api/projects/${project.id}`),
+  )
+  const nav = layout.filter((it) => it.area === 'nav')
+  const moved = [nav[0]!, nav.at(-1)!, ...nav.slice(1, -1), ...layout.filter((it) => it.area !== 'nav')]
+  await ok(human.patch(`/api/projects/${project.id}`, { data: { layout: moved } }))
+  await page.reload()
+  await expect.poll(() => menu.allInnerTexts()).not.toEqual(first)
+  await sameOrder()
+})
+
 test('Ctrl+K opens it too, except in a text editor, where K is the editor’s own', async ({
   page,
   api,

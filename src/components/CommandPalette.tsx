@@ -44,6 +44,7 @@ import { composing } from '#/lib/composing'
 import { copyText } from '#/lib/copyText'
 import { hasGitSide, type Kind, KINDS } from '#/lib/kinds'
 import { boardLabel } from '#/lib/kindWords'
+import { defaultLayout } from '#/lib/layout'
 import { inDesktopApp, onMac } from '#/lib/machine'
 import { ALL_PROJECTS, textOfChoice, useProjectChoice, useProjects } from '#/lib/project'
 import { onlyProject, parseScope } from '#/lib/scope'
@@ -646,7 +647,13 @@ export function CommandPalette() {
   if (scopeId !== null) {
     // Of several projects, the pages any of them has.
     const sides = new Set(view.projects.length ? view.projects.map((p) => sideOf(p.kinds)) : [side])
-    for (const page of PROJECT_PAGES) {
+    // As the menu has them: the project's own order, or the default one for several.
+    const menu: string[] = (project?.layout ?? defaultLayout()).map((it) => it.id)
+    const place = (page: (typeof PROJECT_PAGES)[number]) =>
+      menu.indexOf(
+        page.id === 'board' ? 'nav.features' : page.id === 'team' ? 'nav.agents' : `nav.${page.id}`,
+      )
+    for (const page of [...PROJECT_PAGES].sort((a, b) => place(a) - place(b))) {
       if (page.side && !sides.has(page.side)) continue
       // The board has the name the menu gives it, for the project's lead kind; "Board" finds it too.
       const board = page.id === 'board'
