@@ -512,8 +512,7 @@
     "saving": "Kaydediliyor…",
     "unsaved": "Kaydedilmemiş değişiklikler.",
     "kinds": {
-      "title": "Türler",
-      "description": "Projenin ne için olduğu. Yazılım türü olmayan bir proje repolarını, PR'larını, CI'ını, preview'larını ve Temizlik'i gizler; repoları ve PR'ları saklanmaya devam eder."
+      "description": "Yazılım türü olmayan bir proje repolarını, PR'larını, CI'ını, preview'larını ve Temizlik'i gizler; repoları ve PR'ları saklanmaya devam eder."
     },
     "phases": {
       "title": "Varsayılan fazlar",

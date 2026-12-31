@@ -500,8 +500,7 @@
     "saving": "Menyimpan…",
     "unsaved": "Ada perubahan belum disimpan.",
     "kinds": {
-      "title": "Jenis",
-      "description": "Untuk apa proyek ini. Proyek tanpa jenis software menyembunyikan repositori, PR, CI, preview, dan Pembersihan; repo dan PR-nya tetap tersimpan."
+      "description": "Proyek tanpa jenis software menyembunyikan repositori, PR, CI, preview, dan Pembersihan; repo dan PR-nya tetap tersimpan."
     },
     "phases": {
       "title": "Fase bawaan",

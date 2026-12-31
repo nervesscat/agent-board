@@ -42,7 +42,7 @@ import { shared } from '#/i18n'
 import { LANGUAGE_NAME, type Language } from '#/i18n/languages'
 import { composing } from '#/lib/composing'
 import { copyText } from '#/lib/copyText'
-import { hasGitSide, type Kind } from '#/lib/kinds'
+import { hasGitSide, type Kind, KINDS } from '#/lib/kinds'
 import { boardLabel } from '#/lib/kindWords'
 import { inDesktopApp, onMac } from '#/lib/machine'
 import { ALL_PROJECTS, textOfChoice, useProjectChoice, useProjects } from '#/lib/project'
@@ -365,7 +365,11 @@ const PROJECT_SETTINGS: Section[] = [
   },
   {
     key: 'kinds',
-    text: (t) => ({ title: t('projectSettings.kinds.title'), subtitle: t('kinds.legend'), keywords: [] }),
+    text: (t) => ({
+      title: t('kinds.legend'),
+      subtitle: KINDS.map((k) => t(`kinds.label.${k}`)).join(', '),
+      keywords: ['kinds'],
+    }),
     hash: 'kinds',
   },
   {

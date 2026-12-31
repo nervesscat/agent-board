@@ -500,8 +500,7 @@
     "saving": "保存中…",
     "unsaved": "有未保存的更改。",
     "kinds": {
-      "title": "类型",
-      "description": "项目的用途。没有软件类型的项目会隐藏仓库、PR、CI、preview 和清理；它的仓库和 PR 仍会保留。"
+      "description": "没有软件类型的项目会隐藏仓库、PR、CI、preview 和清理；它的仓库和 PR 仍会保留。"
     },
     "phases": {
       "title": "默认环节",

@@ -500,8 +500,7 @@
     "saving": "Đang lưu…",
     "unsaved": "Có thay đổi chưa lưu.",
     "kinds": {
-      "title": "Loại",
-      "description": "Dự án dùng để làm gì. Dự án không thuộc loại phần mềm sẽ ẩn repo, PR, CI, preview và Dọn dẹp; repo và PR của nó vẫn được lưu."
+      "description": "Dự án không thuộc loại phần mềm sẽ ẩn repo, PR, CI, preview và Dọn dẹp; repo và PR của nó vẫn được lưu."
     },
     "phases": {
       "title": "Giai đoạn mặc định",

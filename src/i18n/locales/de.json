@@ -512,8 +512,7 @@
     "saving": "Speichere…",
     "unsaved": "Ungespeicherte Änderungen.",
     "kinds": {
-      "title": "Arten",
-      "description": "Wofür das Projekt da ist. Ein Projekt ohne Software-Art blendet seine Repositories, PRs, CI, Previews und das Aufräumen aus; seine Repos und PRs bleiben gespeichert."
+      "description": "Ein Projekt ohne Software-Art blendet seine Repositories, PRs, CI, Previews und das Aufräumen aus; seine Repos und PRs bleiben gespeichert."
     },
     "phases": {
       "title": "Standardphasen",

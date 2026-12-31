@@ -338,14 +338,14 @@ test('the list of a tab’s sections goes straight to one, says which is being r
   await expect(page.getByRole('heading', { level: 2, name: 'Stages' })).toBeVisible()
   // Every section of the page and no other, in its order.
   await expect(list.getByRole('link')).toHaveText(await headings.allInnerTexts())
-  await expect(list.locator('[aria-current]')).toHaveText('Kinds')
+  await expect(list.locator('[aria-current]')).toHaveText('What the project is for')
   await list.getByRole('link', { name: 'Layout' }).click()
   await expect(page).toHaveURL(new RegExp(`tab=project&project=${project.id}#layout$`))
   await expect(page.getByRole('heading', { level: 2, name: 'Layout' })).toBeInViewport()
   await expect(list.locator('[aria-current]')).toHaveText('Layout')
   // Scrolled away, the same link goes back to it.
   await page.evaluate(() => window.scrollTo(0, 0))
-  await expect(list.locator('[aria-current]')).toHaveText('Kinds')
+  await expect(list.locator('[aria-current]')).toHaveText('What the project is for')
   await list.getByRole('link', { name: 'Layout' }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'Layout' })).toBeInViewport()
 

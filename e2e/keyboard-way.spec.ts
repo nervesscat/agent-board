@@ -30,7 +30,7 @@ test('the first stop of a page skips the top bar and the menu, to the page’s h
 
 test('from a tab, Tab goes to the first control of what it shows', async ({ page, project }) => {
   await page.goto(`/settings?tab=project&project=${project.id}`)
-  const first = page.getByRole('button', { name: 'About Kinds', exact: true })
+  const first = page.getByRole('button', { name: 'About What the project is for', exact: true })
   await expect(first).toBeVisible()
   await page.getByRole('tab', { name: /^This project/ }).focus()
   await page.keyboard.press('Tab')

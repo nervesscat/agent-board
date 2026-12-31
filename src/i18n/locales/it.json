@@ -512,8 +512,7 @@
     "saving": "Salvataggio…",
     "unsaved": "Modifiche non salvate.",
     "kinds": {
-      "title": "Tipi",
-      "description": "A cosa serve il progetto. Un progetto senza il tipo software nasconde i suoi repository, PR, CI, preview e Cleanup; i suoi repository e le sue PR restano salvati."
+      "description": "Un progetto senza il tipo software nasconde i suoi repository, PR, CI, preview e Cleanup; i suoi repository e le sue PR restano salvati."
     },
     "phases": {
       "title": "Fasi predefinite",

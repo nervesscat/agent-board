@@ -512,8 +512,7 @@
     "saving": "Enregistrement…",
     "unsaved": "Modifications non enregistrées.",
     "kinds": {
-      "title": "Types",
-      "description": "À quoi sert le projet. Un projet sans type logiciel masque ses dépôts, PR, CI, previews et le Nettoyage ; ses dépôts et PR restent stockés."
+      "description": "Un projet sans type logiciel masque ses dépôts, PR, CI, previews et le Nettoyage ; ses dépôts et PR restent stockés."
     },
     "phases": {
       "title": "Phases par défaut",

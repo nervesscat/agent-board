@@ -512,8 +512,7 @@
     "saving": "Saving…",
     "unsaved": "Unsaved changes.",
     "kinds": {
-      "title": "Kinds",
-      "description": "What the project is for. A project with no software kind hides its repositories, PRs, CI, previews and Cleanup; its repos and PRs stay stored."
+      "description": "A project with no software kind hides its repositories, PRs, CI, previews and Cleanup; its repos and PRs stay stored."
     },
     "phases": {
       "title": "Default phases",

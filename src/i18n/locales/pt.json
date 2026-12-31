@@ -512,8 +512,7 @@
     "saving": "Salvando…",
     "unsaved": "Alterações não salvas.",
     "kinds": {
-      "title": "Tipos",
-      "description": "Para que serve o projeto. Um projeto sem o tipo software oculta seus repositórios, PRs, CI, previews e Limpeza; seus repositórios e PRs continuam guardados."
+      "description": "Um projeto sem o tipo software oculta seus repositórios, PRs, CI, previews e Limpeza; seus repositórios e PRs continuam guardados."
     },
     "phases": {
       "title": "Fases padrão",

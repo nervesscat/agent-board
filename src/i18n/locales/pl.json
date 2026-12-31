@@ -536,8 +536,7 @@
     "saving": "Zapisywanie…",
     "unsaved": "Niezapisane zmiany.",
     "kinds": {
-      "title": "Rodzaje",
-      "description": "Do czego służy projekt. Projekt bez rodzaju software ukrywa swoje repozytoria, PR, CI, podglądy i Porządki; jego repozytoria i PR pozostają zapisane."
+      "description": "Projekt bez rodzaju software ukrywa swoje repozytoria, PR, CI, podglądy i Porządki; jego repozytoria i PR pozostają zapisane."
     },
     "phases": {
       "title": "Domyślne fazy",

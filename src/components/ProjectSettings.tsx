@@ -106,15 +106,11 @@ function ProjectKinds({
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
-  useUnsaved(t('projectSettings.kinds.title'), dirty && !save.isPending)
+  useUnsaved(t('kinds.legend'), dirty && !save.isPending)
   return (
-    <section
-      id="kinds"
-      aria-label={t('projectSettings.kinds.title')}
-      className="max-w-3xl scroll-mt-16 space-y-3"
-    >
+    <section id="kinds" aria-label={t('kinds.legend')} className="max-w-3xl scroll-mt-16 space-y-3">
       <TitleTip
-        heading={t('projectSettings.kinds.title')}
+        heading={t('kinds.legend')}
         about={t('projectSettings.kinds.description')}
         className={SECTION_TITLE}
       />
