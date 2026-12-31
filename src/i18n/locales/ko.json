@@ -2149,7 +2149,6 @@
     "list": "목록",
     "archived": "보관됨",
     "noMatch": "“{{query}}”에 맞는 티켓이 없어요.",
-    "clearSearch": "검색 지우기",
     "state": "상태",
     "clearState": "상태 필터 지우기",
     "allTags": "모든 태그",

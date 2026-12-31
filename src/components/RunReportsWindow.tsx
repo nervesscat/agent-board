@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
+import { NothingFound } from '#/components/Empty'
 import { RunReportRowButton, RunReportView, runReportLabel } from '#/components/RunReport'
 import { Button } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '#/components/ui/dialog'
@@ -214,7 +215,9 @@ function ReportList({
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">{t('runReportsWindow.noMatch')}</p>
+        <NothingFound action={t('common.resetFilters')} onAction={() => onFilters(NO_REPORT_FILTERS)}>
+          {t('runReportsWindow.noMatch')}
+        </NothingFound>
       )}
     </div>
   )

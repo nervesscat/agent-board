@@ -2212,7 +2212,6 @@
     "list": "Liste",
     "archived": "Arşivlenen",
     "noMatch": "“{{query}}” ile eşleşen ticket yok.",
-    "clearSearch": "Aramayı temizle",
     "state": "Durum",
     "clearState": "Durum filtresini temizle",
     "allTags": "Tüm etiketler",

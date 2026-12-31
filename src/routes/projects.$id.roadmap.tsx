@@ -11,7 +11,7 @@ import { DatePicker } from '#/components/DatePicker'
 import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
-import { Empty } from '#/components/Empty'
+import { Empty, NothingFound } from '#/components/Empty'
 import { PAGE_TITLE } from '#/components/PageTitle'
 import { LeftOut, RowProjectName, ScopeErrors } from '#/components/Scope'
 import { Button } from '#/components/ui/button'
@@ -395,12 +395,15 @@ function Roadmap() {
           </div>
         </DelayedLoading>
       ) : kept.length === 0 && filtering ? (
-        <Empty>
-          <p>{tr('ticketBoard.noneMatch')}</p>
-          <Button variant="outline" size="sm" className="mt-3 max-sm:h-11" onClick={notRepeated(reset)}>
-            {tr('common.resetFilters')}
-          </Button>
-        </Empty>
+        isFiltering(choice) ? (
+          <NothingFound action={tr('common.resetFilters')} onAction={reset}>
+            {tr('ticketBoard.noneMatch')}
+          </NothingFound>
+        ) : (
+          <NothingFound action={tr('roadmap.filters.clearSearch')} onAction={reset}>
+            {tr('ticketList.noMatch', { query: q.trim() })}
+          </NothingFound>
+        )
       ) : shown.length === 0 ? (
         <Empty>
           {choice.show === 'all'

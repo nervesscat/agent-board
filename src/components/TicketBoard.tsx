@@ -1,6 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import { Archive, ArchiveRestore, Ban, ChevronLeft, ChevronRight, Hand, Layers, Scale } from 'lucide-react'
-import { type DragEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  type DragEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Markdown } from '#/components/Markdown'
@@ -751,8 +759,8 @@ export function TicketList({
   scopeId: string
   view: ScopeView
   items: TicketRow[]
-  /** What it says with no ticket to list. */
-  empty: string
+  /** What stands in its place with no ticket to list. */
+  empty: ReactNode
 }) {
   const { t: tr } = useTranslation()
   useRememberedPageScroll(`features.list.${scopeId}`)
@@ -771,7 +779,7 @@ export function TicketList({
   const list = useRef<HTMLUListElement>(null)
   const stagger = useStagger(list, rows.length > 0)
   useFlip(list, rows.map((t) => t.id).join(','))
-  if (!rows.length) return <Empty>{empty}</Empty>
+  if (!rows.length) return empty
   return (
     <ul ref={list} data-motion-stagger={stagger || undefined} className="divide-y rounded-md border">
       {rows.map((t) => {

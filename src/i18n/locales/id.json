@@ -2149,7 +2149,6 @@
     "list": "Daftar",
     "archived": "Diarsipkan",
     "noMatch": "Tidak ada tiket yang cocok dengan “{{query}}”.",
-    "clearSearch": "Hapus pencarian",
     "state": "Status",
     "clearState": "Hapus filter status",
     "allTags": "Semua tag",

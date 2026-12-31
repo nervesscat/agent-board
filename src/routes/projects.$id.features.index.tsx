@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { Empty, NothingFound } from '#/components/Empty'
 import { FilterCount } from '#/components/FilterCount'
 import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
@@ -421,6 +422,13 @@ function Features() {
   const empty = filtered
     ? t('ticketBoard.noneMatch')
     : t('ticketBoard.empty', { button: t('newTicket.newTicket') })
+  const emptyList = filtered ? (
+    <NothingFound action={t('common.resetFilters')} onAction={resetFilters}>
+      {empty}
+    </NothingFound>
+  ) : (
+    <Empty>{empty}</Empty>
+  )
   // A view picked arrives like a page does. The List's rows already arrive one after the other, so the
   // List with rows to show is left to them; a filter, a search or tickets read again are no arrival.
   const content = useRef<HTMLDivElement>(null)
@@ -493,12 +501,9 @@ function Features() {
               <RowsLoading />
             )
           ) : listed.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t('ticketList.noMatch', { query: searching })}{' '}
-              <button type="button" className="underline hover:text-foreground" onClick={() => search('')}>
-                {t('ticketList.clearSearch')}
-              </button>
-            </p>
+            <NothingFound action={t('ticketList.clearSearchAria')} onAction={() => search('')}>
+              {t('ticketList.noMatch', { query: searching })}
+            </NothingFound>
           ) : (
             <div className={found.isPlaceholderData ? 'opacity-60 transition-opacity' : undefined}>
               {view === 'archived' ? (
@@ -509,7 +514,7 @@ function Features() {
                   restoring={restore.isPending ? restore.variables : undefined}
                 />
               ) : (
-                <TicketList scopeId={id} view={scoped} items={listed} empty={empty} />
+                <TicketList scopeId={id} view={scoped} items={listed} empty={emptyList} />
               )}
             </div>
           )
@@ -533,7 +538,7 @@ function Features() {
             <BoardLoading view={scoped} />
           )
         ) : view === 'list' ? (
-          <TicketList scopeId={id} view={scoped} items={shown} empty={empty} />
+          <TicketList scopeId={id} view={scoped} items={shown} empty={emptyList} />
         ) : (
           <>
             {laneTagName && (

@@ -2212,7 +2212,6 @@
     "list": "Lista",
     "archived": "Arquivados",
     "noMatch": "Nenhum ticket corresponde a “{{query}}”.",
-    "clearSearch": "Limpar a busca",
     "state": "Estado",
     "clearState": "Limpar o filtro de estado",
     "allTags": "Todas as tags",

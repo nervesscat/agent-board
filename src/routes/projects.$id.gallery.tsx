@@ -18,7 +18,7 @@ import { z } from 'zod'
 
 import { ChipToggles } from '#/components/Chips'
 import { DatePicker } from '#/components/DatePicker'
-import { Empty } from '#/components/Empty'
+import { Empty, NothingFound } from '#/components/Empty'
 import { FileGrid } from '#/components/FileGallery'
 import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
@@ -146,6 +146,9 @@ function GalleryPage() {
     kinds.length || search.from || search.to || (search.sort && search.sort !== 'newest') || search.archived,
   )
 
+  const reset = () =>
+    set({ type: undefined, from: undefined, to: undefined, sort: undefined, archived: undefined })
+
   const { data, error, isPending, isPlaceholderData, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useInfiniteQuery({
       queryKey: ['gallery', id, filters],
@@ -227,13 +230,7 @@ function GalleryPage() {
           </label>
         </Tip>
         {filtered && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              set({ type: undefined, from: undefined, to: undefined, sort: undefined, archived: undefined })
-            }
-          >
+          <Button variant="ghost" size="sm" onClick={reset}>
             <FunnelX data-icon="inline-start" /> {t('common.resetFilters')}
           </Button>
         )}
@@ -270,8 +267,12 @@ function GalleryPage() {
             />
           )}
         </div>
+      ) : filtered ? (
+        <NothingFound action={t('common.resetFilters')} onAction={reset}>
+          {t('gallery.page.noMatch')}
+        </NothingFound>
       ) : (
-        <Empty>{filtered ? t('gallery.page.noMatch') : t('gallery.page.none')}</Empty>
+        <Empty>{t('gallery.page.none')}</Empty>
       )}
     </div>
   )

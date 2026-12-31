@@ -2212,7 +2212,6 @@
     "list": "Liste",
     "archived": "Archiviert",
     "noMatch": "Keine Tickets passen zu „{{query}}“.",
-    "clearSearch": "Suche zurücksetzen",
     "state": "Status",
     "clearState": "Statusfilter zurücksetzen",
     "allTags": "Alle Tags",

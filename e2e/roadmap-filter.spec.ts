@@ -153,10 +153,11 @@ test('a search that matches nothing says so, and Reset brings the tickets back',
 }) => {
   const { billing } = await seed(api)
   await page.goto(roadmapOf(project.id))
+  // A search alone hides them: it is named, and cleared, as on the List.
   await search(page).fill('no such ticket')
-  await expect(page.getByText('No tickets match these filters.')).toBeVisible()
+  await expect(page.getByText('No tickets match “no such ticket”.')).toBeVisible()
 
-  await page.locator('[data-slot="empty"]').getByRole('button', { name: 'Reset filters' }).click()
+  await page.locator('[data-slot="empty"]').getByRole('button', { name: 'Clear search' }).click()
   await expect(search(page)).toHaveValue('')
   await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
 })

@@ -2212,7 +2212,6 @@
     "list": "তালিকা",
     "archived": "আর্কাইভ",
     "noMatch": "“{{query}}”-এর সাথে কোনো ticket মেলেনি।",
-    "clearSearch": "খোঁজা সাফ করুন",
     "state": "অবস্থা",
     "clearState": "অবস্থার ফিল্টার সাফ করুন",
     "allTags": "সব ট্যাগ",

@@ -67,7 +67,7 @@ import { StatusSelect } from '#/components/StatusSelect'
 import { SendBackDialog } from '#/components/SendBackDialog'
 import { Attachments } from '#/components/Attachments'
 import { useDiscardChanges } from '#/components/DiscardChanges'
-import { Empty } from '#/components/Empty'
+import { Empty, NothingFound } from '#/components/Empty'
 import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
 import { NeedsField, NeedsStatus, toastRefusal } from '#/components/Needs'
@@ -2726,20 +2726,21 @@ function Lanes({
             {filtering && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 {tr('ticketPage.showing', { shown: lanes.length, total: t.lanes.length })}
-                <button
-                  type="button"
-                  className="underline underline-offset-2 hover:text-foreground"
-                  onClick={() => onFilter(NO_FILTER)}
-                >
+                <Button variant="ghost" size="xs" onClick={() => onFilter(NO_FILTER)}>
                   {tr('common.resetFilters')}
-                </button>
+                </Button>
               </div>
             )}
           </div>
+          {!lanes.length && (
+            <NothingFound action={tr('common.resetFilters')} onAction={() => onFilter(NO_FILTER)}>
+              {tr('ticketBoard.noneMatch')}
+            </NothingFound>
+          )}
           <ul
             ref={laneList}
             data-motion-stagger={stagger || undefined}
-            className="divide-y rounded-md border sm:max-h-[36rem] sm:overflow-y-auto"
+            className="divide-y rounded-md border empty:hidden sm:max-h-[36rem] sm:overflow-y-auto"
           >
             {lanes.map((l) => (
               <li
