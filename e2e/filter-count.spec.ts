@@ -59,7 +59,7 @@ test('a search or a state alone shows its count too, and the archive offers noth
   await page.getByRole('searchbox', { name: 'Search tickets' }).fill('Count none')
   await expect(count(page)).toHaveAccessibleName('1 ticket')
   // The one in progress, with no agent on it.
-  await page.goto(`/projects/${project.id}/features?view=board&state=open`)
+  await page.goto(`/projects/${project.id}/features?view=board&state=nothing`)
   await expect(count(page)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Reset filters' })).toBeVisible()
   await page.getByRole('tab', { name: 'Archived', exact: true }).click()
