@@ -79,7 +79,7 @@ test('creates a ticket from the New ticket dialog', async ({ page, project, huma
     'Reproduce it',
     'Fix it',
   ])
-  await dialog.getByLabel('Tags (optional)').fill('High, Forms')
+  await dialog.getByLabel('Tags', { exact: true }).fill('High, Forms')
   // Left alone, the stage is Backlog, and it goes as Backlog's key: the kind `open` would be To do.
   await expect(stageValue(dialog)).toHaveText('Backlog')
   const sent = page.waitForRequest(

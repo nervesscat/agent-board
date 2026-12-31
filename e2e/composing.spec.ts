@@ -71,7 +71,7 @@ test('in the Tags field a Japanese comma ends a tag, and a word being composed i
   await page.getByRole('button', { name: 'New ticket' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByLabel('Stage')).toBeVisible()
-  const tags = dialog.getByLabel('Tags (optional)')
+  const tags = dialog.getByLabel('Tags', { exact: true })
   const chips = tags.locator('..').locator(':scope > span')
   await tags.click()
 

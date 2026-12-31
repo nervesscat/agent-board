@@ -45,10 +45,10 @@ test('in the New ticket dialog Complexity sits to the right of Stage on its row,
     const [stageLabel, complexityLabel, tagsLabel, stage, complexity, tags] = await Promise.all([
       box(dialog.getByText('Stage', { exact: true })),
       box(dialog.getByText('Complexity', { exact: true })),
-      box(dialog.getByText('Tags (optional)', { exact: true })),
+      box(dialog.getByText('Tags', { exact: true })),
       box(dialog.getByLabel('Stage')),
       box(dialog.getByLabel('Complexity')),
-      box(dialog.getByLabel('Tags (optional)')),
+      box(dialog.getByLabel('Tags', { exact: true })),
     ])
     return { stageLabel, complexityLabel, tagsLabel, stage, complexity, tags }
   }

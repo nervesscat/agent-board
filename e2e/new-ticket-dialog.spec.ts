@@ -227,7 +227,7 @@ async function fillTall(page: Page, dialog: Locator, { files = true } = {}) {
     await task.fill(t)
     await task.press('Enter')
   }
-  await dialog.getByLabel('Tags (optional)').fill(TAGS.join(', '))
+  await dialog.getByLabel('Tags', { exact: true }).fill(TAGS.join(', '))
 }
 
 /** The fields scroll between the pinned ends, from the Title at the top to `last` at the end. */
@@ -269,7 +269,7 @@ test('the New ticket dialog with long content stays on screen, scrolls its field
   await expectInWindow(page, dialog, 'the dialog')
   await expectFieldsScroll(page, dialog, 'New ticket', [
     dialog.getByLabel('Stage'),
-    dialog.getByLabel('Tags (optional)'),
+    dialog.getByLabel('Tags', { exact: true }),
   ])
   await expectEndsInReach(page, dialog, 'New ticket')
   expect(await pageScroll(page)).toEqual({ y: 0, height: before.height })
@@ -436,7 +436,7 @@ test('the New lane dialog with long content stays on screen, scrolls its fields 
   await expectEndsInReach(page, dialog, 'New lane')
   await expectFieldsScroll(page, dialog, 'New lane', [
     dialog.locator('#assignee'),
-    dialog.getByLabel('Tags (optional)'),
+    dialog.getByLabel('Tags', { exact: true }),
   ])
   expect((await pageScroll(page)).y).toBe(before.y)
 
@@ -546,7 +546,7 @@ test.describe('on a phone', () => {
     await fillTall(page, dialog)
 
     await expectInWindow(page, dialog, 'the dialog')
-    await expectFieldsScroll(page, dialog, 'New ticket', [dialog.getByLabel('Tags (optional)')])
+    await expectFieldsScroll(page, dialog, 'New ticket', [dialog.getByLabel('Tags', { exact: true })])
     await expectEndsInReach(page, dialog, 'New ticket')
     const fields = (await scrollFields(dialog, 'top'))!
     expect(fields.scrollWidth).toBeLessThanOrEqual(fields.clientWidth)
