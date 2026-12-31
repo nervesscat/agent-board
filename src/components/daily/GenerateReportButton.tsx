@@ -7,7 +7,7 @@ import { refreshReports } from '#/components/daily/refresh'
 import { HostToolFix } from '#/components/HostToolFix'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
-import { errorMessage, get, post, type HostTools, type ReportList, type ReportView } from '#/lib/api'
+import { errorMessage, post, type ReportList, type ReportView } from '#/lib/api'
 import { hostToolsQuery } from '#/lib/hostToolsQuery'
 import { hostToolText } from '#/lib/hostToolText'
 
