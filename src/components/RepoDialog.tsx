@@ -119,7 +119,7 @@ export function RepoDialog({
         >
           <DialogHeader>
             <DialogTitle>
-              {repo ? t('repoDialog.editTitle', { name: repo.name }) : t('repoDialog.newTitle')}
+              {repo ? t('repoDialog.editTitle', { name: repo.name }) : t('repoDialog.add')}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-2">

@@ -42,8 +42,8 @@ for (let load = 1; load <= 3; load++) {
     await projectsAnswered
     // The skeleton goes once the content is drawn: a click before that is lost, as the content is replaced.
     await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0)
-    await page.getByRole('button', { name: 'New repository' }).click()
-    const dialog = page.getByRole('dialog', { name: 'New repository' })
+    await page.getByRole('button', { name: 'Add repository' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add repository' })
     await expect(dialog).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
@@ -90,8 +90,8 @@ test("a project's repositories page lists and manages only that project's repos"
   await expect(card(page, theirs)).toHaveCount(0)
 
   // Added here, it goes to this project.
-  await page.getByRole('button', { name: 'New repository' }).click()
-  const add = page.getByRole('dialog', { name: 'New repository' })
+  await page.getByRole('button', { name: 'Add repository' }).click()
+  const add = page.getByRole('dialog', { name: 'Add repository' })
   await expect(add.getByLabel('Project').locator('[data-slot="select-value"]')).toHaveText(project.name)
   await add.getByLabel('Repository path', { exact: true }).fill(backslashCheckout('mine'))
   await add.getByLabel('Name').fill(mine)
@@ -141,8 +141,8 @@ test('a folder that is not a checkout is refused under its path, with what to ch
   human,
 }) => {
   await page.goto(`/projects/${project.id}/repositories`)
-  await page.getByRole('button', { name: 'New repository' }).click()
-  const dialog = page.getByRole('dialog', { name: 'New repository' })
+  await page.getByRole('button', { name: 'Add repository' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add repository' })
   const path = dialog.getByLabel('Repository path', { exact: true })
   await path.fill('/')
   await dialog.getByLabel('Name').fill('kept')
@@ -174,7 +174,7 @@ test('a second repository of the same name is refused, added or renamed, and the
   await page.goto(`/projects/${project.id}/repositories`)
   const names = async () =>
     (await ok<Project>(human.get(`/api/projects/${project.id}`))).repos.map((r) => r.name).sort()
-  await page.getByRole('button', { name: 'New repository' }).click()
+  await page.getByRole('button', { name: 'Add repository' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Repository path', { exact: true }).fill(e2eEnv().repoPath)
   await dialog.getByLabel('Name').fill('Repo')

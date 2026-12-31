@@ -806,7 +806,6 @@
   "repoDialog": {
     "newProject": "नवीन प्रोजेक्ट…",
     "editTitle": "{{name}} बदला",
-    "newTitle": "नवीन रिपॉझिटरी",
     "description": "स्थानिक git checkout. बोर्ड ती git आणि gh ने वाचते; त्यात कधीच लिहीत नाही.",
     "project": "प्रोजेक्ट",
     "projectName": "प्रोजेक्टचे नाव",
@@ -902,7 +901,6 @@
   },
   "repositories": {
     "title": "रिपॉझिटरी",
-    "new": "नवीन रिपॉझिटरी",
     "empty": "या प्रोजेक्टमध्ये अजून रिपॉझिटरी नाहीत. एक जोडा: स्थानिक git checkout चा पाथ."
   },
   "folders": {
@@ -2663,7 +2661,7 @@
     "tagsAria": "टॅग, स्वल्पविरामाने वेगळे",
     "tagsPlaceholder": "High, Forms",
     "editTagsTip": "टॅग बदलण्यासाठी क्लिक करा",
-    "addTags": "+ टॅग",
+    "addTags": "टॅग जोडा",
     "instructions": "निर्देश",
     "attaching": "जोडत आहे…",
     "attach": "जोडा",

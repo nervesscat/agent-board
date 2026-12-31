@@ -806,7 +806,6 @@
   "repoDialog": {
     "newProject": "Yeni proje…",
     "editTitle": "{{name}} düzenle",
-    "newTitle": "Yeni repo",
     "description": "Yerel bir git checkout'u. Pano onu git ve gh ile okur; asla yazmaz.",
     "project": "Proje",
     "projectName": "Proje adı",
@@ -902,7 +901,6 @@
   },
   "repositories": {
     "title": "Repolar",
-    "new": "Yeni repo",
     "empty": "Bu projede henüz repo yok. Birini ekle: yerel bir git checkout'unun yolu."
   },
   "folders": {
@@ -2663,7 +2661,7 @@
     "tagsAria": "Etiketler, virgülle ayrılmış",
     "tagsPlaceholder": "Yüksek, Formlar",
     "editTagsTip": "Etiketleri düzenlemek için tıkla",
-    "addTags": "+ etiket",
+    "addTags": "Etiket ekle",
     "instructions": "Talimatlar",
     "attaching": "Ekleniyor…",
     "attach": "Ekle",

@@ -806,7 +806,6 @@
   "repoDialog": {
     "newProject": "புதிய திட்டம்…",
     "editTitle": "{{name}} திருத்து",
-    "newTitle": "புதிய repo",
     "description": "உள்ளூர் git checkout. பலகை இதை git மற்றும் gh மூலம் படிக்கும்; எதுவும் எழுதாது.",
     "project": "திட்டம்",
     "projectName": "திட்டப் பெயர்",
@@ -902,7 +901,6 @@
   },
   "repositories": {
     "title": "Repos",
-    "new": "புதிய repo",
     "empty": "இந்தத் திட்டத்தில் இன்னும் repo இல்லை. ஒன்றைச் சேர்க்கவும்: உள்ளூர் git checkout இன் பாதை."
   },
   "folders": {
@@ -2663,7 +2661,7 @@
     "tagsAria": "குறிச்சொற்கள், கமாவால் பிரிக்கவும்",
     "tagsPlaceholder": "High, Forms",
     "editTagsTip": "குறிச்சொற்களைத் திருத்த அழுத்தவும்",
-    "addTags": "+ குறிச்சொற்கள்",
+    "addTags": "குறிச்சொற்களைச் சேர்",
     "instructions": "வழிமுறைகள்",
     "attaching": "இணைக்கிறது…",
     "attach": "இணை",

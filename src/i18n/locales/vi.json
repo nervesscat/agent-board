@@ -792,7 +792,6 @@
   "repoDialog": {
     "newProject": "Dự án mới…",
     "editTitle": "Sửa {{name}}",
-    "newTitle": "Repo mới",
     "description": "Một checkout git cục bộ. Board đọc nó bằng git và gh; không bao giờ ghi vào.",
     "project": "Dự án",
     "projectName": "Tên dự án",
@@ -888,7 +887,6 @@
   },
   "repositories": {
     "title": "Repo",
-    "new": "Repo mới",
     "empty": "Dự án này chưa có repo. Hãy thêm một repo: đường dẫn của một checkout git cục bộ."
   },
   "folders": {
@@ -2593,7 +2591,7 @@
     "tagsAria": "Tag, phân cách bằng dấu phẩy",
     "tagsPlaceholder": "High, Forms",
     "editTagsTip": "Bấm để sửa tag",
-    "addTags": "+ tag",
+    "addTags": "Thêm tag",
     "instructions": "Hướng dẫn",
     "attaching": "Đang đính kèm…",
     "attach": "Đính kèm",

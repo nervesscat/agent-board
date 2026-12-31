@@ -806,7 +806,6 @@
   "repoDialog": {
     "newProject": "కొత్త ప్రాజెక్ట్…",
     "editTitle": "{{name}}ను సవరించు",
-    "newTitle": "కొత్త రిపోజిటరీ",
     "description": "స్థానిక git checkout. బోర్డ్ దీన్ని git, ghతో చదువుతుంది; ఎప్పుడూ రాయదు.",
     "project": "ప్రాజెక్ట్",
     "projectName": "ప్రాజెక్ట్ పేరు",
@@ -902,7 +901,6 @@
   },
   "repositories": {
     "title": "రిపోజిటరీలు",
-    "new": "కొత్త రిపోజిటరీ",
     "empty": "ఈ ప్రాజెక్ట్‌లో ఇంకా రిపోజిటరీలు లేవు. ఒకటి జోడించండి: స్థానిక git checkout పాత్."
   },
   "folders": {
@@ -2663,7 +2661,7 @@
     "tagsAria": "ట్యాగ్‌లు, కామాతో వేరు చేసి",
     "tagsPlaceholder": "High, Forms",
     "editTagsTip": "ట్యాగ్‌లను సవరించడానికి క్లిక్ చేయండి",
-    "addTags": "+ ట్యాగ్‌లు",
+    "addTags": "ట్యాగ్‌లు జోడించు",
     "instructions": "సూచనలు",
     "attaching": "జోడిస్తోంది…",
     "attach": "జోడించు",

@@ -2,10 +2,10 @@ import { expect, test } from './fixtures'
 
 test('a window that fades out takes no press: it lands on the page under it', async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/repositories`)
-  const dialog = page.getByRole('dialog', { name: 'New repository' })
+  const dialog = page.getByRole('dialog', { name: 'Add repository' })
   await expect(async () => {
     if (!(await dialog.count()))
-      await page.getByRole('button', { name: 'New repository' }).click({ timeout: 1000 })
+      await page.getByRole('button', { name: 'Add repository' }).click({ timeout: 1000 })
     await expect(dialog).toBeVisible({ timeout: 2000 })
   }).toPass()
   // What is under the pointer in the first moment of the way out, read in the page: a press from here comes later.

@@ -40,7 +40,7 @@ function Repositories() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className={PAGE_TITLE}>{layoutLabel('nav.repositories', t)}</h1>
         <Button onClick={() => setAdding(true)}>
-          <Plus data-icon="inline-start" /> {t('repositories.new')}
+          <Plus data-icon="inline-start" /> {t('repoDialog.add')}
         </Button>
       </div>
       {!hydrated || isLoading ? (

@@ -610,7 +610,7 @@ test('a button disabled for a reason says why on hover, and stays disabled', asy
 
 test('the folder picker says why Up is off at the top folder, over its dialog', async ({ page }) => {
   await page.goto(`/projects/${seededProject().id}/repositories`)
-  await page.getByRole('button', { name: 'New repository' }).click()
+  await page.getByRole('button', { name: 'Add repository' }).click()
   await page.getByRole('button', { name: 'Browse…' }).click()
   const picker = page.getByRole('dialog', { name: 'Choose the checkout' })
   const up = picker.getByRole('button', { name: 'Up one folder' })
@@ -669,8 +669,8 @@ test('the folder picker opened from the keyboard shows no tooltip, and one Escap
 }) => {
   // From the repository dialog: Up and Home, with their tooltips, come before the path.
   await page.goto(`/projects/${seededProject().id}/repositories`)
-  await page.getByRole('button', { name: 'New repository' }).click()
-  const repo = page.getByRole('dialog', { name: 'New repository' })
+  await page.getByRole('button', { name: 'Add repository' }).click()
+  const repo = page.getByRole('dialog', { name: 'Add repository' })
   const browse = repo.getByRole('button', { name: 'Browse…' })
   await tabTo(browse)
   await page.keyboard.press('Enter')
@@ -712,8 +712,8 @@ test.describe('on a touch screen', () => {
   }) => {
     // Focus on the path's text field would raise a phone's keyboard, unasked.
     await page.goto(`/projects/${seededProject().id}/repositories`)
-    await page.getByRole('button', { name: 'New repository' }).tap()
-    const repo = page.getByRole('dialog', { name: 'New repository' })
+    await page.getByRole('button', { name: 'Add repository' }).tap()
+    const repo = page.getByRole('dialog', { name: 'Add repository' })
     await repo.getByRole('button', { name: 'Browse…' }).tap()
     const picker = page.getByRole('dialog', { name: 'Choose the checkout' })
     await expect(picker).toBeVisible()
@@ -814,8 +814,8 @@ test.describe('on a phone, 390 by 664', () => {
   test('the folder picker opened from the keyboard keeps its focus ring on screen', async ({ page }) => {
     // At this width the picker covers the whole viewport: its ring must sit inside the edge, not beyond it.
     await page.goto(`/projects/${seededProject().id}/repositories`)
-    await page.getByRole('button', { name: 'New repository' }).click()
-    const repo = page.getByRole('dialog', { name: 'New repository' })
+    await page.getByRole('button', { name: 'Add repository' }).click()
+    const repo = page.getByRole('dialog', { name: 'Add repository' })
     const browse = repo.getByRole('button', { name: 'Browse…' })
     await tabTo(browse)
     await page.keyboard.press('Enter')

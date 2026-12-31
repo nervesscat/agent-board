@@ -220,7 +220,7 @@ test('many suggested chips stay two rows tall and scroll, in the New ticket dial
   await expect(dialog).toBeHidden()
 
   await page.goto(`/projects/${project.id}/features/${created.id}`)
-  await page.getByRole('button', { name: '+ tags' }).click()
+  await page.getByRole('button', { name: 'Add tags' }).click()
   const inline = page.getByRole('group', { name: 'Suggested tags' })
   const inlineField = page.getByRole('textbox', { name: 'Tags, comma separated' })
   await expect(inline.getByRole('button')).toHaveCount(50)

@@ -834,7 +834,6 @@
   "repoDialog": {
     "newProject": "Новий проєкт…",
     "editTitle": "Змінити {{name}}",
-    "newTitle": "Новий репозиторій",
     "description": "Локальний git checkout. Дошка читає його через git і gh; вона нічого в нього не записує.",
     "project": "Проєкт",
     "projectName": "Назва проєкту",
@@ -930,7 +929,6 @@
   },
   "repositories": {
     "title": "Репозиторії",
-    "new": "Новий репозиторій",
     "empty": "У цьому проєкті ще немає репозиторіїв. Додайте один: шлях до локального git checkout."
   },
   "folders": {
@@ -2801,7 +2799,7 @@
     "tagsAria": "Теги через кому",
     "tagsPlaceholder": "Високий, Форми",
     "editTagsTip": "Натисніть, щоб змінити теги",
-    "addTags": "+ теги",
+    "addTags": "Додати теги",
     "instructions": "Інструкції",
     "attaching": "Прикріплення…",
     "attach": "Прикріпити",

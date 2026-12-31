@@ -133,7 +133,7 @@ test('the folder picker shows labeled rows while the first listing is on its way
 }) => {
   await delayApi(page, /^\/api\/fs\/dirs/)
   await page.goto(`/projects/${project.id}/repositories`)
-  await page.getByRole('button', { name: 'New repository' }).click()
+  await page.getByRole('button', { name: 'Add repository' }).click()
   await page.getByRole('button', { name: 'Browse…' }).click()
   const picker = page.getByRole('dialog', { name: 'Choose the checkout' })
 

@@ -806,7 +806,6 @@
   "repoDialog": {
     "newProject": "Nuevo proyecto…",
     "editTitle": "Editar {{name}}",
-    "newTitle": "Nuevo repositorio",
     "description": "Un checkout local de git. El tablero lo lee con git y gh; nunca escribe en él.",
     "project": "Proyecto",
     "projectName": "Nombre del proyecto",
@@ -902,7 +901,6 @@
   },
   "repositories": {
     "title": "Repositorios",
-    "new": "Nuevo repositorio",
     "empty": "Aún no hay repositorios en este proyecto. Añade uno: la ruta de un checkout local de git."
   },
   "folders": {
@@ -2663,7 +2661,7 @@
     "tagsAria": "Etiquetas, separadas por comas",
     "tagsPlaceholder": "Alta, Formularios",
     "editTagsTip": "Haz clic para editar las etiquetas",
-    "addTags": "+ etiquetas",
+    "addTags": "Añadir etiquetas",
     "instructions": "Instrucciones",
     "attaching": "Adjuntando…",
     "attach": "Adjuntar",

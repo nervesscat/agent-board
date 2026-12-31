@@ -27,7 +27,7 @@ test('the Repositories heading stands alone, and its add button keeps its name',
 }) => {
   await page.goto(`/projects/${project.id}/repositories`)
   await expect(page.getByRole('heading', { name: 'Repositories', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'New repository', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add repository', exact: true })).toBeVisible()
   await expect(page.getByText('Checkouts this project reads')).toHaveCount(0)
 })
 

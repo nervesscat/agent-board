@@ -806,7 +806,6 @@
   "repoDialog": {
     "newProject": "নতুন প্রজেক্ট…",
     "editTitle": "{{name}} সম্পাদনা",
-    "newTitle": "নতুন রিপোজিটরি",
     "description": "একটি লোকাল git checkout। বোর্ড এটি git ও gh দিয়ে পড়ে; কখনও এতে লেখে না।",
     "project": "প্রজেক্ট",
     "projectName": "প্রজেক্টের নাম",
@@ -902,7 +901,6 @@
   },
   "repositories": {
     "title": "রিপোজিটরি",
-    "new": "নতুন রিপোজিটরি",
     "empty": "এই প্রজেক্টে এখনও কোনো রিপোজিটরি নেই। একটি যোগ করুন: একটি লোকাল git checkout-এর পাথ।"
   },
   "folders": {
@@ -2663,7 +2661,7 @@
     "tagsAria": "ট্যাগ, কমা দিয়ে আলাদা",
     "tagsPlaceholder": "High, Forms",
     "editTagsTip": "ট্যাগ সম্পাদনা করতে ক্লিক করুন",
-    "addTags": "+ ট্যাগ",
+    "addTags": "ট্যাগ যোগ",
     "instructions": "নির্দেশনা",
     "attaching": "সংযুক্ত হচ্ছে…",
     "attach": "সংযুক্ত করুন",

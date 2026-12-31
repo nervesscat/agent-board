@@ -128,7 +128,7 @@ ticked by itself once the board sees it done:
 
 1. **Tools on this machine**: `git`, `gh` (signed in) and `claude` on the board's PATH (`node` and
    `pnpm` only for previews), each missing one with its fix and **Check again**.
-2. **Create a project and add its first repository**: **New project**, then **New repository** on
+2. **Create a project and add its first repository**: **New project**, then **Add repository** on
    its Repositories page (the checkout's folder, its GitHub repo, its base branch).
 3. **Connect an agent**: **Connect** on Connect an agent (or copy its line and run it in your terminal), and
    press **Install skill** there to write the skills on this machine.

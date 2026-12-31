@@ -4,8 +4,8 @@ import { expect, ok, test, tooltip } from './fixtures'
 const forms = [
   { name: 'New ticket', open: 'New ticket', at: 'features', submit: 'Create', field: 'Title' },
   {
-    name: 'New repository',
-    open: 'New repository',
+    name: 'Add repository',
+    open: 'Add repository',
     at: 'repositories',
     submit: 'Add repository',
     field: 'Repository path',
@@ -68,7 +68,7 @@ test('Save is off in a form that edits something until something is changed', as
 
 /** The windows that add something: what was typed in one is still there after it was closed by accident. */
 const drafts = [
-  { open: 'New repository', at: 'repositories', field: 'Repository path' },
+  { open: 'Add repository', at: 'repositories', field: 'Repository path' },
   { open: 'New workflow', at: 'workflow', field: 'Name' },
   { open: 'New ticket', at: 'features', field: 'Title' },
 ]

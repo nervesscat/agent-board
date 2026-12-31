@@ -792,7 +792,6 @@
   "repoDialog": {
     "newProject": "새 프로젝트…",
     "editTitle": "{{name}} 편집",
-    "newTitle": "새 저장소",
     "description": "로컬 git 체크아웃이에요. 보드는 git과 gh로 읽기만 하고 쓰지는 않아요.",
     "project": "프로젝트",
     "projectName": "프로젝트 이름",
@@ -888,7 +887,6 @@
   },
   "repositories": {
     "title": "저장소",
-    "new": "새 저장소",
     "empty": "이 프로젝트에 아직 저장소가 없어요. 로컬 git 체크아웃의 경로로 추가하세요."
   },
   "folders": {
@@ -2593,7 +2591,7 @@
     "tagsAria": "태그, 쉼표로 구분",
     "tagsPlaceholder": "높음, 폼",
     "editTagsTip": "클릭하여 태그 편집",
-    "addTags": "+ 태그",
+    "addTags": "태그 추가",
     "instructions": "지침",
     "attaching": "첨부 중…",
     "attach": "첨부",

@@ -28,6 +28,7 @@ import {
   MessageSquare,
   Paperclip,
   Pencil,
+  Plus,
   RefreshCw,
   Scale,
   ScrollText,
@@ -1456,8 +1457,8 @@ function InlineTags({
       </button>
     </Tip>
   ) : (
-    <button type="button" onClick={open} className="hover:text-foreground">
-      {tr('ticketPage.addTags')}
+    <button type="button" onClick={open} className="inline-flex items-center gap-1 hover:text-foreground">
+      <Plus className="size-3" aria-hidden /> {tr('ticketPage.addTags')}
     </button>
   )
 }

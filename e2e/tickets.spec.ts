@@ -203,8 +203,8 @@ test('edits the title, tags and instructions in place', async ({ page, api }) =>
   await page.getByRole('textbox', { name: 'Title' }).press('Enter')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('New title')
 
-  // Tags: "+ tags", comma separated, Enter.
-  await page.getByRole('button', { name: '+ tags' }).click()
+  // Tags: "Add tags", comma separated, Enter.
+  await page.getByRole('button', { name: 'Add tags' }).click()
   await page.getByRole('textbox', { name: 'Tags, comma separated' }).fill('Cosmetic, Forms')
   await page.getByRole('textbox', { name: 'Tags, comma separated' }).press('Enter')
   const tags = page.getByRole('button', { name: /Cosmetic/ })

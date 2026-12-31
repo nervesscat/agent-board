@@ -792,7 +792,6 @@
   "repoDialog": {
     "newProject": "新しいプロジェクト…",
     "editTitle": "{{name}} を編集",
-    "newTitle": "新しいリポジトリ",
     "description": "ローカルのgitチェックアウトです。ボードはgitとghで読み取るだけで、書き込みはしません。",
     "project": "プロジェクト",
     "projectName": "プロジェクト名",
@@ -888,7 +887,6 @@
   },
   "repositories": {
     "title": "リポジトリ",
-    "new": "新しいリポジトリ",
     "empty": "このプロジェクトにはまだリポジトリがありません。ローカルのgitチェックアウトのパスを指定して追加してください。"
   },
   "folders": {
@@ -2593,7 +2591,7 @@
     "tagsAria": "タグ(カンマ区切り)",
     "tagsPlaceholder": "高、フォーム",
     "editTagsTip": "クリックしてタグを編集",
-    "addTags": "+ タグ",
+    "addTags": "タグを追加",
     "instructions": "指示",
     "attaching": "添付中…",
     "attach": "添付",

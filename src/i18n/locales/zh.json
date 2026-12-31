@@ -792,7 +792,6 @@
   "repoDialog": {
     "newProject": "新项目…",
     "editTitle": "编辑 {{name}}",
-    "newTitle": "新仓库",
     "description": "本地 git checkout。看板用 git 和 gh 读取它，绝不会写入。",
     "project": "项目",
     "projectName": "项目名称",
@@ -888,7 +887,6 @@
   },
   "repositories": {
     "title": "仓库",
-    "new": "新仓库",
     "empty": "此项目还没有仓库。添加一个：本地 git checkout 的路径。"
   },
   "folders": {
@@ -2593,7 +2591,7 @@
     "tagsAria": "标签，逗号分隔",
     "tagsPlaceholder": "高优先级, 表单",
     "editTagsTip": "点击编辑标签",
-    "addTags": "+ 标签",
+    "addTags": "添加标签",
     "instructions": "说明",
     "attaching": "附上中…",
     "attach": "附上",

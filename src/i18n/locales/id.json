@@ -792,7 +792,6 @@
   "repoDialog": {
     "newProject": "Proyek baru…",
     "editTitle": "Ubah {{name}}",
-    "newTitle": "Repositori baru",
     "description": "Checkout git lokal. Papan membacanya dengan git dan gh; tidak pernah menulis ke dalamnya.",
     "project": "Proyek",
     "projectName": "Nama proyek",
@@ -888,7 +887,6 @@
   },
   "repositories": {
     "title": "Repositori",
-    "new": "Repositori baru",
     "empty": "Belum ada repositori di proyek ini. Tambahkan satu: path checkout git lokal."
   },
   "folders": {
@@ -2593,7 +2591,7 @@
     "tagsAria": "Tag, dipisah koma",
     "tagsPlaceholder": "Tinggi, Formulir",
     "editTagsTip": "Klik untuk mengubah tag",
-    "addTags": "+ tag",
+    "addTags": "Tambah tag",
     "instructions": "Instruksi",
     "attaching": "Melampirkan…",
     "attach": "Lampirkan",

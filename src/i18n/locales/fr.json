@@ -806,7 +806,6 @@
   "repoDialog": {
     "newProject": "Nouveau projet…",
     "editTitle": "Modifier {{name}}",
-    "newTitle": "Nouveau dépôt",
     "description": "Un checkout git local. Le tableau le lit avec git et gh ; il n’y écrit jamais.",
     "project": "Projet",
     "projectName": "Nom du projet",
@@ -902,7 +901,6 @@
   },
   "repositories": {
     "title": "Dépôts",
-    "new": "Nouveau dépôt",
     "empty": "Aucun dépôt dans ce projet pour l’instant. Ajoutez-en un : le chemin d’un checkout git local."
   },
   "folders": {
@@ -2664,7 +2662,7 @@
     "tagsAria": "Tags, séparés par des virgules",
     "tagsPlaceholder": "High, Forms",
     "editTagsTip": "Cliquez pour modifier les tags",
-    "addTags": "+ tags",
+    "addTags": "Ajouter des tags",
     "instructions": "Instructions",
     "attaching": "Ajout en cours…",
     "attach": "Joindre",
