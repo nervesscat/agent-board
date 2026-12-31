@@ -25,7 +25,8 @@
   --px-line: var(--px-ink);
   --px-shadow: var(--px-ink);
   /* As dark as the backdrop's dither looks from afar (skin.css draws it): the room of the scrollbar beside it. */
-  --backdrop: color-mix(in oklch, var(--px-shadow) 34%, transparent);
+  --backdrop: var(--px-shadow);
+  --backdrop-strength: 34%;
   --px-spark: var(--px-ember-mid);
   /*
    * The stacks. The tail is the app's own list of system fonts for the scripts no face here draws, swapped

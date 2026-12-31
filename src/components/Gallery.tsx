@@ -183,7 +183,7 @@ export function Gallery() {
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop
           data-slot="viewer-overlay"
-          className="fixed inset-0 z-50 bg-(--backdrop-viewer) motion-backdrop data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+          className="fixed inset-0 z-50 bg-black/90 motion-backdrop data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
         />
         <DialogPrimitive.Popup
           // Keys are handled here rather than on the document: the dialog keeps focus inside, so the

@@ -10,7 +10,8 @@
 @import './fonts.css';
 
 [data-theme='clay'] {
-  --backdrop: oklch(0.3 0.09 310 / 30%);
+  --backdrop: oklch(0.3 0.09 310);
+  --backdrop-strength: 30%;
   --clay-user: var(--user-primary, oklch(0.62 0.17 300));
   --clay-deep: oklch(from var(--clay-user) 0.46 min(c, 0.2) h);
   --clay-well: oklch(0.92 0.026 305);

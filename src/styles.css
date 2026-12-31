@@ -260,19 +260,20 @@
 }
 
 /*
- * What dims the page behind a window (a look may set its own --backdrop), and behind the picture viewer.
- * An open window takes the page's scrollbar away and keeps its room, which the backdrop does not reach: that
- * strip shows the root's own background, so the root is dimmed with it (the body covers the rest).
+ * What dims the page behind a window: a colour and how much of it (a look may set its own), and the same for
+ * the picture viewer. An open window takes the page's scrollbar away and keeps its room, which the backdrop
+ * does not reach: that strip shows the root's own background colour (a colour only, never an image), so the
+ * root is dimmed with it. The body covers the rest.
  */
 :root {
-  --backdrop: rgb(0 0 0 / 10%);
-  --backdrop-viewer: rgb(0 0 0 / 90%);
+  --backdrop: black;
+  --backdrop-strength: 10%;
 }
 html[style*='scrollbar-gutter']:has([data-slot$='dialog-overlay'][data-open]) {
-  background-image: linear-gradient(var(--backdrop), var(--backdrop));
+  background-color: color-mix(in srgb, var(--backdrop) var(--backdrop-strength), var(--background));
 }
 html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
-  background-image: linear-gradient(var(--backdrop-viewer), var(--backdrop-viewer));
+  background-color: color-mix(in srgb, black 90%, var(--background));
 }
 
 /*
