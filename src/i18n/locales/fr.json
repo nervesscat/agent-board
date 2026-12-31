@@ -2524,9 +2524,7 @@
       "searchPeople": "Rechercher des assignés",
       "searchRepos": "Rechercher des dépôts",
       "noOptions": "Aucun résultat",
-      "removeFilter": "Retirer le filtre : {{field}} {{value}}",
-      "showing_one": "{{shown}} ticket sur {{total}} affiché",
-      "showing_other": "{{shown}} tickets sur {{total}} affichés"
+      "removeFilter": "Retirer le filtre : {{field}} {{value}}"
     },
     "empty": {
       "all": "Aucun ticket n’est en cours, bloqué ou en revue.",

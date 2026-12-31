@@ -2524,9 +2524,7 @@
       "searchPeople": "కేటాయించిన వారిని వెతుకు",
       "searchRepos": "రిపోజిటరీలను వెతుకు",
       "noOptions": "సరిపోలికలు లేవు",
-      "removeFilter": "ఫిల్టర్ తొలగించు: {{field}} {{value}}",
-      "showing_one": "{{total}}లో {{shown}} ticket చూపిస్తోంది",
-      "showing_other": "{{total}}లో {{shown}} tickets చూపిస్తోంది"
+      "removeFilter": "ఫిల్టర్ తొలగించు: {{field}} {{value}}"
     },
     "empty": {
       "all": "ఏ ticket జరుగుతూ, బ్లాక్‌లో లేదా రివ్యూలో లేదు.",

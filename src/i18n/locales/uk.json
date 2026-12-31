@@ -2650,11 +2650,7 @@
       "searchPeople": "Пошук виконавців",
       "searchRepos": "Пошук репозиторіїв",
       "noOptions": "Немає збігів",
-      "removeFilter": "Прибрати фільтр: {{field}} {{value}}",
-      "showing_one": "Показано {{shown}} з {{total}} тікета",
-      "showing_few": "Показано {{shown}} з {{total}} тікетів",
-      "showing_many": "Показано {{shown}} з {{total}} тікетів",
-      "showing_other": "Показано {{shown}} з {{total}} тікетів"
+      "removeFilter": "Прибрати фільтр: {{field}} {{value}}"
     },
     "empty": {
       "all": "Жоден тікет не в роботі, не заблокований і не на рев’ю.",

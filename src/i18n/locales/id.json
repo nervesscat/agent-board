@@ -2461,8 +2461,7 @@
       "searchPeople": "Cari penerima tugas",
       "searchRepos": "Cari repositori",
       "noOptions": "Tidak ada yang cocok",
-      "removeFilter": "Hapus filter: {{field}} {{value}}",
-      "showing_other": "Menampilkan {{shown}} dari {{total}} tiket"
+      "removeFilter": "Hapus filter: {{field}} {{value}}"
     },
     "empty": {
       "all": "Tidak ada tiket yang dikerjakan, terblokir, atau dalam tinjauan.",

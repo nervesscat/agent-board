@@ -2524,9 +2524,7 @@
       "searchPeople": "Search assignees",
       "searchRepos": "Search repositories",
       "noOptions": "No matches",
-      "removeFilter": "Remove filter: {{field}} {{value}}",
-      "showing_one": "Showing {{shown}} of {{total}} ticket",
-      "showing_other": "Showing {{shown}} of {{total}} tickets"
+      "removeFilter": "Remove filter: {{field}} {{value}}"
     },
     "empty": {
       "all": "No ticket is in progress, blocked or in review.",

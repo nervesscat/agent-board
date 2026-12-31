@@ -2524,9 +2524,7 @@
       "searchPeople": "असाइनी खोजें",
       "searchRepos": "रिपॉज़िटरी खोजें",
       "noOptions": "कोई मिलान नहीं",
-      "removeFilter": "फ़िल्टर हटाएँ: {{field}} {{value}}",
-      "showing_one": "{{total}} में से {{shown}} ticket दिखाया जा रहा है",
-      "showing_other": "{{total}} में से {{shown}} ticket दिखाए जा रहे हैं"
+      "removeFilter": "फ़िल्टर हटाएँ: {{field}} {{value}}"
     },
     "empty": {
       "all": "कोई ticket जारी, अटका या रिव्यू में नहीं है।",

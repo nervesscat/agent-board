@@ -2524,9 +2524,7 @@
       "searchPeople": "नियुक्त व्यक्ती शोधा",
       "searchRepos": "रिपॉझिटरी शोधा",
       "noOptions": "जुळणारे नाही",
-      "removeFilter": "फिल्टर काढा: {{field}} {{value}}",
-      "showing_one": "{{total}} पैकी {{shown}} ticket दाखवत आहे",
-      "showing_other": "{{total}} पैकी {{shown}} ticket दाखवत आहे"
+      "removeFilter": "फिल्टर काढा: {{field}} {{value}}"
     },
     "empty": {
       "all": "कोणताही ticket सुरू, अडकलेला किंवा रिव्ह्यूमध्ये नाही.",

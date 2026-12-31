@@ -2650,11 +2650,7 @@
       "searchPeople": "Szukaj osób",
       "searchRepos": "Szukaj repozytoriów",
       "noOptions": "Brak dopasowań",
-      "removeFilter": "Usuń filtr: {{field}} {{value}}",
-      "showing_one": "Pokazano {{shown}} z {{total}} zgłoszenia",
-      "showing_few": "Pokazano {{shown}} z {{total}} zgłoszeń",
-      "showing_many": "Pokazano {{shown}} z {{total}} zgłoszeń",
-      "showing_other": "Pokazano {{shown}} z {{total}} zgłoszeń"
+      "removeFilter": "Usuń filtr: {{field}} {{value}}"
     },
     "empty": {
       "all": "Żadne zgłoszenie nie jest w toku, zablokowane ani w recenzji.",

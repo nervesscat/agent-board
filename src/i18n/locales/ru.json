@@ -2650,11 +2650,7 @@
       "searchPeople": "Поиск исполнителей",
       "searchRepos": "Поиск репозиториев",
       "noOptions": "Нет совпадений",
-      "removeFilter": "Убрать фильтр: {{field}} {{value}}",
-      "showing_one": "Показано {{shown}} из {{total}} тикета",
-      "showing_few": "Показано {{shown}} из {{total}} тикетов",
-      "showing_many": "Показано {{shown}} из {{total}} тикетов",
-      "showing_other": "Показано {{shown}} из {{total}} тикетов"
+      "removeFilter": "Убрать фильтр: {{field}} {{value}}"
     },
     "empty": {
       "all": "Нет тикетов в работе, заблокированных или на ревью.",

@@ -2524,9 +2524,7 @@
       "searchPeople": "ஒதுக்கப்பட்டவர்களைத் தேடு",
       "searchRepos": "Repo-களைத் தேடு",
       "noOptions": "பொருத்தம் இல்லை",
-      "removeFilter": "வடிகட்டியை அகற்று: {{field}} {{value}}",
-      "showing_one": "{{total}}-இல் {{shown}} ticket காட்டப்படுகிறது",
-      "showing_other": "{{total}}-இல் {{shown}} ticket-கள் காட்டப்படுகின்றன"
+      "removeFilter": "வடிகட்டியை அகற்று: {{field}} {{value}}"
     },
     "empty": {
       "all": "நடப்பில், தடைபட்ட அல்லது மதிப்பாய்வில் உள்ள ticket எதுவும் இல்லை.",

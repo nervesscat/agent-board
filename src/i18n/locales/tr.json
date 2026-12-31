@@ -2524,9 +2524,7 @@
       "searchPeople": "Atananlarda ara",
       "searchRepos": "Repolarda ara",
       "noOptions": "Eşleşme yok",
-      "removeFilter": "Filtreyi kaldır: {{field}} {{value}}",
-      "showing_one": "{{total}} ticket'tan {{shown}} tanesi gösteriliyor",
-      "showing_other": "{{total}} ticket'tan {{shown}} tanesi gösteriliyor"
+      "removeFilter": "Filtreyi kaldır: {{field}} {{value}}"
     },
     "empty": {
       "all": "Sürmekte, engelli ya da incelemede ticket yok.",

@@ -2461,8 +2461,7 @@
       "searchPeople": "搜索负责人",
       "searchRepos": "搜索仓库",
       "noOptions": "没有匹配项",
-      "removeFilter": "移除筛选：{{field}} {{value}}",
-      "showing_other": "显示 {{total}} 个中的 {{shown}} 个 ticket"
+      "removeFilter": "移除筛选：{{field}} {{value}}"
     },
     "empty": {
       "all": "没有 ticket 处于进行中、已阻塞或评审中。",

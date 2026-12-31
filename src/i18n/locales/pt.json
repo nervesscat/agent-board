@@ -2524,9 +2524,7 @@
       "searchPeople": "Pesquisar responsáveis",
       "searchRepos": "Pesquisar repositórios",
       "noOptions": "Nenhuma correspondência",
-      "removeFilter": "Remover filtro: {{field}} {{value}}",
-      "showing_one": "Mostrando {{shown}} de {{total}} ticket",
-      "showing_other": "Mostrando {{shown}} de {{total}} tickets"
+      "removeFilter": "Remover filtro: {{field}} {{value}}"
     },
     "empty": {
       "all": "Nenhum ticket está em andamento, bloqueado ou em revisão.",

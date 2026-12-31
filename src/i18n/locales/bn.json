@@ -2524,9 +2524,7 @@
       "searchPeople": "দায়িত্বপ্রাপ্তদের খুঁজুন",
       "searchRepos": "রিপোজিটরি খুঁজুন",
       "noOptions": "কোনো মিল নেই",
-      "removeFilter": "ফিল্টার সরান: {{field}} {{value}}",
-      "showing_one": "{{total}}টির মধ্যে {{shown}}টি ticket দেখানো হচ্ছে",
-      "showing_other": "{{total}}টির মধ্যে {{shown}}টি ticket দেখানো হচ্ছে"
+      "removeFilter": "ফিল্টার সরান: {{field}} {{value}}"
     },
     "empty": {
       "all": "কোনো ticket চলছে না, আটকে নেই বা রিভিউতে নেই।",

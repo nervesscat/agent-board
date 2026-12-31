@@ -2524,9 +2524,7 @@
       "searchPeople": "Bearbeiter suchen",
       "searchRepos": "Repositorys suchen",
       "noOptions": "Keine Treffer",
-      "removeFilter": "Filter entfernen: {{field}} {{value}}",
-      "showing_one": "{{shown}} von {{total}} Ticket wird angezeigt",
-      "showing_other": "{{shown}} von {{total}} Tickets werden angezeigt"
+      "removeFilter": "Filter entfernen: {{field}} {{value}}"
     },
     "empty": {
       "all": "Kein Ticket ist in Arbeit, blockiert oder im Review.",

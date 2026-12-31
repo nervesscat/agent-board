@@ -2461,8 +2461,7 @@
       "searchPeople": "担当者を検索",
       "searchRepos": "リポジトリを検索",
       "noOptions": "一致なし",
-      "removeFilter": "フィルターを削除: {{field}} {{value}}",
-      "showing_other": "{{total}}件中 {{shown}}件を表示"
+      "removeFilter": "フィルターを削除: {{field}} {{value}}"
     },
     "empty": {
       "all": "進行中、ブロック中、レビュー中のチケットはありません。",
