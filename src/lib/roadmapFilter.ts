@@ -369,20 +369,21 @@ function keysOf(row: FilterRow, field: Field): (string | typeof UNASSIGNED)[] {
 }
 
 /**
- * How many rows (tickets and lanes) each option of a field leaves: the rows the other fields and the search
- * leave, counted under the option they carry. The keys are `keysOf`'s (tags in lower case).
+ * How many tickets picking each option of a field leaves (filterTree), as the tabs and the line over the list count
+ * them: a ticket counts once, for itself or for its lanes. The keys are `keysOf`'s (tags in lower case).
  */
 export function facetCounts(
-  rows: FilterRow[],
+  tickets: WithLanes[],
   f: Filter,
   q: string,
   now: Date,
   field: Field,
 ): Map<string | typeof UNASSIGNED, number> {
   const counts = new Map<string | typeof UNASSIGNED, number>()
-  for (const row of rows) {
-    if (!matches(row, f, q, now, field)) continue
-    for (const key of keysOf(row, field)) counts.set(key, (counts.get(key) ?? 0) + 1)
+  for (const ticket of tickets) {
+    const left = [ticket, ...ticket.lanes].filter((row) => matches(row, f, q, now, field))
+    for (const key of unique(left.flatMap((row) => keysOf(row, field))))
+      counts.set(key, (counts.get(key) ?? 0) + 1)
   }
   return counts
 }

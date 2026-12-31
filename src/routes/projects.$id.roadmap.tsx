@@ -34,6 +34,7 @@ import {
   type Choice,
   type Field,
   type FilterRow,
+  type WithLanes,
   NO_CHOICE,
   SHOWS,
   type Show,
@@ -315,7 +316,7 @@ function Roadmap() {
           choice={choice}
           q={q}
           now={now}
-          rows={rows}
+          all={all}
           stages={stageOptions}
           repos={repos}
           tags={tagOptions(rows)}
@@ -463,7 +464,7 @@ function FilterPanel({
   choice,
   q,
   now,
-  rows,
+  all,
   stages,
   repos,
   tags,
@@ -477,7 +478,8 @@ function FilterPanel({
   choice: Choice
   q: string
   now: Date
-  rows: FilterRow[]
+  /** The project's tickets with their lanes, before any filter. */
+  all: WithLanes[]
   stages: StageLike[]
   repos: { id: number; name: string }[]
   tags: string[]
@@ -491,7 +493,7 @@ function FilterPanel({
 }) {
   const { t: tr } = useTranslation()
   const words = tr('roadmap.filters.filterButton')
-  const count = (field: Field) => facetCounts(rows, choice, q, now, field)
+  const count = (field: Field) => facetCounts(all, choice, q, now, field)
   const stageCount = count('stage')
   const tagCount = count('tag')
   const whoCount = count('who')
@@ -710,7 +712,7 @@ function FieldBlock({ label, children }: { label: string; children: React.ReactN
   )
 }
 
-/** One checkbox of a field, with the count of the rows it leaves. */
+/** One checkbox of a field, with the count of the tickets it leaves. */
 function Option({
   label,
   checked,
