@@ -96,7 +96,7 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
     </pre>
   )
   return (
-    <section className="space-y-2 rounded-lg border p-3" aria-label={tr('resumeCard.title')}>
+    <section className="space-y-2 rounded-lg border p-4" aria-label={tr('resumeCard.title')}>
       <div className="flex flex-wrap items-center gap-0.5">
         <h2 className="text-sm font-medium">{tr('resumeCard.title')}</h2>
         <InfoTip

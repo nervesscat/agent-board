@@ -653,7 +653,7 @@ const TicketView = memo(function TicketView({
         <RunsCard t={t} git={git} onChange={invalidate} />
       ) : gitSide && runs.loading ? (
         <DelayedLoading label={tr('loading.runs')}>
-          <SkeletonCard className="p-3" lines={2} />
+          <SkeletonCard lines={2} />
         </DelayedLoading>
       ) : null,
     'ticket.resume': resume.shown ? <ResumeCard t={t} onChange={invalidate} /> : null,
@@ -1182,7 +1182,7 @@ function SideColumn({ children }: { children: ReactNode }) {
         data-ticket-column="side"
         data-more-above={more.above}
         data-more-below={more.below}
-        className="min-w-0 space-y-4 lg:max-h-[calc(100dvh-var(--ticket-header,4rem)-1.5rem)] lg:overflow-y-auto lg:p-1 lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden"
+        className="min-w-0 space-y-6 lg:space-y-4 lg:max-h-[calc(100dvh-var(--ticket-header,4rem)-1.5rem)] lg:overflow-y-auto lg:p-1 lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden"
       >
         {children}
       </aside>
@@ -1821,7 +1821,7 @@ function Details({
   useEffect(() => setBranch(t.branch), [t.branch])
   useEffect(() => setBaseBranch(t.baseBranch), [t.baseBranch])
   return (
-    <section className="space-y-3 rounded-lg border p-3" aria-label={tr('ticketPage.details')}>
+    <section className="space-y-3 rounded-lg border p-4" aria-label={tr('ticketPage.details')}>
       <div className="space-y-1">
         <Label htmlFor="assignee" className="text-xs text-muted-foreground">
           {tr('ticketPage.assignee')}
@@ -3274,7 +3274,7 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
     <article
       id={s.fallback ? undefined : `post-${s.postId}`}
       aria-label={tr('ticketPage.summary')}
-      className="relative mb-4 scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border border-primary/30 bg-primary/5 p-3"
+      className="relative mb-4 scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border border-primary/30 bg-primary/5 p-4"
     >
       {/* pr-9 keeps the header's line clear of the history button, floating in the card's top-right. */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pr-9 text-xs text-muted-foreground">
@@ -3300,7 +3300,7 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="absolute top-2 right-2 text-muted-foreground"
+              className="absolute top-3 right-3 text-muted-foreground"
               aria-expanded={history}
               aria-label={tr('ticketPage.history', { count: s.versions - 1 })}
               onClick={() => {
@@ -3974,7 +3974,7 @@ function BranchPanel({ t, git, gitFailed }: { t: TicketFull; git?: TicketGit; gi
           .map((r) => (
             <section
               key={r.repo.id}
-              className="space-y-1.5 rounded-lg border p-3"
+              className="space-y-1.5 rounded-lg border p-4"
               aria-label={tr('ticketPage.branchIn', { name: r.repo.name })}
             >
               <h2 className="flex items-center gap-1.5 text-sm font-medium">
@@ -3998,7 +3998,7 @@ function BranchPanel({ t, git, gitFailed }: { t: TicketFull; git?: TicketGit; gi
       </>
     )
   return (
-    <section className="space-y-1.5 rounded-lg border p-3" aria-label={tr('ticketPage.branch')}>
+    <section className="space-y-1.5 rounded-lg border p-4" aria-label={tr('ticketPage.branch')}>
       <h2 className="text-sm font-medium">{tr('ticketPage.branch')}</h2>
       {t.branch && (
         <BranchState
@@ -4047,7 +4047,7 @@ function WorkspacesPanel({
   const primary = t.repos.find((r) => r.primary)?.repoId
   const own = (repoId: number | null) => t.repos.find((r) => r.repoId === (repoId ?? primary))?.branch
   return (
-    <section className="rounded-lg border p-3" aria-label={tr('ticketPage.workspaces')}>
+    <section className="rounded-lg border p-4" aria-label={tr('ticketPage.workspaces')}>
       <div className="mb-1.5 flex items-center gap-0.5">
         <h2 className="text-sm font-medium">{tr('ticketPage.workspaces')}</h2>
         <InfoTip
