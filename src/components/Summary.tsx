@@ -270,7 +270,8 @@ function ProjectCards({ p, now, dismiss }: CardProps) {
         // stacked, so the order classes start at `lg`. With every project the second row is shared by the ones it has.
         <div
           className={cn(
-            'grid gap-4 empty:hidden',
+            // Tab and a screen reader go through the cards as they are seen (in a browser that knows reading-flow).
+            'grid gap-4 empty:hidden lg:[reading-flow:grid-order]',
             every ? COLUMNS[cards.filter((card) => BESIDE.includes(card)).length] : 'lg:grid-cols-3',
           )}
         >
