@@ -1218,41 +1218,49 @@ export function AnnotateImage({
               />
             )}
             <span className="mx-1 h-5 w-px bg-border max-sm:hidden" aria-hidden="true" />
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => travel('undo')}
-              disabled={!canUndo}
-              className={ICON_ON_PHONE}
-            >
-              <Undo2 data-icon="inline-start" /> <span className="max-sm:sr-only">{t('annotate.undo')}</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => travel('redo')}
-              disabled={!canRedo}
-              className={ICON_ON_PHONE}
-            >
-              <Redo2 data-icon="inline-start" /> <span className="max-sm:sr-only">{t('annotate.redo')}</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                if (gesture.current) return
-                setHistory((h) => edit(h, []))
-                setSelected(new Set())
-              }}
-              disabled={!items.length || busy}
-              className={ICON_ON_PHONE}
-            >
-              <TrashIcon data-icon="inline-start" />{' '}
-              <span className="max-sm:sr-only">{t('annotate.clear')}</span>
-            </Button>
+            <Tip content={t('annotate.undo')}>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                onClick={() => travel('undo')}
+                disabled={!canUndo}
+                aria-label={t('annotate.undo')}
+                className={ICON_ON_PHONE}
+              >
+                <Undo2 />
+              </Button>
+            </Tip>
+            <Tip content={t('annotate.redo')}>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                onClick={() => travel('redo')}
+                disabled={!canRedo}
+                aria-label={t('annotate.redo')}
+                className={ICON_ON_PHONE}
+              >
+                <Redo2 />
+              </Button>
+            </Tip>
+            <Tip content={t('annotate.clear')}>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                onClick={() => {
+                  if (gesture.current) return
+                  setHistory((h) => edit(h, []))
+                  setSelected(new Set())
+                }}
+                disabled={!items.length || busy}
+                aria-label={t('annotate.clear')}
+                className={ICON_ON_PHONE}
+              >
+                <TrashIcon />
+              </Button>
+            </Tip>
           </div>
           <div className="flex items-center gap-2">
             <Label htmlFor="annotation-note" className="text-xs">
