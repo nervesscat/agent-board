@@ -73,7 +73,7 @@ const occurrences = (markup: string, needle: string) => markup.split(needle).len
 describe('WorkLine’s tooltip', () => {
   it('carries the per-agent detail once on a working ticket, not twice', () => {
     const out = html({ liveness: liveness() })
-    expect(said(out)).toBe(`Working now · last word 12m\n${DETAIL}`)
+    expect(said(out)).toBe(`Working now · last word 12 min\n${DETAIL}`)
     expect(occurrences(out, DETAIL)).toBe(1)
   })
 
