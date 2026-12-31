@@ -279,6 +279,8 @@ test('over 20 tags the Tags field turns red and says so, and Create waits until 
   await empty(again.input, again.chips)
   await again.input.focus()
   await valid(again.input, again.field, normal)
+  // Create waits for the title alone.
+  await again.dialog.getByLabel('Title').fill('Tags that fit')
   await expect(again.dialog.getByRole('button', { name: 'Create' })).toBeEnabled()
 })
 

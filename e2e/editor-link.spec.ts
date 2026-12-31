@@ -72,6 +72,9 @@ test('on a link it shows where that goes, to change it or take it away', async (
   await expect(address(page)).toBeFocused()
   await page.keyboard.type('https://example.org/old')
   await page.keyboard.press('Enter')
+  // The arrows below are for the text: the window has closed and given it the keyboard back.
+  await expect(address(page)).toHaveCount(0)
+  await expect(editor).toBeFocused()
 
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowLeft')

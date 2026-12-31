@@ -9,25 +9,26 @@ test('every list to pick from says what it is, not only what is picked', async (
     `/projects/${project.id}/gallery`,
     `/settings?tab=project&project=${project.id}`,
   ]
-  const unnamed: string[] = []
   for (const url of pages) {
     await page.goto(url)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.locator('main').getByRole('combobox').first()).toBeVisible()
-    unnamed.push(
-      ...(await page.locator('button[role="combobox"]').evaluateAll(
-        (all, url) =>
-          all
-            .filter((el) => {
-              const labels = [...((el as HTMLButtonElement).labels ?? [])]
-              return !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !labels.length
-            })
-            .map((el) => `${url}: ${el.textContent}`),
-        url,
-      )),
-    )
+    // Asked again for a moment: a list has its own id, which its label points at, a moment after it is drawn.
+    await expect
+      .poll(() =>
+        page.locator('button[role="combobox"]').evaluateAll(
+          (all, url) =>
+            all
+              .filter((el) => {
+                const labels = [...((el as HTMLButtonElement).labels ?? [])]
+                return !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !labels.length
+              })
+              .map((el) => `${url}: ${el.textContent}`),
+          url,
+        ),
+      )
+      .toEqual([])
   }
-  expect(unnamed).toEqual([])
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await expect(page.getByRole('combobox', { name: 'Stage' })).toContainText('In progress')
 })

@@ -19,7 +19,7 @@ test('the human edits the prompt and the template on the Daily page; both stay a
   human,
 }) => {
   await page.goto(`/projects/${project.id}/daily`)
-  let settings = await openSettings(page)
+  const settings = await openSettings(page)
 
   const prompt = settings.getByRole('group', { name: 'Prompt' })
   await prompt.getByRole('button', { name: /^No report prompt yet/ }).click()
@@ -38,8 +38,8 @@ test('the human edits the prompt and the template on the Daily page; both stay a
   await template.getByRole('button', { name: 'Save' }).click()
   await expect(template.getByRole('textbox', { name: 'Report template' })).toBeHidden()
 
+  // The settings are still open: what was unfolded stays so through a reload.
   await page.reload()
-  settings = await openSettings(page)
   await expect(settings.getByRole('group', { name: 'Prompt' })).toContainText('Plain words, for the client.')
   await expect(settings.getByRole('group', { name: 'Template', exact: true })).toContainText('## Risks')
   await expect(settings.getByRole('group', { name: 'Template', exact: true })).not.toContainText(

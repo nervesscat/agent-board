@@ -70,7 +70,7 @@ test('every hour starts closed under the day’s counts; each opens on its own, 
   await expect(hour(page, '11:00')).toHaveAttribute('aria-expanded', 'false')
 
   // Open all, then close all: one button, by what is left to do.
-  const triggers = activity.getByRole('button', { name: /^\d\d:00/ })
+  const triggers = activity.getByRole('button', { name: /^\d{1,2}:00/ })
   await expect(triggers).toHaveCount(2)
   await activity.getByRole('button', { name: 'Open all' }).click()
   for (const t of await triggers.all()) await expect(t).toHaveAttribute('aria-expanded', 'true')

@@ -165,7 +165,7 @@ test("a project's Daily page in the dark: banner, header, notice, report, calend
     await standsOut(line, TEXT)
     await standsOut(
       activity
-        .getByRole('button', { name: /^\d\d:00/ })
+        .getByRole('button', { name: /^\d{1,2}:00/ })
         .first()
         .locator('span')
         .first(),
