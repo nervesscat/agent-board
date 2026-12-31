@@ -60,16 +60,22 @@ export function useSkillToken() {
 /** The text of each kind's result: its success, its failure and the name of the failure's box. */
 const MESSAGES = {
   skill: {
+    install: 'skills.install',
+    update: 'skills.update',
     installed: 'skills.installedBoardAria',
     failed: 'skills.failedBoard',
     failedAria: 'skills.failedBoardAria',
   },
   'review-skills': {
+    install: 'skills.installAll',
+    update: 'skills.updateAll',
     installed: 'skills.installedReviewAria',
     failed: 'skills.failedReview',
     failedAria: 'skills.failedReviewAria',
   },
   all: {
+    install: 'skills.installAll',
+    update: 'skills.updateAll',
     installed: 'skills.installedAllAria',
     failed: 'skills.failedAll',
     failedAria: 'skills.failedAllAria',
@@ -80,7 +86,7 @@ const MESSAGES = {
  * Installs a skill on the board's machine, where the board runs: the board skill for `client` under the home
  * the board runs as, or the review bundle into CLAUDE_HOME, or `all` of them at once (the board skill, the
  * session skill and the review bundle, `client` needed). `installed` says whether a copy is there
- * already (the review skills' status), so the button reads Install skill or Update skill; a press of the
+ * already (the review skills' status), so the button reads Install or Update; a press of the
  * board skill's own flips it after the first success. Its card says it is done, with where each file went and what
  * changed folded under it, or why it could not and how to try again.
  */
@@ -152,7 +158,7 @@ export function SkillInstallButton({
     <div className="space-y-2">
       <Button variant="outline" size="sm" disabled={install.isPending} onClick={press}>
         <Download data-icon="inline-start" />{' '}
-        {installed || pressed ? t('skills.update') : t('skills.install')}
+        {t(installed || pressed ? keys.update : keys.install)}
       </Button>
       {result && (
         <div

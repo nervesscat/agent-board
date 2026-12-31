@@ -392,6 +392,8 @@
   "skills": {
     "install": "Zainstaluj skill",
     "update": "Zaktualizuj skill",
+    "installAll": "Zainstaluj skille",
+    "updateAll": "Zaktualizuj skille",
     "installedBoardAria": "Zainstalowano skill tablicy",
     "installedReviewAria": "Zainstalowano skille recenzji",
     "installedFiles": "Zainstalowane pliki",

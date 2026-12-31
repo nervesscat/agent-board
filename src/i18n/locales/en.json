@@ -380,6 +380,8 @@
   "skills": {
     "install": "Install skill",
     "update": "Update skill",
+    "installAll": "Install skills",
+    "updateAll": "Update skills",
     "installedBoardAria": "Installed the board skill",
     "installedReviewAria": "Installed the review skills",
     "installedFiles": "Installed files",

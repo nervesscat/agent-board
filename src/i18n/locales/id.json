@@ -374,6 +374,8 @@
   "skills": {
     "install": "Pasang skill",
     "update": "Perbarui skill",
+    "installAll": "Pasang semua skill",
+    "updateAll": "Perbarui semua skill",
     "installedBoardAria": "Skill papan terpasang",
     "installedReviewAria": "Skill tinjauan terpasang",
     "installedFiles": "File terpasang",

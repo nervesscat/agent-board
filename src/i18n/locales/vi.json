@@ -374,6 +374,8 @@
   "skills": {
     "install": "Cài skill",
     "update": "Cập nhật skill",
+    "installAll": "Cài các skill",
+    "updateAll": "Cập nhật các skill",
     "installedBoardAria": "Đã cài skill của board",
     "installedReviewAria": "Đã cài các skill review",
     "installedFiles": "Tệp đã cài",

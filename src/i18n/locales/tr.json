@@ -380,6 +380,8 @@
   "skills": {
     "install": "Skill'i kur",
     "update": "Skill'i güncelle",
+    "installAll": "Skill'leri kur",
+    "updateAll": "Skill'leri güncelle",
     "installedBoardAria": "Pano skill'i kuruldu",
     "installedReviewAria": "İnceleme skill'leri kuruldu",
     "installedFiles": "Kurulan dosyalar",

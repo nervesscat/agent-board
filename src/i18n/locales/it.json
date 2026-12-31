@@ -380,6 +380,8 @@
   "skills": {
     "install": "Installa la skill",
     "update": "Aggiorna la skill",
+    "installAll": "Installa le skill",
+    "updateAll": "Aggiorna le skill",
     "installedBoardAria": "Skill della bacheca installata",
     "installedReviewAria": "Skill di revisione installate",
     "installedFiles": "File installati",

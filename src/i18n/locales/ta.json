@@ -380,6 +380,8 @@
   "skills": {
     "install": "skill-ஐ நிறுவு",
     "update": "skill-ஐப் புதுப்பி",
+    "installAll": "skill-களை நிறுவு",
+    "updateAll": "skill-களைப் புதுப்பி",
     "installedBoardAria": "பலகை skill நிறுவப்பட்டது",
     "installedReviewAria": "மதிப்பாய்வு skills நிறுவப்பட்டன",
     "installedFiles": "நிறுவப்பட்ட கோப்புகள்",

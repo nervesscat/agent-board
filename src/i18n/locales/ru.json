@@ -392,6 +392,8 @@
   "skills": {
     "install": "Установить скилл",
     "update": "Обновить скилл",
+    "installAll": "Установить скиллы",
+    "updateAll": "Обновить скиллы",
     "installedBoardAria": "Скилл доски установлен",
     "installedReviewAria": "Скиллы ревью установлены",
     "installedFiles": "Установленные файлы",

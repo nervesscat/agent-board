@@ -374,6 +374,8 @@
   "skills": {
     "install": "安装 skill",
     "update": "更新 skill",
+    "installAll": "安装所有 skill",
+    "updateAll": "更新所有 skill",
     "installedBoardAria": "已安装看板 skill",
     "installedReviewAria": "已安装评审 skill",
     "installedFiles": "已安装的文件",

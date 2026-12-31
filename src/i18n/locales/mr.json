@@ -380,6 +380,8 @@
   "skills": {
     "install": "skill इन्स्टॉल करा",
     "update": "skill अपडेट करा",
+    "installAll": "सर्व skill इन्स्टॉल करा",
+    "updateAll": "सर्व skill अपडेट करा",
     "installedBoardAria": "बोर्ड skill इन्स्टॉल केली",
     "installedReviewAria": "रिव्ह्यू skills इन्स्टॉल केल्या",
     "installedFiles": "इन्स्टॉल केलेल्या फाइली",

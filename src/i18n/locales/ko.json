@@ -374,6 +374,8 @@
   "skills": {
     "install": "스킬 설치",
     "update": "스킬 업데이트",
+    "installAll": "스킬 모두 설치",
+    "updateAll": "스킬 모두 업데이트",
     "installedBoardAria": "보드 스킬 설치됨",
     "installedReviewAria": "리뷰 스킬 설치됨",
     "installedFiles": "설치된 파일",

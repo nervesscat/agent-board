@@ -374,6 +374,8 @@
   "skills": {
     "install": "スキルをインストール",
     "update": "スキルを更新",
+    "installAll": "すべてのスキルをインストール",
+    "updateAll": "すべてのスキルを更新",
     "installedBoardAria": "ボードのスキルをインストールしました",
     "installedReviewAria": "レビュー用スキルをインストールしました",
     "installedFiles": "インストールしたファイル",

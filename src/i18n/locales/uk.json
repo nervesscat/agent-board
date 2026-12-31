@@ -392,6 +392,8 @@
   "skills": {
     "install": "Встановити навичку",
     "update": "Оновити навичку",
+    "installAll": "Встановити навички",
+    "updateAll": "Оновити навички",
     "installedBoardAria": "Навичку дошки встановлено",
     "installedReviewAria": "Навички рев’ю встановлено",
     "installedFiles": "Встановлені файли",

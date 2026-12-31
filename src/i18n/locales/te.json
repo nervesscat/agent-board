@@ -380,6 +380,8 @@
   "skills": {
     "install": "skill ఇన్‌స్టాల్",
     "update": "skill అప్‌డేట్",
+    "installAll": "skillలు ఇన్‌స్టాల్",
+    "updateAll": "skillలు అప్‌డేట్",
     "installedBoardAria": "బోర్డ్ skill ఇన్‌స్టాల్ అయింది",
     "installedReviewAria": "రివ్యూ skillలు ఇన్‌స్టాల్ అయ్యాయి",
     "installedFiles": "ఇన్‌స్టాల్ అయిన ఫైల్‌లు",
