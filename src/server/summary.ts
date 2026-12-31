@@ -536,6 +536,8 @@ function* projectSummary(project: schema.Project, ctx: { now: Date; date: string
       waitingOnHuman: timeline.waitingOnHuman,
     }
   })
+  // The last handed over first, by the wait each row shows: `updatedAt` also moves when the board ticks a phase.
+  reviews.sort((a, b) => Date.parse(b.stage.since) - Date.parse(a.stage.since) || b.id - a.id)
   // Open waits on the human on work still going. A ticket already asking with an open decision card
   // is listed once, as that card.
   const decided = new Set(decisions.map((d) => d.ticketId))
@@ -639,7 +641,15 @@ function* projectSummary(project: schema.Project, ctx: { now: Date; date: string
         updatedAt: t.updatedAt,
       }
     })
-    .sort((a, b) => rank(a.status) - rank(b.status) || b.updatedAt.localeCompare(a.updatedAt))
+    // Those at work by their last change; those waiting for a look or a merge by the wait they show, as above.
+    .sort(
+      (a, b) =>
+        rank(a.status) - rank(b.status) ||
+        (a.kind === 'review' || a.kind === 'approved'
+          ? Date.parse(b.stage.since) - Date.parse(a.stage.since)
+          : 0) ||
+        b.updatedAt.localeCompare(a.updatedAt),
+    )
 
   yield
   // --- done today ---

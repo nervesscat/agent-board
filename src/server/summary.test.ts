@@ -1217,6 +1217,21 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
     expect(s.reviews.map((r) => r.id).sort()).toEqual([two.id, exact.id].sort())
   })
 
+  it('lists the reviews by their wait, the newest first, whatever changed on them last', () => {
+    const pid = project('review order')
+    const two = inStage(pid, 'Two days', 'review', 2)
+    const one = inStage(pid, 'One day', 'review', 1)
+    // The board ticking a phase on the older one is no reason for it to come first.
+    dbm.db
+      .update(dbm.schema.tickets)
+      .set({ updatedAt: ago(0) })
+      .where(eq(dbm.schema.tickets.id, two.id))
+      .run()
+    const s = take(pid)
+    expect(s.needsYou.reviews.map((r) => r.id)).toEqual([one.id, two.id])
+    expect(s.carryingOver.map((r) => r.id)).toEqual([one.id, two.id])
+  })
+
   it('lists the longest waits first', () => {
     const pid = project('waiting order')
     const five = inStage(pid, 'Five days', 'review', 5)
