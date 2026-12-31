@@ -76,10 +76,7 @@ function RepoRuns({ repo }: { repo: Repo }) {
   }
   const remove = useMutation({
     mutationFn: (id: number) => del(`/api/runs/${id}`),
-    onSuccess: () => {
-      refresh()
-      toast.success(t('runsSettings.removed'))
-    },
+    onSuccess: refresh,
     onError: (err) => toast.error(errorMessage(err)),
   })
   const move = useReorder<RunConfig>(key, (ids) => put(`/api/repos/${repo.id}/runs/order`, { ids }), refresh)

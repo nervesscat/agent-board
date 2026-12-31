@@ -71,7 +71,6 @@ export function ProjectFolders({
     mutationFn: (folderId: number) => del(`/api/projects/${projectId}/folders/${folderId}`),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ['project', projectId] })
-      toast.success(t('projectSettings.folders.removed'))
       // The removed folder's row and its Delete button are gone: the focus goes to Add folder, which is always there.
       setFocusAdd(true)
     },

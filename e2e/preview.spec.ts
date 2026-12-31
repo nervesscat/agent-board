@@ -109,7 +109,5 @@ test('with no worktree yet the Runs card says so in plain words, with nothing to
   // A worktree the board cannot use says why.
   await ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name: 'gone', path: '/nowhere/at-all' } }))
   await page.reload()
-  await expect(card).toContainText(
-    'The worktree cannot be used: /nowhere/at-all does not exist on this machine.',
-  )
+  await expect(card).toContainText("The worktree's folder is gone: /nowhere/at-all")
 })

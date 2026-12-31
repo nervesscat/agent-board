@@ -544,7 +544,6 @@
       "deleteFolder": "Gỡ {{name}}",
       "deleteTitle": "Gỡ thư mục {{name}}?",
       "deleteDescription": "Thư mục rời khỏi danh sách. Các ticket từng nêu nó sẽ không nêu nữa. Các tệp bên trong vẫn ở nguyên chỗ.",
-      "removed": "Đã gỡ",
       "copyPath": "Sao chép đường dẫn"
     }
   },
@@ -662,7 +661,6 @@
     "title": "Lượt chạy",
     "description": "Những gì board có thể chạy cho một ticket: <strong>bản xem trước</strong> có liên kết để mở, <strong>job</strong> chạy nền.",
     "noRepos": "Dự án chưa có repo nào.",
-    "removed": "Đã gỡ",
     "groupLabel": "Lượt chạy của {{name}}",
     "add": "Thêm lượt chạy",
     "none": "Không có lượt chạy.",
@@ -1425,6 +1423,7 @@
     "logAria": "Log của {{name}}",
     "noWorktree": "Chưa có gì để khởi động",
     "badWorktree": "Không dùng được worktree: {{reason}}.",
+    "worktreeGone": "Thư mục của worktree không còn nữa: {{path}}",
     "noWorktreeTip": "Chưa agent nào thêm worktree, bản sao mã của nó, cho ticket này."
   },
   "previews": {

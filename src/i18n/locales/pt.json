@@ -556,7 +556,6 @@
       "deleteFolder": "Remover {{name}}",
       "deleteTitle": "Remover a pasta {{name}}?",
       "deleteDescription": "Ela sai da lista. Os tickets que a indicavam deixam de a indicar. Os arquivos dentro dela continuam onde estão.",
-      "removed": "Removida",
       "copyPath": "Copiar o caminho"
     }
   },
@@ -675,7 +674,6 @@
     "title": "Execuções",
     "description": "O que o quadro pode iniciar para um ticket: uma <strong>prévia</strong> tem um link para abrir, um <strong>job</strong> roda em segundo plano.",
     "noRepos": "O projeto ainda não tem repositórios.",
-    "removed": "Removido",
     "groupLabel": "Execuções de {{name}}",
     "add": "Adicionar execução",
     "none": "Sem execuções.",
@@ -1469,6 +1467,7 @@
     "logAria": "Log de {{name}}",
     "noWorktree": "Ainda não há o que iniciar",
     "badWorktree": "Não é possível usar o worktree: {{reason}}.",
+    "worktreeGone": "A pasta do worktree não existe mais: {{path}}",
     "noWorktreeTip": "Nenhum agente adicionou um worktree, a cópia dele do código, para este ticket."
   },
   "previews": {

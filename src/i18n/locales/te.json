@@ -556,7 +556,6 @@
       "deleteFolder": "{{name}}ను తీసివేయి",
       "deleteTitle": "ఫోల్డర్ {{name}} ని తీసివేయాలా?",
       "deleteDescription": "అది జాబితా నుండి వెళ్ళిపోతుంది. దానిని పేర్కొన్న ticketలు ఇక పేర్కొనవు. అందులోని ఫైళ్లు ఉన్న చోటే ఉంటాయి.",
-      "removed": "తీసివేయబడింది",
       "copyPath": "మార్గం కాపీ చేయి"
     }
   },
@@ -675,7 +674,6 @@
     "title": "రన్‌లు",
     "description": "ఒక ticket కోసం బోర్డ్ ప్రారంభించగలవి: <strong>ప్రివ్యూ</strong>కు తెరవడానికి లింక్ ఉంటుంది, <strong>జాబ్</strong> నేపథ్యంలో నడుస్తుంది.",
     "noRepos": "ప్రాజెక్ట్‌లో ఇంకా repoలు లేవు.",
-    "removed": "తీసివేయబడింది",
     "groupLabel": "{{name}} రన్‌లు",
     "add": "రన్ జోడించు",
     "none": "రన్‌లు లేవు.",
@@ -1469,6 +1467,7 @@
     "logAria": "{{name}} లాగ్",
     "noWorktree": "ప్రారంభించడానికి ఇంకా ఏమీ లేదు",
     "badWorktree": "worktreeను ఉపయోగించలేము: {{reason}}.",
+    "worktreeGone": "worktree ఫోల్డర్ ఇప్పుడు లేదు: {{path}}",
     "noWorktreeTip": "ఈ ticket కోసం ఏ ఏజెంట్ worktree (కోడ్ యొక్క తన కాపీ) జోడించలేదు."
   },
   "previews": {

@@ -544,7 +544,6 @@
       "deleteFolder": "{{name}} 제거",
       "deleteTitle": "폴더 {{name}}을(를) 제거할까요?",
       "deleteDescription": "목록에서 빠집니다. 이 폴더를 지정했던 티켓은 더 이상 지정하지 않습니다. 안의 파일은 그대로 남습니다.",
-      "removed": "제거됨",
       "copyPath": "경로 복사"
     }
   },
@@ -662,7 +661,6 @@
     "title": "실행",
     "description": "보드가 티켓을 위해 시작할 수 있는 것이에요. <strong>프리뷰</strong>는 열 수 있는 링크가 생기고, <strong>작업</strong>은 백그라운드에서 돌아가요.",
     "noRepos": "프로젝트에 아직 저장소가 없어요.",
-    "removed": "제거됨",
     "groupLabel": "{{name}}의 실행",
     "add": "실행 추가",
     "none": "실행 없음.",
@@ -1425,6 +1423,7 @@
     "logAria": "{{name}} 로그",
     "noWorktree": "아직 시작할 것이 없어요",
     "badWorktree": "워크트리를 쓸 수 없어요: {{reason}}.",
+    "worktreeGone": "워크트리 폴더가 더 이상 없습니다: {{path}}",
     "noWorktreeTip": "이 티켓의 워크트리(코드 사본)를 추가한 에이전트가 없어요."
   },
   "previews": {

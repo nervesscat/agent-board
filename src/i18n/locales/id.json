@@ -544,7 +544,6 @@
       "deleteFolder": "Hapus {{name}}",
       "deleteTitle": "Hapus folder {{name}}?",
       "deleteDescription": "Folder keluar dari daftar. Tiket yang menyebutnya berhenti menyebutnya. Berkas di dalamnya tetap di tempatnya.",
-      "removed": "Dihapus",
       "copyPath": "Salin path"
     }
   },
@@ -662,7 +661,6 @@
     "title": "Eksekusi",
     "description": "Yang bisa dijalankan papan untuk sebuah tiket: <strong>pratinjau</strong> punya tautan untuk dibuka, <strong>job</strong> berjalan di latar belakang.",
     "noRepos": "Proyek belum punya repo.",
-    "removed": "Dihapus",
     "groupLabel": "Eksekusi {{name}}",
     "add": "Tambah eksekusi",
     "none": "Tanpa eksekusi.",
@@ -1425,6 +1423,7 @@
     "logAria": "Log {{name}}",
     "noWorktree": "Belum ada yang bisa dimulai",
     "badWorktree": "Worktree tidak bisa dipakai: {{reason}}.",
+    "worktreeGone": "Folder worktree sudah tidak ada: {{path}}",
     "noWorktreeTip": "Belum ada agen yang menambahkan worktree, salinan kodenya, untuk tiket ini."
   },
   "previews": {

@@ -580,7 +580,6 @@
       "deleteFolder": "Usuń {{name}}",
       "deleteTitle": "Usunąć folder {{name}}?",
       "deleteDescription": "Folder znika z listy. Zgłoszenia, które go wskazywały, przestają go wskazywać. Pliki w nim zostają tam, gdzie są.",
-      "removed": "Usunięto",
       "copyPath": "Kopiuj ścieżkę"
     }
   },
@@ -701,7 +700,6 @@
     "title": "Uruchomienia",
     "description": "To, co tablica może uruchomić dla zgłoszenia: <strong>podgląd</strong> ma link do otwarcia, a <strong>zadanie</strong> działa w tle.",
     "noRepos": "Projekt nie ma jeszcze repozytoriów.",
-    "removed": "Usunięto",
     "groupLabel": "Uruchomienia {{name}}",
     "add": "Dodaj uruchomienie",
     "none": "Brak uruchomień.",
@@ -1557,6 +1555,7 @@
     "notStarted_many": "Nieuruchomione ({{count}}): {{list}}",
     "noWorktree": "Nie ma jeszcze czego uruchomić",
     "badWorktree": "Nie można użyć worktree: {{reason}}.",
+    "worktreeGone": "Folderu worktree już nie ma: {{path}}",
     "noWorktreeTip": "Żaden agent nie dodał worktree, swojej kopii kodu, dla tego zgłoszenia."
   },
   "previews": {

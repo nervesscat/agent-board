@@ -556,7 +556,6 @@
       "deleteFolder": "{{name}} klasörünü kaldır",
       "deleteTitle": "{{name}} klasörü kaldırılsın mı?",
       "deleteDescription": "Listeden çıkar. Adını veren ticket'lar artık onu anmaz. İçindeki dosyalar olduğu yerde kalır.",
-      "removed": "Kaldırıldı",
       "copyPath": "Yolu kopyala"
     }
   },
@@ -675,7 +674,6 @@
     "title": "Çalıştırmalar",
     "description": "Panonun bir ticket için başlatabildikleri: <strong>önizleme</strong> açılacak bir bağlantı alır, <strong>iş</strong> arka planda çalışır.",
     "noRepos": "Projede henüz repo yok.",
-    "removed": "Kaldırıldı",
     "groupLabel": "{{name}} çalıştırmaları",
     "add": "Çalıştırma ekle",
     "none": "Çalıştırma yok.",
@@ -1469,6 +1467,7 @@
     "logAria": "{{name}} günlüğü",
     "noWorktree": "Henüz başlatılacak bir şey yok",
     "badWorktree": "Worktree kullanılamıyor: {{reason}}.",
+    "worktreeGone": "Worktree klasörü artık yok: {{path}}",
     "noWorktreeTip": "Hiçbir ajan bu ticket için bir worktree, yani kodun kendi kopyasını eklemedi."
   },
   "previews": {

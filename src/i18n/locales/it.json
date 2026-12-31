@@ -556,7 +556,6 @@
       "deleteFolder": "Rimuovi {{name}}",
       "deleteTitle": "Rimuovere la cartella {{name}}?",
       "deleteDescription": "Esce dall'elenco. I ticket che la indicavano smettono di indicarla. I file al suo interno restano dove sono.",
-      "removed": "Rimossa",
       "copyPath": "Copia il percorso"
     }
   },
@@ -675,7 +674,6 @@
     "title": "Esecuzioni",
     "description": "Ciò che la bacheca può avviare per un ticket: un’<strong>anteprima</strong> ha un link da aprire, un <strong>job</strong> gira in background.",
     "noRepos": "Il progetto non ha ancora repository.",
-    "removed": "Rimosso",
     "groupLabel": "Esecuzioni di {{name}}",
     "add": "Aggiungi esecuzione",
     "none": "Nessuna esecuzione.",
@@ -1469,6 +1467,7 @@
     "logAria": "Log di {{name}}",
     "noWorktree": "Ancora niente da avviare",
     "badWorktree": "Il worktree non si può usare: {{reason}}.",
+    "worktreeGone": "La cartella del worktree non c’è più: {{path}}",
     "noWorktreeTip": "Nessun agente ha aggiunto un worktree, la sua copia del codice, per questo ticket."
   },
   "previews": {

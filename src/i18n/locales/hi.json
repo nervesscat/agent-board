@@ -556,7 +556,6 @@
       "deleteFolder": "{{name}} हटाएँ",
       "deleteTitle": "फ़ोल्डर {{name}} हटाएँ?",
       "deleteDescription": "यह सूची से हट जाता है। जिन ticket ने इसका नाम लिया था, वे अब इसका नाम नहीं लेंगे। इसकी फ़ाइलें जहाँ हैं वहीं रहेंगी।",
-      "removed": "हटाया गया",
       "copyPath": "पथ कॉपी करें"
     }
   },
@@ -675,7 +674,6 @@
     "title": "रन",
     "description": "बोर्ड किसी ticket के लिए जो शुरू कर सकता है: <strong>प्रीव्यू</strong> को खोलने का लिंक मिलता है, <strong>जॉब</strong> पीछे चलता है।",
     "noRepos": "प्रोजेक्ट में अभी कोई रेपो नहीं।",
-    "removed": "हटाया गया",
     "groupLabel": "{{name}} के रन",
     "add": "रन जोड़ें",
     "none": "कोई रन नहीं।",
@@ -1469,6 +1467,7 @@
     "logAria": "{{name}} लॉग",
     "noWorktree": "अभी शुरू करने के लिए कुछ नहीं",
     "badWorktree": "worktree काम में नहीं लिया जा सकता: {{reason}}।",
+    "worktreeGone": "worktree का फ़ोल्डर अब नहीं है: {{path}}",
     "noWorktreeTip": "किसी एजेंट ने इस ticket का worktree (कोड की अपनी कॉपी) नहीं जोड़ा है।"
   },
   "previews": {

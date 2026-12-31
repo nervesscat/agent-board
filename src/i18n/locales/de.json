@@ -556,7 +556,6 @@
       "deleteFolder": "{{name}} entfernen",
       "deleteTitle": "Den Ordner {{name}} entfernen?",
       "deleteDescription": "Er verschwindet aus der Liste. Tickets, die ihn nannten, nennen ihn nicht mehr. Die Dateien darin bleiben, wo sie sind.",
-      "removed": "Entfernt",
       "copyPath": "Pfad kopieren"
     }
   },
@@ -675,7 +674,6 @@
     "title": "Runs",
     "description": "Was das Board für ein Ticket starten kann: Eine <strong>Vorschau</strong> bekommt einen Link zum Öffnen, ein <strong>Job</strong> läuft im Hintergrund.",
     "noRepos": "Das Projekt hat noch keine Repos.",
-    "removed": "Entfernt",
     "groupLabel": "Runs von {{name}}",
     "add": "Run hinzufügen",
     "none": "Keine Runs.",
@@ -1469,6 +1467,7 @@
     "logAria": "Log von {{name}}",
     "noWorktree": "Noch nichts zu starten",
     "badWorktree": "Der Worktree lässt sich nicht verwenden: {{reason}}.",
+    "worktreeGone": "Der Ordner des Worktrees ist weg: {{path}}",
     "noWorktreeTip": "Kein Agent hat für dieses Ticket einen Worktree angelegt, seine Kopie des Codes."
   },
   "previews": {

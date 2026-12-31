@@ -544,7 +544,6 @@
       "deleteFolder": "移除 {{name}}",
       "deleteTitle": "要移除文件夹 {{name}} 吗？",
       "deleteDescription": "它将从列表中移除。指定过它的 ticket 不再指定它。其中的文件保持原位。",
-      "removed": "已移除",
       "copyPath": "复制路径"
     }
   },
@@ -662,7 +661,6 @@
     "title": "运行项",
     "description": "看板可以为 ticket 启动的内容：<strong>预览</strong>有可打开的链接，<strong>任务</strong>在后台运行。",
     "noRepos": "这个项目还没有仓库。",
-    "removed": "已移除",
     "groupLabel": "{{name}} 的运行项",
     "add": "添加运行项",
     "none": "没有运行项。",
@@ -1425,6 +1423,7 @@
     "logAria": "{{name}} 日志",
     "noWorktree": "暂时没有可启动的内容",
     "badWorktree": "worktree 无法使用：{{reason}}。",
+    "worktreeGone": "worktree 的文件夹已不存在：{{path}}",
     "noWorktreeTip": "还没有智能体为此 ticket 添加 worktree（它自己的代码副本）。"
   },
   "previews": {

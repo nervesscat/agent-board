@@ -36,7 +36,7 @@ import { clockOn } from '#/lib/format'
 import { previewOpenLinks } from '#/lib/previewLinks'
 import { previewBrowserUrl, previewTab } from '#/lib/previewWindow'
 import { projectTabSearch } from '#/lib/settingsTabs'
-import { failedReason, stoppedLine } from '#/lib/runReason'
+import { failedReason, stoppedLine, worktreeProblem } from '#/lib/runReason'
 import { cn } from '#/lib/utils'
 import type { TFunction } from 'i18next'
 
@@ -246,9 +246,9 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
                 </p>
               ) : repo.workspace ? (
                 <RepoRuns runs={repo.runs} t={t} onChange={changed} />
-              ) : added(repo.repoId) ? (
+              ) : added(repo.repoId) && worktreeProblem(repo.workspaceProblem, tr) ? (
                 <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
-                  {tr('runsCard.badWorktree', { reason: repo.workspaceProblem })}
+                  {worktreeProblem(repo.workspaceProblem, tr)}
                 </p>
               ) : (
                 <p className="flex items-center gap-0.5 text-xs text-muted-foreground">

@@ -544,7 +544,6 @@
       "deleteFolder": "{{name}} を削除",
       "deleteTitle": "フォルダ {{name}} を削除しますか？",
       "deleteDescription": "一覧から外れます。これを指定していたチケットは指定しなくなります。中のファイルはそのままの場所に残ります。",
-      "removed": "削除しました",
       "copyPath": "パスをコピー"
     }
   },
@@ -662,7 +661,6 @@
     "title": "実行",
     "description": "ボードがチケットのために起動できるものです。<strong>プレビュー</strong>には開くためのリンクが付き、<strong>ジョブ</strong>は裏で動きます。",
     "noRepos": "このプロジェクトにはまだリポジトリがありません。",
-    "removed": "削除済み",
     "groupLabel": "{{name}} の実行",
     "add": "実行を追加",
     "none": "実行なし。",
@@ -1425,6 +1423,7 @@
     "logAria": "{{name}} のログ",
     "noWorktree": "まだ起動できるものはありません",
     "badWorktree": "ワークツリーを使用できません: {{reason}}。",
+    "worktreeGone": "ワークツリーのフォルダーはもうありません: {{path}}",
     "noWorktreeTip": "このチケットのワークツリー（コードの作業用コピー）を追加したエージェントがいません。"
   },
   "previews": {

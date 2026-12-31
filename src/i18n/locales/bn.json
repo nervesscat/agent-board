@@ -556,7 +556,6 @@
       "deleteFolder": "{{name}} সরান",
       "deleteTitle": "ফোল্ডার {{name}} সরাবেন?",
       "deleteDescription": "এটি তালিকা থেকে সরবে। যে ticket-গুলো এটি নির্দিষ্ট করেছিল, তারা আর তা করবে না। এর ভেতরের ফাইলগুলো যেখানে আছে সেখানেই থাকবে।",
-      "removed": "সরানো হয়েছে",
       "copyPath": "পথ কপি করুন"
     }
   },
@@ -675,7 +674,6 @@
     "title": "রান",
     "description": "বোর্ড একটি ticket-এর জন্য যা চালু করতে পারে: <strong>প্রিভিউ</strong> খোলার লিংক পায়, <strong>জব</strong> পেছনে চলে।",
     "noRepos": "প্রজেক্টে এখনও কোনো repo নেই।",
-    "removed": "সরানো হয়েছে",
     "groupLabel": "{{name}}-এর রান",
     "add": "রান যোগ",
     "none": "কোনো রান নেই।",
@@ -1469,6 +1467,7 @@
     "logAria": "{{name}} লগ",
     "noWorktree": "এখনও চালু করার কিছু নেই",
     "badWorktree": "worktree ব্যবহার করা যাচ্ছে না: {{reason}}।",
+    "worktreeGone": "worktree-এর ফোল্ডারটি আর নেই: {{path}}",
     "noWorktreeTip": "কোনো এজেন্ট এই ticket-এ worktree (কোডের নিজের কপি) যোগ করেনি।"
   },
   "previews": {

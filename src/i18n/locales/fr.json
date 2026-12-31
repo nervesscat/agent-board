@@ -556,7 +556,6 @@
       "deleteFolder": "Retirer {{name}}",
       "deleteTitle": "Retirer le dossier {{name}} ?",
       "deleteDescription": "Il quitte la liste. Les tickets qui le nommaient ne le nomment plus. Les fichiers qu'il contient restent à leur place.",
-      "removed": "Retiré",
       "copyPath": "Copier le chemin"
     }
   },
@@ -675,7 +674,6 @@
     "title": "Exécutions",
     "description": "Ce que le tableau peut lancer pour un ticket : un <strong>aperçu</strong> a un lien à ouvrir, un <strong>job</strong> tourne en arrière-plan.",
     "noRepos": "Le projet n’a pas encore de dépôt.",
-    "removed": "Retirée",
     "groupLabel": "Exécutions de {{name}}",
     "add": "Ajouter une exécution",
     "none": "Aucune exécution.",
@@ -1469,6 +1467,7 @@
     "logAria": "Journal de {{name}}",
     "noWorktree": "Rien à lancer pour l’instant",
     "badWorktree": "Le worktree est inutilisable : {{reason}}.",
+    "worktreeGone": "Le dossier du worktree n’existe plus : {{path}}",
     "noWorktreeTip": "Aucun agent n’a ajouté de worktree, sa copie du code, pour ce ticket."
   },
   "previews": {

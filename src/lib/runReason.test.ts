@@ -1,7 +1,7 @@
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { shared } from '#/i18n'
-import { failedReason, stoppedLine } from './runReason'
+import { failedReason, stoppedLine, worktreeProblem } from './runReason'
 
 afterEach(async () => {
   await shared.changeLanguage('en')
@@ -17,4 +17,21 @@ it('says why a run stopped or failed in the language shown, and keeps a reason i
   expect(failedReason('the server exited (exit 1)', t)).toBe('Hat sich selbst beendet (Exit 1)')
   expect(failedReason('the job exited (exit 3)', t)).toBe('Hat sich selbst beendet (Exit 3)')
   expect(failedReason('the server did not answer within 60s', t)).toBe('Keine Antwort nach 60 s')
+})
+
+describe('worktreeProblem', () => {
+  const t = shared.t
+  it('says a folder that is gone in plain words, and any other reason as the board gives it', () => {
+    expect(worktreeProblem('/work/shop does not exist on this machine', t)).toBe(
+      "The worktree's folder is gone: /work/shop",
+    )
+    expect(worktreeProblem("the repo's checkout /work/shop does not exist on this machine", t)).toBe(
+      "The worktree cannot be used: the repo's checkout /work/shop does not exist on this machine.",
+    )
+  })
+
+  it('has nothing to say of a workspace with no folder: there is no worktree yet', () => {
+    expect(worktreeProblem('the workspace has no local path', t)).toBeNull()
+    expect(worktreeProblem(null, t)).toBeNull()
+  })
 })

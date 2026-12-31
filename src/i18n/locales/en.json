@@ -556,7 +556,6 @@
       "deleteFolder": "Remove {{name}}",
       "deleteTitle": "Remove the folder {{name}}?",
       "deleteDescription": "It leaves the list. Tickets that named it stop naming it. The files in it stay where they are.",
-      "removed": "Removed",
       "copyPath": "Copy the path"
     }
   },
@@ -675,7 +674,6 @@
     "title": "Runs",
     "description": "What the board can start for a ticket: a <strong>preview</strong> gets a link to open, a <strong>job</strong> runs in the background.",
     "noRepos": "The project has no repos yet.",
-    "removed": "Removed",
     "groupLabel": "Runs of {{name}}",
     "add": "Add run",
     "none": "No runs.",
@@ -1469,6 +1467,7 @@
     "logAria": "{{name}} log",
     "noWorktree": "Nothing to start yet",
     "badWorktree": "The worktree cannot be used: {{reason}}.",
+    "worktreeGone": "The worktree's folder is gone: {{path}}",
     "noWorktreeTip": "No agent has added a worktree, its copy of the code, to this ticket."
   },
   "previews": {

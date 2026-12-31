@@ -20,3 +20,14 @@ export const failedReason = (reason: string, t: TFunction): string => known(reas
 /** The whole line of a stopped run: "Stopped by Mara", "Stopped: its ticket was closed". */
 export const stoppedLine = (reason: string, t: TFunction): string =>
   known(reason, t) ?? t('previews.stoppedReason', { reason })
+
+/**
+ * Why a ticket's worktree cannot run anything, as its Runs card says it, from the board's one English line
+ * (`worktreeTarget`, src/server/runs.ts). Null for a workspace an agent added with no folder: there is no
+ * worktree yet, which the card says in its own words.
+ */
+export function worktreeProblem(reason: string | null, t: TFunction): string | null {
+  if (!reason || reason === 'the workspace has no local path') return null
+  const gone = /^(?!the repo's checkout )(.+) does not exist on this machine$/.exec(reason)
+  return gone ? t('runsCard.worktreeGone', { path: gone[1] }) : t('runsCard.badWorktree', { reason })
+}
