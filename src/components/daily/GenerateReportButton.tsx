@@ -7,8 +7,7 @@ import { refreshReports } from '#/components/daily/refresh'
 import { HostToolFix } from '#/components/HostToolFix'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
-import { errorMessage, post, type ReportList, type ReportView } from '#/lib/api'
-import { hostToolsQuery } from '#/lib/hostToolsQuery'
+import { errorMessage, get, post, type HostTools, type ReportList, type ReportView } from '#/lib/api'
 import { hostToolText } from '#/lib/hostToolText'
 
 /**
@@ -30,7 +29,11 @@ export function GenerateReportButton({
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const { data: tools } = useQuery(hostToolsQuery)
+  const { data: tools } = useQuery({
+    queryKey: ['host-tools'],
+    queryFn: () => get<HostTools>('/api/host-tools'),
+    staleTime: 60_000,
+  })
   const generate = useMutation({
     mutationFn: () => post<ReportView>(`/api/projects/${projectId}/reports/generate`, { period }),
     // The project's report lists say it is being written from now on, before the server is asked: a

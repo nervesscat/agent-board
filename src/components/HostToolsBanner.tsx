@@ -7,8 +7,7 @@ import { toast } from 'sonner'
 import { HostToolFix } from '#/components/HostToolFix'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
-import { errorMessage, type HostTools, post } from '#/lib/api'
-import { hostToolsQuery } from '#/lib/hostToolsQuery'
+import { errorMessage, get, type HostTools, post } from '#/lib/api'
 import { hostToolText } from '#/lib/hostToolText'
 import { hasGitSide } from '#/lib/kinds'
 import { useProjectChoice, useProjects } from '#/lib/project'
@@ -38,7 +37,11 @@ export function HostToolsBanner() {
   const { t } = useTranslation()
   const needed = useGitSideInView()
   const queryClient = useQueryClient()
-  const { data } = useQuery(hostToolsQuery)
+  const { data } = useQuery({
+    queryKey: ['host-tools'],
+    queryFn: () => get<HostTools>('/api/host-tools'),
+    staleTime: 60_000,
+  })
   const check = useMutation({
     mutationFn: () => post<HostTools>('/api/host-tools/check'),
     onSuccess: (r) => queryClient.setQueryData(['host-tools'], r),
