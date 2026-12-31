@@ -121,6 +121,8 @@ test('the summary sits on top of Main with its history, and stands in with the l
   await expect(history).toHaveAttribute('aria-expanded', 'true')
   const earlier = card.getByRole('list', { name: 'Earlier versions' }).getByRole('listitem')
   await expect(earlier).toHaveCount(2)
+  // They are under the summary's text: a press brings them into view.
+  await expect(earlier.nth(0)).toBeInViewport()
   await expect(earlier.nth(0)).toContainText('round 1 verdict')
   await expect(earlier.nth(0)).toContainText('Adds x. Round 1 survived.')
   await expect(earlier.nth(1)).toContainText('the first version')

@@ -3245,6 +3245,15 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
     enabled: history,
   })
   const earlier = data?.versions.filter((v) => v.postId !== s.postId) ?? []
+  // The button is at the top of the card and the versions under its text and pictures: opened by a press, they come
+  // into view once they are read, or nothing seems to happen.
+  const pressed = useRef(false)
+  const versions = useRef<HTMLOListElement>(null)
+  useEffect(() => {
+    if (!history || !data || !pressed.current) return
+    pressed.current = false
+    versions.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [history, data])
   const when = s.fallback
     ? 'ticketPage.summaryPosted'
     : s.versions > 1
@@ -3286,7 +3295,10 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
               className="absolute top-2 right-2 text-muted-foreground"
               aria-expanded={history}
               aria-label={tr('ticketPage.history', { count: s.versions - 1 })}
-              onClick={() => setHistory(!history)}
+              onClick={() => {
+                pressed.current = !history
+                setHistory(!history)
+              }}
             >
               <History />
             </Button>
@@ -3300,7 +3312,11 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
           old one must not go to the new one. */}
       {!s.fallback && <SummaryReplies key={s.postId} postId={s.postId} count={replies(s.postId)} />}
       {history && (
-        <ol aria-label={tr('ticketPage.earlierVersions')} className="mt-3 space-y-3 border-t pt-3">
+        <ol
+          ref={versions}
+          aria-label={tr('ticketPage.earlierVersions')}
+          className="mt-3 scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] scroll-mb-4 space-y-3 border-t pt-3"
+        >
           {!data && (
             <li>
               <DelayedLoading label={tr('loading.earlierVersions')}>
