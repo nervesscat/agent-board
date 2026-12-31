@@ -1,3 +1,5 @@
+import { byName } from '#/lib/byName'
+
 import { z } from 'zod'
 
 import { COMPLEXITIES, type Complexity } from './constants'
@@ -395,9 +397,7 @@ export function tagOptions(rows: FilterRow[]): string[] {
       if (hit) hit.count++
       else seen.set(key, { name: tag, count: 1 })
     }
-  return [...seen.values()]
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
-    .map((x) => x.name)
+  return [...seen.values()].sort((a, b) => b.count - a.count || byName(a.name, b.name)).map((x) => x.name)
 }
 
 /**
@@ -427,5 +427,5 @@ export function keepOrder(
 
 /** The distinct assignees of the rows, by name (nobody is not one of them: see UNASSIGNED). */
 export function assigneeOptions(rows: FilterRow[]): string[] {
-  return unique(rows.map((r) => r.assignee).filter(Boolean)).sort((a, b) => a.localeCompare(b))
+  return unique(rows.map((r) => r.assignee).filter(Boolean)).sort(byName)
 }

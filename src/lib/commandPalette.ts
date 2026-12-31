@@ -1,4 +1,5 @@
 import { shared } from '#/i18n'
+import { byName } from '#/lib/byName'
 import type { StageColor, StageKind } from '#/lib/constants'
 import { fold, hasWords } from '#/lib/findText'
 
@@ -197,13 +198,13 @@ export function rankItems<T extends PaletteItem>(items: readonly T[], query: str
     (a, b) =>
       b.score - a.score ||
       ORDER.get(a.item.kind)! - ORDER.get(b.item.kind)! ||
-      a.item.title.localeCompare(b.item.title),
+      byName(a.item.title, b.item.title),
   )
   return scored.map((s) => s.item)
 }
 
 function sortGrouped<T extends PaletteItem>(items: readonly T[]): T[] {
-  return [...items].sort((a, b) => ORDER.get(a.kind)! - ORDER.get(b.kind)! || a.title.localeCompare(b.title))
+  return [...items].sort((a, b) => ORDER.get(a.kind)! - ORDER.get(b.kind)! || byName(a.title, b.title))
 }
 
 /**

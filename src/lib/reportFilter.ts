@@ -1,3 +1,4 @@
+import { byName } from '#/lib/byName'
 import type { RunReport } from '#/lib/runReports'
 
 /** How far back a report's run may be: any time, or since a point `now` fixes. */
@@ -85,7 +86,7 @@ export function sortReports(reports: RunReport[], sort: ReportSort): RunReport[]
 export function agentOptions(reports: RunReport[]): string[] {
   const seen = new Map<string, string>()
   for (const r of reports) if (!seen.has(r.agent.toLowerCase())) seen.set(r.agent.toLowerCase(), r.agent)
-  return [...seen.values()].sort((a, b) => a.localeCompare(b))
+  return [...seen.values()].sort(byName)
 }
 
 /** The review rounds present, ascending. */

@@ -90,7 +90,7 @@ export function listDirs(requested?: string, options: { hidden?: boolean } = {})
     .filter((d) => !hasControl(d.name))
     // A symlink counts when it points at a folder; a link to a file or a broken link does not.
     .filter((d) => d.isDirectory() || (d.isSymbolicLink() && isFolder(path.join(dir, d.name))))
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }))
   const truncated = candidates.length > LISTING_LIMIT
   const entries: DirEntry[] = candidates.slice(0, LISTING_LIMIT).map((d) => {
     const child = path.join(dir, d.name)

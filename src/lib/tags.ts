@@ -1,3 +1,5 @@
+import { byName } from '#/lib/byName'
+
 /** The most tags a ticket takes, and the most characters in one: the server refuses more. */
 export const MAX_TAGS = 20
 export const MAX_TAG_LENGTH = 40
@@ -113,7 +115,7 @@ export function tagChoices(
     const n = recent['#' + tag.toLowerCase()]
     return typeof n === 'number' ? n : 0
   }
-  return out.sort((a, b) => weekOf(b) - weekOf(a) || a.toLowerCase().localeCompare(b.toLowerCase()))
+  return out.sort((a, b) => weekOf(b) - weekOf(a) || byName(a.toLowerCase(), b.toLowerCase()))
 }
 
 /** `suggestions` as kept: trimmed, whitespace runs made one space, blanks and repeats in any casing left out. */

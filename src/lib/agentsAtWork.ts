@@ -1,5 +1,6 @@
 import { shared } from '#/i18n'
 import type { LiveWorkPayload } from '#/lib/api'
+import { byName } from '#/lib/byName'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { gerund, workDuration, workStateName } from '#/lib/workStatus'
 
@@ -149,7 +150,7 @@ export function petsOf(
 
   // Waiting, working, asleep; ties by ticket then name. A subagent follows its parent's character.
   const order = (a: Pet, b: Pet) =>
-    RANK[a.state] - RANK[b.state] || a.ticketId - b.ticketId || (a.agent ?? '').localeCompare(b.agent ?? '')
+    RANK[a.state] - RANK[b.state] || a.ticketId - b.ticketId || byName(a.agent ?? '', b.agent ?? '')
   const kids = all.filter((p) => parents.has(p))
   const ordered: Pet[] = []
   const place = (p: Pet) => {
