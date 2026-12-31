@@ -52,7 +52,7 @@ test('opening the tags and leaving them untouched keeps tags an agent set meanwh
   expect((await current(human, t.id)).tags).toEqual(['UI', 'Bug'])
 })
 
-test('saving the instructions untouched keeps the instructions an agent wrote meanwhile', async ({
+test('instructions opened and left untouched have nothing to save, and keep what an agent wrote meanwhile', async ({
   page,
   project,
   api,
@@ -67,7 +67,8 @@ test('saving the instructions untouched keeps the instructions an agent wrote me
 
   await ok(human.patch(`/api/tickets/${t.id}`, { data: { body: 'New text by agent' } }))
   await pastARead()
-  await instructions.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(instructions.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+  await instructions.getByRole('button', { name: 'Cancel', exact: true }).click()
 
   await expect(instructions.getByRole('textbox', { name: 'Instructions' })).toHaveCount(0)
   expect((await current(human, t.id)).body).toBe('New text by agent')

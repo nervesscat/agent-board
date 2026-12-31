@@ -1092,7 +1092,7 @@ test('Back pressed before the ticket has loaded still lands where the Gallery wa
     .toBeLessThanOrEqual(2)
 })
 
-test('the Daily day picked is still picked after a ticket opened from its pushed-today list and Back', async ({
+test('the Daily day picked is still picked after a ticket opened from there and Back', async ({
   page,
   human,
 }, info) => {
@@ -1110,8 +1110,14 @@ test('the Daily day picked is still picked after a ticket opened from its pushed
   await page.goto(`/projects/${project.id}/daily`)
   await page.getByRole('button', { name: 'Previous day' }).click()
   await expect(page).toHaveURL(new RegExp(`date=${yesterday}`))
-  await page.getByRole('button', { name: /^Pushed today/ }).click()
-  await page.getByRole('link', { name: 'Daily back work' }).click()
+  // What was pushed today is on today's page alone.
+  await expect(page.getByRole('button', { name: /^Pushed today/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Search the board' }).click()
+  await page.getByRole('combobox').fill('Daily back work')
+  await page
+    .getByRole('option', { name: /Daily back work/ })
+    .first()
+    .click()
   await expect(page).toHaveURL(/\/features\/\d+$/)
   await page.goBack()
   await expect(page).toHaveURL(new RegExp(`date=${yesterday}`))
