@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNull, max, notInArray } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import {
@@ -45,7 +45,7 @@ import { BOARD_MOVE, noteStageMove } from './workTimeline'
  * change of the chart, or a new UI draft, takes the approval away.
  *
  * A ticket whose chart waits for approval is held: the board refuses the start of its build. One that is being built
- * already, or has no chart, never is.
+ * already, or has no chart, never is, unless the person took their approval back.
  */
 
 type Who = Pick<Caller, 'name' | 'kind'>
@@ -69,7 +69,10 @@ const drawn = (row: Row | undefined): row is Row => !!row && row.version > 0
 export const approvalOf = (row: Pick<Row, 'approvedAt' | 'approvedBoxes'>): ChartApproval =>
   row.approvedAt ? 'approved' : row.approvedBoxes ? 'again' : 'open'
 
-/** Whether the ticket, or a lane of it, has a build on its timeline: then its chart holds nothing back any more. */
+/**
+ * Whether the ticket, or a lane of it, has a build on its timeline: then its chart holds nothing back any more. A
+ * ticket that was finished and is open again is not being built: its builds from before count no more.
+ */
 function buildStarted(root: number): boolean {
   const family = [root]
   for (let level = [root]; level.length; ) {
@@ -81,6 +84,19 @@ function buildStarted(root: number): boolean {
       .map((t) => t.id)
     family.push(...level)
   }
+  const reopened =
+    db
+      .select({ id: max(schema.ticketEvents.id) })
+      .from(schema.ticketEvents)
+      .where(
+        and(
+          eq(schema.ticketEvents.ticketId, root),
+          eq(schema.ticketEvents.kind, 'stage'),
+          inArray(schema.ticketEvents.fromKind, ['done', 'cancelled']),
+          notInArray(schema.ticketEvents.toKind, ['done', 'cancelled']),
+        ),
+      )
+      .get()?.id ?? 0
   return db
     .select({
       kind: schema.ticketEvents.kind,
@@ -91,6 +107,7 @@ function buildStarted(root: number): boolean {
     .where(
       and(
         inArray(schema.ticketEvents.ticketId, family),
+        gt(schema.ticketEvents.id, reopened),
         inArray(schema.ticketEvents.kind, ['span_start', 'handoff']),
       ),
     )
@@ -108,7 +125,9 @@ export function chartHolds(ticketId: number): boolean {
   const row = rowOf(root.id)
   if (!drawn(row) || row.approvedAt || root.archivedAt) return false
   const kind = kindOf(listStages(root.projectId), root.status)
-  return (kind === 'open' || kind === 'active' || kind === 'blocked') && !buildStarted(root.id)
+  if (kind !== 'open' && kind !== 'active' && kind !== 'blocked') return false
+  // Taken back is the person's own word: it stops a build that has begun, too.
+  return row.withdrawnAt !== null || !buildStarted(root.id)
 }
 
 /** Refuses the start of a build (a span of phase build, a hand-off to the builder) that waits for approval. */
@@ -120,6 +139,17 @@ export function guardBuild(ticketId: number, start: { phase?: string; to?: strin
     `the build of #${ticketId} waits: a person has not approved the decision chart of #${root} yet. Move the ticket to blocked and end your turn; the board tells you when it is approved. A UI draft is not a build: start_ui_draft`,
     'chart-not-approved',
   )
+}
+
+/** Refuses making tickets lanes of another while their charts wait: a lane has no chart, so nothing to approve. */
+export function guardMerge(ticketIds: readonly number[]) {
+  const waiting = ticketIds.filter((id) => chartHolds(id))
+  if (waiting.length)
+    throw new HttpError(
+      409,
+      `the decision chart of ${waiting.map((id) => `#${id}`).join(', ')} waits for approval, and a lane has no chart of its own: approve it first, or merge the other ticket into this one`,
+      'chart-not-approved',
+    )
 }
 
 // --- reading ---
@@ -178,6 +208,8 @@ export function chartView(ticketId: number) {
   const signal = row.draftState === 'making' || row.askedFor ? lastAgentSignal(ticketId) : ''
   return {
     version: row.version,
+    // Whether the person ever looked: what comes after that is marked.
+    seen: row.seenAt !== null,
     boxes: row.boxes.map((b): ChartBoxView => ({ ...step(b), no: b.no ? step(b.no) : null })),
     removed: row.marks.removed,
     screen: row.screen,
@@ -269,6 +301,8 @@ export function chartsWaiting(projectId: number) {
       and(
         eq(schema.tickets.projectId, projectId),
         isNull(schema.tickets.archivedAt),
+        // One that became a lane is part of its ticket's chart.
+        isNull(schema.tickets.parentId),
         isNull(schema.ticketCharts.approvedAt),
       ),
     )
@@ -381,10 +415,17 @@ export type BoxInput =
 const newId = () => `b${crypto.randomUUID().slice(0, 8)}`
 const oneLine = (title: string) => title.replace(/\s+/g, ' ').trim()
 
-/** The boxes as given, each with an id: its own, else that of the box of `base` with the same title, else a new one. */
-function withIds(input: readonly BoxInput[], base: readonly ChartBox[]): ChartBox[] {
-  const given = input.map((b) => (typeof b === 'string' ? { title: b } : b))
-  const sides = given.map((b) => (typeof b.no === 'string' ? { title: b.no } : (b.no ?? null)))
+/**
+ * The boxes as given, each with an id: its own, else that of the box of `base` with the same title, else a new one. An
+ * agent's own name for a new box (`new`, `1`) is no id: two of them would pick the same one. The page's are kept, which
+ * it goes on using for the box it added.
+ */
+function withIds(input: readonly BoxInput[], base: readonly ChartBox[], who: Who): ChartBox[] {
+  const steps = new Set(base.flatMap((b) => (b.no ? [b.id, b.no.id] : [b.id])))
+  const known = <T extends { id?: string }>(b: T): T =>
+    who.kind === 'human' || !b.id || steps.has(b.id) ? b : { ...b, id: undefined }
+  const given: Exclude<BoxInput, string>[] = input.map((b) => known(typeof b === 'string' ? { title: b } : b))
+  const sides = given.map((b) => (typeof b.no === 'string' ? { title: b.no } : b.no ? known(b.no) : null))
   const taken = new Set([...given, ...sides].flatMap((b) => (b?.id ? [b.id] : [])))
   const pick = (box: { id?: string; title: string }, known: readonly ChartStep[]): ChartStep => {
     const title = oneLine(box.title)
@@ -471,7 +512,7 @@ export function saveChart(
   const base = first ? [] : boxesAt(ticketId, input.version!)
   if (!base)
     throw new HttpError(409, `the chart has no version ${input.version}: ${LOOK_AGAIN}`, 'changed-meanwhile')
-  const mine = withIds(input.boxes, base)
+  const mine = withIds(input.boxes, base, who)
   const problem = chartProblem(mine)
   if (problem) throw new HttpError(400, problem, 'chart-limits')
   // Two first charts at once: the second one never replaces the first unseen.
@@ -562,7 +603,7 @@ export function approveChart(ticketId: number, seen: { version: number; draftAt:
     throw new HttpError(409, 'the UI draft is not ready: the approval is for both', 'draft-not-ready')
   if (row.approvedAt) return answer(ticketId)
   const difference = row.approvedBoxes ? chartDifference(row.approvedBoxes, row.boxes) : ''
-  put(ticketId, { approvedAt: now(), approvedBy: who.name, approvedBoxes: row.boxes })
+  put(ticketId, { approvedAt: now(), approvedBy: who.name, approvedBoxes: row.boxes, withdrawnAt: null })
   const what = row.screen ? 'the decision chart and its UI draft' : 'the decision chart'
   note(ticket, who, `approved ${what}`)
   tell(
@@ -570,13 +611,75 @@ export function approveChart(ticketId: number, seen: { version: number; draftAt:
     `Approved ${what}: build it.${difference ? `\n\nNew since the last approval:\n${difference}` : ''}`,
     who,
   )
+  // Read before the ticket goes back to work: how long it stood waiting.
+  const since = waitingSince(ticketId)
   backFromBlocked(getTicket(ticketId))
-  resumeAfterApproval(
+  buildApproved(ticketId, since)
+  return answer(ticketId)
+}
+
+/**
+ * Since when the ticket has waited for the person: an agent that gave a sign after it is at work. While nothing is built
+ * that is since an agent last changed the chart or its draft (what the person did themselves says nothing of agents).
+ * Once a build has begun it is since the ticket came to stand in blocked, and null while it does not: then any agent
+ * that is still heard from is building it.
+ */
+function waitingSince(ticketId: number): string | null {
+  const ticket = getTicket(ticketId)
+  const row = rowOf(ticketId)!
+  const blocked =
+    kindOf(listStages(ticket.projectId), ticket.status) === 'blocked'
+      ? (db
+          .select({ at: max(schema.ticketEvents.at) })
+          .from(schema.ticketEvents)
+          .where(
+            and(
+              eq(schema.ticketEvents.ticketId, ticketId),
+              eq(schema.ticketEvents.kind, 'stage'),
+              eq(schema.ticketEvents.toStage, ticket.status),
+            ),
+          )
+          .get()?.at ?? null)
+      : null
+  if (buildStarted(ticketId)) return blocked
+  const drawnAt = db
+    .select({ at: max(schema.ticketChartChanges.at) })
+    .from(schema.ticketChartChanges)
+    .where(and(eq(schema.ticketChartChanges.ticketId, ticketId), eq(schema.ticketChartChanges.agent, true)))
+    .get()?.at
+  return [blocked ?? '', drawnAt ?? '', row.draftAt ?? ''].sort().at(-1) || null
+}
+
+/** Has an agent build the approved ticket, on a project that resumes work by itself. */
+export function buildApproved(ticketId: number, since: string | null = waitingSince(ticketId)) {
+  const row = rowOf(ticketId)
+  if (!drawn(row) || !row.approvedAt) return null
+  const what = row.screen ? 'the decision chart and its UI draft' : 'the decision chart'
+  return resumeAfterApproval(
     ticketId,
     `The human approved ${what} of this ticket: it is to be built now, on the same branch${row.screen ? ', from the draft' : ''}. The result is checked against the chart, and you ask nothing it answers:\n\n${chartLines(row.boxes)}`,
-    [row.updatedAt, row.draftAt ?? ''].sort().at(-1)!,
+    since,
   )
-  return answer(ticketId)
+}
+
+/** What an agent that was asked for a chart or a UI draft is told, whole. */
+const askLead = (what: 'chart' | 'draft', id: number) =>
+  what === 'chart'
+    ? `Draw its decision chart, and nothing else of the ticket. Call get_job_steps with job "chart", read the ticket with get_ticket (ticketId ${id}, short: true), do the steps in order and stop. Do not claim the ticket.`
+    : `Make its UI draft, and nothing else of the ticket. Call start_ui_draft with ticketId ${id}, do the steps it answers in order and stop. Do not claim the ticket.`
+
+/** Starts, once more, an agent for what was asked: the chart, or its UI draft when there is a chart. */
+export function askAgain(ticketId: number) {
+  const what = drawn(rowOf(ticketId)) ? 'draft' : 'chart'
+  put(ticketId, { askedFor: what, askedAt: now(), askError: '' })
+  return resumeForAsk(ticketId, askLead(what, ticketId))
+}
+
+/** A run that only drew a chart or made a draft has ended: what was approved while it was still ending is built now. */
+export function askEnded(ticketId: number, startedAt: string) {
+  const row = rowOf(ticketId)
+  if (row?.approvedAt && row.approvedAt > startedAt && !buildStarted(rootOf(ticketId).id))
+    buildApproved(ticketId)
 }
 
 /** Takes the approval back: the chart is as it was before it, waiting. */
@@ -584,13 +687,14 @@ export function withdrawApproval(ticketId: number, who: Who) {
   if (who.kind !== 'human') throw new HttpError(403, 'only the human approves')
   const { ticket, row } = withChart(ticketId)
   if (!row.approvedAt) return answer(ticketId)
-  put(ticketId, { approvedAt: null, approvedBy: '', approvedBoxes: null })
+  put(ticketId, { approvedAt: null, approvedBy: '', approvedBoxes: null, withdrawnAt: now() })
   note(ticket, who, 'took back the approval of the decision chart')
   tell(
     ticketId,
     'Took back the approval of the decision chart: do not build it before it is approved again.',
     who,
   )
+  waitForPerson(ticketId)
   return answer(ticketId)
 }
 
@@ -613,10 +717,7 @@ export function askForChart(ticketId: number, what: 'chart' | 'draft', who: Who)
       'Draw the decision chart of this ticket: `get_job_steps` with `job: "chart"`, then its steps in order. Nothing else of the ticket.',
       who,
     )
-    resumeForAsk(
-      ticketId,
-      `Draw its decision chart, and nothing else of the ticket. Call get_job_steps with job "chart", read the ticket with get_ticket (ticketId ${ticketId}, short: true), do the steps in order and stop. Do not claim the ticket.`,
-    )
+    resumeForAsk(ticketId, askLead('chart', ticketId))
     return answer(ticketId)
   }
   const { row: chart } = withChart(ticketId)
@@ -630,10 +731,7 @@ export function askForChart(ticketId: number, what: 'chart' | 'draft', who: Who)
     'Make the UI draft of this ticket: `start_ui_draft`, then the steps it answers in order. Nothing else.',
     who,
   )
-  resumeForAsk(
-    ticketId,
-    `Make its UI draft, and nothing else of the ticket. Call start_ui_draft with ticketId ${ticketId}, do the steps it answers in order and stop. Do not claim the ticket.`,
-  )
+  resumeForAsk(ticketId, askLead('draft', ticketId))
   return answer(ticketId)
 }
 
@@ -718,7 +816,8 @@ export function startUiDraft(ticketId: number, who: Who) {
   }
 }
 
-const isPage = (page: string) => /^\/(?!\/)\S*$/.test(page) || /^https?:\/\/\S+$/i.test(page)
+const isPage = (page: string) =>
+  /^\/(?!\/)\S*$/.test(page) || (/^https?:\/\/\S+$/i.test(page) && URL.canParse(page))
 
 /** Whether a preview of the ticket is up, or was given to it as an address. */
 function hasPreview(ticketId: number): boolean {

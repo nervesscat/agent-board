@@ -37,6 +37,7 @@ CREATE TABLE `ticket_charts` (
 	`approved_at` text,
 	`approved_by` text DEFAULT '' NOT NULL,
 	`approved_boxes` text,
+	`withdrawn_at` text,
 	`asked_for` text DEFAULT '' NOT NULL,
 	`asked_by` text DEFAULT '' NOT NULL,
 	`asked_at` text,

@@ -404,6 +404,8 @@ export const ticketCharts = sqliteTable('ticket_charts', {
   approvedAt: text('approved_at'),
   approvedBy: text('approved_by').notNull().default(''),
   approvedBoxes: text('approved_boxes', { mode: 'json' }).$type<ChartBox[]>(),
+  // The person took the approval back and gave no new one: nothing is built until they do, also on a ticket in work.
+  withdrawnAt: text('withdrawn_at'),
   // A person asked an agent for the chart or for the UI draft, and no agent has begun it yet.
   askedFor: text('asked_for').$type<'' | 'chart' | 'draft'>().notNull().default(''),
   askedBy: text('asked_by').notNull().default(''),

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "90766511-594a-48e2-b2b5-ac1b18c18524",
+  "id": "f123c51c-32eb-4e1c-aed6-6f676da06908",
   "prevId": "a52234e4-3f45-4d88-bb73-176dde186615",
   "tables": {
     "account": {
@@ -3665,6 +3665,13 @@
         },
         "approved_boxes": {
           "name": "approved_boxes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "withdrawn_at": {
+          "name": "withdrawn_at",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

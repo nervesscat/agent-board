@@ -52,6 +52,8 @@ type Answer = { chart: ChartView }
 
 /** A box being added: on the chart, and saved once it has its name. */
 type Fresh = { id: string; after?: string; noOf?: string }
+/** What a change was typed as: for its field to open again when it could not be saved. `fresh`: the box is new. */
+type Typed = { id: string; title: string; fresh?: Fresh }
 /** What the person typed that could not be saved, for the box it was typed in. */
 type Unsaved = { id: string; title: string; now: string | null; by: string }
 
@@ -63,10 +65,11 @@ const plain = (chart: ChartView): ChartBox[] =>
   }))
 const titled = (chart: readonly ChartBox[], id: string) =>
   chart.flatMap((b) => (b.no ? [b, b.no] : [b])).find((b) => b.id === id)?.title
+/** `from`: the title the person had before them. Another one there by now is someone's words, not theirs to replace. */
 const rename =
-  (id: string, title: string): Edit =>
+  (id: string, title: string, from: string): Edit =>
   (chart) =>
-    titled(chart, id) === undefined
+    ![from, title].includes(titled(chart, id) ?? '')
       ? null
       : chart.map((b) =>
           b.id === id ? { ...b, title } : b.no?.id === id ? { ...b, no: { ...b.no, title } } : b,
@@ -87,7 +90,7 @@ const moved =
     next.splice(at + by, 0, box!)
     return fits(next) ? next : null
   }
-const added =
+const withBox =
   ({ id, after, noOf }: Fresh, title: string): Edit =>
   (chart) => {
     if (noOf)
@@ -168,7 +171,7 @@ export function DecisionChart({
   const drop = (n: number) => setEdits((list) => list.filter((x) => x.n !== n))
   const save = useMutation({
     scope,
-    mutationFn: async ({ edit }: { n: number; edit: Edit; typed?: { id: string; title: string } }) => {
+    mutationFn: async ({ edit }: { n: number; edit: Edit; typed?: Typed }) => {
       await quiet()
       const now = latest.current
       const next = edit(now ? plain(now) : [])
@@ -190,17 +193,27 @@ export function DecisionChart({
       if (now) latest.current = now
       drop(n)
       // What was typed is never lost: it is back in its field, with what the box is called now.
-      const title = typed && now ? titled(plain(now), typed.id) : undefined
-      if (typed && title !== undefined) {
-        setUnsaved({ ...typed, now: clash ? title : null, by: now!.updatedBy })
+      const there = typed && now ? titled(plain(now), typed.id) : undefined
+      const added = typed?.fresh && now ? withBox(typed.fresh, typed.title)(plain(now)) : null
+      const back = there !== undefined || (added !== null && countBoxes(added) <= MAX_BOXES)
+      if (typed && back) {
+        if (there === undefined) setFresh(typed.fresh!)
+        setUnsaved({
+          id: typed.id,
+          title: typed.title,
+          now: clash && there !== undefined ? there : null,
+          by: now!.updatedBy,
+        })
         select(typed.id, true)
       }
-      if (!clash) toast.error(errorMessage(err))
-      else if (!typed || title === undefined)
-        toast.error(tr('decisionChart.clash'), typed ? { description: typed.title } : undefined)
+      if (!clash || !back)
+        toast.error(
+          clash ? tr('decisionChart.clash') : errorMessage(err),
+          typed && !back ? { description: typed.title } : undefined,
+        )
     },
   })
-  const change = (edit: Edit, typed?: { id: string; title: string }) => {
+  const change = (edit: Edit, typed?: Typed) => {
     const n = nextEdit.current++
     setEdits((list) => [...list, { n, edit }])
     save.mutate({ n, edit, typed })
@@ -240,7 +253,7 @@ export function DecisionChart({
 
   const saved = drawn ? plain(chart) : []
   const settled = edits.reduce((now, { edit }) => edit(now) ?? now, saved)
-  const shown = (fresh && added(fresh, tr('decisionChart.newBox'))(settled)) || settled
+  const shown = (fresh && withBox(fresh, tr('decisionChart.newBox'))(settled)) || settled
   const marks = new Map(
     (chart?.boxes ?? []).flatMap((b) =>
       [b, ...(b.no ? [b.no] : [])].flatMap((s): [string, ChartMark][] =>
@@ -250,13 +263,20 @@ export function DecisionChart({
   )
   const waits = drawn && !closed && chart.approval.state !== 'approved'
 
-  const finish = (id: string, title: string, how: Done) => {
+  /** A title's field is left. `from`: the title it opened with, whatever the box has come to be called since. */
+  const finish = (id: string, title: string, how: Done, from: string) => {
     const mine = fresh?.id === id ? fresh : null
-    const before = titled(saved, id)
+    const refused = unsaved?.id === id && unsaved.now !== null
     setFresh(null)
     setUnsaved(null)
-    if (mine && how !== 'escape') change(added(mine, title || tr('decisionChart.newBox')))
-    else if (!mine && how !== 'escape' && title && title !== before) change(rename(id, title), { id, title })
+    if (mine && how !== 'escape') {
+      const name = title || tr('decisionChart.newBox')
+      change(withBox(mine, name), { id, title: name, fresh: mine })
+    } else if (!mine && how !== 'escape' && title && title !== from) {
+      // Someone else named it meanwhile, and the person saw that: only Enter puts their own in its place.
+      if (refused && how === 'blur') toast.error(tr('decisionChart.clash'), { description: title })
+      else change(rename(id, title, from), { id, title })
+    }
     if (how === 'escape') select(null)
     else select(id)
   }
@@ -264,6 +284,17 @@ export function DecisionChart({
     setFresh(next)
     select(next.id, true)
   }
+
+  // The first look: whatever an agent changes from now on is marked.
+  const firstLook = open && drawn && !chart.seen
+  const seenVersion = chart?.version
+  useEffect(() => {
+    if (!firstLook) return
+    post<Answer>(`${url}/seen`, { version: seenVersion })
+      .then((r) => keep(r.chart))
+      .catch(() => {})
+    // Once per first look, not again for each render that comes before the answer.
+  }, [firstLook])
 
   return (
     <Dialog
@@ -626,7 +657,7 @@ function Chart({
   onSelect: (id: string | null, edit?: boolean) => void
   onChange: (edit: Edit) => void
   onBegin: (box: Fresh) => void
-  onDone: (id: string, title: string, how: Done) => void
+  onDone: (id: string, title: string, how: Done, from: string) => void
 }) {
   const { t } = useTranslation()
   const root = useRef<HTMLOListElement>(null)
@@ -634,13 +665,19 @@ function Chart({
   useFlip(root, order)
 
   // A moved box is put back in the page, which drops its focus: the arrow that moved it keeps it.
-  const pressed = useRef<string | null>(null)
+  const pressed = useRef<{ tool: string } | { box: string } | null>(null)
+  const steps = chart.map((b) => `${b.id}/${b.no?.id ?? ''}`).join()
   useEffect(() => {
-    if (!pressed.current) return
-    const button = root.current?.querySelector<HTMLElement>(`[data-tool="${pressed.current}"]:not(:disabled)`)
-    ;(button ?? root.current?.querySelector<HTMLElement>('[data-tool]:not(:disabled)'))?.focus()
+    const at = pressed.current
+    if (!at) return
     pressed.current = null
-  }, [order])
+    const find = (query: string) => root.current?.querySelector<HTMLElement>(query)
+    const next =
+      'box' in at
+        ? find(`[data-box="${at.box}"] button`)
+        : (find(`[data-tool="${at.tool}"]:not(:disabled)`) ?? find('[data-tool]:not(:disabled)'))
+    next?.focus()
+  }, [steps])
 
   const shared = (box: ChartBox) => ({
     box,
@@ -650,11 +687,17 @@ function Chart({
     editing: editing && selected === box.id,
     unsaved: unsaved?.id === box.id ? unsaved : null,
     onSelect,
-    onDone: (title: string, how: Done) => onDone(box.id, title, how),
+    onDone: (title: string, how: Done, from: string) => onDone(box.id, title, how, from),
   })
   const remove = (id: string) => {
+    // The box is gone, and with it the button that was pressed: on to the box after it, or before it.
+    const at = chart.findIndex((b) => b.id === id || b.no?.id === id)
+    const near = chart[at]!.id === id ? (chart[at + 1] ?? chart[at - 1]) : chart[at]
+    if (near) pressed.current = { box: near.id }
     onSelect(null)
-    onChange((now) => (fits(without(id)(now)) ? without(id)(now) : null))
+    const title = titled(chart, id)
+    // Not one that someone gave another name meanwhile: that is not the box the person took out.
+    onChange((now) => (titled(now, id) === title && fits(without(id)(now)) ? without(id)(now) : null))
   }
 
   return (
@@ -663,7 +706,7 @@ function Chart({
         const next = chart[i + 1]
         const canMove = (by: number) => moved(box.id, by)(chart) !== null
         const move = (by: number, tool: string) => {
-          pressed.current = tool
+          pressed.current = { tool }
           onChange(moved(box.id, by))
         }
         return (
@@ -846,7 +889,7 @@ function Box({
   editing: boolean
   unsaved: Unsaved | null
   onSelect: (id: string | null, edit?: boolean) => void
-  onDone: (title: string, how: Done) => void
+  onDone: (title: string, how: Done, from: string) => void
   tools: ReactNode
 }) {
   const { t } = useTranslation()
@@ -895,15 +938,16 @@ function Box({
         <TitleField
           key={unsaved?.title}
           title={unsaved?.title ?? box.title}
+          from={unsaved?.now ?? box.title}
           note={
             unsaved &&
             (unsaved.now === null
               ? t('decisionChart.notSaved')
               : t('decisionChart.renamed', { name: unsaved.by, title: unsaved.now }))
           }
-          onDone={(title, how) => {
+          onDone={(title, how, from) => {
             back.current = how !== 'blur'
-            onDone(title, how)
+            onDone(title, how, from)
           }}
         />
       ) : fixed ? (
@@ -929,18 +973,23 @@ function Box({
 
 function TitleField({
   title,
+  from,
   note,
   onDone,
 }: {
   title: string
+  /** What the box is called as the field opens. */
+  from: string
   /** Why the title is still here: it was not saved. */
   note: string | null
-  onDone: (title: string, how: Done) => void
+  onDone: (title: string, how: Done, from: string) => void
 }) {
   const { t } = useTranslation()
   const [text, setText] = useState(title)
   const field = useRef<HTMLTextAreaElement>(null)
   const done = useRef(false)
+  // The box may get another name while the person types: theirs is a change of the one they saw.
+  const opened = useRef(from)
   useEffect(() => {
     field.current?.focus()
     field.current?.select()
@@ -948,7 +997,7 @@ function TitleField({
   const finish = (how: Done) => {
     if (done.current) return
     done.current = true
-    onDone(how === 'escape' ? title : text.trim(), how)
+    onDone(how === 'escape' ? title : text.trim(), how, opened.current)
   }
   return (
     <>
@@ -959,7 +1008,10 @@ function TitleField({
         aria-label={t('decisionChart.name')}
         value={text}
         onChange={(e) => setText(e.target.value.replace(/\n/g, ' '))}
-        onBlur={() => finish('blur')}
+        onBlur={(e) => {
+          // The person went to another window of the machine, not elsewhere on the page: the field is still theirs.
+          if (document.activeElement !== e.currentTarget) finish('blur')
+        }}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return
           if (e.key === 'Enter') {

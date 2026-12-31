@@ -234,6 +234,19 @@ describe('a chart, written and changed', () => {
     expect((await call('POST', `${chartUrl()}/undo`)).status).toBe(409)
   })
 
+  it('keeps the boxes two agents add at once under one id of their own', async () => {
+    await draw()
+    const c = plain(await read())
+    const more = (title: string) => [c[0]!, { id: 'new', title }, ...c.slice(1)]
+    expect((await agent('PUT', chartUrl(), { version: 1, boxes: more('Pick a format') })).status).toBe(200)
+    expect(
+      (await agent('PUT', chartUrl(), { version: 1, boxes: more('Pick the dates') }, 'other')).status,
+    ).toBe(200)
+    expect((await read()).boxes.map((b) => b.title)).toEqual(
+      expect.arrayContaining(['Pick a format', 'Pick the dates']),
+    )
+  })
+
   it('says who changed what', async () => {
     await draw()
     await call('PUT', chartUrl(), { version: 1, boxes: rename(await read(), 0, 'Click Export') })
@@ -289,6 +302,13 @@ describe('the UI draft', () => {
       page: 'javascript:alert(1)',
     })
     expect(bad.error).toMatch(/page is a path/)
+    const broken = await tool('report_ui_draft', {
+      ticketId: ticket,
+      state: 'ready',
+      version: 1,
+      page: 'http://localhost:<port>/projects/1',
+    })
+    expect(broken.error).toMatch(/page is a path/)
     expect((await tool('report_ui_draft', { ticketId: ticket, state: 'failed' })).error).toMatch(/say why/)
     await tool('report_ui_draft', { ticketId: ticket, state: 'failed', reason: 'The preview did not start.' })
     expect((await read()).draft).toMatchObject({ state: 'failed', reason: 'The preview did not start.' })
@@ -316,6 +336,29 @@ describe('the UI draft', () => {
       asked: { for: 'draft' },
       approval: { state: 'again' },
     })
+  })
+})
+
+/** Puts a time of the ticket's chart an hour back. */
+const old = (field: 'draftAt' | 'askedAt') =>
+  dbm.db
+    .update(dbm.schema.ticketCharts)
+    .set({ [field]: new Date(Date.now() - 3_600_000).toISOString() })
+    .where(eq(dbm.schema.ticketCharts.ticketId, ticket))
+    .run()
+
+describe('an agent that says nothing any more', () => {
+  it('is told apart from one at work, for a draft being made and for an ask', async () => {
+    await call('POST', `${chartUrl()}/ask`, { for: 'chart' })
+    expect((await read()).asked!.silent).toBe(false)
+    old('askedAt')
+    expect((await read()).asked!.silent).toBe(true)
+    await draw()
+    await agent('POST', `/api/tickets/${ticket}/ui-draft/start`)
+    old('draftAt')
+    expect((await read()).draft.silent).toBe(true)
+    await event({ kind: 'heartbeat' })
+    expect((await read()).draft.silent).toBe(false)
   })
 })
 
@@ -449,6 +492,46 @@ describe('the build waits for the approval', () => {
     expect((await event({ kind: 'span_start', phase: 'build', round: 2 })).status).toBeLessThan(300)
   })
 
+  it('is held again when the person takes the approval back, also while it is being built', async () => {
+    ticket = newTicket('in_progress')
+    await ready()
+    await approve()
+    await event({ kind: 'span_start', phase: 'build' })
+    await call('PUT', `${chartUrl()}/approval`, { approved: false })
+    expect(await read()).toMatchObject({ approval: { state: 'open' }, held: true })
+    expect(statusOf()).toBe('blocked')
+    expect((await event({ kind: 'span_start', phase: 'build', round: 2 })).status).toBe(409)
+    expect(await workflow()).toMatch(/Run no step after Read and claim/)
+    await approve()
+    expect((await read()).held).toBe(false)
+  })
+
+  it('is held on a ticket that was finished, reopened and given another chart', async () => {
+    await ready()
+    await approve()
+    await event({ kind: 'span_start', phase: 'build' })
+    await call('PATCH', `/api/tickets/${ticket}`, { status: 'done' })
+    await call('PATCH', `/api/tickets/${ticket}`, { status: 'todo' })
+    await call('PUT', chartUrl(), { version: 1, boxes: rename(await read(), 0, 'Click Export') })
+    expect((await read()).held).toBe(true)
+    await approve()
+    await event({ kind: 'span_start', phase: 'build' })
+    await call('PUT', chartUrl(), { version: 2, boxes: rename(await read(), 0, 'Tap Export') })
+    expect((await read()).held).toBe(false)
+  })
+
+  it('is not lost by making the ticket a lane of another', async () => {
+    await ready()
+    const other = newTicket()
+    const merge = () =>
+      agent('POST', `/api/projects/${projectId}/tickets/merge`, { ticketIds: [ticket], parentId: other })
+    expect(await merge()).toMatchObject({ status: 409, body: { code: 'chart-not-approved' } })
+    expect(features.getTicket(ticket).parentId).toBeNull()
+    await approve()
+    expect((await merge()).status).toBeLessThan(300)
+    expect((await needs()).charts.map((c: any) => c.ticketId)).not.toContain(ticket)
+  })
+
   it('puts a ticket in work into blocked while it waits, and back once approved', async () => {
     ticket = newTicket('in_progress')
     await ready()
@@ -460,11 +543,11 @@ describe('the build waits for the approval', () => {
 
 describe('an agent started by the board', () => {
   const runs: { prompt: string }[] = []
-  const runner = (pid: number | undefined, code = 0) =>
+  const runner = (pid: number | undefined, exited: Promise<number> = Promise.resolve(0)) =>
     resume.setResumeRunner({
       spawn: (s: { stdin: string }) => {
         runs.push({ prompt: s.stdin })
-        return { pid, exited: Promise.resolve(code) }
+        return { pid, exited }
       },
       alive: () => false,
       identity: () => null,
@@ -510,6 +593,75 @@ describe('an agent started by the board', () => {
     expect(runs).toHaveLength(1)
     expect(runs[0]!.prompt).toMatch(/approved the decision chart and its UI draft/)
     expect(runs[0]!.prompt).toContain('1. Press Export')
+    expect(statusOf()).toBe('in_progress')
+  })
+
+  it('is not started beside one that builds, when the person changed the chart and approved it again', async () => {
+    await ready()
+    // The draft was made a while ago; the builder's word is newer than it.
+    old('draftAt')
+    runner(4242)
+    await approve()
+    const ended = () => dbm.db.select().from(dbm.schema.ticketResumes).all().at(-1)!.state === 'succeeded'
+    await expect.poll(ended).toBe(true)
+    runs.length = 0
+    await event({ kind: 'span_start', phase: 'build' })
+    await call('PUT', chartUrl(), { version: 1, boxes: rename(await read(), 0, 'Click Export') })
+    // As the agent that builds, not the one ending its turn as the question was asked.
+    dbm.db
+      .update(dbm.schema.ticketEvents)
+      .set({ at: new Date(Date.now() - 60_000).toISOString() })
+      .where(eq(dbm.schema.ticketEvents.ticketId, ticket))
+      .run()
+    await approve()
+    expect(runs).toHaveLength(0)
+  })
+
+  it('goes on with a build the person had stopped, though its agent was heard from shortly before', async () => {
+    ticket = newTicket('in_progress')
+    await ready()
+    command('')
+    await approve()
+    await event({ kind: 'span_start', phase: 'build' })
+    await call('PUT', `${chartUrl()}/approval`, { approved: false })
+    command('run-agent')
+    runner(4242)
+    await approve()
+    expect(runs).toHaveLength(1)
+  })
+
+  it('builds what was approved while the run that made its draft was still ending', async () => {
+    await draw()
+    preview()
+    let ended = (_code: number) => {}
+    runner(4242, new Promise((done) => (ended = done)))
+    await call('POST', `${chartUrl()}/ask`, { for: 'draft' })
+    await agent('POST', `/api/tickets/${ticket}/ui-draft/start`)
+    await agent('PUT', `/api/tickets/${ticket}/ui-draft`, { state: 'ready', version: 1 })
+    await approve()
+    expect(runs).toHaveLength(1)
+    ended(0)
+    await expect.poll(() => runs.length).toBe(2)
+    expect(runs[1]!.prompt).toMatch(/approved the decision chart/)
+    expect(statusOf()).toBe('in_progress')
+  })
+
+  it('is started again for the same thing by Retry', async () => {
+    preview()
+    runner(undefined)
+    await call('POST', `${chartUrl()}/ask`, { for: 'chart' })
+    runner(4242)
+    resume.retryResume(ticket)
+    expect(runs.at(-1)!.prompt).toMatch(/get_job_steps with job "chart"/)
+    expect(statusOf()).toBe('todo')
+
+    ticket = newTicket()
+    await ready()
+    runner(undefined)
+    await approve()
+    runner(4242)
+    resume.retryResume(ticket)
+    expect(runs.at(-1)!.prompt).toMatch(/approved the decision chart/)
     expect(statusOf()).toBe('in_progress')
   })
 })

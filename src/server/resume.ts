@@ -24,7 +24,7 @@ import { logActivity } from './activity'
 import { WAIT_NOTE, hasWaiter, ticketHasWaiter, waitingUntil } from './answerWait'
 import { addressFor } from './boardAddress'
 import { logsDir } from './config'
-import { askFailed } from './decisionCharts'
+import { askAgain, askEnded, askFailed, buildApproved } from './decisionCharts'
 import { resolveTool } from './hostTools'
 import { HttpError, notFound } from './http'
 import { listRepos, ticketRepo } from './repos'
@@ -874,6 +874,7 @@ function end(rowId: number, code: number | null | undefined, why: string | null)
       })
       .where(and(eq(schema.ticketResumes.id, rowId), eq(schema.ticketResumes.state, 'running')))
       .run()
+    if (row.trigger === 'ask') askEnded(row.ticketId, row.startedAt ?? row.createdAt)
     return
   }
   fail(
@@ -886,6 +887,7 @@ function end(rowId: number, code: number | null | undefined, why: string | null)
           : `the command exited with code ${code}`),
     code,
   )
+  if (row.trigger === 'ask') askEnded(row.ticketId, row.startedAt ?? row.createdAt)
 }
 
 /** The start notes a row keeps when it fails: the session it resumed, or why it started fresh. */
@@ -1158,13 +1160,24 @@ function answerWords(post: schema.Update): string | undefined {
 
 /** The Resume / Retry button: starts one run now, the same way the last one was set off. */
 export function retryResume(ticketId: number): schema.TicketResume {
-  const ticket = ticketOf(ticketId)
+  ticketOf(ticketId)
   const last = db
     .select()
     .from(schema.ticketResumes)
     .where(and(eq(schema.ticketResumes.ticketId, ticketId), isNotNull(schema.ticketResumes.startedAt)))
     .orderBy(desc(schema.ticketResumes.id))
     .get()
+  // A run for the ticket's chart is started again for the same thing, not for whatever the ticket is about.
+  const newestRow = db
+    .select()
+    .from(schema.ticketResumes)
+    .where(and(eq(schema.ticketResumes.ticketId, ticketId), ne(schema.ticketResumes.state, 'skipped')))
+    .orderBy(desc(schema.ticketResumes.id))
+    .get()
+  if (newestRow?.trigger === 'ask' || newestRow?.trigger === 'approve') {
+    const again = newestRow.trigger === 'ask' ? askAgain(ticketId) : buildApproved(ticketId)
+    if (again) return started(again, again.trigger !== 'ask')
+  }
   // The card whose answer the work goes on with: the newest answered question on the ticket, when no run
   // has gone on with it yet (an answer that was relayed, handed to a waiting agent or skipped leaves no run
   // behind), else the card the last run came from.
@@ -1189,14 +1202,20 @@ export function retryResume(ticketId: number): schema.TicketResume {
     answer,
     since,
   })
+  return started(row, true)
+}
+
+/** What a pressed Resume or Retry answers: the run, or why there is none. `toWork`: it is the ticket's work that goes on. */
+function started(row: schema.TicketResume, toWork: boolean): schema.TicketResume {
   if (row.state === 'skipped') throw new HttpError(409, row.reason)
   // A command that could not start leaves the ticket where it was: still blocked.
   if (row.state !== 'running') throw new HttpError(502, `the board could not resume the work: ${row.reason}`)
+  if (!toWork) return row
   // The ticket is where the work is again.
+  const ticket = ticketOf(row.ticketId)
   const stages = listStages(ticket.projectId)
-  const fresh = ticketOf(ticketId)
   const work = projectWorkStage(ticket.projectId, stages)
-  if (work && kindOf(stages, fresh.status) !== 'active') moveTo(fresh, work.key)
+  if (work && kindOf(stages, ticket.status) !== 'active') moveTo(ticket, work.key)
   return row
 }
 

@@ -89,7 +89,7 @@ import { slices } from './turns'
 import { assertUnattached, attachTo, attachmentView } from './uploads'
 import { removeFilesOf, repliesUnder } from './unattached'
 import { answerLanded, cardRemoved } from './answerWait'
-import { chartView } from './decisionCharts'
+import { chartView, guardMerge } from './decisionCharts'
 import { ANSWERED_CHAT, captureSession, resumeAfterAnswer, resumeAfterMove, settleCaptured } from './resume'
 import { BOARD_MOVE, noteBoardEvent, noteStageMove, ticketTimeline } from './workTimeline'
 import { isSendBack, recordSendBack, sendBacksOf } from './stageHistory'
@@ -1630,6 +1630,7 @@ export function mergeTickets(input: MergeInput, actor: string, opts: { agent?: b
     if (all.some((lane) => lane.parentId === id))
       throw new HttpError(400, `ticket ${id} has lanes of its own: it cannot be merged as a lane`)
   }
+  guardMerge(ticketIds)
   const first = mergedById.get(ticketIds[0]!)!
   return retryWhileLocked(() =>
     db.transaction(

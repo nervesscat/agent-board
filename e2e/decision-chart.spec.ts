@@ -125,16 +125,19 @@ test('what an agent changes is marked, and two new names for one box lose neithe
   const url = `/api/tickets/${t.id}/chart`
   await ok(agent.put(url, { data: { boxes: BOXES, screen: false } }))
   const first = (await ok<{ chart: ChartView }>(human.get(url))).chart
-  await ok(human.post(`${url}/seen`, { data: { version: 1 } }))
   const boxes = first.boxes.map((b) => ({
     id: b.id,
     title: b.title,
     no: b.no && { id: b.no.id, title: b.no.title },
   }))
+
+  // The person looks at it once, and closes it: what changes from then on is marked.
+  await page.goto(`/projects/${project.id}/features/${t.id}#decision-chart`)
+  await expect(list(page).getByRole('listitem')).toHaveCount(4)
+  await windowOf(page).getByRole('button', { name: 'Close' }).click()
   boxes[1]!.title = 'Press Save'
   await ok(agent.put(url, { data: { version: 1, boxes } }))
-
-  await page.goto(`/projects/${project.id}/features/${t.id}#decision-chart`)
+  await page.getByRole('button', { name: /^Decision chart/ }).click()
   await expect(box(page, 'Press Save')).toHaveAccessibleName(/Changed\. By .*It was “Press Export”/)
   // A ticket that changes no screen: the chart alone is approved.
   await expect(windowOf(page).getByText('No UI draft', { exact: true })).toBeVisible()
@@ -183,4 +186,55 @@ test('a ticket without a chart offers one, on a phone too', async ({ page, proje
   await windowOf(page).getByRole('button', { name: 'Draw it yourself' }).click()
   await expect(list(page).getByRole('listitem')).toHaveCount(2)
   expect((await ok<{ chart: ChartView }>(human.get(`/api/tickets/${own.id}/chart`))).chart.version).toBe(1)
+})
+
+test('the window never puts back a name someone changed, nor drops one that could not be saved', async ({
+  page,
+  project,
+  human,
+  agent,
+}) => {
+  const t = await ok<TicketFull>(
+    agent.post(`/api/projects/${project.id}/tickets`, { data: { title: 'Export a report' } }),
+  )
+  const url = `/api/tickets/${t.id}/chart`
+  await ok(agent.put(url, { data: { boxes: BOXES, screen: false } }))
+  const read = async () => (await ok<{ chart: ChartView }>(human.get(url))).chart
+  const boxes = (await read()).boxes.map((b) => ({
+    id: b.id,
+    title: b.title,
+    no: b.no && { id: b.no.id, title: b.no.title },
+  }))
+  await page.goto(`/projects/${project.id}/features/${t.id}#decision-chart`)
+  const field = windowOf(page).getByRole('textbox', { name: 'Title of the box' })
+
+  // The box is only open, and nothing is typed, when the agent names it again and the page reads that.
+  await box(page, 'Press Export').click()
+  await expect(field).toBeFocused()
+  boxes[1]!.title = 'Press Save'
+  const reread = page.waitForResponse(
+    async (r) => r.url().includes(`/api/tickets/${t.id}`) && (await r.text()).includes('Press Save'),
+  )
+  await ok(agent.put(url, { data: { version: 1, boxes } }))
+  await reread
+  await windowOf(page).getByRole('heading', { name: 'Decision chart' }).click()
+  await expect(box(page, 'Press Save')).toBeVisible()
+  expect((await read()).boxes[1]!.title).toBe('Press Save')
+
+  // A new box whose save fails keeps its name in its field, and Enter saves it.
+  await page.route(`**${url}`, (route) => route.fulfill({ status: 500, json: { error: 'no' } }))
+  await box(page, 'Open a report').click()
+  await windowOf(page).getByRole('button', { name: 'Add a box below' }).click()
+  await typed(page, field, 'Pick the dates')
+  await expect(windowOf(page).getByRole('alert')).toContainText('Not saved')
+  await expect(field).toHaveValue('Pick the dates')
+  await page.unroute(`**${url}`)
+  await field.press('Enter')
+  await expect.poll(async () => (await read()).boxes[1]!.title).toBe('Pick the dates')
+
+  // Taking a box out leaves the keyboard on the one after it.
+  await expect(box(page, 'Pick the dates')).toBeFocused()
+  await windowOf(page).getByRole('button', { name: 'Remove', exact: true }).press('Enter')
+  await expect(box(page, 'Press Save')).toBeFocused()
+  await expect.poll(async () => (await read()).boxes.length).toBe(4)
 })

@@ -153,6 +153,8 @@ export function mergeCharts(
     const at = out.findIndex((x) => x.id === id)
     if (moved.has(id) && at >= 0) placeLike(out, out.splice(at, 1)[0]!, order)
     else if (!was.has(id) && at < 0) placeLike(out, { ...want.get(id)! }, order)
+    // The same new box, saved already: once is enough. Another one under its id is not to be dropped.
+    else if (!was.has(id) && out[at]!.title !== want.get(id)!.title) clash.push(out[at]!.title)
   }
   if (clash.length) return { clash: [...new Set(clash)] }
   const problem = chartProblem(out)
