@@ -182,7 +182,7 @@ test('in Automatic mode an installed answer is not kept when the switch changes 
   await page.getByRole('switch', { name: TAILNET_SWITCH }).click()
   await expect(page).toHaveURL(/[?&]tailnet=off(&|$)/)
   await expect(answer).toHaveCount(0)
-  await page.getByRole('button', { name: /^(Install|Update) skill$/ }).click()
+  await page.getByRole('button', { name: /^(Install|Update) skills?$/ }).click()
   await expect.poll(() => installs.at(-1)).toMatchObject({ kind: 'all', tailnet: false })
 })
 
@@ -216,7 +216,7 @@ test('in Command mode the Install skill button writes the board skill at the add
   await page.getByRole('switch', { name: TAILNET_SWITCH }).click()
   // After one install the button reads Update skill.
   await page
-    .getByRole('button', { name: /^(Install|Update) skill$/ })
+    .getByRole('button', { name: /^(Install|Update) skills?$/ })
     .first()
     .click()
   await expect.poll(() => installs.at(-1)).toMatchObject({ kind: 'skill', tailnet: false })

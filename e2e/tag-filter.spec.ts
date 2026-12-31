@@ -82,8 +82,8 @@ test('many tags scroll inside the tag filter, a page at a time from the server, 
   // "All tags" and the first page of 20, not the 50.
   await expect(options(page)).toHaveCount(21)
   await expect(options(page).first()).toHaveText('All tags')
-  // By name, the suggestions no ticket used lately: the 20th of them is Module 27.
-  await expect(options(page).last()).toHaveText('Module 27')
+  // By name, the suggestions no ticket used lately: the 20th of them is Module 20.
+  await expect(options(page).last()).toHaveText('Module 20')
   expect(asked).toEqual([''])
   await expectBoundedAndScrolling(page)
   // The tags come in with an animation.
