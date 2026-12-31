@@ -442,7 +442,7 @@
   },
   "hostTools": {
     "section": "Outils manquants",
-    "line": "<strong>{{problem}}</strong>. Indisponible : {{breaks}}. Solution : {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. Indisponible : {{breaks}}. Solution : <fix>{{fix}}</fix>.",
     "dismissTip": "Masquer jusqu’à ce que la prochaine vérification trouve {{name}} toujours manquant",
     "dismissAria": "Ignorer l’avertissement {{name}}",
     "recheckTip": "Chercher de nouveau git, gh, claude, node et pnpm dans le PATH du tableau",
@@ -1698,7 +1698,7 @@
     },
     "couldNotCheck": "Impossible de vérifier cette étape : {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>. Solution : {{fix}}."
+      "missing": "<problem>{{problem}}</problem>. Solution : <fix>{{fix}}</fix>."
     },
     "project": {
       "hint": "Un projet logiciel a aussi besoin d’un dépôt : le dossier de cette machine qui contient son code.",

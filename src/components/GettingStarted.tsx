@@ -7,6 +7,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Empty } from '#/components/Empty'
+import { HostToolFix } from '#/components/HostToolFix'
 import { NewTicket } from '#/components/NewTicket'
 import { CopyPath } from '#/components/PathText'
 import { NewProject } from '#/components/ProjectSwitcher'
@@ -307,7 +308,10 @@ function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o:
               <Trans
                 i18nKey="gettingStarted.tools.missing"
                 values={hostToolText(tool, t)}
-                components={{ problem: <span className="font-medium text-foreground" /> }}
+                components={{
+                  problem: <span className="font-medium text-foreground" />,
+                  fix: <HostToolFix />,
+                }}
               />
             </Hint>
           ))}

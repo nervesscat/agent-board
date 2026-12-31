@@ -442,7 +442,7 @@
   },
   "hostTools": {
     "section": "गहाळ टूल्स",
-    "line": "<strong>{{problem}}</strong>. उपलब्ध नाही: {{breaks}}. उपाय: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. उपलब्ध नाही: {{breaks}}. उपाय: <fix>{{fix}}</fix>.",
     "dismissTip": "पुढच्या तपासणीत {{name}} अजूनही गहाळ आढळेपर्यंत हे लपवा",
     "dismissAria": "{{name}} चा इशारा बंद करा",
     "recheckTip": "बोर्डच्या PATH वर git, gh, claude, node आणि pnpm पुन्हा शोधा",
@@ -1698,7 +1698,7 @@
     },
     "couldNotCheck": "ही पायरी तपासता आली नाही: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>. उपाय: {{fix}}."
+      "missing": "<problem>{{problem}}</problem>. उपाय: <fix>{{fix}}</fix>."
     },
     "project": {
       "hint": "सॉफ्टवेअर प्रोजेक्टला रिपॉझिटरीही लागते: या मशीनवरील त्याचा कोड असलेले फोल्डर.",

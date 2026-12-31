@@ -442,7 +442,7 @@
   },
   "hostTools": {
     "section": "இல்லாத கருவிகள்",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} வேலை செய்யாது. தீர்வு: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>: {{breaks}} வேலை செய்யாது. தீர்வு: <fix>{{fix}}</fix>.",
     "dismissTip": "அடுத்த சோதனையிலும் {{name}} இல்லாதவரை இதை மறை",
     "dismissAria": "{{name}} எச்சரிக்கையை மூடு",
     "recheckTip": "பலகையின் PATH-இல் git, gh, claude, node, pnpm ஐ மீண்டும் தேடு",
@@ -1698,7 +1698,7 @@
     },
     "couldNotCheck": "இந்தப் படியைச் சரிபார்க்க முடியவில்லை: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>. தீர்வு: {{fix}}."
+      "missing": "<problem>{{problem}}</problem>. தீர்வு: <fix>{{fix}}</fix>."
     },
     "project": {
       "hint": "மென்பொருள் திட்டத்துக்கு ஒரு repo-வும் தேவை: இந்தக் கணினியில் அதன் குறியீடு உள்ள கோப்புறை.",

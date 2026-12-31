@@ -434,7 +434,7 @@
   },
   "hostTools": {
     "section": "Công cụ còn thiếu",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} sẽ không hoạt động. Cách sửa: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>: {{breaks}} sẽ không hoạt động. Cách sửa: <fix>{{fix}}</fix>.",
     "dismissTip": "Ẩn cho đến lần kiểm tra tới nếu {{name}} vẫn thiếu",
     "dismissAria": "Bỏ qua cảnh báo {{name}}",
     "recheckTip": "Tìm lại git, gh, claude, node và pnpm trên PATH của board",
@@ -1651,7 +1651,7 @@
     },
     "couldNotCheck": "Không kiểm tra được bước này: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>. Cách sửa: {{fix}}."
+      "missing": "<problem>{{problem}}</problem>. Cách sửa: <fix>{{fix}}</fix>."
     },
     "project": {
       "hint": "Dự án phần mềm còn cần một repo: thư mục trên máy này chứa mã của nó.",

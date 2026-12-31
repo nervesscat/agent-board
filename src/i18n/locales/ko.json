@@ -434,7 +434,7 @@
   },
   "hostTools": {
     "section": "누락된 도구",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} 기능이 작동하지 않아요. 해결: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>: {{breaks}} 기능이 작동하지 않아요. 해결: <fix>{{fix}}</fix>.",
     "dismissTip": "다음 확인에서도 {{name}} 누락으로 나올 때까지 숨기기",
     "dismissAria": "{{name}} 경고 닫기",
     "recheckTip": "보드의 PATH에서 git, gh, claude, node, pnpm을 다시 찾기",
@@ -1651,7 +1651,7 @@
     },
     "couldNotCheck": "이 단계를 확인하지 못했어요: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>. 해결: {{fix}}."
+      "missing": "<problem>{{problem}}</problem>. 해결: <fix>{{fix}}</fix>."
     },
     "project": {
       "hint": "소프트웨어 프로젝트에는 저장소도 필요해요. 이 컴퓨터에서 코드가 있는 폴더예요.",

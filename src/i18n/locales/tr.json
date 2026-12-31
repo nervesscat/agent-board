@@ -442,7 +442,7 @@
   },
   "hostTools": {
     "section": "Eksik araçlar",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} çalışmaz. Çözüm: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>: {{breaks}} çalışmaz. Çözüm: <fix>{{fix}}</fix>.",
     "dismissTip": "Sonraki denetim {{name}} aracını hâlâ eksik bulana kadar gizle",
     "dismissAria": "{{name}} uyarısını kapat",
     "recheckTip": "git, gh, claude, node ve pnpm'i panonun PATH'inde yeniden ara",
@@ -1698,7 +1698,7 @@
     },
     "couldNotCheck": "Bu adım denetlenemedi: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>. Çözüm: {{fix}}."
+      "missing": "<problem>{{problem}}</problem>. Çözüm: <fix>{{fix}}</fix>."
     },
     "project": {
       "hint": "Yazılım projesinin bir repoya da ihtiyacı var: bu makinede kodunun olduğu klasör.",

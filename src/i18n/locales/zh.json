@@ -434,7 +434,7 @@
   },
   "hostTools": {
     "section": "缺失的工具",
-    "line": "<strong>{{problem}}</strong>：{{breaks}}将无法使用。修复：{{fix}}。",
+    "line": "<strong>{{problem}}</strong>：{{breaks}}将无法使用。修复：<fix>{{fix}}</fix>。",
     "dismissTip": "在下次检查仍发现缺少 {{name}} 之前，先隐藏此提示",
     "dismissAria": "忽略 {{name}} 警告",
     "recheckTip": "在看板的 PATH 中重新查找 git、gh、claude、node 和 pnpm",
@@ -1651,7 +1651,7 @@
     },
     "couldNotCheck": "无法检查此步骤：{{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>。修复：{{fix}}。"
+      "missing": "<problem>{{problem}}</problem>。修复：<fix>{{fix}}</fix>。"
     },
     "project": {
       "hint": "软件项目还需要一个仓库：此设备上存放其代码的文件夹。",

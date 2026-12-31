@@ -434,7 +434,7 @@
   },
   "hostTools": {
     "section": "Alat yang hilang",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} tidak akan berfungsi. Solusi: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>: {{breaks}} tidak akan berfungsi. Solusi: <fix>{{fix}}</fix>.",
     "dismissTip": "Sembunyikan ini sampai pemeriksaan berikutnya masih menemukan {{name}} hilang",
     "dismissAria": "Tutup peringatan {{name}}",
     "recheckTip": "Cari git, gh, claude, node, dan pnpm lagi di PATH papan",
@@ -1651,7 +1651,7 @@
     },
     "couldNotCheck": "Tidak bisa memeriksa langkah ini: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>. Solusi: {{fix}}."
+      "missing": "<problem>{{problem}}</problem>. Solusi: <fix>{{fix}}</fix>."
     },
     "project": {
       "hint": "Proyek perangkat lunak juga butuh repositori: folder di mesin ini yang berisi kodenya.",

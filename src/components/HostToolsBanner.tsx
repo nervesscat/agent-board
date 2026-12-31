@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { HostToolFix } from '#/components/HostToolFix'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, type HostTools, post } from '#/lib/api'
@@ -78,7 +79,7 @@ export function HostToolsBanner() {
                 <Trans
                   i18nKey="hostTools.line"
                   values={hostToolText(tool, t)}
-                  components={{ strong: <span className="font-medium" /> }}
+                  components={{ strong: <span className="font-medium" />, fix: <HostToolFix /> }}
                 />
               </p>
               <Tip content={t('hostTools.dismissTip', { name: tool.name })}>

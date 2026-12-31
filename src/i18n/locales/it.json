@@ -442,7 +442,7 @@
   },
   "hostTools": {
     "section": "Strumenti mancanti",
-    "line": "<strong>{{problem}}</strong>. Non disponibile: {{breaks}}. Soluzione: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. Non disponibile: {{breaks}}. Soluzione: <fix>{{fix}}</fix>.",
     "dismissTip": "Nascondi finché il prossimo controllo non trova ancora mancante {{name}}",
     "dismissAria": "Ignora l'avviso su {{name}}",
     "recheckTip": "Cerca di nuovo git, gh, claude, node e pnpm nel PATH della bacheca",
@@ -1698,7 +1698,7 @@
     },
     "couldNotCheck": "Impossibile controllare questo passaggio: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>. Soluzione: {{fix}}."
+      "missing": "<problem>{{problem}}</problem>. Soluzione: <fix>{{fix}}</fix>."
     },
     "project": {
       "hint": "Un progetto software ha bisogno anche di un repository: la cartella di questo computer con il suo codice.",

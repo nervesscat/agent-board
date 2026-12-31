@@ -442,7 +442,7 @@
   },
   "hostTools": {
     "section": "Fehlende Tools",
-    "line": "<strong>{{problem}}</strong>. Nicht verfügbar: {{breaks}}. Lösung: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. Nicht verfügbar: {{breaks}}. Lösung: <fix>{{fix}}</fix>.",
     "dismissTip": "Ausblenden, bis die nächste Prüfung {{name}} weiterhin als fehlend findet",
     "dismissAria": "Warnung zu {{name}} schließen",
     "recheckTip": "Erneut nach git, gh, claude, node und pnpm im PATH des Boards suchen",
@@ -1698,7 +1698,7 @@
     },
     "couldNotCheck": "Dieser Schritt ließ sich nicht prüfen: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>. Lösung: {{fix}}."
+      "missing": "<problem>{{problem}}</problem>. Lösung: <fix>{{fix}}</fix>."
     },
     "project": {
       "hint": "Ein Software-Projekt braucht auch ein Repository: den Ordner mit seinem Code auf diesem Rechner.",

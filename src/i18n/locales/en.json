@@ -442,7 +442,7 @@
   },
   "hostTools": {
     "section": "Missing tools",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} will not work. Fix: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>: {{breaks}} will not work. Fix: <fix>{{fix}}</fix>.",
     "dismissTip": "Hide this until the next check finds {{name}} still missing",
     "dismissAria": "Dismiss the {{name}} warning",
     "recheckTip": "Look for git, gh, claude, node and pnpm again on the board's PATH",
@@ -1698,7 +1698,7 @@
     },
     "couldNotCheck": "Could not check this step: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>. Fix: {{fix}}."
+      "missing": "<problem>{{problem}}</problem>. Fix: <fix>{{fix}}</fix>."
     },
     "project": {
       "hint": "A software project also needs a repository: the folder on this machine with its code.",

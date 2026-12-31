@@ -434,7 +434,7 @@
   },
   "hostTools": {
     "section": "不足しているツール",
-    "line": "<strong>{{problem}}</strong>: {{breaks}}が動作しません。対処: {{fix}}。",
+    "line": "<strong>{{problem}}</strong>: {{breaks}}が動作しません。対処: <fix>{{fix}}</fix>。",
     "dismissTip": "次の確認でも {{name}} が見つからない場合まで、これを隠します",
     "dismissAria": "{{name}} の警告を閉じる",
     "recheckTip": "ボードのPATHでgit、gh、claude、node、pnpmをもう一度探します",
@@ -1651,7 +1651,7 @@
     },
     "couldNotCheck": "このステップを確認できませんでした: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>。対処: {{fix}}。"
+      "missing": "<problem>{{problem}}</problem>。対処: <fix>{{fix}}</fix>。"
     },
     "project": {
       "hint": "ソフトウェアのプロジェクトには、リポジトリ(このマシンにあるコードのフォルダー)も必要です。",

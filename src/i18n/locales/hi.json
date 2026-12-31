@@ -442,7 +442,7 @@
   },
   "hostTools": {
     "section": "गायब टूल",
-    "line": "<strong>{{problem}}</strong>। उपलब्ध नहीं: {{breaks}}। उपाय: {{fix}}।",
+    "line": "<strong>{{problem}}</strong>। उपलब्ध नहीं: {{breaks}}। उपाय: <fix>{{fix}}</fix>।",
     "dismissTip": "अगली जाँच में {{name}} फिर गायब मिलने तक इसे छिपाएँ",
     "dismissAria": "{{name}} की चेतावनी हटाएँ",
     "recheckTip": "बोर्ड के PATH पर git, gh, claude, node और pnpm फिर खोजें",
@@ -1698,7 +1698,7 @@
     },
     "couldNotCheck": "यह चरण जाँचा नहीं जा सका: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>। उपाय: {{fix}}।"
+      "missing": "<problem>{{problem}}</problem>। उपाय: <fix>{{fix}}</fix>।"
     },
     "project": {
       "hint": "सॉफ़्टवेयर प्रोजेक्ट को एक रिपॉज़िटरी भी चाहिए: इस मशीन का वह फ़ोल्डर जिसमें उसका कोड है।",

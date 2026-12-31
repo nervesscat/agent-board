@@ -458,7 +458,7 @@
   },
   "hostTools": {
     "section": "Brakujące narzędzia",
-    "line": "<strong>{{problem}}</strong>. Niedostępne: {{breaks}}. Naprawa: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. Niedostępne: {{breaks}}. Naprawa: <fix>{{fix}}</fix>.",
     "dismissTip": "Ukryj do czasu, aż następne sprawdzenie nadal nie znajdzie {{name}}",
     "dismissAria": "Odrzuć ostrzeżenie o {{name}}",
     "recheckTip": "Poszukaj ponownie git, gh, claude, node i pnpm w PATH tablicy",
@@ -1792,7 +1792,7 @@
     },
     "couldNotCheck": "Nie udało się sprawdzić tego kroku: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>. Naprawa: {{fix}}."
+      "missing": "<problem>{{problem}}</problem>. Naprawa: <fix>{{fix}}</fix>."
     },
     "project": {
       "hint": "Projekt programistyczny potrzebuje też repozytorium: folderu z jego kodem na tym komputerze.",

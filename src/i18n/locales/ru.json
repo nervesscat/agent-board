@@ -458,7 +458,7 @@
   },
   "hostTools": {
     "section": "Недостающие инструменты",
-    "line": "<strong>{{problem}}</strong>. Недоступно: {{breaks}}. Решение: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. Недоступно: {{breaks}}. Решение: <fix>{{fix}}</fix>.",
     "dismissTip": "Скрыть до следующей проверки, если {{name}} всё ещё не найден",
     "dismissAria": "Закрыть предупреждение: {{name}}",
     "recheckTip": "Снова искать git, gh, claude, node и pnpm в PATH доски",
@@ -1792,7 +1792,7 @@
     },
     "couldNotCheck": "Не удалось проверить этот шаг: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>. Решение: {{fix}}."
+      "missing": "<problem>{{problem}}</problem>. Решение: <fix>{{fix}}</fix>."
     },
     "project": {
       "hint": "Программному проекту нужен и репозиторий: папка с его кодом на этом компьютере.",

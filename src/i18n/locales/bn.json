@@ -442,7 +442,7 @@
   },
   "hostTools": {
     "section": "অনুপস্থিত টুল",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} কাজ করবে না। সমাধান: {{fix}}।",
+    "line": "<strong>{{problem}}</strong>: {{breaks}} কাজ করবে না। সমাধান: <fix>{{fix}}</fix>।",
     "dismissTip": "পরের পরীক্ষায় {{name}} তখনও না মিললে তবেই আবার দেখানো হবে; ততক্ষণ লুকান",
     "dismissAria": "{{name}}-এর সতর্কতা সরান",
     "recheckTip": "বোর্ডের PATH-এ git, gh, claude, node ও pnpm আবার খুঁজুন",
@@ -1698,7 +1698,7 @@
     },
     "couldNotCheck": "এই ধাপ দেখা যায়নি: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>। সমাধান: {{fix}}।"
+      "missing": "<problem>{{problem}}</problem>। সমাধান: <fix>{{fix}}</fix>।"
     },
     "project": {
       "hint": "সফটওয়্যার প্রজেক্টের একটি রিপোজিটরিও লাগে: এই মেশিনের যে ফোল্ডারে তার কোড আছে।",
