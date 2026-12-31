@@ -116,6 +116,7 @@ const NOT_OUR_ADDRESS: Record<string, RegExp> = {
   es: /\busted(es)?\b|\b(Instale|Elija|Escriba|Abra|Compruebe|Seleccione|Descargue)\b/,
   id: /\bkamu\b|\p{L}+-?\p{L}*katamu\b/iu,
   ko: /(?<!감사합)니다/,
+  ta: /ுங்கள்/,
   tr: /\b(siz(in|i|e)?|açın|kurun|seçin|yazın|verin|indirin|bağlayın|kullanın)\b/i,
 }
 
