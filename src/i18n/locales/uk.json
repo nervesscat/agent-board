@@ -2971,6 +2971,8 @@
     "lastHeard": "востаннє чути {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — агент {{agent}}, {{phase}}, {{since}}, {{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — агент {{agent}}, {{since}}",
     "state": {
       "working": "працює",
       "waiting": "чекає",

@@ -2748,6 +2748,8 @@
     "lastHeard": "tin cuối {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agent {{agent}}, {{phase}}, {{since}}, {{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — agent {{agent}}, {{since}}",
     "state": {
       "working": "đang làm",
       "waiting": "đang chờ",

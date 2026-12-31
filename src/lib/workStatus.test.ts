@@ -480,7 +480,7 @@ describe('workLine: the one work-state line', () => {
         }),
         NOW,
       ),
-    ).toMatchObject({ state: 'nothing', text: 'Nothing open' })
+    ).toMatchObject({ state: 'nothing', text: 'Nothing open · last word 10 min ago' })
     // A done ticket and an archived one have no line.
     expect(workLine(timeline({ live: false }), NOW)).toBeNull()
   })

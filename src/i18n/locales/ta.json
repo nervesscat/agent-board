@@ -2823,6 +2823,8 @@
     "lastHeard": "கடைசித் தகவல் {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — ஏஜென்ட் {{agent}}, {{phase}}, {{since}}, {{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — ஏஜென்ட் {{agent}}, {{since}}",
     "state": {
       "working": "வேலை செய்கிறது",
       "waiting": "காத்திருக்கிறது",

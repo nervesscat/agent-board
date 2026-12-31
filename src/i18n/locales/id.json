@@ -2748,6 +2748,8 @@
     "lastHeard": "kabar terakhir {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agen {{agent}}, {{phase}}, {{since}}, {{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — agen {{agent}}, {{since}}",
     "state": {
       "working": "bekerja",
       "waiting": "menunggu",

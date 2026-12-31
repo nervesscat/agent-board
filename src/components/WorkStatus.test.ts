@@ -156,7 +156,7 @@ describe('WorkLine', () => {
         now: NOW,
       }),
     )
-    expect(name(out)).toBe('Nothing open')
+    expect(name(out)).toBe('Nothing open · last word 10 min ago')
     expect(out).toContain('data-state="nothing"')
     expect(html(createElement(WorkLine, { timeline: timeline({ live: false }), now: NOW }))).toBe('')
   })

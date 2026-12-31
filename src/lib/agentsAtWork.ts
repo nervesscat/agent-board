@@ -1,6 +1,7 @@
 import { shared } from '#/i18n'
 import type { LiveWorkPayload } from '#/lib/api'
 import { byName } from '#/lib/byName'
+import { LEASE_TTL_MINUTES } from '#/lib/constants'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { gerund, workDuration, workStateName } from '#/lib/workStatus'
 
@@ -49,6 +50,12 @@ export const MAX_PETS = 24
 
 const RANK: Record<PetState, number> = { waiting: 0, working: 1, asleep: 2 }
 
+/** The whole line's texts: with what the agent does, or only when it was heard from; with its name, or without one. */
+const LABEL = {
+  doing: { agent: 'agentsAtWork.labelAgent', none: 'agentsAtWork.label' },
+  heard: { agent: 'agentsAtWork.heardAgent', none: 'agentsAtWork.heard' },
+} as const
+
 type Live = LiveWorkPayload['liveNow'][number] | LiveWorkPayload['recentlyActive'][number]
 
 /** "just now", "3 min ago", "2 h ago", "4 d ago": the time from `iso` to `now`, in the language shown. */
@@ -94,6 +101,9 @@ export function petsOf(
           : state === 'asleep'
             ? [phaseLabel(e.phase, e.round), workStateName(silence)].filter(Boolean).join(' · ')
             : phaseLabel(e.phase, e.round) || shared.t('workStatus.verb.work')
+    // No run open and its lease over: its ticket's card says when it was last heard, not that it works, and so does this.
+    const unsaid =
+      state === 'working' && !e.phase && now - Date.parse(e.lastHeardAt) > LEASE_TTL_MINUTES * 60_000
     for (const agent of e.agents.length ? e.agents : [null]) {
       const since = e.heard
         ? shared.t('agentsAtWork.lastHeard', { time: heardAgo(e.lastHeardAt, now) })
@@ -112,10 +122,12 @@ export function petsOf(
             ? shared.t(silence === 'lost' ? 'workStatus.line.lost' : 'workStatus.line.noWord', {
                 duration: workDuration(now - Date.parse(e.lastHeardAt)),
               })
-            : phase,
+            : unsaid
+              ? shared.t('workStatus.lastWord', { duration: workDuration(now - Date.parse(e.lastHeardAt)) })
+              : phase,
         at: e.lastHeardAt,
         since,
-        label: shared.t(agent ? 'agentsAtWork.labelAgent' : 'agentsAtWork.label', {
+        label: shared.t(LABEL[unsaid ? 'heard' : 'doing'][agent ? 'agent' : 'none'], {
           id: e.ticketId,
           title: escapeMarkdown(e.title),
           agent: agent ? escapeMarkdown(agent) : agent,

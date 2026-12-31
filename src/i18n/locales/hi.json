@@ -2823,6 +2823,8 @@
     "lastHeard": "आख़िरी ख़बर {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — एजेंट {{agent}}, {{phase}}, {{since}}, {{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — एजेंट {{agent}}, {{since}}",
     "state": {
       "working": "काम पर",
       "waiting": "प्रतीक्षा में",

@@ -2823,6 +2823,8 @@
     "lastHeard": "शेवटचा निरोप {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — एजंट {{agent}}, {{phase}}, {{since}}, {{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — एजंट {{agent}}, {{since}}",
     "state": {
       "working": "काम करत आहे",
       "waiting": "वाट पाहत आहे",

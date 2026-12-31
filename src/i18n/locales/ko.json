@@ -2748,6 +2748,8 @@
     "lastHeard": "마지막 소식 {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — 에이전트 {{agent}}, {{phase}}, {{since}}, {{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — 에이전트 {{agent}}, {{since}}",
     "state": {
       "working": "작업 중",
       "waiting": "대기 중",

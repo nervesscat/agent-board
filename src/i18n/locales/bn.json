@@ -2823,6 +2823,8 @@
     "lastHeard": "শেষ খবর {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — এজেন্ট {{agent}}, {{phase}}, {{since}}, {{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — এজেন্ট {{agent}}, {{since}}",
     "state": {
       "working": "কাজ করছে",
       "waiting": "অপেক্ষায়",

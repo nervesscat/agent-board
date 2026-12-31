@@ -2823,6 +2823,8 @@
     "lastHeard": "చివరి సమాచారం {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — ఏజెంట్ {{agent}}, {{phase}}, {{since}}, {{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — ఏజెంట్ {{agent}}, {{since}}",
     "state": {
       "working": "పనిలో",
       "waiting": "వేచి ఉంది",

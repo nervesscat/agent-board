@@ -2748,6 +2748,8 @@
     "lastHeard": "最近消息 {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}，{{since}}，{{state}}",
     "labelAgent": "#{{id}} {{title}} — 智能体 {{agent}}，{{phase}}，{{since}}，{{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — 智能体 {{agent}}，{{since}}",
     "state": {
       "working": "工作中",
       "waiting": "等待中",

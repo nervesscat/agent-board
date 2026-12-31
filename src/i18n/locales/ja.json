@@ -2748,6 +2748,8 @@
     "lastHeard": "最終連絡 {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}、{{since}}、{{state}}",
     "labelAgent": "#{{id}} {{title}} — エージェント {{agent}}、{{phase}}、{{since}}、{{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — エージェント {{agent}}、{{since}}",
     "state": {
       "working": "作業中",
       "waiting": "待機中",

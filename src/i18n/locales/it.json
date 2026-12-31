@@ -2823,6 +2823,8 @@
     "lastHeard": "ultimo segnale {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agente {{agent}}, {{phase}}, {{since}}, {{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — agente {{agent}}, {{since}}",
     "state": {
       "working": "al lavoro",
       "waiting": "in attesa",
