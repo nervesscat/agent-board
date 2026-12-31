@@ -1297,7 +1297,9 @@
       "loadError": "No se pudieron cargar los archivos: {{error}}",
       "noMatch": "Ningún archivo coincide con estos filtros.",
       "none": "Este proyecto aún no tiene archivos.",
-      "loadingMore": "Cargando más archivos…"
+      "loadingMore": "Cargando más archivos…",
+      "files_one": "{{count}} archivo",
+      "files_other": "{{count}} archivos"
     }
   },
   "files": {

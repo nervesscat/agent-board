@@ -1255,7 +1255,8 @@
       "loadError": "无法加载文件：{{error}}",
       "noMatch": "没有符合这些筛选条件的文件。",
       "none": "此项目还没有文件。",
-      "loadingMore": "正在加载更多文件…"
+      "loadingMore": "正在加载更多文件…",
+      "files_other": "{{count}} 个文件"
     }
   },
   "files": {

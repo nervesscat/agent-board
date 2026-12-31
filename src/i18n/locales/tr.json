@@ -1297,7 +1297,9 @@
       "loadError": "Dosyalar yüklenemedi: {{error}}",
       "noMatch": "Bu filtrelere uyan dosya yok.",
       "none": "Bu projede henüz dosya yok.",
-      "loadingMore": "Daha fazla dosya yükleniyor…"
+      "loadingMore": "Daha fazla dosya yükleniyor…",
+      "files_one": "{{count}} dosya",
+      "files_other": "{{count}} dosya"
     }
   },
   "files": {

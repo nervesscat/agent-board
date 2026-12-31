@@ -1381,7 +1381,11 @@
       "loadError": "Не удалось загрузить файлы: {{error}}",
       "noMatch": "Нет файлов под эти фильтры.",
       "none": "В этом проекте пока нет файлов.",
-      "loadingMore": "Загружаем ещё файлы…"
+      "loadingMore": "Загружаем ещё файлы…",
+      "files_one": "{{count}} файл",
+      "files_other": "{{count}} файла",
+      "files_few": "{{count}} файла",
+      "files_many": "{{count}} файлов"
     }
   },
   "files": {

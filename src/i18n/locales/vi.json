@@ -1255,7 +1255,8 @@
       "loadError": "Không tải được các tệp: {{error}}",
       "noMatch": "Không có tệp nào khớp các bộ lọc này.",
       "none": "Dự án này chưa có tệp.",
-      "loadingMore": "Đang tải thêm tệp…"
+      "loadingMore": "Đang tải thêm tệp…",
+      "files_other": "{{count}} tệp"
     }
   },
   "files": {

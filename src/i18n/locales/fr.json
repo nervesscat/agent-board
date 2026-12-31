@@ -1297,7 +1297,9 @@
       "loadError": "Impossible de charger les fichiers : {{error}}",
       "noMatch": "Aucun fichier ne correspond à ces filtres.",
       "none": "Aucun fichier dans ce projet pour l’instant.",
-      "loadingMore": "Chargement d’autres fichiers…"
+      "loadingMore": "Chargement d’autres fichiers…",
+      "files_one": "{{count}} fichier",
+      "files_other": "{{count}} fichiers"
     }
   },
   "files": {

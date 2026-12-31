@@ -1381,7 +1381,11 @@
       "loadError": "Nie udało się wczytać plików: {{error}}",
       "noMatch": "Żaden plik nie pasuje do tych filtrów.",
       "none": "Ten projekt nie ma jeszcze plików.",
-      "loadingMore": "Wczytywanie kolejnych plików…"
+      "loadingMore": "Wczytywanie kolejnych plików…",
+      "files_one": "{{count}} plik",
+      "files_other": "{{count}} pliku",
+      "files_few": "{{count}} pliki",
+      "files_many": "{{count}} plików"
     }
   },
   "files": {

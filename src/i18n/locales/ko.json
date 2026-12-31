@@ -1255,7 +1255,8 @@
       "loadError": "파일을 불러오지 못했어요: {{error}}",
       "noMatch": "이 필터에 맞는 파일이 없어요.",
       "none": "이 프로젝트에는 아직 파일이 없어요.",
-      "loadingMore": "파일 더 불러오는 중…"
+      "loadingMore": "파일 더 불러오는 중…",
+      "files_other": "파일 {{count}}개"
     }
   },
   "files": {

@@ -20,6 +20,7 @@ import { ChipToggles } from '#/components/Chips'
 import { DatePicker } from '#/components/DatePicker'
 import { Empty, NothingFound } from '#/components/Empty'
 import { FileGrid } from '#/components/FileGallery'
+import { FilterCount } from '#/components/FilterCount'
 import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
 import { PAGE_TITLE } from '#/components/PageTitle'
@@ -230,6 +231,9 @@ function GalleryPage() {
             {t('gallery.page.includeArchived')}
           </label>
         </Tip>
+        {(kinds.length > 0 || search.from || search.to) &&
+          data?.pages[0]?.total != null &&
+          !isPlaceholderData && <FilterCount count={data.pages[0].total} of="files" />}
         {/* With nothing found, the box in place of the files offers it. */}
         {filtered && !nothing && (
           <Button variant="ghost" size="sm" onClick={reset}>

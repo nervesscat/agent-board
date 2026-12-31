@@ -553,7 +553,10 @@ test('the type, day and archived filters live in the URL, survive a reload, and 
     'Other',
   ])
   await expect(page.getByRole('checkbox')).toHaveCount(0)
+  // How many files a filter leaves stands beside it, and only then.
+  await expect(page.getByRole('status', { name: /files?$/ })).toHaveCount(0)
   await chip(page, 'Images').click()
+  await expect(page.getByRole('status', { name: '1 file' })).toBeVisible()
   await chip(page, 'PDFs').click()
   await expect(page).toHaveURL(/[?&]type=image(,|%2C)pdf(&|$)/)
   await expect(tiles(page)).toHaveCount(2)

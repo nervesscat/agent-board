@@ -1255,7 +1255,8 @@
       "loadError": "Tidak bisa memuat file: {{error}}",
       "noMatch": "Tidak ada file yang cocok dengan filter ini.",
       "none": "Belum ada file di proyek ini.",
-      "loadingMore": "Memuat file lainnya…"
+      "loadingMore": "Memuat file lainnya…",
+      "files_other": "{{count}} file"
     }
   },
   "files": {

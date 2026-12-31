@@ -1297,7 +1297,9 @@
       "loadError": "Dateien konnten nicht geladen werden: {{error}}",
       "noMatch": "Keine Dateien passen zu diesen Filtern.",
       "none": "Noch keine Dateien in diesem Projekt.",
-      "loadingMore": "Lade weitere Dateien…"
+      "loadingMore": "Lade weitere Dateien…",
+      "files_one": "{{count}} Datei",
+      "files_other": "{{count}} Dateien"
     }
   },
   "files": {

@@ -128,13 +128,15 @@ function FileTile({ file: f, project }: { file: GalleryFile; project: string | u
   )
 }
 
+/** A picture fills its tile from its top left corner: that is where a screen says what it is. */
+const START = 'size-full object-cover object-left-top'
+
 function Thumb({ file: f, picture }: { file: GalleryFile; picture: PictureState }) {
-  if (f.kind === 'image')
-    return <ImageWithPlaceholder picture={picture} alt={f.name} className="size-full object-cover" />
+  if (f.kind === 'image') return <ImageWithPlaceholder picture={picture} alt={f.name} className={START} />
   if (f.kind === 'video')
     return (
       <>
-        <video src={fileUrl(f.url)} preload="metadata" muted playsInline className="size-full object-cover" />
+        <video src={fileUrl(f.url)} preload="metadata" muted playsInline className={START} />
         <span className="absolute inset-0 flex items-center justify-center bg-black/20">
           <span className="flex size-10 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/20">
             <PlayIcon className="size-4 translate-x-px fill-current" />
