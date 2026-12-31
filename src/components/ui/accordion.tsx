@@ -1,5 +1,5 @@
 import { Accordion as AccordionPrimitive } from '@base-ui/react/accordion'
-import { ChevronDownIcon } from 'lucide-react'
+import { ChevronRightIcon } from 'lucide-react'
 import { cn } from 'cn'
 
 function Accordion({ className, ...props }: AccordionPrimitive.Root.Props) {
@@ -33,12 +33,13 @@ function AccordionTrigger({ className, children, ...props }: AccordionPrimitive.
         )}
         {...props}
       >
-        {children}
-        <ChevronDownIcon
+        {/* The arrow before the words, as in every other fold (FoldSummary). */}
+        <ChevronRightIcon
           data-slot="accordion-trigger-icon"
           aria-hidden
-          className="pointer-events-none ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-aria-expanded/accordion-trigger:rotate-180 motion-reduce:transition-none"
+          className="pointer-events-none size-4 shrink-0 text-muted-foreground transition-transform group-aria-expanded/accordion-trigger:rotate-90 motion-reduce:transition-none"
         />
+        {children}
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>
   )
