@@ -1417,8 +1417,10 @@ function InlineTags({
     setEditing(false)
     const tags = addTags(value, text)
     const over = overTagLimits(tags)
+    // Kept in the order the ticket has them, the new ones after them: the order they are drawn in is only for reading.
+    const next = [...opened.filter((x) => tags.includes(x)), ...tags.filter((x) => !opened.includes(x))]
     // Tags the server would refuse are not sent: the ticket keeps the ones it has.
-    if (save && !over.tooMany && !over.tooLong && tags.join('\n') !== opened.join('\n')) onSave(tags)
+    if (save && !over.tooMany && !over.tooLong && next.join('\n') !== opened.join('\n')) onSave(next)
   }
   if (editing)
     return (
@@ -1455,7 +1457,7 @@ function InlineTags({
   const inOrder = [...t.tags].sort(compareTags)
   // In the order they were read in: a tag does not change places when the field opens.
   const open = () => {
-    setOpened(inOrder)
+    setOpened(t.tags)
     setValue(inOrder)
     setText('')
     setEditing(true)

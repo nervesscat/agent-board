@@ -48,7 +48,7 @@ test('the plain look is one press away on a new board, and stays, with a picked 
 }) => {
   await page.goto('/settings')
   await page.getByRole('radio', { name: 'Plain', exact: true }).click()
-  await page.getByRole('button', { name: '#7c3aed', exact: true }).click()
+  await page.getByRole('button', { name: 'Violet #7c3aed', exact: true }).click()
   await page.reload()
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/)
   await expect(page.locator('html')).not.toHaveAttribute('data-toy', /.*/)
@@ -102,8 +102,8 @@ test('the cards are radios with names, one per look', async ({ page }) => {
 test('a preset colour is kept even when it is the one the swatch shows', async ({ page }) => {
   await page.goto('/settings')
   // The default swatch shows #6b7280: a preset of that colour is a choice, and it is kept.
-  await page.getByRole('button', { name: '#6b7280', exact: true }).click()
-  await expect(page.getByRole('button', { name: '#6b7280', exact: true })).toHaveAttribute(
+  await page.getByRole('button', { name: 'Gray #6b7280', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Gray #6b7280', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
@@ -120,7 +120,7 @@ test('typing a colour keeps it while the field is typed', async ({ page }) => {
   await field.fill('#2563eb')
   await expect(field).toHaveValue('#2563eb')
   await page.reload()
-  await expect(page.getByRole('button', { name: '#2563eb', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'Blue #2563eb', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   )

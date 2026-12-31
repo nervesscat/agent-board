@@ -538,6 +538,6 @@ test('an agent deletes landed local branches alone: a request with a worktree or
   await page.goto(`/projects/${id}/cleanup`)
   await expectTooltip(
     page.getByRole('button', { name: 'About Cleanup' }),
-    /^Agents may delete local branches that landed \(cleanup_delete\)\. Everything else goes only from this page, by you\.$/,
+    /^Agents may delete local branches that landed\. Everything else goes only from this page, by you\.$/,
   )
 })
