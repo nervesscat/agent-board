@@ -65,7 +65,7 @@ function Map({ projectId, map }: { projectId: string; map: ProjectMapView }) {
           as="h2"
           heading={t('projectMap.title')}
           about={t('projectMap.about')}
-          className="text-base font-semibold"
+          className="text-sm font-medium"
         />
         {!editing && saved && (
           <Button type="button" variant="outline" size="sm" onClick={edit}>
