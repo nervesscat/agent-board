@@ -50,7 +50,8 @@
     "retry": "Coba lagi",
     "ticketFailed": "Tiket ini tidak dapat dimuat",
     "failed": "Tidak bisa memuat halaman ini: {{error}}",
-    "projects": "Memuat proyek…"
+    "projects": "Memuat proyek…",
+    "page": "Memuat…"
   },
   "shell": {
     "home": "Beranda",

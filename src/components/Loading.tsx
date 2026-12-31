@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Skeleton } from '#/components/ui/skeleton'
 import { useFadeInAfter } from '#/lib/motion'
@@ -117,4 +118,19 @@ export function DelayedLoading({
   ) : room ? (
     <div aria-hidden className={room} />
   ) : null
+}
+
+/** The sections of a settings page while they are on their way: a title and its fields, three times. */
+export function SettingsLoading() {
+  const { t } = useTranslation()
+  return (
+    <DelayedLoading label={t('loading.page')} className="space-y-8 lg:pt-4">
+      {[0, 1, 2].map((i) => (
+        <div key={i} aria-hidden className="space-y-3">
+          <Skeleton className="h-5 w-32" />
+          <SkeletonText lines={4} />
+        </div>
+      ))}
+    </DelayedLoading>
+  )
 }

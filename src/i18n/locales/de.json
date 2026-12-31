@@ -50,7 +50,8 @@
     "retry": "Erneut versuchen",
     "ticketFailed": "Dieses Ticket konnte nicht geladen werden",
     "failed": "Diese Seite konnte nicht geladen werden: {{error}}",
-    "projects": "Projekte werden geladen…"
+    "projects": "Projekte werden geladen…",
+    "page": "Lade…"
   },
   "shell": {
     "home": "Start",

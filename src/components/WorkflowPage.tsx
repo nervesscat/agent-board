@@ -14,6 +14,7 @@ import {
   copyChoices,
 } from '#/components/WorkflowCustom'
 import { LoadFailed } from '#/components/LoadProblem'
+import { DelayedLoading } from '#/components/Loading'
 import { PAGE_TITLE } from '#/components/PageTitle'
 import { ComplexityPicker, PresetSwitcher } from '#/components/WorkflowPresets'
 import { TagMap } from '#/components/WorkflowTags'
@@ -494,15 +495,19 @@ export function WorkflowPage({
 }
 
 function WorkflowSkeleton() {
+  const { t } = useTranslation()
   return (
     <div className="max-w-6xl space-y-6">
-      <Skeleton className="mb-4 h-8 w-32" />
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-24" />
-        ))}
-      </div>
-      <Skeleton className="h-96" />
+      {/* The page's name is there at once, as on every page. */}
+      <h1 className={cn(PAGE_TITLE, 'mb-4')}>{t('workflowPage.title')}</h1>
+      <DelayedLoading label={t('loading.page')} className="space-y-6">
+        <div aria-hidden className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-24" />
+          ))}
+        </div>
+        <Skeleton className="h-96" />
+      </DelayedLoading>
     </div>
   )
 }

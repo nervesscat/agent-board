@@ -50,7 +50,8 @@
     "retry": "다시 시도",
     "ticketFailed": "이 티켓을 불러오지 못했습니다",
     "failed": "이 페이지를 불러오지 못했어요: {{error}}",
-    "projects": "프로젝트를 불러오는 중…"
+    "projects": "프로젝트를 불러오는 중…",
+    "page": "불러오는 중…"
   },
   "shell": {
     "home": "홈",

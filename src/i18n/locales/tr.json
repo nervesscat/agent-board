@@ -50,7 +50,8 @@
     "retry": "Yeniden dene",
     "ticketFailed": "Bu ticket yüklenemedi",
     "failed": "Bu sayfa yüklenemedi: {{error}}",
-    "projects": "Projeler yükleniyor…"
+    "projects": "Projeler yükleniyor…",
+    "page": "Yükleniyor…"
   },
   "shell": {
     "home": "Ana sayfa",

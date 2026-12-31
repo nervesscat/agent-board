@@ -8,6 +8,7 @@ import { z } from 'zod'
 
 import { ChipTabs } from '#/components/Chips'
 import { Empty } from '#/components/Empty'
+import { DelayedLoading } from '#/components/Loading'
 import { LoadFailed } from '#/components/LoadProblem'
 import { PAGE_TITLE } from '#/components/PageTitle'
 import { PrState } from '#/components/PrState'
@@ -293,7 +294,15 @@ function PrQueue() {
         error ? (
           <LoadFailed error={error} text={tr('prQueue.loadError', { error: errorMessage(error) })} />
         ) : (
-          <Skeleton className="h-40" />
+          // The queue's own shape: cards of two lines, not one grey block.
+          <DelayedLoading label={tr('loading.page')} className="space-y-2">
+            {[0, 1, 2].map((i) => (
+              <div key={i} aria-hidden className="space-y-3 rounded-lg border p-3">
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-3 w-1/4" />
+              </div>
+            ))}
+          </DelayedLoading>
         )
       ) : (
         <ChipTabs

@@ -7,6 +7,8 @@ import { toast } from 'sonner'
 import { InfoTip } from '#/components/InfoTip'
 import { LayoutEditor } from '#/components/LayoutEditor'
 import { ListInput } from '#/components/ListInput'
+import { SettingsLoading } from '#/components/Loading'
+import { LoadFailed } from '#/components/LoadProblem'
 import { NotificationSettings } from '#/components/NotificationSettings'
 import { ResumeSettings } from '#/components/ResumeSettings'
 import { RunsSettings } from '#/components/RunsSettings'
@@ -32,7 +34,7 @@ import { useEdited } from '#/lib/useEdited'
 /** One project's settings: the project tab of the Settings page. */
 export function ProjectSettings({ id }: { id: string }) {
   const navigate = useNavigate()
-  const { data: p } = useProject(id)
+  const { data: p, error } = useProject(id)
   const anchor = useAnchor()
   // A link into a section (#layout) lands on it on an in-app navigation too.
   useReveal(anchor, { page: id, ready: p !== undefined })
@@ -48,7 +50,8 @@ export function ProjectSettings({ id }: { id: string }) {
         replace: true,
       })
   }, [oldHistory, navigate, id])
-  if (!p || oldHistory) return null
+  if (oldHistory) return null
+  if (!p) return error ? <LoadFailed error={error} /> : <SettingsLoading />
   // The lead kind names the words the sections below use (the board, the tags a reset offers).
   const lead = leadKindOf(p.kinds, p.principalKind)
   return (
