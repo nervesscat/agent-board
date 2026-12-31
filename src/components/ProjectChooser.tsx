@@ -8,6 +8,7 @@ import { Input } from '#/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
 import type { ProjectRow } from '#/lib/api'
+import { hasWords } from '#/lib/findText'
 import { type Scope, formatScope, inScope, onlyProject, projectsIn, toggleProject } from '#/lib/scope'
 import { cn } from '#/lib/utils'
 
@@ -95,8 +96,7 @@ export function ProjectChooser({
           : opening
   const more = settled && !everything && picked.length > 1 ? picked.length - 1 : 0
   const names = everything ? t('projectSwitcher.all') : picked.map((p) => p.name).join(', ')
-  const needle = query.trim().toLowerCase()
-  const found = needle ? all.filter((p) => p.name.toLowerCase().includes(needle)) : all
+  const found = all.filter((p) => hasWords(query, p.name))
 
   // Up and down go through the rows, left and right between a row's box and its name.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -171,7 +171,7 @@ export function ProjectChooser({
             />
           </div>
         )}
-        {all.length > 0 && !needle && (
+        {all.length > 0 && !query.trim() && (
           <button
             type="button"
             data-row

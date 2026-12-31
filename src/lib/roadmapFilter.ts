@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { COMPLEXITIES, type Complexity } from './constants'
+import { hasWords } from './findText'
 
 /**
  * The Roadmap's filter, pure: what it keeps of its tickets and lanes. Fields combine with AND, the values
@@ -291,17 +292,13 @@ export function activeFields(f: Filter): Field[] {
   return on
 }
 
-/** The search as the row reads it: an id (`#12` or `12`), or a substring of the title, assignee or a tag. */
+/** The search as the row reads it: an id (`#12` or `12`), or words of the title, the assignee or a tag. */
 function searched(row: FilterRow, q: string): boolean {
   const s = q.trim().toLowerCase()
   if (!s) return true
   const id = /^#?(\d+)$/.exec(s)
   if (id && row.id === Number(id[1])) return true
-  return (
-    row.title.toLowerCase().includes(s) ||
-    row.assignee.toLowerCase().includes(s) ||
-    row.tags.some((t) => t.toLowerCase().includes(s))
-  )
+  return hasWords(s, row.title, row.assignee, ...row.tags)
 }
 
 function updatedMatches(at: string, f: Filter, now: Date): boolean {

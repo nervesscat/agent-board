@@ -24,6 +24,7 @@ import { errorMessage, get, type RoadmapTicket } from '#/lib/api'
 import { composing } from '#/lib/composing'
 import { COMPLEXITIES, type Complexity } from '#/lib/constants'
 import { type Listing, headOf, itemsOf } from '#/lib/combined'
+import { hasWords } from '#/lib/findText'
 import { RowProject } from '#/lib/project'
 import { columnOf } from '#/lib/scopeStages'
 import { useScopeView } from '#/lib/scopeView'
@@ -754,8 +755,7 @@ function ListSearch({
   }[]
 }) {
   const [query, setQuery] = useState('')
-  const needle = query.trim().toLowerCase()
-  const found = options.filter((o) => o.label.toLowerCase().includes(needle) || o.checked)
+  const found = options.filter((o) => hasWords(query, o.label) || o.checked)
   return (
     <div className="space-y-1">
       <Input

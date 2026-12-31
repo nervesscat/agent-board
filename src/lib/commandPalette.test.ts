@@ -98,6 +98,18 @@ describe('text matching', () => {
 })
 
 describe('grouping and ordering', () => {
+  it('finds the words of a title in any order, below the whole hit and above a guess by letters', () => {
+    const ticket = {
+      key: 't',
+      kind: 'ticket',
+      title: 'Keep the cart when the session expires',
+    } as PaletteItem
+    const words = scoreItem(ticket, 'session cart')!
+    expect(words).toBeLessThan(scoreItem(ticket, 'the session')!)
+    expect(words).toBeGreaterThan(400)
+    expect(scoreItem(ticket, 'session basket')).toBeNull()
+  })
+
   it('keeps kind order and counts each group', () => {
     const items = [
       page('Board'),

@@ -12,6 +12,7 @@ import {
   ComboboxValue,
 } from '#/components/ui/combobox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
+import { hasWords } from '#/lib/findText'
 
 /** How many choices a plain list may have: more of them get a search. */
 const PLAIN = 7
@@ -76,8 +77,7 @@ export function SearchSelect({
         </SelectContent>
       </Select>
     )
-  const needle = query.trim().toLowerCase()
-  const found = choices.filter((c) => c.label.toLowerCase().includes(needle))
+  const found = choices.filter((c) => hasWords(query, c.label))
   const values = found.map((c) => c.value)
   return (
     <Combobox<string>

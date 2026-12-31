@@ -849,7 +849,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
         .string()
         .optional()
         .describe(
-          "text to find (any casing) in the ticket's #id (#12 or 12), title, instructions or thread (its posts and the replies under them). Tickets found by name (#id, title) come first, then the rest; each row says where in match (id, title, body, post, reply) with snippet: the words around a hit in the content",
+          "text to find (any casing) in the ticket's #id (#12 or 12), title (its words, in any order), instructions or thread (its posts and the replies under them). Tickets found by name (#id, title) come first, then the rest; each row says where in match (id, title, body, post, reply) with snippet: the words around a hit in the content",
         ),
       archived: z
         .enum(['include', 'only'])

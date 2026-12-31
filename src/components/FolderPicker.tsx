@@ -14,6 +14,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { ApiError, errorMessage, get, post, type DirListing } from '#/lib/api'
 import { composing } from '#/lib/composing'
+import { hasWords } from '#/lib/findText'
 import { crumbsOf } from '#/lib/folderCrumbs'
 import { lastFolder, nativeFolderPicker, rememberFolder } from '#/lib/folderPick'
 
@@ -160,8 +161,7 @@ export function FolderPicker({
   // picks the folder before it.
   const listing = isPlaceholderData || error ? undefined : data
   const entries = error ? [] : (data?.entries ?? [])
-  const needle = filter.trim().toLowerCase()
-  const shown = needle ? entries.filter((e) => e.name.toLowerCase().includes(needle)) : entries
+  const shown = entries.filter((e) => hasWords(filter, e.name))
   const canChoose = !!listing && (mode === 'folder' || listing.isRepo)
   // The address field holds a path the human has not opened with Enter: Choose takes the folder on screen, so
   // it waits until the field's path is opened, and says why.

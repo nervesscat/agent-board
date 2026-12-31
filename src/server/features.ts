@@ -9,6 +9,7 @@ import {
   type FeedTab,
   type SendBackReason,
 } from '#/lib/constants'
+import { hasWords } from '#/lib/findText'
 import { hasGitSide } from '#/lib/kinds'
 import { judgedByStage } from '#/lib/lanes'
 import { AUTO_PHASE_RULE, autoPhaseOf } from '#/lib/autoPhases'
@@ -359,9 +360,9 @@ function inColumnOrder<T extends schema.Ticket>(rows: T[]): T[] {
 }
 
 /**
- * The tickets among `rows` that `q` is found in, as a literal piece of text in any casing: by name (its
- * number, `#12` or `12`, or in its title) first, then by content (its instructions, or the current text
- * of one of its own posts or of a reply under one), each group in the order `rows` had. A lane's
+ * The tickets among `rows` that `q` is found in: by name (its number, `#12` or `12`, or every word of `q` in its
+ * title, in any order) first, then by content, as a literal piece of text in any casing (its instructions, or the
+ * current text of one of its own posts or of a reply under one), each group in the order `rows` had. A lane's
  * thread is its own: it does not bring up its parent. Only the words around a hit leave the server.
  */
 function* searchTickets<T extends schema.Ticket>(rows: T[], q: string): Generator<void, (T & TicketHit)[]> {
@@ -370,7 +371,7 @@ function* searchTickets<T extends schema.Ticket>(rows: T[], q: string): Generato
   const hits = new Map<number, TicketHit>()
   for (const t of rows) {
     if (number !== undefined && t.id === Number(number)) hits.set(t.id, { match: 'id', snippet: null })
-    else if (t.title.toLowerCase().includes(needle)) hits.set(t.id, { match: 'title', snippet: null })
+    else if (hasWords(q, t.title)) hits.set(t.id, { match: 'title', snippet: null })
     else {
       const snippet = snippetOf(t.body, needle)
       if (snippet !== null) hits.set(t.id, { match: 'body', snippet })

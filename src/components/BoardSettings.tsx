@@ -25,6 +25,7 @@ import { LANGUAGES, LANGUAGE_ENGLISH_NAME, LANGUAGE_NAME, setLanguage, shared, t
 import { loadTranslation } from '#/i18n/locales'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { errorMessage, get, type Me, patch } from '#/lib/api'
+import { hasWords } from '#/lib/findText'
 import { useAnchor, useReveal } from '#/lib/reveal'
 import { THEMES, readTheme, setTheme, type Theme } from '#/lib/theme'
 import type { Settings } from '#/server/agents'
@@ -242,11 +243,7 @@ function LanguagePicker() {
   )
 }
 
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-
 /** Whether a language answers a search: by its own name, its English name or its code ("deutsch", "german", "de"). */
 export function languageMatches(code: Language, query: string): boolean {
-  const q = plain(query.trim())
-  if (!q) return true
-  return [LANGUAGE_NAME[code], LANGUAGE_ENGLISH_NAME[code], code].some((name) => plain(name).includes(q))
+  return hasWords(query, LANGUAGE_NAME[code], LANGUAGE_ENGLISH_NAME[code], code)
 }
