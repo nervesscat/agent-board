@@ -118,6 +118,23 @@ export function tagChoices(
   return out.sort((a, b) => weekOf(b) - weekOf(a) || byName(a.toLowerCase(), b.toLowerCase()))
 }
 
+/**
+ * Two changes of one list of tags, made at once: `theirs`, without the ones taken out of `from` in `mine`, and with the
+ * ones added there.
+ */
+export function joinSuggestions(
+  from: readonly string[],
+  mine: readonly string[],
+  theirs: readonly string[],
+): string[] {
+  const has = (list: readonly string[], tag: string) =>
+    list.some((other) => other.toLowerCase() === tag.toLowerCase())
+  return [
+    ...theirs.filter((tag) => has(mine, tag) || !has(from, tag)),
+    ...mine.filter((tag) => !has(from, tag) && !has(theirs, tag)),
+  ]
+}
+
 /** `suggestions` as kept: trimmed, whitespace runs made one space, blanks and repeats in any casing left out. */
 export function cleanSuggestions(suggestions: readonly string[]): string[] {
   const seen = new Set<string>()

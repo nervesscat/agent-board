@@ -61,6 +61,24 @@ test('the human edits the tag suggestions on the Settings page, and they persist
   await expect(unsaved).toHaveCount(0)
 })
 
+test('a tag someone else adds while the list is being edited is still there after Save', async ({
+  page,
+  project,
+  human,
+}) => {
+  const url = `/api/projects/${project.id}`
+  const saved = async () => (await ok<Project>(human.get(url))).tagSuggestions
+  await page.goto(`/projects/${project.id}/settings`)
+  const section = page.getByRole('region', { name: 'Tag suggestions' })
+  await section.getByRole('button', { name: 'Remove Bug' }).click()
+  await section.getByRole('textbox', { name: 'New tag' }).fill('Mine')
+  await ok(human.patch(url, { data: { tagSuggestions: [...(await saved()), 'Theirs'] } }))
+  await section.getByRole('button', { name: 'Save' }).click()
+  const both = [...DEFAULTS.filter((tag) => tag !== 'Bug'), 'Theirs', 'Mine']
+  await expect.poll(saved).toEqual(both)
+  await expect(section.getByRole('list', { name: 'Tag suggestions' }).getByRole('listitem')).toHaveText(both)
+})
+
 test('chips under the Tags field offer the suggestions and the tags in use, in the casing in use', async ({
   page,
   project,

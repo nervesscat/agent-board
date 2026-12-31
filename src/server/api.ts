@@ -624,7 +624,7 @@ const DefaultPhases = z.array(z.string().trim().min(1).max(500)).max(20).nullabl
 const LAYOUT_PASS_BUDGET_MS = 3_000
 
 api.patch('/api/projects/:id', async ({ request, params, actor }) => {
-  const { instructionsWas, ...body } = await readJson(
+  const { instructionsWas, tagSuggestionsWas, ...body } = await readJson(
     request,
     z.object({
       name: z.string().trim().min(1).max(100).optional(),
@@ -633,6 +633,8 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
       instructionsWas: z.string().optional(),
       defaultPhases: DefaultPhases.optional(),
       tagSuggestions: projects.TagSuggestions.optional(),
+      // The tags the page showed as it sent new ones: agents change them too.
+      tagSuggestionsWas: z.array(z.string()).optional(),
       stallMinutes: z.number().int().min(STALL_MINUTES.min).max(STALL_MINUTES.max).optional(),
       waitingLongDays: z.number().int().min(WAITING_LONG_DAYS.min).max(WAITING_LONG_DAYS.max).optional(),
       layout: projects.LayoutBody.optional(),
@@ -671,6 +673,12 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
   const projectId = id(params)
   if (body.instructions !== undefined)
     refuseUnseen(instructionsWas, projects.getProject(projectId).instructions, 'the instructions')
+  if (body.tagSuggestions !== undefined)
+    refuseUnseen(
+      tagSuggestionsWas?.join('\n'),
+      projects.getProject(projectId).tagSuggestions.join('\n'),
+      'the tag suggestions',
+    )
   const saved = projects.updateProject(projectId, body, actor, callerInfo(request))
   // A layout save reaches the alerts at once: a menu page it hides resolves its rows, and one it shows
   // again starts them as new, not at the evaluator's next run up to a minute later. Each check is

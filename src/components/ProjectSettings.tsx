@@ -20,13 +20,14 @@ import { KindPicker } from '#/components/KindPicker'
 import { ResetToDefault, toastSaved } from '#/components/ResetToDefault'
 import { SaveState } from '#/components/SaveState'
 import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
-import { errorMessage, patch } from '#/lib/api'
+import { errorMessage, get, patch } from '#/lib/api'
 import { STALL_MINUTES, WAITING_LONG_DAYS } from '#/lib/constants'
 import { defaultTagSuggestionsFor, leadKindOf } from '#/lib/kindWords'
 import { type Kind, principalOf } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
-import { DEFAULT_TAG_SUGGESTIONS, cleanSuggestions } from '#/lib/tags'
+import { wasChangedMeanwhile } from '#/lib/sharedText'
+import { DEFAULT_TAG_SUGGESTIONS, cleanSuggestions, joinSuggestions } from '#/lib/tags'
 import { addTasks } from '#/lib/tasks'
 import { useUnsaved } from '#/lib/unsaved'
 import { useEdited } from '#/lib/useEdited'
@@ -229,21 +230,43 @@ function TagSuggestions({
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const [items, setItems] = useEdited(saved)
+  // Agents change this list too (set_tag_suggestions): what they add or remove meanwhile stays, beside the edit.
+  const [items, setItems] = useEdited(saved, undefined, joinSuggestions)
   const [text, setText] = useState('')
   // What Save would store: the list with what is typed and not yet added, trimmed, repeats left out.
   const tags = cleanSuggestions(addTasks(items, text))
   const dirty = tags.join('\n') !== saved.join('\n')
   const save = useMutation({
     // `was`: the list a reset replaces, which its toast offers back.
-    mutationFn: ({ tagSuggestions }: { tagSuggestions: string[]; was?: string[] }) =>
-      patch<{ tagSuggestions: string[] }>(`/api/projects/${projectId}`, { tagSuggestions }),
+    mutationFn: async ({
+      tagSuggestions,
+      replace,
+    }: {
+      tagSuggestions: string[]
+      was?: string[]
+      replace?: boolean
+    }) => {
+      const send = (list: string[], tagSuggestionsWas?: string[]) =>
+        patch<{ tagSuggestions: string[] }>(`/api/projects/${projectId}`, {
+          tagSuggestions: list,
+          tagSuggestionsWas,
+        })
+      // A reset, and its undo, replace the list whatever it holds.
+      if (replace) return send(tagSuggestions)
+      try {
+        return await send(tagSuggestions, saved)
+      } catch (err) {
+        if (!wasChangedMeanwhile(err)) throw err
+        const now = (await get<{ tagSuggestions: string[] }>(`/api/projects/${projectId}`)).tagSuggestions
+        return send(joinSuggestions(saved, tagSuggestions, now), now)
+      }
+    },
     onSuccess: async (row, { was }) => {
       setItems(row.tagSuggestions)
       setText('')
       await qc.invalidateQueries({ queryKey: ['project', projectId] })
       const replaced = was && was.join('\n') !== row.tagSuggestions.join('\n')
-      toastSaved(t, replaced ? () => save.mutate({ tagSuggestions: was }) : undefined)
+      toastSaved(t, replaced ? () => save.mutate({ tagSuggestions: was, replace: true }) : undefined)
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -286,7 +309,7 @@ function TagSuggestions({
           <SaveState dirty={dirty} className="mr-auto" />
           <ResetToDefault
             disabled={save.isPending}
-            onClick={() => save.mutate({ tagSuggestions: defaults, was: saved })}
+            onClick={() => save.mutate({ tagSuggestions: defaults, was: saved, replace: true })}
           />
           <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
             {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
