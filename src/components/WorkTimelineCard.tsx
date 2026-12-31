@@ -160,6 +160,10 @@ const oldestFirst = (events: TicketEvent[]) =>
     .filter((e) => e.kind !== 'heartbeat')
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id - b.id)
 
+/** Who did it. A move is the board's own record, and says who made it apart: the same name Stage history shows. */
+export const actorOf = (e: Pick<TicketEvent, 'kind' | 'agent' | 'by' | 'movedBy'>) =>
+  e.kind === 'stage' && e.movedBy ? { agent: e.movedBy, by: e.movedBy } : { agent: e.agent, by: e.by }
+
 /**
  * The rows the story shows, oldest first. A wait's end is not a row of its own: its start carries both
  * ends and the duration (a wait still open runs to now on a live ticket).
@@ -181,7 +185,7 @@ function storyRows(
     if (e.kind === 'wait_end' && e.refId !== null && startIds.has(e.refId)) continue
     const text =
       e.kind === 'wait_start' ? waitRowText(e, endOf.get(e.id), ticketEnd, tr) : sentence(e, stageName, tr)
-    rows.push({ id: e.id, at: e.at, agent: e.agent, by: e.by, text })
+    rows.push({ id: e.id, at: e.at, ...actorOf(e), text })
   }
   return rows
 }

@@ -131,9 +131,9 @@ test("a worker's event under the name 'board' is a claim: no Board badge, and wh
   await expect(run.locator('[data-role="board"]')).toHaveCount(0)
   await expect(run.getByRole('listitem').filter({ hasText: 'started build' })).toHaveCount(1)
   await expect(run.locator('[data-role]:not([data-testid="event-by"] *)')).toHaveCount(0)
-  // The board's own event keeps its badge.
+  // What the board records of somebody else names them, with their badge.
   const created = list.getByRole('listitem').filter({ hasText: 'created in In progress' })
-  await expect(created.locator('[data-role="board"]').first()).toContainText(/^board\s*Board$/)
+  await expect(created.locator('[data-role="human"]').first()).toContainText(HUMAN)
   await expect(created.getByTestId('event-by')).toHaveCount(0)
 })
 

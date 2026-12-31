@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { TicketEvent } from '#/lib/api'
 
-import { groupRuns, sentence, waitRowText } from './WorkTimelineCard'
+import { actorOf, groupRuns, sentence, waitRowText } from './WorkTimelineCard'
 
 const at = (hhmm: string) => `2026-10-20T${hhmm}:00.000Z`
 const start = (more: Partial<TicketEvent> = {}) => ({ at: at('12:00'), reason: 'human', note: '', ...more })
@@ -34,6 +34,19 @@ describe('waitRowText', () => {
     )
     expect(row).toContain(': **Got** the [log](https://example.com)')
     expect(plainText(row)).toBe('waited for you · 5 min: Got the log')
+  })
+})
+
+describe('actorOf', () => {
+  const event = { agent: 'board', by: 'board', movedBy: '' }
+
+  it('names who moved the ticket, not the board that recorded it', () => {
+    expect(actorOf({ ...event, kind: 'stage', movedBy: 'ana' })).toEqual({ agent: 'ana', by: 'ana' })
+  })
+
+  it('names the board where it recorded no mover, and on what is no move', () => {
+    expect(actorOf({ ...event, kind: 'stage' })).toEqual({ agent: 'board', by: 'board' })
+    expect(actorOf({ ...event, kind: 'push' })).toEqual({ agent: 'board', by: 'board' })
   })
 })
 
