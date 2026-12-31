@@ -5,6 +5,8 @@ import { translationOf } from '#/i18n/locales'
 import { MARK_VIEW_BOX, PAGE_MARK_LARGE } from '#/lib/brandMark'
 import { LOOK_KEY, PLAIN, TOY } from '#/lib/look'
 // In the page itself: before sign-in no file of the app is served.
+import textFont from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?inline'
+import buttonFont from '#/themes/toy/fonts/gabarito-latin-wght-normal.woff2?inline'
 import titleFont from '#/themes/toy/fonts/gasoek-one-latin-400-normal.woff2?inline'
 import { callerOf, onThisMachine, redirectTo } from './auth'
 import { boardLook } from './boardLook'
@@ -78,14 +80,22 @@ export function safeNext(raw: string | null): string {
   return `${url.pathname}${url.search}${url.hash}`
 }
 
+/** What the fonts below draw: a letter outside it takes the system's font. */
+const LATIN = 'U+0000-00FF, U+0131, U+0152-0153, U+2000-206F'
+
+// The app's own fonts, so the first page of the board looks like the ones after it.
 const STYLE = `
+@font-face { font-family: 'Geist Variable'; font-weight: 100 900; src: url(${textFont}) format('woff2');
+  unicode-range: ${LATIN}; }
 :root { color-scheme: light dark; --bg: #fafafa; --fg: #18181b; --muted: #71717a; --card: #fff;
   --border: #e4e4e7; --primary: #18181b; --on-primary: #fafafa; --error: #b91c1c; }
 @media (prefers-color-scheme: dark) { :root { --bg: #09090b; --fg: #fafafa; --muted: #a1a1aa;
   --card: #18181b; --border: #27272a; --primary: #fafafa; --on-primary: #18181b; --error: #f87171; } }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 16px;
-  background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  background: var(--bg); color: var(--fg); font: 15px/1.5 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+/* Letters these fonts lack: a word would mix two fonts. */
+body:is(:lang(vi), :lang(pl), :lang(tr)) { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
 main { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--border);
   border-radius: 12px; padding: 24px; }
 h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.02em; }
@@ -109,7 +119,9 @@ main > img { display: block; margin: 0 0 12px; }
  */
 const TOY_STYLE = `
 @font-face { font-family: 'Gasoek One'; font-weight: 400 900; src: url(${titleFont}) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F; }
+  unicode-range: ${LATIN}; }
+@font-face { font-family: 'Gabarito Variable'; font-weight: 400 900; src: url(${buttonFont}) format('woff2');
+  unicode-range: ${LATIN}; }
 [data-toy] { --bg: #f6a6b8; --fg: #0b2b22; --muted: #4f635c; --card: #fff; --border: #c6d1cc;
   --primary: #0b2b22; --on-primary: #fff7f0; --side: #03110d; --error: #c4260d; --ring: #2b4bdb;
   --ply: #ecc995; --ply-dark: #c08d52;
@@ -127,7 +139,8 @@ const TOY_STYLE = `
   font-size: 24px; line-height: 1.2; letter-spacing: 0; }
 [data-toy]:is(:lang(vi), :lang(pl), :lang(tr)) h1 { font-family: system-ui, sans-serif; }
 [data-toy] input, [data-toy] button { border-radius: 10px; }
-[data-toy] button { box-shadow: 0 4px 0 var(--side); }
+[data-toy] button { box-shadow: 0 4px 0 var(--side); font-family: 'Gabarito Variable', 'Geist Variable', system-ui, sans-serif; }
+[data-toy]:is(:lang(vi), :lang(pl), :lang(tr)) button { font-family: system-ui, sans-serif; }
 [data-toy] button:active:not(:disabled) { translate: 0 3px; box-shadow: 0 1px 0 var(--side); }
 [data-toy] :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 `
