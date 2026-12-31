@@ -1378,14 +1378,13 @@
   "runsCard": {
     "step": {
       "install": "의존성 설치 중",
-      "build": "빌드 중",
-      "copy": "실제 데이터 복사 중",
-      "server": "시작 중"
+      "copy": "실제 데이터 복사 중"
     },
     "status": {
       "stopped": "중지됨",
       "building": "빌드 중",
       "buildingStep": "빌드 중 · {{step}}",
+      "starting": "시작 중",
       "running": "실행 중",
       "failed": "실패"
     },
@@ -1427,12 +1426,6 @@
     "noWorktreeTip": "이 티켓의 워크트리(코드 사본)를 추가한 에이전트가 없어요."
   },
   "previews": {
-    "step": {
-      "install": "의존성 설치 중",
-      "build": "빌드 중",
-      "copy": "실제 데이터 복사 중",
-      "server": "서버 시작 중"
-    },
     "group": {
       "running": "실행 중",
       "stopped": "실행 중 아님"
@@ -1459,10 +1452,6 @@
     "notChecked": "확인 안 함",
     "checking": "확인 중…",
     "checkingTitle": "응답하는지 확인 중",
-    "fullLog": "전체 로그",
-    "log": "로그",
-    "building": "빌드 중…",
-    "buildingStep": "빌드 중… {{step}}",
     "failed": "실패: {{reason}}",
     "stoppedReason": "중지됨: {{reason}}",
     "stopAllRuns": "모두 중지"

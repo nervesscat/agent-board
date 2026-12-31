@@ -1421,14 +1421,13 @@
   "runsCard": {
     "step": {
       "install": "डिपेंडेंसी इंस्टॉल हो रही हैं",
-      "build": "बन रहा है",
-      "copy": "लाइव डेटा कॉपी हो रहा है",
-      "server": "शुरू हो रहा है"
+      "copy": "लाइव डेटा कॉपी हो रहा है"
     },
     "status": {
       "stopped": "रुका",
       "building": "बन रहा",
       "buildingStep": "बन रहा · {{step}}",
+      "starting": "शुरू हो रहा है",
       "running": "चल रहा",
       "failed": "विफल"
     },
@@ -1471,12 +1470,6 @@
     "noWorktreeTip": "किसी एजेंट ने इस ticket का worktree (कोड की अपनी कॉपी) नहीं जोड़ा है।"
   },
   "previews": {
-    "step": {
-      "install": "डिपेंडेंसी इंस्टॉल हो रही हैं",
-      "build": "बन रहा है",
-      "copy": "लाइव डेटा कॉपी हो रहा है",
-      "server": "सर्वर शुरू हो रहा है"
-    },
     "group": {
       "running": "चल रहे",
       "stopped": "नहीं चल रहे"
@@ -1505,10 +1498,6 @@
     "notChecked": "जाँचा नहीं गया",
     "checking": "जाँच हो रही है…",
     "checkingTitle": "जाँच रहे हैं कि जवाब देता है या नहीं",
-    "fullLog": "पूरा लॉग",
-    "log": "लॉग",
-    "building": "बन रहा है…",
-    "buildingStep": "बन रहा है… {{step}}",
     "failed": "विफल: {{reason}}",
     "stoppedReason": "रुका: {{reason}}",
     "stopAllRuns": "सब रोकें"

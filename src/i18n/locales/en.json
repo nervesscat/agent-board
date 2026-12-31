@@ -1421,14 +1421,13 @@
   "runsCard": {
     "step": {
       "install": "installing dependencies",
-      "build": "building",
-      "copy": "copying the live data",
-      "server": "starting"
+      "copy": "copying the live data"
     },
     "status": {
       "stopped": "Stopped",
       "building": "Building",
       "buildingStep": "Building · {{step}}",
+      "starting": "Starting",
       "running": "Running",
       "failed": "Failed"
     },
@@ -1471,12 +1470,6 @@
     "noWorktreeTip": "No agent has added a worktree, its copy of the code, to this ticket."
   },
   "previews": {
-    "step": {
-      "install": "installing dependencies",
-      "build": "building",
-      "copy": "copying the live data",
-      "server": "starting the server"
-    },
     "group": {
       "running": "Running",
       "stopped": "Not running"
@@ -1505,10 +1498,6 @@
     "notChecked": "Not checked",
     "checking": "Checking…",
     "checkingTitle": "Checking whether it answers",
-    "fullLog": "full log",
-    "log": "log",
-    "building": "Building…",
-    "buildingStep": "Building… {{step}}",
     "failed": "Failed: {{reason}}",
     "stoppedReason": "Stopped: {{reason}}",
     "stopAllRuns": "Stop all"

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { shared } from '#/i18n'
-import { failedReason, stoppedLine, worktreeProblem } from './runReason'
+import { buildingWords, failedReason, stoppedLine, worktreeProblem } from './runReason'
 
 afterEach(async () => {
   await shared.changeLanguage('en')
@@ -34,4 +34,13 @@ describe('worktreeProblem', () => {
     expect(worktreeProblem('the workspace has no local path', t)).toBeNull()
     expect(worktreeProblem(null, t)).toBeNull()
   })
+})
+
+it('says what a run on its way does, each thing once', () => {
+  const t = shared.t
+  expect(buildingWords(null, t)).toBe('Building')
+  expect(buildingWords('install', t)).toBe('Building · installing dependencies')
+  expect(buildingWords('build', t)).toBe('Building')
+  expect(buildingWords('copy', t)).toBe('Building · copying the live data')
+  expect(buildingWords('server', t)).toBe('Starting')
 })

@@ -1421,14 +1421,13 @@
   "runsCard": {
     "step": {
       "install": "installation des dépendances",
-      "build": "compilation",
-      "copy": "copie des données réelles",
-      "server": "démarrage"
+      "copy": "copie des données réelles"
     },
     "status": {
       "stopped": "Arrêtée",
       "building": "Compilation",
       "buildingStep": "Compilation · {{step}}",
+      "starting": "Démarrage",
       "running": "En cours",
       "failed": "Échec"
     },
@@ -1471,12 +1470,6 @@
     "noWorktreeTip": "Aucun agent n’a ajouté de worktree, sa copie du code, pour ce ticket."
   },
   "previews": {
-    "step": {
-      "install": "installation des dépendances",
-      "build": "compilation",
-      "copy": "copie des données réelles",
-      "server": "démarrage du serveur"
-    },
     "group": {
       "running": "En cours",
       "stopped": "À l’arrêt"
@@ -1505,10 +1498,6 @@
     "notChecked": "Non vérifiée",
     "checking": "Vérification…",
     "checkingTitle": "Vérification de sa réponse",
-    "fullLog": "journal complet",
-    "log": "journal",
-    "building": "Compilation…",
-    "buildingStep": "Compilation… {{step}}",
     "failed": "Échec : {{reason}}",
     "stoppedReason": "Arrêtée : {{reason}}",
     "stopAllRuns": "Tout arrêter"

@@ -1421,14 +1421,13 @@
   "runsCard": {
     "step": {
       "install": "dependencies इन्स्टॉल होत आहेत",
-      "build": "बिल्ड होत आहे",
-      "copy": "लाइव्ह डेटा कॉपी होत आहे",
-      "server": "सुरू होत आहे"
+      "copy": "लाइव्ह डेटा कॉपी होत आहे"
     },
     "status": {
       "stopped": "थांबले",
       "building": "बिल्ड होत आहे",
       "buildingStep": "बिल्ड · {{step}}",
+      "starting": "सुरू होत आहे",
       "running": "चालू",
       "failed": "अयशस्वी"
     },
@@ -1471,12 +1470,6 @@
     "noWorktreeTip": "कोणत्याही एजंटने या ticket साठी worktree (कोडची स्वतःची प्रत) जोडलेली नाही."
   },
   "previews": {
-    "step": {
-      "install": "dependencies इन्स्टॉल होत आहेत",
-      "build": "बिल्ड होत आहे",
-      "copy": "लाइव्ह डेटा कॉपी होत आहे",
-      "server": "सर्व्हर सुरू होत आहे"
-    },
     "group": {
       "running": "चालू",
       "stopped": "चालू नाही"
@@ -1505,10 +1498,6 @@
     "notChecked": "तपासले नाही",
     "checking": "तपासत आहे…",
     "checkingTitle": "उत्तर देतो का ते तपासत आहे",
-    "fullLog": "पूर्ण लॉग",
-    "log": "लॉग",
-    "building": "बिल्ड होत आहे…",
-    "buildingStep": "बिल्ड होत आहे… {{step}}",
     "failed": "अयशस्वी: {{reason}}",
     "stoppedReason": "थांबले: {{reason}}",
     "stopAllRuns": "सर्व थांबवा"

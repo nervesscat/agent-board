@@ -291,7 +291,7 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
       )
       await row.getByRole('button', { name: 'Start', exact: true }).click()
       const building = running.getByRole('listitem').filter({ hasText: 'Run it from here' })
-      await expect(building).toContainText('Building…')
+      await expect(building).toContainText('Building')
       await expect(building).toContainText('building')
       await expect(building.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0)
       await expect(row).toHaveCount(0)
@@ -312,7 +312,7 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
           return m && m.startedAt !== first.startedAt && m.status === 'building'
         })
         .toBe(true)
-      await expect(building).toContainText('Building…')
+      await expect(building).toContainText('Building')
 
       // Stop: back with the rest, with who stopped it, and Start offered again.
       await building.getByRole('button', { name: 'Stop' }).click()
@@ -422,7 +422,7 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
         .filter({ hasText: 'One too many' })
       await row.getByRole('button', { name: 'Start', exact: true }).click()
       await expect(toast(page, 'at most 1')).toBeVisible()
-      await expect(row).not.toContainText('Building…')
+      await expect(row).not.toContainText('Building')
       const managed = await ok<{ managed: ManagedPreview | null }>(
         human.get(`/api/workspaces/${b.id}/preview`),
       )

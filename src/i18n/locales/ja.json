@@ -1378,14 +1378,13 @@
   "runsCard": {
     "step": {
       "install": "依存関係をインストール中",
-      "build": "ビルド中",
-      "copy": "稼働中のデータをコピー中",
-      "server": "起動中"
+      "copy": "稼働中のデータをコピー中"
     },
     "status": {
       "stopped": "停止中",
       "building": "ビルド中",
       "buildingStep": "ビルド中 · {{step}}",
+      "starting": "開始中",
       "running": "実行中",
       "failed": "失敗"
     },
@@ -1427,12 +1426,6 @@
     "noWorktreeTip": "このチケットのワークツリー（コードの作業用コピー）を追加したエージェントがいません。"
   },
   "previews": {
-    "step": {
-      "install": "依存関係をインストール中",
-      "build": "ビルド中",
-      "copy": "稼働中のデータをコピー中",
-      "server": "サーバーを起動中"
-    },
     "group": {
       "running": "実行中",
       "stopped": "停止中"
@@ -1459,10 +1452,6 @@
     "notChecked": "未確認",
     "checking": "確認中…",
     "checkingTitle": "応答するか確認しています",
-    "fullLog": "全ログ",
-    "log": "ログ",
-    "building": "ビルド中…",
-    "buildingStep": "ビルド中… {{step}}",
     "failed": "失敗: {{reason}}",
     "stoppedReason": "停止: {{reason}}",
     "stopAllRuns": "すべて停止"

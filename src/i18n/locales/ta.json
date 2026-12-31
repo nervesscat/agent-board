@@ -1421,14 +1421,13 @@
   "runsCard": {
     "step": {
       "install": "சார்புகளை நிறுவுகிறது",
-      "build": "build ஆகிறது",
-      "copy": "நேரடி தரவை நகலெடுக்கிறது",
-      "server": "தொடங்குகிறது"
+      "copy": "நேரடி தரவை நகலெடுக்கிறது"
     },
     "status": {
       "stopped": "நிறுத்தப்பட்டது",
       "building": "build ஆகிறது",
       "buildingStep": "build ஆகிறது · {{step}}",
+      "starting": "தொடங்குகிறது",
       "running": "இயங்குகிறது",
       "failed": "தோல்வி"
     },
@@ -1471,12 +1470,6 @@
     "noWorktreeTip": "இந்த ticket-க்கு எந்த ஏஜென்ட்டும் worktree (குறியீட்டின் தன் நகல்) சேர்க்கவில்லை."
   },
   "previews": {
-    "step": {
-      "install": "சார்புகளை நிறுவுகிறது",
-      "build": "build ஆகிறது",
-      "copy": "நேரடி தரவை நகலெடுக்கிறது",
-      "server": "சேவையகத்தைத் தொடங்குகிறது"
-    },
     "group": {
       "running": "இயங்குபவை",
       "stopped": "இயங்காதவை"
@@ -1505,10 +1498,6 @@
     "notChecked": "சரிபார்க்கவில்லை",
     "checking": "சரிபார்க்கிறது…",
     "checkingTitle": "பதிலளிக்கிறதா எனச் சரிபார்க்கிறது",
-    "fullLog": "முழு log",
-    "log": "log",
-    "building": "build ஆகிறது…",
-    "buildingStep": "build ஆகிறது… {{step}}",
     "failed": "தோல்வி: {{reason}}",
     "stoppedReason": "நிறுத்தப்பட்டது: {{reason}}",
     "stopAllRuns": "அனைத்தையும் நிறுத்து"

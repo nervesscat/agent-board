@@ -1378,14 +1378,13 @@
   "runsCard": {
     "step": {
       "install": "đang cài phụ thuộc",
-      "build": "đang build",
-      "copy": "đang sao chép dữ liệu thật",
-      "server": "đang khởi động"
+      "copy": "đang sao chép dữ liệu thật"
     },
     "status": {
       "stopped": "Đã dừng",
       "building": "Đang build",
       "buildingStep": "Đang build · {{step}}",
+      "starting": "Đang khởi động",
       "running": "Đang chạy",
       "failed": "Thất bại"
     },
@@ -1427,12 +1426,6 @@
     "noWorktreeTip": "Chưa agent nào thêm worktree, bản sao mã của nó, cho ticket này."
   },
   "previews": {
-    "step": {
-      "install": "đang cài phụ thuộc",
-      "build": "đang build",
-      "copy": "đang sao chép dữ liệu thật",
-      "server": "đang khởi động máy chủ"
-    },
     "group": {
       "running": "Đang chạy",
       "stopped": "Không chạy"
@@ -1459,10 +1452,6 @@
     "notChecked": "Chưa kiểm tra",
     "checking": "Đang kiểm tra…",
     "checkingTitle": "Đang kiểm tra xem nó có trả lời không",
-    "fullLog": "log đầy đủ",
-    "log": "log",
-    "building": "Đang build…",
-    "buildingStep": "Đang build… {{step}}",
     "failed": "Thất bại: {{reason}}",
     "stoppedReason": "Đã dừng: {{reason}}",
     "stopAllRuns": "Dừng tất cả"

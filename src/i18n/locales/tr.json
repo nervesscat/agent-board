@@ -1421,14 +1421,13 @@
   "runsCard": {
     "step": {
       "install": "bağımlılıklar kuruluyor",
-      "build": "derleniyor",
-      "copy": "canlı veri kopyalanıyor",
-      "server": "başlatılıyor"
+      "copy": "canlı veri kopyalanıyor"
     },
     "status": {
       "stopped": "Durdu",
       "building": "Derleniyor",
       "buildingStep": "Derleniyor · {{step}}",
+      "starting": "Başlıyor",
       "running": "Çalışıyor",
       "failed": "Başarısız"
     },
@@ -1471,12 +1470,6 @@
     "noWorktreeTip": "Hiçbir ajan bu ticket için bir worktree, yani kodun kendi kopyasını eklemedi."
   },
   "previews": {
-    "step": {
-      "install": "bağımlılıklar kuruluyor",
-      "build": "derleniyor",
-      "copy": "canlı veri kopyalanıyor",
-      "server": "sunucu başlatılıyor"
-    },
     "group": {
       "running": "Çalışıyor",
       "stopped": "Çalışmıyor"
@@ -1505,10 +1498,6 @@
     "notChecked": "Denetlenmedi",
     "checking": "Denetleniyor…",
     "checkingTitle": "Yanıt verip vermediği denetleniyor",
-    "fullLog": "tam günlük",
-    "log": "günlük",
-    "building": "Derleniyor…",
-    "buildingStep": "Derleniyor… {{step}}",
     "failed": "Başarısız: {{reason}}",
     "stoppedReason": "Durduruldu: {{reason}}",
     "stopAllRuns": "Tümünü durdur"

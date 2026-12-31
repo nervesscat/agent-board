@@ -1421,14 +1421,13 @@
   "runsCard": {
     "step": {
       "install": "instalando dependencias",
-      "build": "compilando",
-      "copy": "copiando los datos en vivo",
-      "server": "arrancando"
+      "copy": "copiando los datos en vivo"
     },
     "status": {
       "stopped": "Detenido",
       "building": "Compilando",
       "buildingStep": "Compilando · {{step}}",
+      "starting": "Arrancando",
       "running": "En ejecución",
       "failed": "Falló"
     },
@@ -1471,12 +1470,6 @@
     "noWorktreeTip": "Ningún agente ha añadido un worktree, su copia del código, para este ticket."
   },
   "previews": {
-    "step": {
-      "install": "instalando dependencias",
-      "build": "compilando",
-      "copy": "copiando los datos en vivo",
-      "server": "arrancando el servidor"
-    },
     "group": {
       "running": "En ejecución",
       "stopped": "Sin ejecutar"
@@ -1505,10 +1498,6 @@
     "notChecked": "Sin comprobar",
     "checking": "Comprobando…",
     "checkingTitle": "Comprobando si responde",
-    "fullLog": "log completo",
-    "log": "log",
-    "building": "Compilando…",
-    "buildingStep": "Compilando… {{step}}",
     "failed": "Falló: {{reason}}",
     "stoppedReason": "Detenido: {{reason}}",
     "stopAllRuns": "Detener todos"

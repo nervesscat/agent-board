@@ -1421,14 +1421,13 @@
   "runsCard": {
     "step": {
       "install": "installiere Abhängigkeiten",
-      "build": "baue",
-      "copy": "kopiere die Live-Daten",
-      "server": "starte"
+      "copy": "kopiere die Live-Daten"
     },
     "status": {
       "stopped": "Gestoppt",
       "building": "Baut",
       "buildingStep": "Baut · {{step}}",
+      "starting": "Startet",
       "running": "Läuft",
       "failed": "Fehlgeschlagen"
     },
@@ -1471,12 +1470,6 @@
     "noWorktreeTip": "Kein Agent hat für dieses Ticket einen Worktree angelegt, seine Kopie des Codes."
   },
   "previews": {
-    "step": {
-      "install": "installiere Abhängigkeiten",
-      "build": "baue",
-      "copy": "kopiere die Live-Daten",
-      "server": "starte den Server"
-    },
     "group": {
       "running": "Läuft",
       "stopped": "Läuft nicht"
@@ -1505,10 +1498,6 @@
     "notChecked": "Nicht geprüft",
     "checking": "Prüfe…",
     "checkingTitle": "Prüfe, ob sie antwortet",
-    "fullLog": "ganzes Log",
-    "log": "Log",
-    "building": "Baut…",
-    "buildingStep": "Baut… {{step}}",
     "failed": "Fehlgeschlagen: {{reason}}",
     "stoppedReason": "Gestoppt: {{reason}}",
     "stopAllRuns": "Alle stoppen"

@@ -1421,14 +1421,13 @@
   "runsCard": {
     "step": {
       "install": "ডিপেন্ডেন্সি ইনস্টল হচ্ছে",
-      "build": "বিল্ড হচ্ছে",
-      "copy": "লাইভ ডেটা কপি হচ্ছে",
-      "server": "চালু হচ্ছে"
+      "copy": "লাইভ ডেটা কপি হচ্ছে"
     },
     "status": {
       "stopped": "বন্ধ",
       "building": "বিল্ড হচ্ছে",
       "buildingStep": "বিল্ড হচ্ছে · {{step}}",
+      "starting": "শুরু হচ্ছে",
       "running": "চলছে",
       "failed": "ব্যর্থ"
     },
@@ -1471,12 +1470,6 @@
     "noWorktreeTip": "কোনো এজেন্ট এই ticket-এ worktree (কোডের নিজের কপি) যোগ করেনি।"
   },
   "previews": {
-    "step": {
-      "install": "ডিপেন্ডেন্সি ইনস্টল হচ্ছে",
-      "build": "বিল্ড হচ্ছে",
-      "copy": "লাইভ ডেটা কপি হচ্ছে",
-      "server": "সার্ভার চালু হচ্ছে"
-    },
     "group": {
       "running": "চলছে",
       "stopped": "চলছে না"
@@ -1505,10 +1498,6 @@
     "notChecked": "পরীক্ষা হয়নি",
     "checking": "দেখা হচ্ছে…",
     "checkingTitle": "সাড়া দেয় কি না পরীক্ষা হচ্ছে",
-    "fullLog": "পূর্ণ লগ",
-    "log": "লগ",
-    "building": "বিল্ড হচ্ছে…",
-    "buildingStep": "বিল্ড হচ্ছে… {{step}}",
     "failed": "ব্যর্থ: {{reason}}",
     "stoppedReason": "বন্ধ: {{reason}}",
     "stopAllRuns": "সব বন্ধ করুন"

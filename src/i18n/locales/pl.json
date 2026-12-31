@@ -1507,14 +1507,13 @@
   "runsCard": {
     "step": {
       "install": "instalacja zależności",
-      "build": "budowanie",
-      "copy": "kopiowanie danych tablicy",
-      "server": "uruchamianie"
+      "copy": "kopiowanie danych tablicy"
     },
     "status": {
       "stopped": "Zatrzymane",
       "building": "Budowanie",
       "buildingStep": "Budowanie · {{step}}",
+      "starting": "Uruchamianie",
       "running": "Działa",
       "failed": "Niepowodzenie"
     },
@@ -1559,12 +1558,6 @@
     "noWorktreeTip": "Żaden agent nie dodał worktree, swojej kopii kodu, dla tego zgłoszenia."
   },
   "previews": {
-    "step": {
-      "install": "instalacja zależności",
-      "build": "budowanie",
-      "copy": "kopiowanie danych tablicy",
-      "server": "uruchamianie serwera"
-    },
     "group": {
       "running": "Działają",
       "stopped": "Nie działają"
@@ -1593,10 +1586,6 @@
     "notChecked": "Niesprawdzony",
     "checking": "Sprawdzanie…",
     "checkingTitle": "Sprawdzanie, czy odpowiada",
-    "fullLog": "pełny log",
-    "log": "log",
-    "building": "Budowanie…",
-    "buildingStep": "Budowanie… {{step}}",
     "failed": "Niepowodzenie: {{reason}}",
     "stoppedReason": "Zatrzymano: {{reason}}",
     "stopAllRuns": "Zatrzymaj wszystkie",

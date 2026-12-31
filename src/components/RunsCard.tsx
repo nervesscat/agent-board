@@ -36,7 +36,7 @@ import { clockOn } from '#/lib/format'
 import { previewOpenLinks } from '#/lib/previewLinks'
 import { previewBrowserUrl, previewTab } from '#/lib/previewWindow'
 import { projectTabSearch } from '#/lib/settingsTabs'
-import { failedReason, stoppedLine, worktreeProblem } from '#/lib/runReason'
+import { buildingWords, failedReason, stoppedLine, worktreeProblem } from '#/lib/runReason'
 import { cn } from '#/lib/utils'
 import type { TFunction } from 'i18next'
 
@@ -52,21 +52,12 @@ import type { TFunction } from 'i18next'
 const ACTIVE = new Set(['building', 'starting', 'running'])
 export const runActive = (s: RunState | null | undefined) => !!s && ACTIVE.has(s.status)
 
-const STEP = {
-  install: 'runsCard.step.install',
-  build: 'runsCard.step.build',
-  copy: 'runsCard.step.copy',
-  server: 'runsCard.step.server',
-} as const satisfies Record<NonNullable<RunState['step']>, string>
-
 /** A run's state in a few words: stopped, building with its step, running, failed. */
 function statusOf(s: RunState | null, t: TFunction): { label: string; className: string } {
   if (!s) return { label: t('runsCard.status.stopped'), className: 'bg-muted text-muted-foreground' }
   if (s.status === 'building' || s.status === 'starting')
     return {
-      label: s.step
-        ? t('runsCard.status.buildingStep', { step: t(STEP[s.step]) })
-        : t('runsCard.status.building'),
+      label: buildingWords(s.step, t),
       className: 'bg-sky-500/15 text-sky-700 dark:text-sky-400',
     }
   if (s.status === 'running')

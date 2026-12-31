@@ -1507,14 +1507,13 @@
   "runsCard": {
     "step": {
       "install": "встановлення залежностей",
-      "build": "збірка",
-      "copy": "копіювання робочих даних",
-      "server": "запуск"
+      "copy": "копіювання робочих даних"
     },
     "status": {
       "stopped": "Зупинено",
       "building": "Збірка",
       "buildingStep": "Збірка · {{step}}",
+      "starting": "Запускається",
       "running": "Працює",
       "failed": "Помилка"
     },
@@ -1559,12 +1558,6 @@
     "noWorktreeTip": "Жоден агент не додав worktree, свою копію коду, для цього тікета."
   },
   "previews": {
-    "step": {
-      "install": "встановлення залежностей",
-      "build": "збірка",
-      "copy": "копіювання робочих даних",
-      "server": "запуск сервера"
-    },
     "group": {
       "running": "Працюють",
       "stopped": "Не працюють"
@@ -1593,10 +1586,6 @@
     "notChecked": "Не перевірено",
     "checking": "Перевірка…",
     "checkingTitle": "Перевіряємо, чи відповідає",
-    "fullLog": "повний журнал",
-    "log": "журнал",
-    "building": "Збірка…",
-    "buildingStep": "Збірка… {{step}}",
     "failed": "Помилка: {{reason}}",
     "stoppedReason": "Зупинено: {{reason}}",
     "stopAllRuns": "Зупинити все",

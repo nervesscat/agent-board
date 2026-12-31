@@ -1378,14 +1378,13 @@
   "runsCard": {
     "step": {
       "install": "正在安装依赖",
-      "build": "构建中",
-      "copy": "正在复制正式数据",
-      "server": "启动中"
+      "copy": "正在复制正式数据"
     },
     "status": {
       "stopped": "已停止",
       "building": "构建中",
       "buildingStep": "构建中 · {{step}}",
+      "starting": "启动中",
       "running": "运行中",
       "failed": "失败"
     },
@@ -1427,12 +1426,6 @@
     "noWorktreeTip": "还没有智能体为此 ticket 添加 worktree（它自己的代码副本）。"
   },
   "previews": {
-    "step": {
-      "install": "正在安装依赖",
-      "build": "构建中",
-      "copy": "正在复制正式数据",
-      "server": "正在启动服务器"
-    },
     "group": {
       "running": "运行中",
       "stopped": "未运行"
@@ -1459,10 +1452,6 @@
     "notChecked": "未检查",
     "checking": "检查中…",
     "checkingTitle": "正在检查是否有响应",
-    "fullLog": "完整日志",
-    "log": "日志",
-    "building": "构建中…",
-    "buildingStep": "构建中… {{step}}",
     "failed": "失败：{{reason}}",
     "stoppedReason": "已停止：{{reason}}",
     "stopAllRuns": "全部停止"

@@ -22,7 +22,7 @@ import {
 import { PREVIEW_LIMIT } from '#/lib/constants'
 import { clock, clockOn, sinceClock } from '#/lib/format'
 import { previewBrowserUrl, previewTab } from '#/lib/previewWindow'
-import { failedReason, stoppedLine } from '#/lib/runReason'
+import { buildingWords, failedReason, stoppedLine } from '#/lib/runReason'
 import { useUnsaved } from '#/lib/unsaved'
 import { cn } from '#/lib/utils'
 import type { Settings } from '#/server/agents'
@@ -83,13 +83,6 @@ export function RunAction({
     </Tip>
   )
 }
-
-const STEP_LABEL = {
-  install: 'previews.step.install',
-  build: 'previews.step.build',
-  copy: 'previews.step.copy',
-  server: 'previews.step.server',
-} as const satisfies Record<NonNullable<ManagedPreview['step']>, string>
 
 /**
  * Open a preview inside CrossBoard (the embedded window, PreviewWindow.tsx), Open in browser for a tab,
@@ -326,11 +319,11 @@ export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId
     return (
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Loader2 className="size-3 animate-spin" />
-        {m.step ? t('previews.buildingStep', { step: t(STEP_LABEL[m.step]) }) : t('previews.building')} ·{' '}
+        {buildingWords(m.step, t)} ·{' '}
         <PreviewLog
           workspaceId={workspaceId}
           name={m.step === 'server' ? 'server' : 'build'}
-          label={t('previews.log')}
+          label={t(m.step === 'server' ? 'runsCard.runLog' : 'runsCard.buildLog')}
         />
       </div>
     )
@@ -342,7 +335,12 @@ export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId
           {m.tailLog && (
             <>
               {' '}
-              · <PreviewLog workspaceId={workspaceId} name={m.tailLog} label={t('previews.fullLog')} />
+              ·{' '}
+              <PreviewLog
+                workspaceId={workspaceId}
+                name={m.tailLog}
+                label={t(m.tailLog === 'server' ? 'runsCard.runLog' : 'runsCard.buildLog')}
+              />
             </>
           )}
         </div>

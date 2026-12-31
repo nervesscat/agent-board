@@ -1378,14 +1378,13 @@
   "runsCard": {
     "step": {
       "install": "memasang dependensi",
-      "build": "membangun",
-      "copy": "menyalin data utama",
-      "server": "memulai"
+      "copy": "menyalin data utama"
     },
     "status": {
       "stopped": "Berhenti",
       "building": "Membangun",
       "buildingStep": "Membangun · {{step}}",
+      "starting": "Memulai",
       "running": "Berjalan",
       "failed": "Gagal"
     },
@@ -1427,12 +1426,6 @@
     "noWorktreeTip": "Belum ada agen yang menambahkan worktree, salinan kodenya, untuk tiket ini."
   },
   "previews": {
-    "step": {
-      "install": "memasang dependensi",
-      "build": "membangun",
-      "copy": "menyalin data utama",
-      "server": "memulai server"
-    },
     "group": {
       "running": "Berjalan",
       "stopped": "Tidak berjalan"
@@ -1459,10 +1452,6 @@
     "notChecked": "Belum diperiksa",
     "checking": "Memeriksa…",
     "checkingTitle": "Memeriksa apakah menjawab",
-    "fullLog": "log lengkap",
-    "log": "log",
-    "building": "Membangun…",
-    "buildingStep": "Membangun… {{step}}",
     "failed": "Gagal: {{reason}}",
     "stoppedReason": "Dihentikan: {{reason}}",
     "stopAllRuns": "Hentikan semua"
