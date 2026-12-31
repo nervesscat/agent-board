@@ -62,8 +62,8 @@ export function agoLong(iso: string): string {
   return dateText(iso, { dateStyle: 'medium' })
 }
 
-/** The time of a moment, as `stamp` writes it: 3:06 PM, or 15:06. */
-export const clock = (iso: string) => dateText(iso, { timeStyle: 'short' })
+/** The time of a moment, as `stamp` writes it: 3:06 PM, or 15:06; in this device's zone, or the one named. */
+export const clock = (iso: string, timeZone?: string) => dateText(iso, { timeStyle: 'short', timeZone })
 
 /** Whether the language's own times start with a zero (03:06), so a time beside a day does too. */
 const hourDigits = () => (clock('2000-01-01T03:06:00').startsWith('0') ? '2-digit' : 'numeric')

@@ -942,7 +942,9 @@
     "previousDay": "Día anterior",
     "nextDay": "Día siguiente",
     "opening": "Abriendo Diario…",
-    "loadError": "No se pudo cargar este día: {{error}}"
+    "loadError": "No se pudo cargar este día: {{error}}",
+    "boardTime": "Hora del tablero {{time}}",
+    "boardTimeTip": "El tablero está en otra zona horaria ({{zone}}). Los días y las horas de esta página son los del tablero."
   },
   "reportDue": {
     "region": "Informes pendientes",

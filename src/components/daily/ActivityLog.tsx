@@ -16,6 +16,7 @@ import { Button } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, type DailyPayload } from '#/lib/api'
+import { useBoardZone, wallClock } from '#/lib/boardClock'
 import { clock, dayName } from '#/lib/format'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { RowProject } from '#/lib/project'
@@ -67,6 +68,7 @@ export function ActivityLog({
   date: string
 }) {
   const { t } = useTranslation()
+  const zone = useBoardZone()
   const [open, setOpen] = useOpenHours(projectId ?? scope ?? 'all', date)
   // An empty previous day kept while this one loads is not this day's answer: no empty message yet.
   if (!activity || (stale && !activity.length))
@@ -81,10 +83,12 @@ export function ActivityLog({
 
   const hours = new Map<string, Line[]>()
   for (const a of activity) {
-    const h = `${String(new Date(a.createdAt).getHours()).padStart(2, '0')}:00`
+    const h = `${String(Math.floor(wallClock(a.createdAt, zone).minutes / 60)).padStart(2, '0')}:00`
     hours.set(h, [...(hours.get(h) ?? []), a])
   }
-  const hourWidth = Math.max(...[...hours.values()].map((items) => hourLabel(items[0]!.createdAt).length))
+  const hourWidth = Math.max(
+    ...[...hours.values()].map((items) => hourLabel(items[0]!.createdAt, zone).length),
+  )
   const kinds = new Map<string, number>()
   for (const a of activity) kinds.set(a.kind, (kinds.get(a.kind) ?? 0) + 1)
   const actors = new Set(activity.map((a) => a.actor))
@@ -150,7 +154,7 @@ export function ActivityLog({
             <AccordionTrigger>
               {/* 1:00 AM under 12:00 AM: the counts beside them stay in one column. */}
               <span className="shrink-0 text-right font-mono text-xs" style={{ minWidth: `${hourWidth}ch` }}>
-                {hourLabel(items[0]!.createdAt)}
+                {hourLabel(items[0]!.createdAt, zone)}
               </span>
               <span className="min-w-6 shrink-0 text-right text-xs font-normal text-muted-foreground tabular-nums">
                 <span aria-hidden>{items.length}</span>
@@ -175,10 +179,9 @@ export function ActivityLog({
 }
 
 /** The full hour a line is in, written as the lines under it write their times. */
-function hourLabel(iso: string) {
-  const at = new Date(iso)
-  at.setMinutes(0, 0, 0)
-  return clock(at.toISOString())
+function hourLabel(iso: string, zone?: string) {
+  const past = wallClock(iso, zone).minutes % 60
+  return clock(new Date(new Date(iso).getTime() - past * 60_000).toISOString(), zone)
 }
 
 /**
@@ -217,9 +220,10 @@ function TicketDone({ text, id, ticket }: { text: string; id: number; ticket: No
 
 function ActivityLine({ line: a, withProject }: { line: Line; withProject: boolean }) {
   const { t } = useTranslation()
+  const zone = useBoardZone()
   return (
     <li className="flex flex-wrap items-baseline gap-x-2 text-sm">
-      <span className="font-mono text-[11px] text-muted-foreground">{clock(a.createdAt)}</span>
+      <span className="font-mono text-[11px] text-muted-foreground">{clock(a.createdAt, zone)}</span>
       <RowProject value={a.projectId ?? undefined}>
         <Actor name={a.actor} />
       </RowProject>

@@ -928,7 +928,9 @@
     "previousDay": "이전 날",
     "nextDay": "다음 날",
     "opening": "일일 보고서 여는 중…",
-    "loadError": "이 날의 내용을 불러오지 못했어요: {{error}}"
+    "loadError": "이 날의 내용을 불러오지 못했어요: {{error}}",
+    "boardTime": "보드 시간 {{time}}",
+    "boardTimeTip": "보드가 다른 시간대({{zone}})에 있어요. 이 페이지의 날짜와 시간은 보드 기준이에요."
   },
   "reportDue": {
     "region": "마감 임박 보고서",

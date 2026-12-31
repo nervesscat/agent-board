@@ -15,6 +15,8 @@ type Picked = {
   /** The day picked, `YYYY-MM-DD`. */
   value: string
   onChange: (date: string) => void
+  /** The last day that can be picked, `YYYY-MM-DD`: this device's today when left out. */
+  today?: string
 }
 type Optional = {
   /** The day picked, `YYYY-MM-DD`, or none. */
@@ -46,7 +48,7 @@ export function DatePicker(props: Picked | Optional) {
   // know them for a date) and the first render in the browser say the same.
   const hydrated = useHydrated()
   const day = selected && hydrated ? longDay(selected) : ''
-  const disabled: Matcher[] = [{ after: new Date() }]
+  const disabled: Matcher[] = [{ after: !optional && props.today ? asDate(props.today) : new Date() }]
   if (optional && props.min) disabled.push({ before: asDate(props.min) })
   if (optional && props.max) disabled.push({ after: asDate(props.max) })
   const picker = (

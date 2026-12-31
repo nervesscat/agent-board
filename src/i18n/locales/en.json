@@ -942,7 +942,9 @@
     "previousDay": "Previous day",
     "nextDay": "Next day",
     "opening": "Opening Daily…",
-    "loadError": "Could not load this day: {{error}}"
+    "loadError": "Could not load this day: {{error}}",
+    "boardTime": "Board time {{time}}",
+    "boardTimeTip": "The board is in another time zone ({{zone}}). This page's days and hours are the board's."
   },
   "reportDue": {
     "region": "Reports due",

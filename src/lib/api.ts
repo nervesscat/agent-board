@@ -316,6 +316,8 @@ export interface Me {
   parent: string
   boardEnv: 'production' | 'development' | 'test'
   authOff: boolean
+  /** The time zone of the machine the board runs on. */
+  timeZone: string
   /** The language of the interface this person picked, kept on the board; null until they pick one. */
   language: Language | null
 }

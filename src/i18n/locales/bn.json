@@ -942,7 +942,9 @@
     "previousDay": "আগের দিন",
     "nextDay": "পরের দিন",
     "opening": "দৈনিক খোলা হচ্ছে…",
-    "loadError": "এই দিনটি লোড করা যায়নি: {{error}}"
+    "loadError": "এই দিনটি লোড করা যায়নি: {{error}}",
+    "boardTime": "বোর্ডের সময় {{time}}",
+    "boardTimeTip": "বোর্ড অন্য টাইম জোনে ({{zone}}) আছে। এই পেজের দিন ও সময় বোর্ডের।"
   },
   "reportDue": {
     "region": "বাকি রিপোর্ট",

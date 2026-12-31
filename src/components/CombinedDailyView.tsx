@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { DayPicker } from '#/components/DailyView'
+import { BoardTime, DayPicker } from '#/components/DailyView'
 import { LoadFailed } from '#/components/LoadProblem'
 import { PAGE_TITLE } from '#/components/PageTitle'
 import { LeftOut, ScopeErrors } from '#/components/Scope'
@@ -42,6 +42,9 @@ export function CombinedDailyView({
           <LeftOut head={data} />
         </div>
         <DayPicker date={date} onDate={onDate} />
+        <div className="flex basis-full flex-wrap items-center gap-2 empty:hidden">
+          <BoardTime />
+        </div>
       </div>
       <ScopeErrors head={data} />
       {error && !data && <LoadFailed error={error} />}

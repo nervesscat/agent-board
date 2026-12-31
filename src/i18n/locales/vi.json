@@ -928,7 +928,9 @@
     "previousDay": "Ngày trước",
     "nextDay": "Ngày sau",
     "opening": "Đang mở Hằng ngày…",
-    "loadError": "Không tải được ngày này: {{error}}"
+    "loadError": "Không tải được ngày này: {{error}}",
+    "boardTime": "Giờ của board {{time}}",
+    "boardTimeTip": "Board ở múi giờ khác ({{zone}}). Ngày và giờ trên trang này là của board."
   },
   "reportDue": {
     "region": "Báo cáo đến hạn",

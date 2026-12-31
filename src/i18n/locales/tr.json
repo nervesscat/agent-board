@@ -942,7 +942,9 @@
     "previousDay": "Önceki gün",
     "nextDay": "Sonraki gün",
     "opening": "Günlük açılıyor…",
-    "loadError": "Bu gün yüklenemedi: {{error}}"
+    "loadError": "Bu gün yüklenemedi: {{error}}",
+    "boardTime": "Pano saati {{time}}",
+    "boardTimeTip": "Pano başka bir saat diliminde ({{zone}}). Bu sayfadaki günler ve saatler panonundur."
   },
   "reportDue": {
     "region": "Bekleyen raporlar",

@@ -942,7 +942,9 @@
     "previousDay": "Dia anterior",
     "nextDay": "Próximo dia",
     "opening": "Abrindo o Diário…",
-    "loadError": "Não foi possível carregar este dia: {{error}}"
+    "loadError": "Não foi possível carregar este dia: {{error}}",
+    "boardTime": "Hora do quadro {{time}}",
+    "boardTimeTip": "O quadro está em outro fuso horário ({{zone}}). Os dias e as horas desta página são os do quadro."
   },
   "reportDue": {
     "region": "Relatórios a entregar",

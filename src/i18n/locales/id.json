@@ -928,7 +928,9 @@
     "previousDay": "Hari sebelumnya",
     "nextDay": "Hari berikutnya",
     "opening": "Membuka Harian…",
-    "loadError": "Tidak bisa memuat hari tersebut: {{error}}"
+    "loadError": "Tidak bisa memuat hari tersebut: {{error}}",
+    "boardTime": "Waktu papan {{time}}",
+    "boardTimeTip": "Papan berada di zona waktu lain ({{zone}}). Hari dan jam di halaman ini adalah milik papan."
   },
   "reportDue": {
     "region": "Laporan jatuh tempo",

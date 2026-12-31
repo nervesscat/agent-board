@@ -254,6 +254,8 @@ api.get('/api/me', ({ request, actor }) => {
     parent,
     boardEnv: authMode().boardEnv,
     authOff: authMode().off,
+    // The zone the board's days and report hours are kept in: a browser can be in another.
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     // The interface's language this person picked (Settings > Language), null until they do.
     language: isAgent(request) ? null : language.getLanguage(actor),
   })

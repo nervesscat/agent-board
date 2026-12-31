@@ -942,7 +942,9 @@
     "previousDay": "Jour précédent",
     "nextDay": "Jour suivant",
     "opening": "Ouverture de Quotidien…",
-    "loadError": "Impossible de charger cette journée : {{error}}"
+    "loadError": "Impossible de charger cette journée : {{error}}",
+    "boardTime": "Heure du tableau {{time}}",
+    "boardTimeTip": "Le tableau est dans un autre fuseau horaire ({{zone}}). Les jours et les heures de cette page sont ceux du tableau."
   },
   "reportDue": {
     "region": "Rapports attendus",

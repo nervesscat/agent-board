@@ -970,7 +970,9 @@
     "previousDay": "Poprzedni dzień",
     "nextDay": "Następny dzień",
     "opening": "Otwieranie Dziennego…",
-    "loadError": "Nie udało się wczytać tego dnia: {{error}}"
+    "loadError": "Nie udało się wczytać tego dnia: {{error}}",
+    "boardTime": "Czas tablicy {{time}}",
+    "boardTimeTip": "Tablica jest w innej strefie czasowej ({{zone}}). Dni i godziny na tej stronie są według tablicy."
   },
   "reportDue": {
     "region": "Raporty do oddania",

@@ -942,7 +942,9 @@
     "previousDay": "Giorno precedente",
     "nextDay": "Giorno successivo",
     "opening": "Apertura di Giornaliero…",
-    "loadError": "Impossibile caricare questo giorno: {{error}}"
+    "loadError": "Impossibile caricare questo giorno: {{error}}",
+    "boardTime": "Ora della bacheca {{time}}",
+    "boardTimeTip": "La bacheca è in un altro fuso orario ({{zone}}). I giorni e le ore di questa pagina sono quelli della bacheca."
   },
   "reportDue": {
     "region": "Report in scadenza",

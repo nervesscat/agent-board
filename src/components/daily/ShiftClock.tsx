@@ -7,7 +7,7 @@ import { DelayedLoading } from '#/components/Loading'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { get, type ReportSettingsView } from '#/lib/api'
-import { localDate } from '#/lib/format'
+import { useBoardZone, wallClock } from '#/lib/boardClock'
 import { isWorkday } from '#/lib/reports'
 import { cn } from '#/lib/utils'
 
@@ -23,6 +23,7 @@ export function ShiftClock({ projectId }: { projectId: number }) {
   const { t } = useTranslation()
   const hour12 = useHour12()
   const now = useMinuteClock()
+  const zone = useBoardZone()
   if (!settings)
     return error ? null : (
       <DelayedLoading label={t('loading.shift')}>
@@ -33,8 +34,9 @@ export function ShiftClock({ projectId }: { projectId: number }) {
 
   const start = minutesOf(settings.shiftStart)
   const end = minutesOf(settings.shiftEnd)
-  const current = now.getHours() * 60 + now.getMinutes()
-  const working = isWorkday(settings, localDate(now))
+  // The shift is kept by the board's clock.
+  const { day, minutes: current } = wallClock(now, zone)
+  const working = isWorkday(settings, day)
   const phase = !working ? 'notWorkday' : current < start ? 'before' : current < end ? 'on' : 'after'
   const where = t(`shift.${phase}`)
   const span = `${formatTime(start, hour12)}–${formatTime(end, hour12)}`

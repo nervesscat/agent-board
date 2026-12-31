@@ -928,7 +928,9 @@
     "previousDay": "前日",
     "nextDay": "翌日",
     "opening": "デイリーを開いています…",
-    "loadError": "この日を読み込めませんでした: {{error}}"
+    "loadError": "この日を読み込めませんでした: {{error}}",
+    "boardTime": "ボードの時刻 {{time}}",
+    "boardTimeTip": "ボードは別のタイムゾーン({{zone}})にあります。このページの日付と時刻はボードのものです。"
   },
   "reportDue": {
     "region": "期限のレポート",

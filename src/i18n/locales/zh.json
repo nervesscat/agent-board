@@ -928,7 +928,9 @@
     "previousDay": "前一天",
     "nextDay": "后一天",
     "opening": "正在打开日报…",
-    "loadError": "无法加载这一天：{{error}}"
+    "loadError": "无法加载这一天：{{error}}",
+    "boardTime": "看板时间 {{time}}",
+    "boardTimeTip": "看板位于另一个时区（{{zone}}）。此页面的日期和时间以看板为准。"
   },
   "reportDue": {
     "region": "待交报告",

@@ -942,7 +942,9 @@
     "previousDay": "Voriger Tag",
     "nextDay": "Nächster Tag",
     "opening": "Öffne Daily…",
-    "loadError": "Dieser Tag konnte nicht geladen werden: {{error}}"
+    "loadError": "Dieser Tag konnte nicht geladen werden: {{error}}",
+    "boardTime": "Board-Zeit {{time}}",
+    "boardTimeTip": "Das Board ist in einer anderen Zeitzone ({{zone}}). Tage und Uhrzeiten dieser Seite sind die des Boards."
   },
   "reportDue": {
     "region": "Fällige Berichte",
