@@ -3,7 +3,8 @@
     "saved": "Zapisano",
     "close": "Zamknij",
     "cancel": "Anuluj",
-    "delete": "Usuń"
+    "delete": "Usuń",
+    "resetToDefault": "Przywróć domyślne"
   },
   "loading": {
     "ticket": "Wczytywanie: zgłoszenie…",
@@ -544,8 +545,7 @@
       "new": "Nowa faza",
       "list": "Domyślne fazy",
       "placeholder": "Dodaj fazę",
-      "add": "Dodaj fazę",
-      "useBuiltIn": "Użyj wbudowanej listy"
+      "add": "Dodaj fazę"
     },
     "tags": {
       "title": "Podpowiedzi tagów",
@@ -553,8 +553,7 @@
       "empty": "Brak podpowiedzi: proponowane są tylko używane tagi.",
       "new": "Nowy tag",
       "placeholder": "Dodaj tag",
-      "add": "Dodaj tag",
-      "useDefaults": "Użyj domyślnych"
+      "add": "Dodaj tag"
     },
     "stall": {
       "title": "Zastałe zgłoszenia",
@@ -770,7 +769,6 @@
     "sideColumn": "Kolumna boczna",
     "hiddenCount_one": "Ukrytych: {{count}}.",
     "hiddenCount_other": "Ukrytych: {{count}}.",
-    "reset": "Przywróć domyślne",
     "dropHere": "Upuść tutaj",
     "empty": "Pusto: przeciągnij tu sekcje",
     "moveUp": "Przesuń w górę",
@@ -1149,7 +1147,6 @@
     "template": "Szablon",
     "theDefault": "domyślny",
     "templateLabel": "Szablon raportu",
-    "useDefault": "Użyj domyślnego",
     "diffGroup": "Co zmieniło się w: {{field}} raportu",
     "bothEmpty": "Oba są puste.",
     "state": {

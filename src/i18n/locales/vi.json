@@ -3,7 +3,8 @@
     "saved": "Đã lưu",
     "close": "Đóng",
     "cancel": "Hủy",
-    "delete": "Xóa"
+    "delete": "Xóa",
+    "resetToDefault": "Về mặc định"
   },
   "loading": {
     "ticket": "Đang tải ticket…",
@@ -508,8 +509,7 @@
       "new": "Giai đoạn mới",
       "list": "Giai đoạn mặc định",
       "placeholder": "Thêm giai đoạn",
-      "add": "Thêm giai đoạn",
-      "useBuiltIn": "Dùng danh sách có sẵn"
+      "add": "Thêm giai đoạn"
     },
     "tags": {
       "title": "Gợi ý tag",
@@ -517,8 +517,7 @@
       "empty": "Không có gợi ý: chỉ các tag đang dùng được gợi ý.",
       "new": "Tag mới",
       "placeholder": "Thêm tag",
-      "add": "Thêm tag",
-      "useDefaults": "Dùng mặc định"
+      "add": "Thêm tag"
     },
     "stall": {
       "title": "Ticket đình trệ",
@@ -730,7 +729,6 @@
     "mainColumn": "Cột chính",
     "sideColumn": "Cột bên",
     "hiddenCount_other": "{{count}} đang ẩn.",
-    "reset": "Về mặc định",
     "dropHere": "Thả vào đây",
     "empty": "Trống: kéo các phần vào đây",
     "moveUp": "Chuyển lên",
@@ -1062,7 +1060,6 @@
     "template": "Mẫu",
     "theDefault": "mặc định",
     "templateLabel": "Mẫu báo cáo",
-    "useDefault": "Dùng mặc định",
     "diffGroup": "Những gì đã đổi trong {{field}} của báo cáo",
     "bothEmpty": "Cả hai đều trống.",
     "state": {

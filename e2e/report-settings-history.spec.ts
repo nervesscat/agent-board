@@ -56,7 +56,7 @@ test('the human edits the prompt and the template on the Daily page; both stay a
     .getByRole('group', { name: 'Template', exact: true })
     .getByRole('button', { name: 'Edit' })
     .click()
-  await settings.getByRole('button', { name: 'Use the default' }).click()
+  await settings.getByRole('button', { name: 'Reset to default' }).click()
   await settings
     .getByRole('group', { name: 'Template', exact: true })
     .getByRole('button', { name: 'Save' })

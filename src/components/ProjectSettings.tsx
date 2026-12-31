@@ -15,6 +15,7 @@ import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { KindPicker } from '#/components/KindPicker'
+import { ResetToDefault, toastSaved } from '#/components/ResetToDefault'
 import { SaveState } from '#/components/SaveState'
 import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { errorMessage, patch } from '#/lib/api'
@@ -151,13 +152,15 @@ function DefaultPhases({ projectId, saved }: { projectId: string; saved: string[
   const phases = addTasks(items, text)
   const dirty = phases.join('\n') !== saved.join('\n')
   const save = useMutation({
-    mutationFn: (defaultPhases: string[] | null) =>
+    // `was`: the list a reset replaces, which its toast offers back.
+    mutationFn: ({ defaultPhases }: { defaultPhases: string[] | null; was?: string[] }) =>
       patch<{ defaultPhases: string[] }>(`/api/projects/${projectId}`, { defaultPhases }),
-    onSuccess: async (row) => {
+    onSuccess: async (row, { was }) => {
       setItems(row.defaultPhases)
       setText('')
       await qc.invalidateQueries({ queryKey: ['project', projectId] })
-      toast.success(t('common.saved'))
+      const replaced = was && was.join('\n') !== row.defaultPhases.join('\n')
+      toastSaved(t, replaced ? () => save.mutate({ defaultPhases: was }) : undefined)
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -177,7 +180,7 @@ function DefaultPhases({ projectId, saved }: { projectId: string; saved: string[
         className="space-y-2"
         onSubmit={(e) => {
           e.preventDefault()
-          if (dirty && !save.isPending) save.mutate(phases)
+          if (dirty && !save.isPending) save.mutate({ defaultPhases: phases })
         }}
       >
         {items.length === 0 && (
@@ -199,15 +202,10 @@ function DefaultPhases({ projectId, saved }: { projectId: string; saved: string[
         />
         <div className="flex flex-wrap items-center justify-end gap-2">
           <SaveState dirty={dirty} className="mr-auto" />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
+          <ResetToDefault
             disabled={save.isPending}
-            onClick={() => save.mutate(null)}
-          >
-            {t('projectSettings.phases.useBuiltIn')}
-          </Button>
+            onClick={() => save.mutate({ defaultPhases: null, was: saved })}
+          />
           <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
             {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
           </Button>
@@ -238,13 +236,15 @@ function TagSuggestions({
   const tags = cleanSuggestions(addTasks(items, text))
   const dirty = tags.join('\n') !== saved.join('\n')
   const save = useMutation({
-    mutationFn: (tagSuggestions: string[]) =>
+    // `was`: the list a reset replaces, which its toast offers back.
+    mutationFn: ({ tagSuggestions }: { tagSuggestions: string[]; was?: string[] }) =>
       patch<{ tagSuggestions: string[] }>(`/api/projects/${projectId}`, { tagSuggestions }),
-    onSuccess: async (row) => {
+    onSuccess: async (row, { was }) => {
       setItems(row.tagSuggestions)
       setText('')
       await qc.invalidateQueries({ queryKey: ['project', projectId] })
-      toast.success(t('common.saved'))
+      const replaced = was && was.join('\n') !== row.tagSuggestions.join('\n')
+      toastSaved(t, replaced ? () => save.mutate({ tagSuggestions: was }) : undefined)
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -264,7 +264,7 @@ function TagSuggestions({
         className="space-y-2"
         onSubmit={(e) => {
           e.preventDefault()
-          if (dirty && !save.isPending) save.mutate(tags)
+          if (dirty && !save.isPending) save.mutate({ tagSuggestions: tags })
         }}
       >
         {items.length === 0 && (
@@ -285,15 +285,10 @@ function TagSuggestions({
         />
         <div className="flex flex-wrap items-center justify-end gap-2">
           <SaveState dirty={dirty} className="mr-auto" />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
+          <ResetToDefault
             disabled={save.isPending}
-            onClick={() => save.mutate(defaults)}
-          >
-            {t('projectSettings.tags.useDefaults')}
-          </Button>
+            onClick={() => save.mutate({ tagSuggestions: defaults, was: saved })}
+          />
           <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
             {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
           </Button>

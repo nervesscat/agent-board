@@ -3,7 +3,8 @@
     "saved": "Guardado",
     "close": "Cerrar",
     "cancel": "Cancelar",
-    "delete": "Eliminar"
+    "delete": "Eliminar",
+    "resetToDefault": "Restablecer"
   },
   "loading": {
     "ticket": "Cargando ticket…",
@@ -520,8 +521,7 @@
       "new": "Nueva fase",
       "list": "Fases por defecto",
       "placeholder": "Añade una fase",
-      "add": "Añadir fase",
-      "useBuiltIn": "Usar la lista integrada"
+      "add": "Añadir fase"
     },
     "tags": {
       "title": "Etiquetas sugeridas",
@@ -529,8 +529,7 @@
       "empty": "Sin sugerencias: solo se ofrecen las etiquetas en uso.",
       "new": "Nueva etiqueta",
       "placeholder": "Añade una etiqueta",
-      "add": "Añadir etiqueta",
-      "useDefaults": "Usar las predeterminadas"
+      "add": "Añadir etiqueta"
     },
     "stall": {
       "title": "Tickets estancados",
@@ -744,7 +743,6 @@
     "sideColumn": "Columna lateral",
     "hiddenCount_one": "{{count}} oculta.",
     "hiddenCount_other": "{{count}} ocultas.",
-    "reset": "Restablecer",
     "dropHere": "Suelta aquí",
     "empty": "Vacío: arrastra secciones aquí",
     "moveUp": "Subir",
@@ -1091,7 +1089,6 @@
     "template": "Plantilla",
     "theDefault": "la predeterminada",
     "templateLabel": "Plantilla del informe",
-    "useDefault": "Usar la predeterminada",
     "diffGroup": "Qué cambió en {{field}} del informe",
     "bothEmpty": "Ambos están vacíos.",
     "state": {

@@ -3,7 +3,8 @@
     "saved": "Saved",
     "close": "Close",
     "cancel": "Cancel",
-    "delete": "Delete"
+    "delete": "Delete",
+    "resetToDefault": "Reset to default"
   },
   "loading": {
     "ticket": "Loading ticket…",
@@ -520,8 +521,7 @@
       "new": "New phase",
       "list": "Default phases",
       "placeholder": "Add a phase",
-      "add": "Add phase",
-      "useBuiltIn": "Use the built-in list"
+      "add": "Add phase"
     },
     "tags": {
       "title": "Tag suggestions",
@@ -529,8 +529,7 @@
       "empty": "No suggestions: only the tags in use are offered.",
       "new": "New tag",
       "placeholder": "Add a tag",
-      "add": "Add tag",
-      "useDefaults": "Use the defaults"
+      "add": "Add tag"
     },
     "stall": {
       "title": "Stalled tickets",
@@ -744,7 +743,6 @@
     "sideColumn": "Side column",
     "hiddenCount_one": "{{count}} hidden.",
     "hiddenCount_other": "{{count}} hidden.",
-    "reset": "Reset to default",
     "dropHere": "Drop here",
     "empty": "Empty: drag sections here",
     "moveUp": "Move up",
@@ -1091,7 +1089,6 @@
     "template": "Template",
     "theDefault": "the default",
     "templateLabel": "Report template",
-    "useDefault": "Use the default",
     "diffGroup": "What changed in the report {{field}}",
     "bothEmpty": "Both are empty.",
     "state": {

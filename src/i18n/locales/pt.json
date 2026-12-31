@@ -3,7 +3,8 @@
     "saved": "Salvo",
     "close": "Fechar",
     "cancel": "Cancelar",
-    "delete": "Excluir"
+    "delete": "Excluir",
+    "resetToDefault": "Restaurar o padrão"
   },
   "loading": {
     "ticket": "Carregando ticket…",
@@ -520,8 +521,7 @@
       "new": "Nova fase",
       "list": "Fases padrão",
       "placeholder": "Adicionar uma fase",
-      "add": "Adicionar fase",
-      "useBuiltIn": "Usar a lista integrada"
+      "add": "Adicionar fase"
     },
     "tags": {
       "title": "Sugestões de tags",
@@ -529,8 +529,7 @@
       "empty": "Sem sugestões: só as tags em uso são oferecidas.",
       "new": "Nova tag",
       "placeholder": "Adicionar uma tag",
-      "add": "Adicionar tag",
-      "useDefaults": "Usar os padrões"
+      "add": "Adicionar tag"
     },
     "stall": {
       "title": "Tickets parados",
@@ -744,7 +743,6 @@
     "sideColumn": "Coluna lateral",
     "hiddenCount_one": "{{count}} oculto.",
     "hiddenCount_other": "{{count}} ocultos.",
-    "reset": "Restaurar o padrão",
     "dropHere": "Solte aqui",
     "empty": "Vazio: arraste seções para cá",
     "moveUp": "Mover para cima",
@@ -1091,7 +1089,6 @@
     "template": "Modelo",
     "theDefault": "o padrão",
     "templateLabel": "Modelo de relatório",
-    "useDefault": "Usar o padrão",
     "diffGroup": "O que mudou no {{field}} do relatório",
     "bothEmpty": "Ambos estão vazios.",
     "state": {

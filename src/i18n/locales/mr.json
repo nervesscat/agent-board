@@ -3,7 +3,8 @@
     "saved": "जतन केले",
     "close": "बंद करा",
     "cancel": "रद्द करा",
-    "delete": "हटवा"
+    "delete": "हटवा",
+    "resetToDefault": "डिफॉल्टवर आणा"
   },
   "loading": {
     "ticket": "ticket लोड होत आहे…",
@@ -520,8 +521,7 @@
       "new": "नवीन फेज",
       "list": "डिफॉल्ट फेज",
       "placeholder": "फेज जोडा",
-      "add": "फेज जोडा",
-      "useBuiltIn": "अंगभूत यादी वापरा"
+      "add": "फेज जोडा"
     },
     "tags": {
       "title": "टॅग सुचवणी",
@@ -529,8 +529,7 @@
       "empty": "सुचवणी नाहीत: फक्त वापरातील टॅग दिले जातात.",
       "new": "नवीन टॅग",
       "placeholder": "टॅग जोडा",
-      "add": "टॅग जोडा",
-      "useDefaults": "डिफॉल्ट वापरा"
+      "add": "टॅग जोडा"
     },
     "stall": {
       "title": "रखडलेले ticket",
@@ -744,7 +743,6 @@
     "sideColumn": "बाजूचा स्तंभ",
     "hiddenCount_one": "{{count}} लपवले.",
     "hiddenCount_other": "{{count}} लपवले.",
-    "reset": "डिफॉल्टवर आणा",
     "dropHere": "इथे सोडा",
     "empty": "रिकामे: विभाग इथे ओढा",
     "moveUp": "वर हलवा",
@@ -1091,7 +1089,6 @@
     "template": "टेम्पलेट",
     "theDefault": "डिफॉल्ट",
     "templateLabel": "अहवाल टेम्पलेट",
-    "useDefault": "डिफॉल्ट वापरा",
     "diffGroup": "अहवाल {{field}} मध्ये काय बदलले",
     "bothEmpty": "दोन्ही रिकामे आहेत.",
     "state": {

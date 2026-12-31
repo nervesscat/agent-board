@@ -3,7 +3,8 @@
     "saved": "Salvato",
     "close": "Chiudi",
     "cancel": "Annulla",
-    "delete": "Elimina"
+    "delete": "Elimina",
+    "resetToDefault": "Ripristina predefinito"
   },
   "loading": {
     "ticket": "Caricamento di ticket…",
@@ -520,8 +521,7 @@
       "new": "Nuova fase",
       "list": "Fasi predefinite",
       "placeholder": "Aggiungi una fase",
-      "add": "Aggiungi fase",
-      "useBuiltIn": "Usa l'elenco integrato"
+      "add": "Aggiungi fase"
     },
     "tags": {
       "title": "Tag suggeriti",
@@ -529,8 +529,7 @@
       "empty": "Nessun suggerimento: vengono proposti solo i tag in uso.",
       "new": "Nuovo tag",
       "placeholder": "Aggiungi un tag",
-      "add": "Aggiungi tag",
-      "useDefaults": "Usa i predefiniti"
+      "add": "Aggiungi tag"
     },
     "stall": {
       "title": "Ticket fermi",
@@ -744,7 +743,6 @@
     "sideColumn": "Colonna laterale",
     "hiddenCount_one": "{{count}} nascosto.",
     "hiddenCount_other": "{{count}} nascosti.",
-    "reset": "Ripristina predefinito",
     "dropHere": "Rilascia qui",
     "empty": "Vuoto: trascina qui le sezioni",
     "moveUp": "Sposta su",
@@ -1091,7 +1089,6 @@
     "template": "Modello",
     "theDefault": "quello predefinito",
     "templateLabel": "Modello del report",
-    "useDefault": "Usa il predefinito",
     "diffGroup": "Cosa è cambiato nel {{field}} del report",
     "bothEmpty": "Entrambi sono vuoti.",
     "state": {

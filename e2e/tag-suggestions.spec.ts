@@ -55,7 +55,7 @@ test('the human edits the tag suggestions on the Settings page, and they persist
   await expect.poll(saved).toEqual([])
   await page.reload()
   await expect(listed).toHaveCount(0)
-  await section.getByRole('button', { name: 'Use the defaults' }).click()
+  await section.getByRole('button', { name: 'Reset to default' }).click()
   await expect.poll(saved).toEqual(DEFAULTS)
   await expect(listed).toHaveText(DEFAULTS)
   await expect(unsaved).toHaveCount(0)

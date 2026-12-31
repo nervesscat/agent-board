@@ -3,7 +3,8 @@
     "saved": "Tersimpan",
     "close": "Tutup",
     "cancel": "Batal",
-    "delete": "Hapus"
+    "delete": "Hapus",
+    "resetToDefault": "Kembalikan ke bawaan"
   },
   "loading": {
     "ticket": "Memuat tiket…",
@@ -508,8 +509,7 @@
       "new": "Fase baru",
       "list": "Fase bawaan",
       "placeholder": "Tambah fase",
-      "add": "Tambah fase",
-      "useBuiltIn": "Pakai daftar bawaan"
+      "add": "Tambah fase"
     },
     "tags": {
       "title": "Saran tag",
@@ -517,8 +517,7 @@
       "empty": "Tanpa saran: hanya tag yang dipakai yang ditawarkan.",
       "new": "Tag baru",
       "placeholder": "Tambah tag",
-      "add": "Tambah tag",
-      "useDefaults": "Pakai bawaan"
+      "add": "Tambah tag"
     },
     "stall": {
       "title": "Tiket macet",
@@ -730,7 +729,6 @@
     "mainColumn": "Kolom utama",
     "sideColumn": "Kolom samping",
     "hiddenCount_other": "{{count}} tersembunyi.",
-    "reset": "Kembalikan ke bawaan",
     "dropHere": "Letakkan di sini",
     "empty": "Kosong: seret bagian ke sini",
     "moveUp": "Naikkan",
@@ -1062,7 +1060,6 @@
     "template": "Templat",
     "theDefault": "bawaan",
     "templateLabel": "Templat laporan",
-    "useDefault": "Pakai bawaan",
     "diffGroup": "Yang berubah pada {{field}} laporan",
     "bothEmpty": "Keduanya kosong.",
     "state": {

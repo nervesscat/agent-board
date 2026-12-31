@@ -3,7 +3,8 @@
     "saved": "Gespeichert",
     "close": "Schließen",
     "cancel": "Abbrechen",
-    "delete": "Löschen"
+    "delete": "Löschen",
+    "resetToDefault": "Auf Standard zurücksetzen"
   },
   "loading": {
     "ticket": "Lade Ticket…",
@@ -520,8 +521,7 @@
       "new": "Neue Phase",
       "list": "Standardphasen",
       "placeholder": "Phase hinzufügen",
-      "add": "Phase hinzufügen",
-      "useBuiltIn": "Eingebaute Liste verwenden"
+      "add": "Phase hinzufügen"
     },
     "tags": {
       "title": "Tag-Vorschläge",
@@ -529,8 +529,7 @@
       "empty": "Keine Vorschläge: Nur die verwendeten Tags werden angeboten.",
       "new": "Neuer Tag",
       "placeholder": "Tag hinzufügen",
-      "add": "Tag hinzufügen",
-      "useDefaults": "Standard verwenden"
+      "add": "Tag hinzufügen"
     },
     "stall": {
       "title": "Stockende Tickets",
@@ -744,7 +743,6 @@
     "sideColumn": "Seitenspalte",
     "hiddenCount_one": "{{count}} verborgen.",
     "hiddenCount_other": "{{count}} verborgen.",
-    "reset": "Auf Standard zurücksetzen",
     "dropHere": "Hier ablegen",
     "empty": "Leer: Abschnitte hierher ziehen",
     "moveUp": "Nach oben",
@@ -1091,7 +1089,6 @@
     "template": "Vorlage",
     "theDefault": "der Standard",
     "templateLabel": "Berichtsvorlage",
-    "useDefault": "Standard verwenden",
     "diffGroup": "Was sich an {{field}} des Berichts geändert hat",
     "bothEmpty": "Beide sind leer.",
     "state": {

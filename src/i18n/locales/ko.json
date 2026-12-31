@@ -3,7 +3,8 @@
     "saved": "저장됨",
     "close": "닫기",
     "cancel": "취소",
-    "delete": "삭제"
+    "delete": "삭제",
+    "resetToDefault": "기본값으로 되돌리기"
   },
   "loading": {
     "ticket": "티켓 불러오는 중…",
@@ -508,8 +509,7 @@
       "new": "새 단계",
       "list": "기본 단계",
       "placeholder": "단계 추가",
-      "add": "단계 추가",
-      "useBuiltIn": "기본 제공 목록 사용"
+      "add": "단계 추가"
     },
     "tags": {
       "title": "태그 제안",
@@ -517,8 +517,7 @@
       "empty": "제안 없음: 사용 중인 태그만 제안해요.",
       "new": "새 태그",
       "placeholder": "태그 추가",
-      "add": "태그 추가",
-      "useDefaults": "기본값 사용"
+      "add": "태그 추가"
     },
     "stall": {
       "title": "정체된 티켓",
@@ -730,7 +729,6 @@
     "mainColumn": "주 열",
     "sideColumn": "측면 열",
     "hiddenCount_other": "{{count}}개 숨김.",
-    "reset": "기본값으로 되돌리기",
     "dropHere": "여기에 놓기",
     "empty": "비어 있음: 섹션을 여기로 끌어 놓으세요",
     "moveUp": "위로 이동",
@@ -1062,7 +1060,6 @@
     "template": "템플릿",
     "theDefault": "기본값",
     "templateLabel": "보고서 템플릿",
-    "useDefault": "기본값 사용",
     "diffGroup": "보고서 {{field}}에서 바뀐 내용",
     "bothEmpty": "둘 다 비어 있어요.",
     "state": {

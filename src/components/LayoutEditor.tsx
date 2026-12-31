@@ -9,7 +9,6 @@ import {
   LayoutDashboard,
   Lock,
   PanelLeft,
-  RotateCcw,
   SquareKanban,
 } from 'lucide-react'
 import { type DragEvent, type ReactNode, useEffect, useRef, useState } from 'react'
@@ -17,6 +16,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { LAYOUT_ICONS } from '#/components/layoutIcons'
+import { ResetToDefault, toastSaved } from '#/components/ResetToDefault'
 import { SaveState } from '#/components/SaveState'
 import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
@@ -74,7 +74,7 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
     // `from`: the editor's tiles as they were when Save or Reset was pressed; `was`: the layout saved before.
     mutationFn: ({ layout }: { layout: Layout | null; from: Layout; was: Layout }) =>
       patch<{ layout: Layout }>(`/api/projects/${projectId}`, { layout }),
-    onSuccess: async (row, { from, was }) => {
+    onSuccess: async (row, { layout, from, was }) => {
       // The tiles take the saved layout only if nothing was edited while it saved: an edit made
       // meanwhile stays, as an unsaved change against the layout now saved (the `saved` the refetch
       // below brings).
@@ -95,7 +95,12 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
         qc.invalidateQueries({ queryKey: ['report-due'] }),
         qc.invalidateQueries({ queryKey: ['notifications'] }),
       ])
-      toast.success(t('common.saved'))
+      // A reset replaces what was made by hand: its toast offers that back.
+      const replaced = layout === null && !sameLayout(was, row.layout)
+      toastSaved(
+        t,
+        replaced ? () => save.mutate({ layout: was, from: row.layout, was: row.layout }) : undefined,
+      )
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -213,15 +218,10 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
         <SaveState dirty={dirty} className="mr-auto" />
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
+        <ResetToDefault
           disabled={save.isPending}
           onClick={() => save.mutate({ layout: null, from: items, was: saved })}
-        >
-          <RotateCcw data-icon="inline-start" /> {t('layoutEditor.reset')}
-        </Button>
+        />
         <Button
           type="button"
           size="sm"

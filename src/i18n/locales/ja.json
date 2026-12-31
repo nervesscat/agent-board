@@ -3,7 +3,8 @@
     "saved": "保存しました",
     "close": "閉じる",
     "cancel": "キャンセル",
-    "delete": "削除"
+    "delete": "削除",
+    "resetToDefault": "既定に戻す"
   },
   "loading": {
     "ticket": "チケットを読み込み中…",
@@ -508,8 +509,7 @@
       "new": "新しいフェーズ",
       "list": "既定のフェーズ",
       "placeholder": "フェーズを追加",
-      "add": "フェーズを追加",
-      "useBuiltIn": "組み込みの一覧を使う"
+      "add": "フェーズを追加"
     },
     "tags": {
       "title": "タグの候補",
@@ -517,8 +517,7 @@
       "empty": "候補なし: 使用中のタグだけを提示します。",
       "new": "新しいタグ",
       "placeholder": "タグを追加",
-      "add": "タグを追加",
-      "useDefaults": "既定を使う"
+      "add": "タグを追加"
     },
     "stall": {
       "title": "停滞したチケット",
@@ -730,7 +729,6 @@
     "mainColumn": "メイン列",
     "sideColumn": "サイド列",
     "hiddenCount_other": "{{count}}件を非表示。",
-    "reset": "既定に戻す",
     "dropHere": "ここにドロップ",
     "empty": "空です。セクションをここへドラッグしてください",
     "moveUp": "上へ移動",
@@ -1062,7 +1060,6 @@
     "template": "テンプレート",
     "theDefault": "既定",
     "templateLabel": "レポートのテンプレート",
-    "useDefault": "既定を使う",
     "diffGroup": "レポートの{{field}}の変更内容",
     "bothEmpty": "どちらも空です。",
     "state": {

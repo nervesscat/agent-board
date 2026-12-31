@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Markdown } from '#/components/Markdown'
+import { ResetToDefault } from '#/components/ResetToDefault'
 import { RichEditor } from '#/components/RichEditor'
 import { TitleTip } from '#/components/TitleTip'
 import { refreshReports } from '#/components/daily/refresh'
@@ -249,14 +250,7 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
           <ChangedMeanwhile from={from} saved={settings.template} mine={draft} />
           <div className="flex flex-wrap gap-2">
             {draft !== DEFAULT_REPORT_TEMPLATE && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setDraft(DEFAULT_REPORT_TEMPLATE)}
-              >
-                {t('reportSettings.useDefault')}
-              </Button>
+              <ResetToDefault onClick={() => setDraft(DEFAULT_REPORT_TEMPLATE)} />
             )}
             <div className="ml-auto flex gap-2">
               <Button type="button" variant="ghost" size="sm" onClick={cancel}>

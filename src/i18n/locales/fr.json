@@ -3,7 +3,8 @@
     "saved": "Enregistré",
     "close": "Fermer",
     "cancel": "Annuler",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "resetToDefault": "Rétablir par défaut"
   },
   "loading": {
     "ticket": "Chargement du ticket…",
@@ -520,8 +521,7 @@
       "new": "Nouvelle phase",
       "list": "Phases par défaut",
       "placeholder": "Ajouter une phase",
-      "add": "Ajouter la phase",
-      "useBuiltIn": "Utiliser la liste intégrée"
+      "add": "Ajouter la phase"
     },
     "tags": {
       "title": "Suggestions de tags",
@@ -529,8 +529,7 @@
       "empty": "Aucune suggestion : seuls les tags en usage sont proposés.",
       "new": "Nouveau tag",
       "placeholder": "Ajouter un tag",
-      "add": "Ajouter le tag",
-      "useDefaults": "Utiliser les valeurs par défaut"
+      "add": "Ajouter le tag"
     },
     "stall": {
       "title": "Tickets au point mort",
@@ -744,7 +743,6 @@
     "sideColumn": "Colonne latérale",
     "hiddenCount_one": "{{count}} masqué.",
     "hiddenCount_other": "{{count}} masqués.",
-    "reset": "Rétablir par défaut",
     "dropHere": "Déposer ici",
     "empty": "Vide : glissez des sections ici",
     "moveUp": "Monter",
@@ -1091,7 +1089,6 @@
     "template": "Modèle",
     "theDefault": "celui par défaut",
     "templateLabel": "Modèle de rapport",
-    "useDefault": "Utiliser celui par défaut",
     "diffGroup": "Ce qui a changé dans {{field}} du rapport",
     "bothEmpty": "Les deux sont vides.",
     "state": {

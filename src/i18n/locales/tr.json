@@ -3,7 +3,8 @@
     "saved": "Kaydedildi",
     "close": "Kapat",
     "cancel": "İptal",
-    "delete": "Sil"
+    "delete": "Sil",
+    "resetToDefault": "Varsayılana dön"
   },
   "loading": {
     "ticket": "ticket yükleniyor…",
@@ -520,8 +521,7 @@
       "new": "Yeni faz",
       "list": "Varsayılan fazlar",
       "placeholder": "Faz ekle",
-      "add": "Faz ekle",
-      "useBuiltIn": "Yerleşik listeyi kullan"
+      "add": "Faz ekle"
     },
     "tags": {
       "title": "Etiket önerileri",
@@ -529,8 +529,7 @@
       "empty": "Öneri yok: yalnızca kullanımdaki etiketler sunulur.",
       "new": "Yeni etiket",
       "placeholder": "Etiket ekle",
-      "add": "Etiket ekle",
-      "useDefaults": "Varsayılanları kullan"
+      "add": "Etiket ekle"
     },
     "stall": {
       "title": "Durmuş ticket'lar",
@@ -744,7 +743,6 @@
     "sideColumn": "Yan sütun",
     "hiddenCount_one": "{{count}} gizli.",
     "hiddenCount_other": "{{count}} gizli.",
-    "reset": "Varsayılana dön",
     "dropHere": "Buraya bırak",
     "empty": "Boş: bölümleri buraya sürükle",
     "moveUp": "Yukarı taşı",
@@ -1091,7 +1089,6 @@
     "template": "Şablon",
     "theDefault": "varsayılan",
     "templateLabel": "Rapor şablonu",
-    "useDefault": "Varsayılanı kullan",
     "diffGroup": "Rapor alanında ne değişti: {{field}}",
     "bothEmpty": "İkisi de boş.",
     "state": {

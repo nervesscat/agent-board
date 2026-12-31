@@ -3,7 +3,8 @@
     "saved": "已保存",
     "close": "关闭",
     "cancel": "取消",
-    "delete": "删除"
+    "delete": "删除",
+    "resetToDefault": "恢复默认"
   },
   "loading": {
     "ticket": "正在加载ticket…",
@@ -508,8 +509,7 @@
       "new": "新环节",
       "list": "默认环节",
       "placeholder": "添加环节",
-      "add": "添加环节",
-      "useBuiltIn": "使用内置列表"
+      "add": "添加环节"
     },
     "tags": {
       "title": "标签建议",
@@ -517,8 +517,7 @@
       "empty": "没有建议：只提供已在使用的标签。",
       "new": "新标签",
       "placeholder": "添加标签",
-      "add": "添加标签",
-      "useDefaults": "使用默认值"
+      "add": "添加标签"
     },
     "stall": {
       "title": "停滞的 ticket",
@@ -730,7 +729,6 @@
     "mainColumn": "主栏",
     "sideColumn": "侧栏",
     "hiddenCount_other": "已隐藏{{count}}项。",
-    "reset": "恢复默认",
     "dropHere": "放到这里",
     "empty": "空：把各部分拖到这里",
     "moveUp": "上移",
@@ -1062,7 +1060,6 @@
     "template": "模板",
     "theDefault": "默认",
     "templateLabel": "报告模板",
-    "useDefault": "使用默认",
     "diffGroup": "报告{{field}}中的更改",
     "bothEmpty": "两者都为空。",
     "state": {
