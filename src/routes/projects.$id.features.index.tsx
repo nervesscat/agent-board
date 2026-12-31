@@ -386,7 +386,8 @@ function Features() {
   ])
   // Reset clears the tag, the states and the search, and what the project remembers of them.
   // A state the page does not know is no filter: the list shows every ticket, and Reset is not offered.
-  const filtered = Boolean(tag || parseWorkStates(state).length || searching)
+  // The archive is only searched: a tag or a state chosen on the Board narrows nothing there.
+  const filtered = Boolean(searching || (view !== 'archived' && (tag || parseWorkStates(state).length)))
   const resetFilters = () => {
     forget(filtersKey(id))
     navigate({ search: (s) => ({ ...s, tag: undefined, state: undefined, q: undefined }), replace: true })
@@ -435,15 +436,9 @@ function Features() {
         <div className="contents lg:ml-auto lg:flex lg:max-w-full lg:shrink-0 lg:flex-wrap lg:items-center lg:gap-1.5">
           <div className="order-last col-span-full flex flex-wrap items-center gap-2 lg:contents">
             {view !== 'archived' && <StateFilter value={chosen} counts={counts} onChange={filterStates} />}
-            {view !== 'archived' && (
-              <TagFilter
-                projectId={id}
-                // The rows on screen: those the search found, else the board's or the list's.
-                count={searching ? (found.data === undefined ? undefined : listed.length) : shown.length}
-                value={tag}
-                onChange={filterTag}
-              />
-            )}
+            {view !== 'archived' && <TagFilter projectId={id} value={tag} onChange={filterTag} />}
+            {/* The rows on screen, whatever narrows them; none while a search is still loading. */}
+            {filtered && !(searching && found.data === undefined) && <FilterCount count={listed.length} />}
             {filtered && (
               <Tip content={t('ticketList.resetFiltersTip')}>
                 {/* An icon beside the filters: with its words, one filter took the header past its one line. A
@@ -733,20 +728,17 @@ const tagsKey = (projectId: string) => ['projectTags', projectId] as const
 
 /**
  * The tag the Board and the List are narrowed to (`?tag=`): the project's suggestions and the tags its
- * tickets carry, most used first. A tag from a link that none of them has is offered too. `count` is how
- * many tickets the view shows with it (none while a search is still loading).
+ * tickets carry, most used first. A tag from a link that none of them has is offered too.
  *
  * Its popup lists them a page at a time from the server (GET /api/projects/:id/tags), the next one when
  * the end of the list comes into view, and searches them all there. Each is written in its chip's colour.
  */
 function TagFilter({
   projectId,
-  count,
   value,
   onChange,
 }: {
   projectId: string
-  count: number | undefined
   value: string
   onChange: (tag: string) => void
 }) {
@@ -905,7 +897,6 @@ function TagFilter({
       </Combobox>
       {value && (
         <>
-          {count !== undefined && <FilterCount count={count} />}
           <Tip content={tr('ticketList.showEveryTag')}>
             <Button
               variant="ghost"

@@ -48,6 +48,25 @@ test('a tag and a search that match nothing show 0, not an empty space', async (
   await expect(pill.getByText('0', { exact: true })).toBeVisible()
 })
 
+test('a search or a state alone shows its count too, and the archive offers nothing to reset for them', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seed(api)
+  await page.goto(`/projects/${project.id}/features?view=list`)
+  await expect(count(page)).toHaveCount(0)
+  await page.getByRole('searchbox', { name: 'Search tickets' }).fill('Count none')
+  await expect(count(page)).toHaveAccessibleName('1 ticket')
+  // The one in progress, with no agent on it.
+  await page.goto(`/projects/${project.id}/features?view=board&state=open`)
+  await expect(count(page)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Reset filters' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Archived', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Reset filters' })).toHaveCount(0)
+  await expect(count(page)).toHaveCount(0)
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
