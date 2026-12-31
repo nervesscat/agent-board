@@ -3261,7 +3261,10 @@
       "starting": "Preview sedang dimulai",
       "ask": "Minta draf",
       "retry": "Coba lagi",
-      "skip": "Lanjut tanpa draf"
+      "skip": "Lanjut tanpa draf",
+      "askedWaits": "Draf UI menunggu agen",
+      "behind": "Dibuat sebelum perubahan terakhir bagan",
+      "renew": "Minta draf UI baru"
     },
     "again": "Diubah sejak Anda menyetujuinya",
     "approve": "Setujui",
@@ -3269,7 +3272,11 @@
     "approveAboutChart": "Menyetujui bagan. Lalu agen mengerjakannya.",
     "approved": "Disetujui. Agen mengerjakannya.",
     "approvedBy": "Disetujui oleh {{name}}, {{when}}",
-    "neverApproved": "Tidak pernah disetujui"
+    "neverApproved": "Tidak pernah disetujui",
+    "askedWaits": "Menunggu agen untuk menggambarnya.",
+    "approvedWaits": "Disetujui. Menunggu agen.",
+    "nobodyStarts": "Papan tidak memulai agen sendiri di proyek ini. Agen berikutnya yang membaca papan akan mengambilnya, atau <settings>aktifkan Resume</settings>.",
+    "undoApproval": "Tarik persetujuan"
   },
   "projectMap": {
     "title": "Peta proyek",

@@ -3344,7 +3344,10 @@
       "starting": "A preview está iniciando",
       "ask": "Pedir um",
       "retry": "Tentar novamente",
-      "skip": "Seguir sem ele"
+      "skip": "Seguir sem ele",
+      "askedWaits": "O rascunho da UI espera um agente",
+      "behind": "Feito antes da última alteração do diagrama",
+      "renew": "Pedir um novo rascunho da UI"
     },
     "again": "Alterado desde a sua aprovação",
     "approve": "Aprovar",
@@ -3352,7 +3355,11 @@
     "approveAboutChart": "Aprova o diagrama. Depois o agente o constrói.",
     "approved": "Aprovado. O agente está construindo.",
     "approvedBy": "Aprovado por {{name}}, {{when}}",
-    "neverApproved": "Nunca aprovado"
+    "neverApproved": "Nunca aprovado",
+    "askedWaits": "Espera um agente para desenhá-lo.",
+    "approvedWaits": "Aprovado. Espera um agente.",
+    "nobodyStarts": "O quadro não inicia agentes sozinho neste projeto. O próximo que ler o quadro assume, ou <settings>ative o Resume</settings>.",
+    "undoApproval": "Retirar a aprovação"
   },
   "projectMap": {
     "title": "Mapa do projeto",

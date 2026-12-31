@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowDown,
   ArrowUp,
@@ -7,6 +7,7 @@ import {
   CircleCheck,
   ExternalLink,
   Flag,
+  Hourglass,
   Loader2,
   MonitorSmartphone,
   Play,
@@ -17,7 +18,7 @@ import {
   Workflow,
 } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { InfoTip } from '#/components/InfoTip'
@@ -42,6 +43,7 @@ import { ago } from '#/lib/format'
 import { useFlip } from '#/lib/motion'
 import { draftHref } from '#/lib/previewLinks'
 import { useAnchor } from '#/lib/reveal'
+import { projectTabSearch } from '#/lib/settingsTabs'
 import { wasChangedMeanwhile } from '#/lib/sharedText'
 import { cn } from '#/lib/utils'
 import type { ChartView } from '#/server/decisionCharts'
@@ -114,7 +116,7 @@ export function DecisionChart({
   software,
   closed,
 }: {
-  t: Pick<TicketFull, 'id' | 'chart' | 'workspaces'>
+  t: Pick<TicketFull, 'id' | 'projectId' | 'chart' | 'workspaces'>
   /** A project with a front end to make a UI draft in. */
   software: boolean
   /** Finished or archived: the chart shows what the ticket was meant to do, and stays as it is. */
@@ -267,6 +269,8 @@ export function DecisionChart({
       ),
     ),
   )
+  /** Nobody builds it, and the board starts nobody by itself. */
+  const nobody = chart !== null && !chart.starts && !chart.building
   const waits = drawn && !closed && chart.approval.state !== 'approved'
 
   /** A title's field is left. `from`: the title it opened with, whatever the box has come to be called since. */
@@ -370,6 +374,7 @@ export function DecisionChart({
           {shown.length === 0 ? (
             <NoChart
               chart={chart}
+              projectId={t.projectId}
               closed={closed}
               busy={act.isPending || save.isPending}
               onAsk={() => act.mutate('chart')}
@@ -413,6 +418,7 @@ export function DecisionChart({
             {(software || chart.screen) && (
               <DraftStatus
                 chart={chart}
+                projectId={t.projectId}
                 workspaces={t.workspaces}
                 closed={closed}
                 busy={busy}
@@ -434,12 +440,24 @@ export function DecisionChart({
                           name: chart.approval.by,
                           when: ago(chart.approval.at!),
                         })
-                      : tr('decisionChart.approved')}
+                      : tr(nobody ? 'decisionChart.approvedWaits' : 'decisionChart.approved')}
                   </p>
+                  {!closed && nobody && (
+                    <InfoTip
+                      label={tr('infoTip.about', { name: tr('decisionChart.approve') })}
+                      text={<NobodyStarts projectId={t.projectId} />}
+                    />
+                  )}
                   {!closed && (
-                    <Button variant="outline" disabled={act.isPending} onClick={() => act.mutate('withdraw')}>
-                      <Pressed busy={busy('withdraw')} icon={Undo2} /> {tr('decisionChart.undo')}
-                    </Button>
+                    <Tip content={tr('decisionChart.undoApproval')}>
+                      <Button
+                        variant="outline"
+                        disabled={act.isPending}
+                        onClick={() => act.mutate('withdraw')}
+                      >
+                        <Pressed busy={busy('withdraw')} icon={Undo2} /> {tr('decisionChart.undo')}
+                      </Button>
+                    </Tip>
                   )}
                 </>
               ) : closed ? (
@@ -477,15 +495,36 @@ export function DecisionChart({
 type Act = 'undo' | 'approve' | 'withdraw' | 'skip' | 'chart' | 'draft'
 type Done = 'enter' | 'escape' | 'blur'
 
+/** Why what was asked or approved waits, with the way to have the board start an agent for it. */
+function NobodyStarts({ projectId }: { projectId: number }) {
+  return (
+    <Trans
+      i18nKey="decisionChart.nobodyStarts"
+      components={{
+        settings: (
+          <Link
+            to="/settings"
+            search={projectTabSearch(String(projectId))}
+            hash="resume"
+            className="underline hover:text-foreground"
+          />
+        ),
+      }}
+    />
+  )
+}
+
 /** No chart yet: what goes here, and the two ways to one. Asked for: that an agent is on it. */
 function NoChart({
   chart,
+  projectId,
   closed,
   busy,
   onAsk,
   onDraw,
 }: {
   chart: ChartView | null
+  projectId: number
   closed: boolean
   busy: boolean
   onAsk: () => void
@@ -500,17 +539,27 @@ function NoChart({
       className="motion-arrive mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground"
     >
       <p role="status" className="flex items-center gap-2 wrap-anywhere">
-        {waiting && <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />}
+        {waiting &&
+          (chart.starts ? (
+            <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
+          ) : (
+            <Hourglass className="size-4 shrink-0" aria-hidden />
+          ))}
         {closed
           ? t('decisionChart.none')
           : waiting
-            ? t('decisionChart.asked')
+            ? t(chart.starts ? 'decisionChart.asked' : 'decisionChart.askedWaits')
             : asked
               ? t('decisionChart.silent')
               : chart?.askError
                 ? t('decisionChart.notStarted', { reason: chart.askError })
                 : t('decisionChart.empty')}
       </p>
+      {waiting && !chart.starts && (
+        <p className="text-xs">
+          <NobodyStarts projectId={projectId} />
+        </p>
+      )}
       {!closed && !waiting && (
         <div className="flex flex-wrap items-center justify-center gap-2">
           <Button disabled={busy} onClick={onAsk}>
@@ -528,6 +577,7 @@ function NoChart({
 /** The UI draft: what it is doing, its link once there is one, and the way on when there is none. */
 function DraftStatus({
   chart,
+  projectId,
   workspaces,
   closed,
   busy,
@@ -536,6 +586,7 @@ function DraftStatus({
   onStarted,
 }: {
   chart: ChartView
+  projectId: number
   workspaces: TicketFull['workspaces']
   closed: boolean
   busy: (what: Act) => boolean
@@ -565,14 +616,17 @@ function DraftStatus({
         : draft.state === 'none' && askError
           ? 'failed'
           : draft.state
-  const reason = state === 'failed' ? draft.reason || askError : ''
+  const behind = state === 'ready' && !closed && draft.version < chart.version
+  const reason = state === 'failed' ? draft.reason || askError : behind ? t('decisionChart.draft.behind') : ''
   const href = state === 'ready' ? draftHref(run, place?.previewUrl, draft.page) : null
   const starting = previewActive(run) && run!.status !== 'running'
   // Finished, or gone without: only a draft that can still be opened is worth a word.
   if (closed && !href) return null
   return (
     <section aria-label={t('decisionChart.uiDraft')} className="flex min-h-8 min-w-0 items-center gap-2">
-      {state === 'making' || state === 'asked' ? (
+      {state === 'asked' && !chart.starts ? (
+        <Hourglass className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      ) : state === 'making' || state === 'asked' ? (
         <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />
       ) : state === 'failed' || state === 'silent' ? (
         <CircleAlert className="size-4 shrink-0 text-destructive" aria-hidden />
@@ -586,13 +640,19 @@ function DraftStatus({
         />
       )}
       <p role="status" className={cn('min-w-0', state === 'left' ? 'text-muted-foreground' : 'font-medium')}>
-        {t(`decisionChart.draft.${state}`)}
+        {t(`decisionChart.draft.${state === 'asked' && !chart.starts ? 'askedWaits' : state}`)}
         {reason && <span className="block text-xs font-normal text-muted-foreground">{reason}</span>}
       </p>
       {(state === 'making' || state === 'none' || state === 'asked') && (
         <InfoTip
           label={t('infoTip.about', { name: t('decisionChart.uiDraft') })}
-          text={t(state === 'making' ? 'decisionChart.draft.makingAbout' : 'decisionChart.draft.noneAbout')}
+          text={
+            state === 'asked' && !chart.starts ? (
+              <NobodyStarts projectId={projectId} />
+            ) : (
+              t(state === 'making' ? 'decisionChart.draft.makingAbout' : 'decisionChart.draft.noneAbout')
+            )
+          }
         />
       )}
       {href ? (
@@ -608,6 +668,19 @@ function DraftStatus({
             {t(starting ? 'decisionChart.draft.starting' : 'decisionChart.draft.start')}
           </Button>
         )
+      )}
+      {behind && (
+        <Tip content={t('decisionChart.draft.renew')}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('decisionChart.draft.renew')}
+            disabled={pending}
+            onClick={() => onAct('draft')}
+          >
+            <Pressed busy={busy('draft')} icon={RotateCcw} />
+          </Button>
+        </Tip>
       )}
       {!closed && (state === 'failed' || state === 'silent' || state === 'none' || state === 'left') && (
         <Button
@@ -943,7 +1016,7 @@ function Box({
       {editing ? (
         <TitleField
           key={unsaved?.title}
-          title={unsaved?.title ?? box.title}
+          value={unsaved?.title ?? box.title}
           from={unsaved?.now ?? box.title}
           note={
             unsaved &&
@@ -978,12 +1051,12 @@ function Box({
 }
 
 function TitleField({
-  title,
+  value,
   from,
   note,
   onDone,
 }: {
-  title: string
+  value: string
   /** What the box is called as the field opens. */
   from: string
   /** Why the title is still here: it was not saved. */
@@ -991,7 +1064,7 @@ function TitleField({
   onDone: (title: string, how: Done, from: string) => void
 }) {
   const { t } = useTranslation()
-  const [text, setText] = useState(title)
+  const [text, setText] = useState(value)
   const field = useRef<HTMLTextAreaElement>(null)
   const done = useRef(false)
   // The box may get another name while the person types: theirs is a change of the one they saw.
@@ -1003,7 +1076,7 @@ function TitleField({
   const finish = (how: Done) => {
     if (done.current) return
     done.current = true
-    onDone(how === 'escape' ? title : text.trim(), how, opened.current)
+    onDone(how === 'escape' ? value : text.trim(), how, opened.current)
   }
   return (
     <>

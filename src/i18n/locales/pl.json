@@ -3510,7 +3510,10 @@
       "starting": "Podgląd się uruchamia",
       "ask": "Poproś o szkic",
       "retry": "Spróbuj ponownie",
-      "skip": "Obejdź się bez niego"
+      "skip": "Obejdź się bez niego",
+      "askedWaits": "Szkic interfejsu czeka na agenta",
+      "behind": "Powstał przed ostatnią zmianą schematu",
+      "renew": "Poproś o nowy szkic interfejsu"
     },
     "again": "Zmienione od twojego zatwierdzenia",
     "approve": "Zatwierdź",
@@ -3518,7 +3521,11 @@
     "approveAboutChart": "Zatwierdza schemat. Potem agent go realizuje.",
     "approved": "Zatwierdzone. Agent to buduje.",
     "approvedBy": "Zatwierdzone: {{name}}, {{when}}",
-    "neverApproved": "Nigdy nie zatwierdzono"
+    "neverApproved": "Nigdy nie zatwierdzono",
+    "askedWaits": "Czeka, aż agent go narysuje.",
+    "approvedWaits": "Zatwierdzone. Czeka na agenta.",
+    "nobodyStarts": "W tym projekcie tablica nie uruchamia agentów sama. Zajmie się tym następny, który odczyta tablicę, albo <settings>włącz Resume</settings>.",
+    "undoApproval": "Cofnij zatwierdzenie"
   },
   "projectMap": {
     "title": "Mapa projektu",

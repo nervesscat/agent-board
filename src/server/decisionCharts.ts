@@ -31,7 +31,7 @@ import { managedPreview } from './managedPreview'
 import { getProjectMap } from './projectMap'
 import { getProject } from './projects'
 import { ticketRepo } from './repos'
-import { resumeAfterApproval, resumeForAsk } from './resume'
+import { resumeAfterApproval, resumeForAsk, startsByItself } from './resume'
 import { isActive } from './runs'
 import { approvalPatch, firstOfKind, kindOf, listStages, movePatch } from './stages'
 import { BOARD_MOVE, noteStageMove } from './workTimeline'
@@ -230,6 +230,9 @@ export function chartView(ticketId: number) {
       ? { for: row.askedFor, by: row.askedBy, at: row.askedAt, silent: silent(row.askedAt, signal) }
       : null,
     askError: row.askError,
+    // Whether someone is on it, or comes by itself: else what was asked or approved waits for the next agent.
+    starts: startsByItself(ticketId),
+    building: buildStarted(rootOf(ticketId).id),
     updatedBy: row.updatedBy,
     updatedAt: row.updatedAt,
   }

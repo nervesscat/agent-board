@@ -3344,7 +3344,10 @@
       "starting": "Preview startet",
       "ask": "Einen anfordern",
       "retry": "Erneut versuchen",
-      "skip": "Ohne weiter"
+      "skip": "Ohne weiter",
+      "askedWaits": "Der UI-Entwurf wartet auf einen Agenten",
+      "behind": "Vor der letzten Änderung des Diagramms gemacht",
+      "renew": "Einen neuen UI-Entwurf anfordern"
     },
     "again": "Seit deiner Freigabe geändert",
     "approve": "Freigeben",
@@ -3352,7 +3355,11 @@
     "approveAboutChart": "Gibt das Diagramm frei. Danach baut der Agent es.",
     "approved": "Freigegeben. Der Agent baut es.",
     "approvedBy": "Freigegeben von {{name}}, {{when}}",
-    "neverApproved": "Nie freigegeben"
+    "neverApproved": "Nie freigegeben",
+    "askedWaits": "Es wartet auf einen Agenten, der es zeichnet.",
+    "approvedWaits": "Freigegeben. Es wartet auf einen Agenten.",
+    "nobodyStarts": "Das Board startet in diesem Projekt keinen Agenten von selbst. Der nächste, der das Board liest, übernimmt es, oder du <settings>schaltest Resume ein</settings>.",
+    "undoApproval": "Freigabe zurücknehmen"
   },
   "projectMap": {
     "title": "Projektkarte",

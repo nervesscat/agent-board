@@ -3345,7 +3345,10 @@
       "starting": "La preview se lance",
       "ask": "En demander une",
       "retry": "Réessayer",
-      "skip": "S’en passer"
+      "skip": "S’en passer",
+      "askedWaits": "L’ébauche d’interface attend un agent",
+      "behind": "Faite avant la dernière modification du schéma",
+      "renew": "Demander une nouvelle ébauche d’interface"
     },
     "again": "Modifié depuis votre approbation",
     "approve": "Approuver",
@@ -3353,7 +3356,11 @@
     "approveAboutChart": "Approuve le schéma. L’agent le construit ensuite.",
     "approved": "Approuvé. L’agent le construit.",
     "approvedBy": "Approuvé par {{name}}, {{when}}",
-    "neverApproved": "Jamais approuvé"
+    "neverApproved": "Jamais approuvé",
+    "askedWaits": "Il attend qu’un agent le dessine.",
+    "approvedWaits": "Approuvé. Il attend un agent.",
+    "nobodyStarts": "Le tableau ne lance aucun agent de lui-même dans ce projet. Le prochain qui lit le tableau s’en charge, ou <settings>activez Resume</settings>.",
+    "undoApproval": "Retirer l’approbation"
   },
   "projectMap": {
     "title": "Plan du projet",

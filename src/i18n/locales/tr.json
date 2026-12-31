@@ -3344,7 +3344,10 @@
       "starting": "Preview başlıyor",
       "ask": "Taslak iste",
       "retry": "Yeniden dene",
-      "skip": "Taslaksız devam et"
+      "skip": "Taslaksız devam et",
+      "askedWaits": "UI taslağı bir ajan bekliyor",
+      "behind": "Şemanın son değişikliğinden önce yapıldı",
+      "renew": "Yeni bir UI taslağı iste"
     },
     "again": "Onayından sonra değişti",
     "approve": "Onayla",
@@ -3352,7 +3355,11 @@
     "approveAboutChart": "Şemayı onaylar. Ardından ajan onu yapar.",
     "approved": "Onaylandı. Ajan yapıyor.",
     "approvedBy": "Onaylayan: {{name}}, {{when}}",
-    "neverApproved": "Hiç onaylanmadı"
+    "neverApproved": "Hiç onaylanmadı",
+    "askedWaits": "Bir ajanın çizmesini bekliyor.",
+    "approvedWaits": "Onaylandı. Bir ajan bekliyor.",
+    "nobodyStarts": "Pano bu projede kendiliğinden ajan başlatmaz. Panoyu okuyan bir sonraki ajan üstlenir, ya da <settings>Resume'u aç</settings>.",
+    "undoApproval": "Onayı geri çek"
   },
   "projectMap": {
     "title": "Proje haritası",

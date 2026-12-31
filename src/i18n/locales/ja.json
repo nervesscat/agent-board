@@ -3261,7 +3261,10 @@
       "starting": "プレビューを起動しています",
       "ask": "依頼する",
       "retry": "再試行",
-      "skip": "下書きなしで進める"
+      "skip": "下書きなしで進める",
+      "askedWaits": "UI の下書きはエージェントを待っています",
+      "behind": "チャートの最後の変更より前に作られました",
+      "renew": "新しい UI の下書きを依頼"
     },
     "again": "承認後に変更されました",
     "approve": "承認",
@@ -3269,7 +3272,11 @@
     "approveAboutChart": "チャートを承認します。その後、エージェントが作ります。",
     "approved": "承認済みです。エージェントが作ります。",
     "approvedBy": "{{name}} が承認、{{when}}",
-    "neverApproved": "未承認"
+    "neverApproved": "未承認",
+    "askedWaits": "エージェントが描くのを待っています。",
+    "approvedWaits": "承認済みです。エージェントを待っています。",
+    "nobodyStarts": "このプロジェクトでは、ボードがエージェントを自動で開始することはありません。次にボードを読むエージェントが引き受けます。または <settings>Resume をオンにしてください</settings>。",
+    "undoApproval": "承認を取り消す"
   },
   "projectMap": {
     "title": "プロジェクトマップ",

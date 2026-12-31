@@ -3261,7 +3261,10 @@
       "starting": "미리보기를 시작하는 중이에요",
       "ask": "초안 요청",
       "retry": "다시 시도",
-      "skip": "초안 없이 진행"
+      "skip": "초안 없이 진행",
+      "askedWaits": "UI 초안이 에이전트를 기다리고 있어요",
+      "behind": "차트를 마지막으로 바꾸기 전에 만들었어요",
+      "renew": "새 UI 초안 요청"
     },
     "again": "승인한 뒤에 바뀌었어요",
     "approve": "승인",
@@ -3269,7 +3272,11 @@
     "approveAboutChart": "차트를 승인해요. 그러면 에이전트가 만들어요.",
     "approved": "승인했어요. 에이전트가 만들어요.",
     "approvedBy": "{{name}} 님이 승인, {{when}}",
-    "neverApproved": "승인된 적 없음"
+    "neverApproved": "승인된 적 없음",
+    "askedWaits": "에이전트가 그리기를 기다리고 있어요.",
+    "approvedWaits": "승인했어요. 에이전트를 기다리고 있어요.",
+    "nobodyStarts": "이 프로젝트에서는 보드가 에이전트를 스스로 시작하지 않아요. 보드를 읽는 다음 에이전트가 맡거나, <settings>Resume을 켜세요</settings>.",
+    "undoApproval": "승인 취소"
   },
   "projectMap": {
     "title": "프로젝트 지도",

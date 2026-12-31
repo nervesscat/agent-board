@@ -3344,7 +3344,10 @@
       "starting": "La preview está arrancando",
       "ask": "Pedir uno",
       "retry": "Reintentar",
-      "skip": "Seguir sin él"
+      "skip": "Seguir sin él",
+      "askedWaits": "El borrador de UI espera a un agente",
+      "behind": "Hecho antes del último cambio del diagrama",
+      "renew": "Pedir un borrador de UI nuevo"
     },
     "again": "Cambió desde que lo aprobaste",
     "approve": "Aprobar",
@@ -3352,7 +3355,11 @@
     "approveAboutChart": "Aprueba el diagrama. Después el agente lo construye.",
     "approved": "Aprobado. El agente lo construye.",
     "approvedBy": "Aprobado por {{name}}, {{when}}",
-    "neverApproved": "Nunca aprobado"
+    "neverApproved": "Nunca aprobado",
+    "askedWaits": "Espera a que un agente lo dibuje.",
+    "approvedWaits": "Aprobado. Espera a un agente.",
+    "nobodyStarts": "El tablero no arranca agentes por sí solo en este proyecto. Lo toma el siguiente que lea el tablero, o <settings>activa Resume</settings>.",
+    "undoApproval": "Retirar la aprobación"
   },
   "projectMap": {
     "title": "Mapa del proyecto",

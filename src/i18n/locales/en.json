@@ -3344,7 +3344,10 @@
       "starting": "Preview is starting",
       "ask": "Ask for one",
       "retry": "Retry",
-      "skip": "Go without"
+      "skip": "Go without",
+      "askedWaits": "The UI draft waits for an agent",
+      "behind": "Made before the last change of the chart",
+      "renew": "Ask for a new UI draft"
     },
     "again": "Changed since you approved it",
     "approve": "Approve",
@@ -3352,7 +3355,11 @@
     "approveAboutChart": "Approves the chart. The agent then builds it.",
     "approved": "Approved. The agent builds it.",
     "approvedBy": "Approved by {{name}}, {{when}}",
-    "neverApproved": "Never approved"
+    "neverApproved": "Never approved",
+    "askedWaits": "It waits for an agent to draw it.",
+    "approvedWaits": "Approved. It waits for an agent.",
+    "nobodyStarts": "The board starts no agent by itself in this project. The next one that reads the board takes it, or <settings>turn on Resume</settings>.",
+    "undoApproval": "Take the approval back"
   },
   "projectMap": {
     "title": "Project map",

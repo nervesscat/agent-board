@@ -3261,7 +3261,10 @@
       "starting": "Preview đang khởi động",
       "ask": "Nhờ làm một bản",
       "retry": "Thử lại",
-      "skip": "Bỏ qua bản nháp"
+      "skip": "Bỏ qua bản nháp",
+      "askedWaits": "Bản nháp UI đang chờ một agent",
+      "behind": "Được làm trước thay đổi gần nhất của sơ đồ",
+      "renew": "Nhờ làm bản nháp UI mới"
     },
     "again": "Đã đổi từ khi bạn duyệt",
     "approve": "Duyệt",
@@ -3269,7 +3272,11 @@
     "approveAboutChart": "Duyệt sơ đồ. Sau đó agent xây dựng theo nó.",
     "approved": "Đã duyệt. Agent đang xây dựng.",
     "approvedBy": "Duyệt bởi {{name}}, {{when}}",
-    "neverApproved": "Chưa từng được duyệt"
+    "neverApproved": "Chưa từng được duyệt",
+    "askedWaits": "Đang chờ một agent vẽ sơ đồ.",
+    "approvedWaits": "Đã duyệt. Đang chờ một agent.",
+    "nobodyStarts": "Trong dự án này bảng không tự khởi động agent. Agent tiếp theo đọc bảng sẽ nhận việc, hoặc <settings>bật Resume</settings>.",
+    "undoApproval": "Rút lại phê duyệt"
   },
   "projectMap": {
     "title": "Bản đồ dự án",

@@ -3344,7 +3344,10 @@
       "starting": "La preview si sta avviando",
       "ask": "Chiedine una",
       "retry": "Riprova",
-      "skip": "Fai senza"
+      "skip": "Fai senza",
+      "askedWaits": "La bozza dell’interfaccia attende un agente",
+      "behind": "Fatta prima dell’ultima modifica dello schema",
+      "renew": "Chiedi una nuova bozza dell’interfaccia"
     },
     "again": "Modificato dopo la tua approvazione",
     "approve": "Approva",
@@ -3352,7 +3355,11 @@
     "approveAboutChart": "Approva lo schema. Poi l’agente lo costruisce.",
     "approved": "Approvato. L’agente lo costruisce.",
     "approvedBy": "Approvato da {{name}}, {{when}}",
-    "neverApproved": "Mai approvato"
+    "neverApproved": "Mai approvato",
+    "askedWaits": "Attende che un agente lo disegni.",
+    "approvedWaits": "Approvato. Attende un agente.",
+    "nobodyStarts": "In questo progetto la bacheca non avvia agenti da sola. Lo prende il prossimo che legge la bacheca, oppure <settings>attiva Resume</settings>.",
+    "undoApproval": "Ritira l’approvazione"
   },
   "projectMap": {
     "title": "Mappa del progetto",

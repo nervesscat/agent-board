@@ -3261,7 +3261,10 @@
       "starting": "Preview 正在启动",
       "ask": "请求一份",
       "retry": "重试",
-      "skip": "不要草稿"
+      "skip": "不要草稿",
+      "askedWaits": "UI 草稿正在等待智能体",
+      "behind": "在决策图最后一次更改之前制作",
+      "renew": "请求新的 UI 草稿"
     },
     "again": "你批准之后有更改",
     "approve": "批准",
@@ -3269,7 +3272,11 @@
     "approveAboutChart": "批准决策图。之后智能体会构建。",
     "approved": "已批准。智能体会构建。",
     "approvedBy": "由 {{name}} 批准，{{when}}",
-    "neverApproved": "从未批准"
+    "neverApproved": "从未批准",
+    "askedWaits": "正在等待智能体来画。",
+    "approvedWaits": "已批准。正在等待智能体。",
+    "nobodyStarts": "在这个项目中，看板不会自动启动智能体。下一个读取看板的智能体会接手，或者<settings>开启 Resume</settings>。",
+    "undoApproval": "撤回批准"
   },
   "projectMap": {
     "title": "项目地图",

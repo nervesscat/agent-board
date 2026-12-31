@@ -565,6 +565,20 @@ describe('an agent started by the board', () => {
   })
   afterEach(() => command(''))
 
+  it('is said to come only where the board starts one', async () => {
+    await draw()
+    // No folder on this machine to run it in, then one, then resuming off.
+    expect((await read()).starts).toBe(false)
+    preview()
+    expect(await read()).toMatchObject({ starts: true, building: false })
+    command('')
+    expect((await read()).starts).toBe(false)
+    ticket = newTicket()
+    await event({ kind: 'span_start', phase: 'build' })
+    await draw()
+    expect((await read()).building).toBe(true)
+  })
+
   it('draws a chart that was asked for, and does nothing else', async () => {
     preview()
     runner(4242)

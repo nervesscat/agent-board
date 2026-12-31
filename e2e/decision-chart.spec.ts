@@ -93,7 +93,8 @@ test('a chart is read, changed by hand, approved with its UI draft, and asks aga
     { timeout: 15_000 },
   )
   await approve.click()
-  await expect(windowOf(page).getByText('Approved. The agent builds it.')).toBeVisible()
+  // The board starts no agent by itself in this project, and the window does not claim that one builds it.
+  await expect(windowOf(page).getByText('Approved. It waits for an agent.')).toBeVisible()
   expect((await read()).approval.state).toBe('approved')
   const needs = await ok<{ projects: ProjectSummary[] }>(human.get(`/api/summary?projectId=${project.id}`))
   expect(needs.projects[0]!.needsYou.charts).toEqual([])
@@ -102,6 +103,7 @@ test('a chart is read, changed by hand, approved with its UI draft, and asks aga
   await box(page, 'The file is there').click()
   await typed(page, windowOf(page).getByRole('textbox', { name: 'Title of the box' }), 'The PDF is there')
   await expect(windowOf(page).getByText('Changed since you approved it')).toBeVisible()
+  await expect(windowOf(page).getByText('Made before the last change of the chart')).toBeVisible()
   await expect(approve).toBeEnabled()
 
   // The address holds the window: a reload keeps it, closing it leaves the ticket.
@@ -171,7 +173,8 @@ test('a ticket without a chart offers one, on a phone too', async ({ page, proje
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await page.getByRole('button', { name: 'Decision chart' }).click()
   await windowOf(page).getByRole('button', { name: 'Have it drawn' }).click()
-  await expect(windowOf(page).getByText('An agent was asked to draw it.')).toBeVisible()
+  await expect(windowOf(page).getByText('It waits for an agent to draw it.')).toBeVisible()
+  await expect(windowOf(page).getByRole('link', { name: 'turn on Resume' })).toHaveAttribute('href', /resume/)
   // The agent answers with it, and the window follows by itself, inside the phone's width.
   await ok(agent.put(`/api/tickets/${t.id}/chart`, { data: { boxes: BOXES } }))
   await expect(list(page).getByRole('listitem')).toHaveCount(4, { timeout: 15_000 })

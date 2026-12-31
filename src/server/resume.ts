@@ -1121,6 +1121,13 @@ export function resumeAfterApproval(ticketId: number, lead: string, since: strin
   return row
 }
 
+/** Whether the board can start an agent for the ticket by itself: resuming is on, and there is a folder to run it in. */
+export function startsByItself(ticketId: number): boolean {
+  const ticket = ticketOf(ticketId)
+  const project = projectOf(ticket.projectId)
+  return (!!project.resumeCommand.trim() || templateOf(project) !== null) && folderOf(ticket) !== null
+}
+
 /** The human asked for the ticket's chart or its UI draft: one run that does only that. */
 export const resumeForAsk = (ticketId: number, lead: string) =>
   guarded(() => startResume({ ticketId, trigger: 'ask', lead }))
