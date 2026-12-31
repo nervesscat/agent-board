@@ -192,7 +192,7 @@
     },
     "generate": {
       "agentName": "Ajan adı",
-      "nameInvalid": "Önce ajana ad verin: bir harf (a–z) ya da rakam, sonra harfler, rakamlar, «.», «_» veya «-»; en fazla 40 karakter.",
+      "nameInvalid": "Önce ajana ad ver: bir harf (a–z) ya da rakam, sonra harfler, rakamlar, «.», «_» veya «-»; en fazla 40 karakter.",
       "newOrchestrator": "Komutlar <strong>{{name}}</strong> için yeni bir orchestrator token'ı taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacın olanı şimdi kopyala.",
       "newWorker": "Komutlar <strong>{{name}}</strong> için yeni bir worker token'ı taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacın olanı şimdi kopyala.",
       "intro": "Varsayılan olarak bir <strong>orchestrator</strong>'dır; proje talimatlarını da değiştirebilir. Ayarlar, Ajan token'ları bölümünde worker yapabilirsin. Token iptal edilmedikçe 1 yıl oturum açar ve yalnızca bir kez gösterilir."
@@ -227,7 +227,7 @@
     },
     "status": {
       "checking": "Bu makinedeki {{agent}} kontrol ediliyor…",
-      "missing": "{{agent}} bu makinede henüz kurulu değil: burada kurun, sonra bağlayın.",
+      "missing": "{{agent}} bu makinede henüz kurulu değil: burada kur, sonra bağla.",
       "connected": "Bağlandı.",
       "connectedIn": "Bağlandı: panonun MCP sunucusu <code>{{file}}</code> dosyasında.",
       "not": "Henüz bağlı değil.",
@@ -347,10 +347,10 @@
     "installed": "Kurulu",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "En yeni sürüm",
-    "unsupported": "Bu uygulama kopyası kaynak koddan çalışıyor. Burada güncelleme almak için GitHub'dan bir sürüm kurun.",
+    "unsupported": "Bu uygulama kopyası kaynak koddan çalışıyor. Burada güncelleme almak için GitHub'dan bir sürüm kur.",
     "checking": "Denetleniyor…",
     "checkNow": "Şimdi denetle",
-    "checkFailed": "Son denetim sürüm akışına ulaşamadı. Yine başarısız olursa internet bağlantınızı kontrol edin ya da en yeni sürümü buradan indirin:",
+    "checkFailed": "Son denetim sürüm akışına ulaşamadı. Yine başarısız olursa internet bağlantını kontrol et ya da en yeni sürümü buradan indir:",
     "install": "İndir ve kur",
     "downloadAria": "İndir",
     "downloading": "{{version}} indiriliyor… %{{percent}}",
@@ -374,7 +374,7 @@
       "download": "İndir"
     },
     "download": "İndir",
-    "byHand": "Bu kopya güncellemeleri kendisi kuramaz. Yeni sürümü indirin ve bu kopyanın üzerine kurun.",
+    "byHand": "Bu kopya güncellemeleri kendisi kuramaz. Yeni sürümü indir ve bu kopyanın üzerine kur.",
     "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> ayarlı ya da <code>AGENT_BOARD_UPDATE_FEED</code> olmadan çalışan bir test veya geliştirme panosu."
   },
   "skills": {
@@ -838,13 +838,13 @@
     "pressEnter": "Bu klasörü önce açmak için Enter'a basın",
     "browse": "Gözat…",
     "titleFolder": "Bir klasör seç",
-    "descriptionFolder": "Panonun çalıştığı makinedeki klasörler. Bu projenin dosyalarını tuttuğu klasörü seçin.",
+    "descriptionFolder": "Panonun çalıştığı makinedeki klasörler. Bu projenin dosyalarını tuttuğu klasörü seç.",
     "nativeFailed": "Sistemin klasör penceresi açılamadı; bunun yerine panonun kendi klasör tarayıcısı açıldı.",
     "crumbs": "Geçerli klasörün yolu",
     "filter": "Klasörleri ada göre filtrele",
-    "filterPlaceholder": "Filtrelemek için yazın",
+    "filterPlaceholder": "Filtrelemek için yaz",
     "noMatch": "Bu filtreyle eşleşen klasör yok.",
-    "truncated": "İlk 1000 klasör gösteriliyor; filtrelemek için yazın.",
+    "truncated": "İlk 1000 klasör gösteriliyor; filtrelemek için yaz.",
     "showHidden": "Gizli klasörleri göster",
     "newFolder": "Yeni klasör",
     "newFolderName": "Yeni klasör adı",
@@ -852,14 +852,14 @@
     "readOnly": "Pano kullanıcısı burada klasör oluşturamaz.",
     "missing": "Bu klasör bu makinede yok.",
     "noAccess": "Pano kullanıcısı bu klasörü okuyamaz.",
-    "notFolder": "Bu makinede bir klasör değil. Bir klasörün mutlak yolunu verin.",
-    "badName": "Eğik çizgi ya da ters eğik çizgi içermeyen, . ya da .. olmayan, en çok 255 baytlık (UTF-8) tek bir ad kullanın.",
+    "notFolder": "Bu makinede bir klasör değil. Bir klasörün mutlak yolunu ver.",
+    "badName": "Eğik çizgi ya da ters eğik çizgi içermeyen, . ya da .. olmayan, en çok 255 baytlık (UTF-8) tek bir ad kullan.",
     "noWrite": "Pano kullanıcısı bu klasörün içinde klasör oluşturamaz.",
     "exists": "Bu adla bir klasör zaten burada var.",
     "loop": "Bu klasör, kendi üzerine dönen bir bağlantı.",
     "tooLong": "Yol bu makine için çok uzun.",
     "controlCharacter": "Yolda, klasör adında bulunamayacak bir karakter var.",
-    "notAbsolute": "Bu makinenin kökünden başlayan mutlak bir yol verin."
+    "notAbsolute": "Bu makinenin kökünden başlayan mutlak bir yol ver."
   },
   "instructions": {
     "state": {
@@ -1474,7 +1474,7 @@
       "running": "Çalışıyor",
       "stopped": "Çalışmıyor"
     },
-    "empty": "Henüz preview yok. Siz ya da bir ajan bir ticket'ta başlatınca burada görünür.",
+    "empty": "Henüz preview yok. Sen ya da bir ajan bir ticket'ta başlatınca burada görünür.",
     "noneIn": "{{name}} içinde preview yok.",
     "showAll": "Tüm aşamaları göster",
     "allStages": "Tüm aşamalar",
