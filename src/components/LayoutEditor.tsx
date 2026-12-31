@@ -424,7 +424,8 @@ function Tile({
       {dropAfter && line(true)}
       <span
         className={cn(
-          'flex min-w-[7rem] flex-1 items-center gap-1.5',
+          // As wide as the name: beside a longer one the controls go to a line of their own, and the name is whole.
+          'flex max-w-full min-w-[7rem] flex-auto items-center gap-1.5',
           item.hidden && 'text-muted-foreground',
         )}
       >
@@ -433,7 +434,12 @@ function Tile({
           aria-hidden
           className={cn('size-4 shrink-0', item.hidden ? 'opacity-50' : 'text-muted-foreground')}
         />
-        <span className={cn('truncate', item.hidden && 'line-through decoration-muted-foreground/60')}>
+        <span
+          className={cn(
+            'min-w-0 wrap-break-word',
+            item.hidden && 'line-through decoration-muted-foreground/60',
+          )}
+        >
           {name}
         </span>
         {item.hidden && <EyeOff aria-hidden className="size-3 shrink-0" />}
