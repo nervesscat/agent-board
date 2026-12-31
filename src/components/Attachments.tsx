@@ -130,7 +130,9 @@ function PictureThumb({ a }: { a: Item }) {
           />
         </a>
       </Tip>
-      {!narrow && <CopyImageButton src={a.url} mime={a.mime} name={a.name} className={COPY_IMAGE_OVERLAY} />}
+      {wide !== undefined && wide >= ROOM_TO_COPY && (
+        <CopyImageButton src={a.url} mime={a.mime} name={a.name} className={COPY_IMAGE_OVERLAY} />
+      )}
       <PictureRetry picture={picture} />
       {notes.length > 0 && (
         <ol
