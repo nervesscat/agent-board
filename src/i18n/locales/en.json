@@ -2342,7 +2342,7 @@
     },
     "line": {
       "yourTurn": "Your turn · waiting {{duration}}",
-      "lost": "Lost contact · {{duration}}",
+      "lost": "Lost contact {{duration}}",
       "noWord": "No word {{duration}}",
       "quiet": "Quiet {{duration}}",
       "working": "Working now · last word {{duration}}",

@@ -106,7 +106,7 @@ describe('the server clock correction', () => {
     const overview = render(element)
     // The state's icon is named by its line: 12:30 on the server is 43 minutes after 11:47, never 53.
     expect(renderToStaticMarkup(createElement(QueryClientProvider, { client }, element))).toContain(
-      'aria-label="Lost contact · 43m"',
+      'aria-label="Lost contact 43m"',
     )
     expect(overview).toContain('Lost contact 43m')
     expect(overview).not.toContain('53')

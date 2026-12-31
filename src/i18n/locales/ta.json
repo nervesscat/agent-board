@@ -2342,7 +2342,7 @@
     },
     "line": {
       "yourTurn": "உங்கள் முறை · காத்திருப்பு {{duration}}",
-      "lost": "தொடர்பு இழந்தது · {{duration}}",
+      "lost": "தொடர்பு இழந்தது {{duration}}",
       "noWord": "தகவல் இல்லை {{duration}}",
       "quiet": "அமைதி {{duration}}",
       "working": "இப்போது வேலை · கடைசித் தகவல் {{duration}}",

@@ -2342,7 +2342,7 @@
     },
     "line": {
       "yourTurn": "À vous · en attente {{duration}}",
-      "lost": "Contact perdu · {{duration}}",
+      "lost": "Contact perdu {{duration}}",
       "noWord": "Sans nouvelles {{duration}}",
       "quiet": "Calme {{duration}}",
       "working": "Au travail · dernier signe {{duration}}",

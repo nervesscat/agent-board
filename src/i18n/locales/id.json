@@ -2278,7 +2278,7 @@
     },
     "line": {
       "yourTurn": "Giliran Anda · menunggu {{duration}}",
-      "lost": "Kontak hilang · {{duration}}",
+      "lost": "Kontak hilang {{duration}}",
       "noWord": "Tanpa kabar {{duration}}",
       "quiet": "Senyap {{duration}}",
       "working": "Sedang bekerja · kabar terakhir {{duration}}",

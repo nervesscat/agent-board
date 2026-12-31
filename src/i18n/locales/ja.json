@@ -2278,7 +2278,7 @@
     },
     "line": {
       "yourTurn": "あなたの番 · {{duration}}待ち",
-      "lost": "連絡途絶 · {{duration}}",
+      "lost": "連絡途絶 {{duration}}",
       "noWord": "連絡なし {{duration}}",
       "quiet": "動きなし {{duration}}",
       "working": "作業中 · 最終連絡 {{duration}}",

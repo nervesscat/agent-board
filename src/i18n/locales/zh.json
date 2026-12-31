@@ -2278,7 +2278,7 @@
     },
     "line": {
       "yourTurn": "轮到你 · 已等待{{duration}}",
-      "lost": "失联 · {{duration}}",
+      "lost": "失联 {{duration}}",
       "noWord": "{{duration}}没有消息",
       "quiet": "{{duration}}没有动静",
       "working": "正在工作 · 上次消息 {{duration}}",

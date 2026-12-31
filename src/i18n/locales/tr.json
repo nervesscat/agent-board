@@ -2342,7 +2342,7 @@
     },
     "line": {
       "yourTurn": "Sıra sende · {{duration}} bekliyor",
-      "lost": "Bağlantı koptu · {{duration}}",
+      "lost": "Bağlantı koptu {{duration}}",
       "noWord": "{{duration}} haber yok",
       "quiet": "{{duration}} sessiz",
       "working": "Şimdi çalışıyor · son haber {{duration}}",

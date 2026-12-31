@@ -253,7 +253,7 @@ test('a run whose lease expired mid-span reads Lost contact, never Stalled and n
   await expect(timeline.getByTestId('work-line')).toHaveAccessibleName(/Lost contact/)
   await expectTooltip(
     timeline.getByTestId('work-line'),
-    /^Lost contact · \d+m\nclaude · build · \d+ min · last word \d+ min ago$/,
+    /^Lost contact \d+m\nclaude · build · \d+ min · last word \d+ min ago$/,
   )
 
   // Needs you is the human's turn: the ticket is in the Overview's Lost contact card instead.

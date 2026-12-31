@@ -2342,7 +2342,7 @@
     },
     "line": {
       "yourTurn": "Du bist dran · wartet seit {{duration}}",
-      "lost": "Kontakt verloren · {{duration}}",
+      "lost": "Kontakt verloren {{duration}}",
       "noWord": "Kein Lebenszeichen seit {{duration}}",
       "quiet": "Ruhig seit {{duration}}",
       "working": "Arbeitet gerade · letztes Lebenszeichen vor {{duration}}",

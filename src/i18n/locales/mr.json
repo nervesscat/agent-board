@@ -2342,7 +2342,7 @@
     },
     "line": {
       "yourTurn": "तुमची पाळी · {{duration}} वाट",
-      "lost": "संपर्क तुटला · {{duration}}",
+      "lost": "संपर्क तुटला {{duration}}",
       "noWord": "निरोप नाही {{duration}}",
       "quiet": "शांत {{duration}}",
       "working": "आता काम सुरू · शेवटचा निरोप {{duration}}",

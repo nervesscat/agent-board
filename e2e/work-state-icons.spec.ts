@@ -103,12 +103,12 @@ test('the work-state icon on the ticket page is named by its line and its toolti
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const line = page.getByRole('region', { name: 'Timeline' }).getByTestId('work-line')
   await expect(line).toHaveAttribute('data-state', 'lost')
-  await expect(line).toHaveAccessibleName(/Lost contact · \d+m/)
+  await expect(line).toHaveAccessibleName(/Lost contact \d+m/)
   await expect(line.locator('svg')).toHaveCount(1)
 
   await line.focus()
   await expect(tooltip(page)).toBeVisible()
-  await expect(tooltip(page)).toContainText(/Lost contact · \d+m/)
+  await expect(tooltip(page)).toContainText(/Lost contact \d+m/)
   await expect(tooltip(page)).toContainText(/claude · build · \d+ min/)
 })
 
@@ -121,7 +121,7 @@ test.describe('on a touch screen', () => {
     const line = page.getByRole('region', { name: 'Timeline' }).getByTestId('work-line')
     await line.tap()
     await expect(tooltip(page)).toBeVisible()
-    await expect(tooltip(page)).toContainText(/Lost contact · \d+m/)
+    await expect(tooltip(page)).toContainText(/Lost contact \d+m/)
   })
 
   test('a tap on a Board card icon opens its tooltip and does not follow the card', async ({
@@ -135,7 +135,7 @@ test.describe('on a touch screen', () => {
     const url = page.url()
     await card(page, t.id, 'Ship the importer').getByTestId('work-line').tap()
     await expect(tooltip(page)).toBeVisible()
-    await expect(tooltip(page)).toContainText(/Lost contact · \d+m/)
+    await expect(tooltip(page)).toContainText(/Lost contact \d+m/)
     expect(page.url()).toBe(url)
   })
 
@@ -150,7 +150,7 @@ test.describe('on a touch screen', () => {
     const url = page.url()
     await card(page, t.id, 'Ship the importer').getByTestId('work-line').tap()
     await expect(tooltip(page)).toBeVisible()
-    await expect(tooltip(page)).toContainText(/Lost contact · \d+m/)
+    await expect(tooltip(page)).toContainText(/Lost contact \d+m/)
     expect(page.url()).toBe(url)
   })
 

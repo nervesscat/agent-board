@@ -2470,7 +2470,7 @@
     },
     "line": {
       "yourTurn": "Twoja kolej · czeka {{duration}}",
-      "lost": "Utracony kontakt · {{duration}}",
+      "lost": "Utracony kontakt {{duration}}",
       "noWord": "Brak wieści {{duration}}",
       "quiet": "Cisza {{duration}}",
       "working": "Pracuje · ostatnia wieść {{duration}}",

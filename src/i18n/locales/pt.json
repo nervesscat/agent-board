@@ -2342,7 +2342,7 @@
     },
     "line": {
       "yourTurn": "Sua vez · esperando {{duration}}",
-      "lost": "Contato perdido · {{duration}}",
+      "lost": "Contato perdido {{duration}}",
       "noWord": "Sem notícias {{duration}}",
       "quiet": "Quieto {{duration}}",
       "working": "Trabalhando agora · última notícia {{duration}}",

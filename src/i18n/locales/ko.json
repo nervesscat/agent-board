@@ -2278,7 +2278,7 @@
     },
     "line": {
       "yourTurn": "당신 차례 · {{duration}} 대기 중",
-      "lost": "연락 끊김 · {{duration}}",
+      "lost": "연락 끊김 {{duration}}",
       "noWord": "{{duration}} 동안 소식 없음",
       "quiet": "{{duration}} 동안 조용함",
       "working": "작업 중 · 마지막 소식 {{duration}}",

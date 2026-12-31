@@ -401,7 +401,7 @@ describe('workLine: the one work-state line', () => {
         }),
         NOW,
       ),
-    ).toMatchObject({ state: 'lost', text: 'Lost contact · 20m', measure: '20m' })
+    ).toMatchObject({ state: 'lost', text: 'Lost contact 20m', measure: '20m' })
     expect(
       workLine(
         timeline({
@@ -577,7 +577,7 @@ describe('workLine: the one work-state line', () => {
       /Quiet \$\{/,
       /Your turn · waiting/,
       /Waiting on you(?! \{)/,
-      /Lost contact · /,
+      /Lost contact \$\{/,
       /Nothing open/,
     ]
     for (const file of files) {

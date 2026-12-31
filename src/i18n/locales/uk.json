@@ -2470,7 +2470,7 @@
     },
     "line": {
       "yourTurn": "Ваша черга · чекає {{duration}}",
-      "lost": "Зв’язок втрачено · {{duration}}",
+      "lost": "Зв’язок втрачено {{duration}}",
       "noWord": "Без вістей {{duration}}",
       "quiet": "Тиша {{duration}}",
       "working": "Працює зараз · останнє слово {{duration}}",

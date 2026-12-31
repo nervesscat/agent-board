@@ -2342,7 +2342,7 @@
     },
     "line": {
       "yourTurn": "Tocca a te · in attesa da {{duration}}",
-      "lost": "Contatto perso · {{duration}}",
+      "lost": "Contatto perso {{duration}}",
       "noWord": "Nessun segnale da {{duration}}",
       "quiet": "Inattivo da {{duration}}",
       "working": "Al lavoro · ultimo segnale {{duration}}",

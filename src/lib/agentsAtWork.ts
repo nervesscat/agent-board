@@ -26,7 +26,7 @@ export interface Pet {
   state: PetState
   /** What it is doing: "Building", "Reviewing round 2", "Waiting: human", "Building · No word". */
   phase: string
-  /** What the card says beside the name: the phase, or how long a sleeping one has been quiet ("No word 2h", "Lost contact · 2h"). */
+  /** What the card says beside the name: the phase, or how long a sleeping one has been quiet ("No word 2h", "Lost contact 2h"). */
   doing: string
   /** When it was last heard, or when the ticket's work began while it has not been. */
   at: string

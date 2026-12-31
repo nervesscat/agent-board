@@ -2470,7 +2470,7 @@
     },
     "line": {
       "yourTurn": "Ваш ход · ждёт {{duration}}",
-      "lost": "Связь потеряна · {{duration}}",
+      "lost": "Связь потеряна {{duration}}",
       "noWord": "Без вестей {{duration}}",
       "quiet": "Тихо {{duration}}",
       "working": "Работает · последнее слово {{duration}}",

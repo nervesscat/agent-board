@@ -2278,7 +2278,7 @@
     },
     "line": {
       "yourTurn": "Đến lượt bạn · chờ {{duration}}",
-      "lost": "Mất liên lạc · {{duration}}",
+      "lost": "Mất liên lạc {{duration}}",
       "noWord": "Không tin tức {{duration}}",
       "quiet": "Im lặng {{duration}}",
       "working": "Đang làm · tin cuối {{duration}}",

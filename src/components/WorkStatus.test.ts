@@ -136,7 +136,7 @@ describe('WorkLine', () => {
         now: NOW,
       }),
     )
-    expect(name(out)).toBe('Lost contact · 12m')
+    expect(name(out)).toBe('Lost contact 12m')
     expect(text(out)).toBe('Lost contact 12m')
     expect(out).toContain('data-state="lost"')
   })
@@ -253,7 +253,7 @@ describe('WorkLine', () => {
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(Date.parse(at('12:20')))
       const t = timeline({ now: at('12:30'), liveness: liveness({ state: 'lost', since: at('11:44') }) })
-      expect(name(html(createElement(WorkLine, { timeline: t })))).toBe('Lost contact · 12m')
+      expect(name(html(createElement(WorkLine, { timeline: t })))).toBe('Lost contact 12m')
     })
   })
 })
