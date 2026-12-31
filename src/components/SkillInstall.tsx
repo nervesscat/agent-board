@@ -157,8 +157,7 @@ export function SkillInstallButton({
   return (
     <div className="space-y-2">
       <Button variant="outline" size="sm" disabled={install.isPending} onClick={press}>
-        <Download data-icon="inline-start" />{' '}
-        {t(installed || pressed ? keys.update : keys.install)}
+        <Download data-icon="inline-start" /> {t(installed || pressed ? keys.update : keys.install)}
       </Button>
       {result && (
         <div
