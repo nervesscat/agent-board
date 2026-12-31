@@ -3274,9 +3274,9 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
     >
       {/* pr-9 keeps the header's line clear of the history button, floating in the card's top-right. */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pr-9 text-xs text-muted-foreground">
-        <h3 className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
+        <h2 className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
           <ScrollText className="size-4" /> {tr('ticketPage.summary')}
-        </h3>
+        </h2>
         <Tip content={tr('ticketPage.summaryBy', { name: s.by, when: stamp(s.at) })}>
           <span className="min-w-0 break-words">
             <Counting>{() => tr(when, { when: ago(s.at) })}</Counting>

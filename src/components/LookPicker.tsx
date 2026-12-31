@@ -28,15 +28,15 @@ const HEX_EXAMPLE = '#rrggbb' // i18n-ignore: a hex colour format
 
 /** The preset primary colours offered under the colour field. */
 const PRESET_COLOURS = [
-  '#e11d48',
-  '#ea580c',
-  '#ca8a04',
-  '#16a34a',
-  '#0891b2',
-  '#2563eb',
-  '#7c3aed',
-  '#6b7280',
-]
+  { hex: '#e11d48', name: 'rose' },
+  { hex: '#ea580c', name: 'orange' },
+  { hex: '#ca8a04', name: 'amber' },
+  { hex: '#16a34a', name: 'emerald' },
+  { hex: '#0891b2', name: 'teal' },
+  { hex: '#2563eb', name: 'blue' },
+  { hex: '#7c3aed', name: 'violet' },
+  { hex: '#6b7280', name: 'gray' },
+] as const
 
 /**
  * The board's look, in Settings: the default one (the toy board, which a new board starts in),
@@ -114,20 +114,24 @@ export function LookPicker() {
           />
           {/* Presets: a button always reports its choice, so every colour here is kept, the default grey included. */}
           <div role="group" aria-label={t('settings.board.look.colour')} className="flex flex-wrap gap-1.5">
-            {PRESET_COLOURS.map((hex) => (
-              <button
-                key={hex}
-                type="button"
-                aria-label={hex}
-                aria-pressed={primary === hex}
-                onClick={() => {
-                  setDraft('')
-                  pickColour(hex)
-                }}
-                className={`size-6 rounded-full border shadow-xs forced-color-adjust-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${primary === hex ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : ''}`}
-                style={{ backgroundColor: hex }}
-              />
-            ))}
+            {PRESET_COLOURS.map(({ hex, name }) => {
+              const colour = `${t(`stagesEditor.color.${name}`)} ${hex}`
+              return (
+                <Tip key={hex} content={colour}>
+                  <button
+                    type="button"
+                    aria-label={colour}
+                    aria-pressed={primary === hex}
+                    onClick={() => {
+                      setDraft('')
+                      pickColour(hex)
+                    }}
+                    className={`size-6 rounded-full border shadow-xs forced-color-adjust-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${primary === hex ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : ''}`}
+                    style={{ backgroundColor: hex }}
+                  />
+                </Tip>
+              )
+            })}
           </div>
           {primary && (
             <>

@@ -225,7 +225,9 @@ export function TicketBoard({
               >
                 <span className="flex min-w-0 items-center gap-1 max-md:hidden">
                   {refuses && <Ban aria-label={tr('ticketBoard.noStage')} className="size-3.5 shrink-0" />}
-                  <span className="truncate">{name}</span>
+                  <span role="heading" aria-level={2} className="truncate">
+                    {name}
+                  </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {archives && (

@@ -23,6 +23,7 @@ import { Trans, useTranslation } from 'react-i18next'
 
 import { Actor, ClaimedActor } from '#/components/Actor'
 import { AgentsAtWork } from '#/components/AgentsAtWork'
+import { CardHeading } from '#/components/CardHeading'
 import { AgentAvatar } from '#/components/AgentAvatar'
 import { Empty } from '#/components/Empty'
 import { GettingStarted } from '#/components/GettingStarted'
@@ -47,6 +48,7 @@ import type { AreaId } from '#/lib/layout'
 import { errorMessage, post, type ProjectSummary, type SummaryPayload as Payload } from '#/lib/api'
 import { heardAgo } from '#/lib/agentsAtWork'
 import { ago, clock, sinceClock, stamp } from '#/lib/format'
+import { named } from '#/lib/named'
 import { carriedPosts, needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
 import { readThrough } from '#/lib/kept'
 import { ALL_PROJECTS, BlocksOf, RowProject } from '#/lib/project'
@@ -310,7 +312,7 @@ function Section({
     <Card size="sm" className={cn(scroll && ['lg:max-h-[28rem]', !every && 'lg:h-[28rem]'], className)}>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          <Icon className="size-4 text-muted-foreground" /> {title}
+          <Icon className="size-4 text-muted-foreground" /> <CardHeading>{title}</CardHeading>
           {count !== undefined && count > 0 && <TitleCount>{count}</TitleCount>}
           {extra}
         </CardTitle>
@@ -593,7 +595,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     rel="noreferrer"
                     // Wide enough to press, with the margin that gives the row its room back.
                     className="-m-1.5 inline-flex size-6.5 items-center justify-center text-muted-foreground hover:text-foreground pointer-coarse:-m-2.5 pointer-coarse:size-8.5"
-                    aria-label={tr('overview.openOnGithub')}
+                    aria-label={named(tr('overview.openOnGithub'), `#${pr.number}`)}
                     onClick={() => dismiss(needKeys.pr(pr))}
                   >
                     <ExternalLink className="size-3.5" />

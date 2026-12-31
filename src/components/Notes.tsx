@@ -4,6 +4,7 @@ import { useContext, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { CardHeading } from '#/components/CardHeading'
 import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
@@ -155,7 +156,8 @@ export function Notes({
     <Card size="sm" className="lg:order-6 lg:col-span-full">
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          <StickyNote className="size-4 text-muted-foreground" /> {t('notes.title')}
+          <StickyNote className="size-4 text-muted-foreground" />{' '}
+          <CardHeading>{t('notes.title')}</CardHeading>
           {notes.length > 0 && <TitleCount>{notes.length}</TitleCount>}
           <span className="ml-auto flex items-center gap-1">
             {notes.length > SHOWN && (

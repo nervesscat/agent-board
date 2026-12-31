@@ -16,6 +16,7 @@ import { Tip } from '#/components/ui/tooltip'
 import type { GalleryFile } from '#/lib/api'
 import { annotationNotes } from '#/lib/annotations'
 import { ago, fileSize, stamp } from '#/lib/format'
+import { named } from '#/lib/named'
 import { fileUrl } from '#/lib/pictures'
 
 /**
@@ -115,7 +116,7 @@ function FileTile({ file: f, project }: { file: GalleryFile; project: string | u
                 to="/projects/$id/features/$ticketId"
                 params={ticket}
                 hash={f.anchor}
-                aria-label={t('files.grid.openThread')}
+                aria-label={named(t('files.grid.openThread'), f.name)}
                 className={buttonVariants({ variant: 'ghost', size: 'icon-xs' })}
               >
                 <MessageSquare />

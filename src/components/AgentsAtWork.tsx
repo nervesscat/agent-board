@@ -5,6 +5,7 @@ import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AgentPet } from '#/components/AgentPet'
+import { CardHeading } from '#/components/CardHeading'
 import { LoadProblem } from '#/components/LoadProblem'
 import { Markdown } from '#/components/Markdown'
 import { TitleCount } from '#/components/ui/badge'
@@ -59,7 +60,8 @@ export function AgentsAtWork({
     <Card size="sm" className={className}>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          <Bot className="size-4 text-muted-foreground" /> {t('agentsAtWork.title')}
+          <Bot className="size-4 text-muted-foreground" />
+          <CardHeading>{t('agentsAtWork.title')}</CardHeading>
           {live > 0 && <TitleCount>{live}</TitleCount>}
         </CardTitle>
       </CardHeader>
