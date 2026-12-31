@@ -571,7 +571,8 @@ test('a project with no tickets says what goes on its board, and filters that ke
     await page.goto(`/projects/${project.id}/features?view=${view}&tag=Bug&state=lost`)
     await expect(none).toBeVisible()
     await expect(yet).toHaveCount(0)
-    await page.getByRole('button', { name: 'Reset filters' }).click()
+    // The bar's; the List's own box offers it too.
+    await page.getByRole('button', { name: 'Reset filters' }).first().click()
     await expect(page.getByText('Tagged')).toBeVisible()
     await expect(none).toHaveCount(0)
   }

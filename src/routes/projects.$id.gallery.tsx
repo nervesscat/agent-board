@@ -166,6 +166,7 @@ function GalleryPage() {
   const view = useScopeView(id)
   const head = headOf(data?.pages[0])
   const files = data?.pages.flatMap((p) => p.items) ?? []
+  const nothing = !error && !isPending && !isPlaceholderData && !files.length
 
   return (
     <div className="space-y-4">
@@ -229,7 +230,8 @@ function GalleryPage() {
             {t('gallery.page.includeArchived')}
           </label>
         </Tip>
-        {filtered && (
+        {/* With nothing found, the box in place of the files offers it. */}
+        {filtered && !nothing && (
           <Button variant="ghost" size="sm" onClick={reset}>
             <FunnelX data-icon="inline-start" /> {t('common.resetFilters')}
           </Button>

@@ -169,7 +169,7 @@ test('Gallery: an empty result kept for a new filter is not its empty state', as
   await page.goto(`/projects/${project.id}/gallery?type=video`)
   await expect(page.getByText('No files match these filters.')).toBeVisible()
   await delayApi(page, new RegExp(`^/api/projects/${project.id}/gallery`))
-  await page.getByRole('button', { name: 'Reset filters' }).click()
+  await page.locator('[data-slot="empty"]').getByRole('button', { name: 'Reset filters' }).click()
   await expect(status(page, 'Loading files…')).toBeVisible()
   await expect(page.getByText('No files match these filters.')).toHaveCount(0)
   await expect(page.locator('li[data-file]')).toHaveCount(1)

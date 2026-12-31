@@ -593,7 +593,8 @@ test('at 390 px the tag, the state and Reset filters do not overlap, and the pag
   await seedTickets(api)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`${featuresOf(project.id)}?view=list&tag=Retired&state=waiting`)
-  const reset = page.getByRole('button', { name: 'Reset filters' })
+  // The bar's own; the box that says nothing matches has one too.
+  const reset = page.getByRole('button', { name: 'Reset filters' }).first()
   await expect(reset).toBeVisible()
   const controls = {
     state: stateTrigger(page),
@@ -1139,7 +1140,7 @@ test('screenshots of the filter set, the stale tag and Reset in light and dark, 
   await pickFirstState(page)
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
-    await expect(page.getByRole('button', { name: 'Reset filters' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Reset filters' }).first()).toBeVisible()
     await page.screenshot({ path: `${dir}/ac15-features-${colorScheme}.png` })
   }
 

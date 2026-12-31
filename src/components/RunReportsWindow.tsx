@@ -200,7 +200,8 @@ function ReportList({
         <p aria-live="polite" className="text-xs text-muted-foreground empty:hidden">
           {hasFilters(filters) && t('runReportsWindow.count', { shown: shown.length, count: reports.length })}
         </p>
-        {hasFilters(filters) && (
+        {/* With nothing found, the box in place of the reports offers it. */}
+        {hasFilters(filters) && shown.length > 0 && (
           <Button variant="ghost" size="xs" onClick={() => onFilters(NO_REPORT_FILTERS)}>
             {t('common.resetFilters')}
           </Button>
