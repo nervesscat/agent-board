@@ -71,12 +71,7 @@
     "justNow": "방금",
     "minutesAgo": "{{count}}분 전",
     "hoursAgo": "{{count}}시간 전",
-    "daysAgo": "{{count}}일 전",
-    "minutesAgoLong_other": "{{count}}분 전",
-    "hoursAgoLong_other": "{{count}}시간 전",
-    "yesterday": "어제",
-    "daysAgoLong_other": "{{count}}일 전",
-    "weeksAgoLong_other": "{{count}}주 전"
+    "daysAgo": "{{count}}일 전"
   },
   "settings": {
     "title": "설정",

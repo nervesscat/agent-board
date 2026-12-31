@@ -138,7 +138,7 @@ import {
   type UpdateRow,
 } from '#/lib/api'
 import { useDraft } from '#/lib/draft'
-import { ago, agoLong, shortSha, stamp } from '#/lib/format'
+import { ago, shortSha, stamp } from '#/lib/format'
 import { FocusBack } from '#/lib/inlineForm'
 import { useChosenInSight } from '#/lib/inSight'
 import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
@@ -3477,7 +3477,7 @@ function TimelineRow({
           suppressHydrationWarning
           className="pt-3 pb-3 text-xs whitespace-nowrap text-muted-foreground [writing-mode:vertical-rl]"
         >
-          {agoLong(at)}
+          {ago(at)}
         </time>
       </Tip>
       <div className="relative">

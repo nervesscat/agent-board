@@ -47,21 +47,6 @@ export function shortDay(iso: string, now: Date | number | string = Date.now()):
 /** `shortDay` of a day kept as "2026-12-03". */
 export const dayName = (date: string) => shortDay(`${date}T00:00:00`)
 
-/** `ago` spelled out, for timelines: "56 minutes ago", "5 hours ago", "yesterday". */
-export function agoLong(iso: string): string {
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
-  if (s < 60) return t('time.justNow')
-  const m = Math.floor(s / 60)
-  if (m < 60) return t('time.minutesAgoLong', { count: m })
-  const h = Math.floor(m / 60)
-  if (h < 24) return t('time.hoursAgoLong', { count: h })
-  const d = Math.floor(h / 24)
-  if (d === 1) return t('time.yesterday')
-  if (d < 14) return t('time.daysAgoLong', { count: d })
-  if (d < 60) return t('time.weeksAgoLong', { count: Math.floor(d / 7) })
-  return dateText(iso, { dateStyle: 'medium' })
-}
-
 /** The time of a moment, as `stamp` writes it: 3:06 PM, or 15:06; in this device's zone, or the one named. */
 export const clock = (iso: string, timeZone?: string) => dateText(iso, { timeStyle: 'short', timeZone })
 

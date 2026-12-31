@@ -71,12 +71,7 @@
     "justNow": "刚刚",
     "minutesAgo": "{{count}}分钟前",
     "hoursAgo": "{{count}}小时前",
-    "daysAgo": "{{count}}天前",
-    "minutesAgoLong_other": "{{count}}分钟前",
-    "hoursAgoLong_other": "{{count}}小时前",
-    "yesterday": "昨天",
-    "daysAgoLong_other": "{{count}}天前",
-    "weeksAgoLong_other": "{{count}}周前"
+    "daysAgo": "{{count}}天前"
   },
   "settings": {
     "title": "设置",

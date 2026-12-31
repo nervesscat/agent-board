@@ -71,16 +71,7 @@
     "justNow": "à l’instant",
     "minutesAgo": "il y a {{count}} min",
     "hoursAgo": "il y a {{count}} h",
-    "daysAgo": "il y a {{count}} j",
-    "minutesAgoLong_one": "il y a {{count}} minute",
-    "minutesAgoLong_other": "il y a {{count}} minutes",
-    "hoursAgoLong_one": "il y a {{count}} heure",
-    "hoursAgoLong_other": "il y a {{count}} heures",
-    "yesterday": "hier",
-    "daysAgoLong_one": "il y a {{count}} jour",
-    "daysAgoLong_other": "il y a {{count}} jours",
-    "weeksAgoLong_one": "il y a {{count}} semaine",
-    "weeksAgoLong_other": "il y a {{count}} semaines"
+    "daysAgo": "il y a {{count}} j"
   },
   "settings": {
     "title": "Paramètres",

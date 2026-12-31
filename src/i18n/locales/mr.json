@@ -71,16 +71,7 @@
     "justNow": "आत्ताच",
     "minutesAgo": "{{count}} मि. पूर्वी",
     "hoursAgo": "{{count}} तास पूर्वी",
-    "daysAgo": "{{count}} दिवसापूर्वी",
-    "minutesAgoLong_one": "{{count}} मिनिटापूर्वी",
-    "minutesAgoLong_other": "{{count}} मिनिटांपूर्वी",
-    "hoursAgoLong_one": "{{count}} तासापूर्वी",
-    "hoursAgoLong_other": "{{count}} तासांपूर्वी",
-    "yesterday": "काल",
-    "daysAgoLong_one": "{{count}} दिवसापूर्वी",
-    "daysAgoLong_other": "{{count}} दिवसांपूर्वी",
-    "weeksAgoLong_one": "{{count}} आठवड्यापूर्वी",
-    "weeksAgoLong_other": "{{count}} आठवड्यांपूर्वी"
+    "daysAgo": "{{count}} दिवसापूर्वी"
   },
   "settings": {
     "title": "सेटिंग्ज",

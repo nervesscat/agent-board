@@ -71,12 +71,7 @@
     "justNow": "baru saja",
     "minutesAgo": "{{count}} mnt lalu",
     "hoursAgo": "{{count}} j lalu",
-    "daysAgo": "{{count}} h lalu",
-    "minutesAgoLong_other": "{{count}} menit lalu",
-    "hoursAgoLong_other": "{{count}} jam lalu",
-    "yesterday": "kemarin",
-    "daysAgoLong_other": "{{count}} hari lalu",
-    "weeksAgoLong_other": "{{count}} minggu lalu"
+    "daysAgo": "{{count}} h lalu"
   },
   "settings": {
     "title": "Pengaturan",

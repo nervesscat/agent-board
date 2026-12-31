@@ -71,16 +71,7 @@
     "justNow": "এইমাত্র",
     "minutesAgo": "{{count}} মিনিট আগে",
     "hoursAgo": "{{count}} ঘণ্টা আগে",
-    "daysAgo": "{{count}} দিন আগে",
-    "minutesAgoLong_one": "{{count}} মিনিট আগে",
-    "minutesAgoLong_other": "{{count}} মিনিট আগে",
-    "hoursAgoLong_one": "{{count}} ঘণ্টা আগে",
-    "hoursAgoLong_other": "{{count}} ঘণ্টা আগে",
-    "yesterday": "গতকাল",
-    "daysAgoLong_one": "{{count}} দিন আগে",
-    "daysAgoLong_other": "{{count}} দিন আগে",
-    "weeksAgoLong_one": "{{count}} সপ্তাহ আগে",
-    "weeksAgoLong_other": "{{count}} সপ্তাহ আগে"
+    "daysAgo": "{{count}} দিন আগে"
   },
   "settings": {
     "title": "সেটিংস",

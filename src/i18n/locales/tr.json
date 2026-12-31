@@ -71,16 +71,7 @@
     "justNow": "az önce",
     "minutesAgo": "{{count}} dk önce",
     "hoursAgo": "{{count}} sa önce",
-    "daysAgo": "{{count}} g önce",
-    "minutesAgoLong_one": "{{count}} dakika önce",
-    "minutesAgoLong_other": "{{count}} dakika önce",
-    "hoursAgoLong_one": "{{count}} saat önce",
-    "hoursAgoLong_other": "{{count}} saat önce",
-    "yesterday": "dün",
-    "daysAgoLong_one": "{{count}} gün önce",
-    "daysAgoLong_other": "{{count}} gün önce",
-    "weeksAgoLong_one": "{{count}} hafta önce",
-    "weeksAgoLong_other": "{{count}} hafta önce"
+    "daysAgo": "{{count}} g önce"
   },
   "settings": {
     "title": "Ayarlar",

@@ -71,16 +71,7 @@
     "justNow": "இப்போதுதான்",
     "minutesAgo": "{{count}} நிமி முன்",
     "hoursAgo": "{{count}} மணி முன்",
-    "daysAgo": "{{count}} நாள் முன்",
-    "minutesAgoLong_one": "{{count}} நிமிடம் முன்",
-    "minutesAgoLong_other": "{{count}} நிமிடங்கள் முன்",
-    "hoursAgoLong_one": "{{count}} மணிநேரம் முன்",
-    "hoursAgoLong_other": "{{count}} மணிநேரங்கள் முன்",
-    "yesterday": "நேற்று",
-    "daysAgoLong_one": "{{count}} நாள் முன்",
-    "daysAgoLong_other": "{{count}} நாட்கள் முன்",
-    "weeksAgoLong_one": "{{count}} வாரம் முன்",
-    "weeksAgoLong_other": "{{count}} வாரங்கள் முன்"
+    "daysAgo": "{{count}} நாள் முன்"
   },
   "settings": {
     "title": "அமைப்புகள்",
