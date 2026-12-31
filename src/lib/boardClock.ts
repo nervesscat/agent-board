@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { get, type Me } from './api'
 import { localDate } from './format'
+import { useHydrated } from './useHydrated'
 
 const formatters = new Map<string, Intl.DateTimeFormat>()
 
@@ -42,5 +43,7 @@ export function otherZone(zone: string | undefined, now: number = Date.now()): s
  */
 export function useBoardZone(): string | undefined {
   const { data: me } = useQuery({ queryKey: ['me'], queryFn: () => get<Me>('/api/me'), staleTime: Infinity })
-  return otherZone(me?.timeZone)
+  // The server's page cannot know this device's zone: the first render says what it said.
+  const hydrated = useHydrated()
+  return hydrated ? otherZone(me?.timeZone) : undefined
 }
