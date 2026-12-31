@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 
 import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
 import { useDiscardChanges } from '#/components/DiscardChanges'
+import { Empty } from '#/components/Empty'
 import { InstructionsHistory, instructionChangesKey } from '#/components/InstructionsHistory'
 import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
@@ -176,13 +177,7 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
           </div>
         </Tip>
       ) : (
-        <button
-          type="button"
-          onClick={open}
-          className="w-full rounded-md border border-dashed p-4 text-left text-sm text-muted-foreground hover:text-foreground"
-        >
-          {t('instructions.empty')}
-        </button>
+        <Empty onClick={open}>{t('instructions.empty')}</Empty>
       )}
       {question}
     </InstructionsSection>

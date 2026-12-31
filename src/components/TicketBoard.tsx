@@ -866,8 +866,7 @@ export function ArchivedList({
   const rows = [...items].sort(
     (a, b) => nameFirst(a) - nameFirst(b) || (b.archivedAt ?? '').localeCompare(a.archivedAt ?? ''),
   )
-  if (!rows.length)
-    return <p className="text-sm text-muted-foreground">{tr('ticketBoard.nothingArchived')}</p>
+  if (!rows.length) return <Empty>{tr('ticketBoard.nothingArchived')}</Empty>
   return (
     <ul className="divide-y rounded-md border">
       {rows.map((t) => {
