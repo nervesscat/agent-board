@@ -67,7 +67,7 @@ import { ShowMore } from '#/components/ShowMore'
 import { StatusSelect } from '#/components/StatusSelect'
 import { SendBackDialog } from '#/components/SendBackDialog'
 import { Attachments } from '#/components/Attachments'
-import { DecisionChart } from '#/components/DecisionChart'
+import { CHART_ROOM, DecisionChart } from '#/components/DecisionChart'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Empty, NothingFound } from '#/components/Empty'
 import { InfoTip } from '#/components/InfoTip'
@@ -614,6 +614,8 @@ const TicketView = memo(function TicketView({
       (err: unknown) => opts?.onSettled(undefined, err),
     )
   const kind = stageOf(stages, t.status).kind
+  // A lane is part of its ticket's chart, and a PR's ticket is made from work already done.
+  const hasChart = !t.parentId && !t.prId
   // null: a section with nothing to show on this ticket. It is left out of its column, so a column
   // with nothing left to show is not drawn and the other one takes the page's width.
   const sections: Record<AreaId<'ticket.main'>, ReactNode> = {
@@ -717,7 +719,7 @@ const TicketView = memo(function TicketView({
             sticks exactly when the page's own go under the top bar. */}
         <FloatingBreadcrumbs page={crumbs} projectId={id} t={t} filter={filter} />
         {/* At least 12rem wide: a toolbar too wide to sit beside it wraps under it, not squeezes the title. */}
-        <div className="min-w-48 flex-1">
+        <div className={cn('min-w-48 flex-1', hasChart && CHART_ROOM)}>
           <InlineTitle key={t.id} t={t} onSave={(title) => save({ title })} />
           <TicketLine createdBy={t.createdBy} createdAt={t.createdAt} updatedAt={t.updatedAt}>
             <TicketResults t={t} git={git} runs={runs} />
@@ -782,8 +784,7 @@ const TicketView = memo(function TicketView({
               className="min-w-0"
             />
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              {/* A lane is part of its ticket's chart, and a PR's ticket is made from work already done. */}
-              {!t.parentId && !t.prId && (
+              {hasChart && (
                 <DecisionChart
                   key={`chart-${t.id}`}
                   t={t}

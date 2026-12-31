@@ -501,15 +501,18 @@ export function DecisionChart({
 type Act = 'undo' | 'approve' | 'withdraw' | 'skip' | 'chart' | 'draft'
 type Done = 'enter' | 'escape' | 'blur'
 
+/** Room at the end of the title for the button, on a phone. */
+export const CHART_ROOM = 'max-sm:pr-9'
+
 /**
- * The button on the ticket: on a phone its icon alone, for the header stays on screen over the page and its words would
- * cost it a row. Its dot takes no room, so the header is the same width with and without it.
+ * The button on the ticket. On a phone it is its icon alone, at the end of the title (CHART_ROOM): the header stays on
+ * screen over the page there, and beside the other controls the button would cost it a row. Its dot takes no room, so the header is the same width with and without it.
  */
 const ChartButton = ({ className, ...props }: React.ComponentProps<typeof Button>) => (
   <Button
     variant="outline"
     size="sm"
-    className={cn('relative max-sm:size-7 max-sm:p-0', className)}
+    className={cn('relative max-sm:absolute max-sm:top-6 max-sm:right-0 max-sm:size-7 max-sm:p-0', className)}
     {...props}
   />
 )
