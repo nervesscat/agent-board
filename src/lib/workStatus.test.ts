@@ -386,10 +386,11 @@ describe('workLine: the one work-state line', () => {
       state: 'nothing',
       text: 'Nothing open · approved, waiting to merge',
     })
-    // A blocked-kind stage is the human's turn too.
-    expect(workLine(timeline({ stage: stage('blocked') }), NOW)).toMatchObject({
+    // A blocked-kind stage is the human's turn too, and with no wait on record it counts from the move there.
+    expect(workLine(timeline({ stage: stage('blocked', '2026-10-18T12:30:00.000Z') }), NOW)).toMatchObject({
       state: 'waiting',
       text: 'Waiting on you',
+      measure: '2 d',
     })
     // Lost outranks the day-long quiet and the stall, with or without a progress post in 25 h.
     expect(

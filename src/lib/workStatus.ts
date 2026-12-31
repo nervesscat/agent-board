@@ -364,7 +364,11 @@ export function workLine(
   const l = livenessOf(t)
   const detail = l ? livenessLines(l, n, tr) : []
   if (t.waitingOnHuman || t.stage?.kind === 'blocked') {
-    const since = t.waits.find((w) => w.open && w.reason === 'human')?.start ?? l?.since ?? null
+    // With no wait on record, a ticket moved to a blocked stage has waited since that move.
+    const since =
+      t.waits.find((w) => w.open && w.reason === 'human')?.start ??
+      l?.since ??
+      (t.stage?.kind === 'blocked' ? t.stage.since : null)
     return {
       state: 'waiting',
       text: workStateName('waiting', tr),
