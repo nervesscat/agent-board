@@ -126,7 +126,7 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
     <InstructionsSection
       action={
         !editing && (
-          <Button type="button" variant="ghost" size="sm" onClick={open}>
+          <Button type="button" variant="outline" size="sm" onClick={open}>
             <Pencil data-icon="inline-start" /> {t('instructions.edit')}
           </Button>
         )

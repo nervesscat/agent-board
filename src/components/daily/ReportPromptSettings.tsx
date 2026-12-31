@@ -53,7 +53,7 @@ function PromptSettings({ projectId, settings }: { projectId: number; settings: 
         {!editing && (
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="xs"
             className="ml-auto"
             onClick={() => setEditing(true)}
