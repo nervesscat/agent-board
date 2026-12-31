@@ -427,7 +427,7 @@ function AgentTexts({ agent }: { agent: ProjectAgent }) {
       <ChipTabs
         value={tab}
         onChange={setTab}
-        listClassName="max-w-full overflow-x-auto"
+        listClassName="edge-fade max-w-full overflow-x-auto"
         chips={[
           { key: 'instructions', label: t('projectAgents.instructions') },
           { key: 'delegate', label: t('projectAgents.delegate') },

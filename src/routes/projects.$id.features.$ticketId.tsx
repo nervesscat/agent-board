@@ -3196,7 +3196,7 @@ function TicketSectionNav({ items }: { items: readonly { key: string; label: str
   const current = items.some((i) => i.key === active) ? active : (items[0]?.key ?? '')
   useChosenInSight(root, current)
   return (
-    <div ref={root} className="-my-1 flex min-w-0 grow basis-40 overflow-x-auto py-1">
+    <div ref={root} className="edge-fade -my-1 flex min-w-0 grow basis-40 overflow-x-auto py-1">
       <Tabs value={current} onValueChange={(v) => go(String(v))}>
         <TabsList aria-label={tr('ticketPage.sections')} className="w-max">
           {items.map((s) => (

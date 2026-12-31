@@ -344,21 +344,29 @@ html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
     --rail-fade-end: 0px;
   }
 }
+/*
+ * .edge-fade: the same fade alone, for a row of tabs or a table that may be wider than the page: without it a
+ * row cut between two tabs looks complete. The 1ms is stretched over the whole scroll: left out, the build
+ * writes 0s, which is a finished animation, and the wrong side fades.
+ */
 @supports (animation-timeline: scroll()) {
-  .scroll-rail {
-    mask-image:
-      linear-gradient(
-        to right,
-        transparent,
-        #000 var(--rail-fade-start),
-        #000 calc(100% - var(--rail-fade-end)),
-        transparent
-      ),
-      linear-gradient(to top, #000 8px, transparent 8px);
+  .scroll-rail,
+  .edge-fade {
+    --edge-mask: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--rail-fade-start),
+      #000 calc(100% - var(--rail-fade-end)),
+      transparent
+    );
+    mask-image: var(--edge-mask);
     animation:
-      rail-fade-start linear both,
-      rail-fade-end linear both;
+      rail-fade-start 1ms linear both,
+      rail-fade-end 1ms linear both;
     animation-timeline: scroll(self inline);
+  }
+  .scroll-rail {
+    mask-image: var(--edge-mask), linear-gradient(to top, #000 8px, transparent 8px);
   }
 }
 

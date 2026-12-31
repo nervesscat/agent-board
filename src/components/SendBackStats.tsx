@@ -46,7 +46,7 @@ export function SendBackStatsPanel({ projectId }: { projectId: string }) {
           <SkeletonCard lines={4} />
         </DelayedLoading>
       ) : (
-        <div className="mt-3 overflow-x-auto">
+        <div className="edge-fade mt-3 overflow-x-auto">
           <table className="w-full min-w-[36rem] text-left text-sm">
             <thead className="text-xs text-muted-foreground">
               <tr>

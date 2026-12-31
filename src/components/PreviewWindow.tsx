@@ -259,7 +259,7 @@ export function PreviewWindows() {
           ref={strip}
           role="tablist"
           aria-label={tr('previewWindow.openPreviews')}
-          className="flex shrink-0 gap-1 overflow-x-auto border-b px-1.5 pt-1.5"
+          className="edge-fade flex shrink-0 gap-1 overflow-x-auto border-b px-1.5 pt-1.5"
         >
           {windows.tabs.map((t) => (
             <Tip key={t.key} content={`${t.title} · ${t.subtitle}`}>

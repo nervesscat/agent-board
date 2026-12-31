@@ -187,7 +187,7 @@ function GalleryPage() {
           onToggle={toggleKind}
           label={t('gallery.page.fileType')}
           // Five chips do not fit one row on a phone: there they wrap, and the page never scrolls sideways.
-          className="max-w-full flex-nowrap justify-start overflow-x-auto"
+          className="edge-fade max-w-full flex-nowrap justify-start overflow-x-auto"
         />
         <div className="flex flex-wrap items-center gap-2">
           <DatePicker
