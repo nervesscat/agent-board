@@ -45,11 +45,22 @@ function AccordionTrigger({ className, children, ...props }: AccordionPrimitive.
   )
 }
 
-function AccordionContent({ className, children, ...props }: AccordionPrimitive.Panel.Props) {
+function AccordionContent({
+  className,
+  children,
+  instant,
+  ...props
+}: AccordionPrimitive.Panel.Props & {
+  /** Opens and closes without unfolding. */
+  instant?: boolean
+}) {
   return (
     <AccordionPrimitive.Panel
       data-slot="accordion-content"
-      className="h-(--accordion-panel-height) overflow-hidden text-sm transition-[height] duration-base ease-enter data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none"
+      className={cn(
+        'h-(--accordion-panel-height) overflow-hidden text-sm transition-[height] duration-base ease-enter data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none',
+        instant && 'transition-none data-starting-style:h-(--accordion-panel-height)',
+      )}
       {...props}
     >
       <div className={cn('pb-2.5', className)}>{children}</div>

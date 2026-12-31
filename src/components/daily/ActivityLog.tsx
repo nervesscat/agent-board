@@ -21,6 +21,7 @@ import { clock, dayName } from '#/lib/format'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { RowProject } from '#/lib/project'
 import { remember } from '#/lib/remembered'
+import { useHydrated } from '#/lib/useHydrated'
 import { cn } from '#/lib/utils'
 
 const KINDS = [
@@ -69,7 +70,7 @@ export function ActivityLog({
 }) {
   const { t } = useTranslation()
   const zone = useBoardZone()
-  const [open, setOpen] = useOpenHours(projectId ?? scope ?? 'all', date)
+  const { open, change: setOpen, restored } = useOpenHours(projectId ?? scope ?? 'all', date)
   // An empty previous day kept while this one loads is not this day's answer: no empty message yet.
   if (!activity || (stale && !activity.length))
     return failed ? (
@@ -164,7 +165,8 @@ export function ActivityLog({
                 {[...new Set(items.map((a) => a.actor))].join(', ')}
               </span>
             </AccordionTrigger>
-            <AccordionContent>
+            {/* What was left open is there at once; only what is pressed unfolds. */}
+            <AccordionContent instant={restored}>
               <ul className="space-y-1 border-l pl-3">
                 {items.map((a) => (
                   <ActivityLine key={a.id} line={a} withProject={!projectId} />
@@ -286,6 +288,8 @@ function readOpen(scope: number | string): Record<string, string[]> {
   }
 }
 
+const leftOpen = (scope: number | string, date: string): string[] => readOpen(scope)[date] ?? []
+
 function saveOpen(scope: number | string, date: string, hours: string[]) {
   // The day just changed goes last, so the oldest are the ones dropped.
   const { [date]: _old, ...rest } = readOpen(scope)
@@ -294,17 +298,24 @@ function saveOpen(scope: number | string, date: string, hours: string[]) {
 }
 
 /**
- * The hours open on the page's day, all closed until opened. Storage is read only after mount: the
- * server has none, and the browser's first render must agree with the server's.
+ * The hours open on the page's day, all closed until opened. The first page of a visit reads storage only after
+ * mount: the server has none, and the browser's first render must agree with the server's.
  */
 function useOpenHours(scope: number | string, date: string) {
-  const [state, setState] = useState<{ date: string; hours: string[] }>({ date, hours: [] })
+  const hydrated = useHydrated()
+  // Back to the page finds them open from its first drawing on: opened after it, the page is still short when the
+  // browser puts back where it was scrolled to. The first page of a visit is drawn as the server drew it.
+  const [state, setState] = useState({
+    date,
+    hours: hydrated ? leftOpen(scope, date) : [],
+    restored: true,
+  })
   useEffect(() => {
-    setState({ date, hours: readOpen(scope)[date] ?? [] })
+    setState({ date, hours: leftOpen(scope, date), restored: true })
   }, [scope, date])
   const change = (hours: string[]) => {
-    setState({ date, hours })
+    setState({ date, hours, restored: false })
     saveOpen(scope, date, hours)
   }
-  return [state.date === date ? state.hours : [], change] as const
+  return { open: state.date === date ? state.hours : [], change, restored: state.restored }
 }
