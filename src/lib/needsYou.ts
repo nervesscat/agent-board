@@ -105,6 +105,8 @@ export function undismissed(p: ProjectSummary, dismissed: ReadonlySet<string>): 
   const instructionChanges = n.instructionChanges.filter((c) => !dismissed.has(needKeys.instructionChange(c)))
   const workflowChanges = n.workflowChanges.filter((c) => !dismissed.has(needKeys.workflowChange(c)))
   const stalled = n.stalled.filter((s) => !dismissed.has(needKeys.stalled(s)))
+  // A chart stays until it is approved, opened or not: nothing of its ticket is built before that.
+  const { charts } = n
   const left = {
     decisions,
     humanWaits,
@@ -116,6 +118,7 @@ export function undismissed(p: ProjectSummary, dismissed: ReadonlySet<string>): 
     instructionChanges,
     workflowChanges,
     stalled,
+    charts,
   }
   const total =
     decisions.length +
@@ -127,7 +130,8 @@ export function undismissed(p: ProjectSummary, dismissed: ReadonlySet<string>): 
     blockedTasks.length +
     instructionChanges.length +
     workflowChanges.length +
-    stalled.length -
+    stalled.length +
+    charts.length -
     carriedPosts({ ...n, ...left }).size
   if (total === n.total) return p
   return { ...p, needsYou: { ...left, total } }

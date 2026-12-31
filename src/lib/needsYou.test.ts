@@ -48,6 +48,7 @@ function project(needs: Partial<Omit<NeedsYou, 'total'>>): ProjectSummary {
     blockedTasks: [],
     instructionChanges: [],
     workflowChanges: [],
+    charts: [],
     stalled: [],
     ...needs,
   }
@@ -204,6 +205,7 @@ describe('what is hidden', () => {
       instructionChanges: [],
       workflowChanges: [],
       stalled: [],
+      charts: [],
       total: 0,
     })
   })

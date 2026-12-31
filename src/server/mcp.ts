@@ -12,6 +12,7 @@ import {
   SEND_BACK_REASONS,
   STALL_MINUTES,
 } from '#/lib/constants'
+import { MAX_BOXES, MAX_TITLE } from '#/lib/decisionChart'
 import { hasGitSide } from '#/lib/kinds'
 import { layoutElement, type AreaId } from '#/lib/layout'
 import { TemplateChoice } from '#/lib/resumeTemplates'
@@ -39,6 +40,9 @@ import {
 } from './kindText'
 import { getLiveWork } from './liveWork'
 import * as needs from './needs'
+import { jobSteps, STEP_JOBS } from './chartSteps'
+import * as charts from './decisionCharts'
+import { getProjectMap, setProjectMap } from './projectMap'
 import * as notes from './notes'
 import { isActive, managedPreview, restartPreview, startPreview, stopPreview } from './managedPreview'
 import { moduleOn } from './modules'
@@ -878,7 +882,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   )
   tool(
     'create_ticket',
-    "Create a ticket (a feature or piece of work) with optional initial tasks. When the human asks for one in the chat, first check the code and ask what is open, as the session skill's A new ticket section says. A top-level ticket starts with its project's default phases (get_project's defaultPhases: Implementation, Pushed, PR, CI, Preview, Summary, Merged unless the project changed them): tasks given as plain texts become the steps under the first phase, and {text, subtasks} items are phases of yours that go right after it. With parentId it is a lane of that ticket: a parallel piece of it with its own assignee, branch, tasks and updates, which starts without phases unless defaultPhases is true. defaultPhases false stores the tasks exactly as given. complexity sets how much review the ticket gets (low, mid, high or max: the review rounds the project's workflow sets for the level, which the Standard workflow gives as low none, mid and high one, max up to ten for work built from scratch; mid by default, and a lane without one copies its parent's).",
+    "Create a ticket (a feature or piece of work) with optional initial tasks. When the human asks for one in the chat, first check the code and ask what is open, as the session skill's A new ticket section says. A feature, or a change to what a person sees or does, then gets its decision chart at once (get_job_steps with job chart, then set_chart). A top-level ticket starts with its project's default phases (get_project's defaultPhases: Implementation, Pushed, PR, CI, Preview, Summary, Merged unless the project changed them): tasks given as plain texts become the steps under the first phase, and {text, subtasks} items are phases of yours that go right after it. With parentId it is a lane of that ticket: a parallel piece of it with its own assignee, branch, tasks and updates, which starts without phases unless defaultPhases is true. defaultPhases false stores the tasks exactly as given. complexity sets how much review the ticket gets (low, mid, high or max: the review rounds the project's workflow sets for the level, which the Standard workflow gives as low none, mid and high one, max up to ten for work built from scratch; mid by default, and a lane without one copies its parent's).",
     {
       projectId: z.number().int(),
       title: TITLE,
@@ -1341,6 +1345,88 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     }>,
   )
 
+  tool(
+    'get_job_steps',
+    "The fixed, ordered steps of a small job, to follow as written and then stop: chart (draw a ticket's decision chart, right when you create the ticket), ui-draft (make the clickable draft of its screen; start_ui_draft gives the same steps with all they need) or project-map (write the project's map).",
+    { job: z.enum(STEP_JOBS) },
+    ({ job }) => ({ job, steps: jobSteps(job) }),
+  )
+  tool(
+    'set_chart',
+    `Draw or change a ticket's decision chart: what the ticket will do, for the person, in a few boxes from top to bottom (4 to 7, never more than ${MAX_BOXES}). A feature, or a change to what a person sees or does, gets one right when its ticket is created; a small bug or chore only when asked. One short title per box (at most ${MAX_TITLE} characters), what the person does and what happens then, never code, files, tables or endpoints. One question at most, with its No side in no. A person approves the chart, with the UI draft, before the ticket is built; you cannot. To change one, read it first (get_chart), keep the id of every box that stays and pass the version you read: a change someone made meanwhile is kept, and one that cannot hold beside yours refuses the call. Changing an approved chart asks for approval again. Answers the chart and next: what to do now (such as starting the agent that makes the UI draft).`,
+    {
+      ticketId: z.number().int(),
+      boxes: z
+        .array(
+          z.union([
+            z.string().max(1_000),
+            z.object({
+              id: z.string().max(40).optional().describe('the box as get_chart gave it; left out on a new one'),
+              title: z.string().max(1_000),
+              no: z
+                .union([
+                  z.string().max(1_000),
+                  z.object({ id: z.string().max(40).optional(), title: z.string().max(1_000) }),
+                ])
+                .nullish()
+                .describe('on the question: what happens after No, before it goes back to the question'),
+            }),
+          ]),
+        )
+        .max(200)
+        .describe('top to bottom, each a title or {id?, title, no?}; the first is the start, the last the end'),
+      version: z.number().int().optional().describe('the version you read; left out on the first chart'),
+      screen: z
+        .boolean()
+        .optional()
+        .describe('false when the ticket changes nothing a person sees on a screen: it then has no UI draft'),
+    },
+    ({ ticketId, ...input }) => charts.saveChart(ticketId, input, caller),
+  )
+  tool(
+    'get_chart',
+    "A ticket's decision chart: chart (null without one; version, boxes with their ids, the UI draft's state, approval: open, approved or again (changed since it was approved), and held: its build waits for that approval), text (the chart as numbered lines), sinceApproval (what differs from the one approved before) and changes (who changed what, newest first). A lane's chart is its ticket's.",
+    { ticketId: z.number().int() },
+    ({ ticketId }) => charts.readChart(ticketId),
+  )
+  tool(
+    'start_ui_draft',
+    "Begin the UI draft of a ticket that has a chart: a clickable draft of the screen in the real front end, with made-up data. Marks it as being made in the chart's window and answers text: the fixed steps, the ticket, the chart, the project's map and where the repo is. Read nothing else, do the steps in order, report with report_ui_draft, stop.",
+    { ticketId: z.number().int() },
+    ({ ticketId }) => charts.startUiDraft(ticketId, caller),
+  )
+  tool(
+    'report_ui_draft',
+    "Say how the UI draft of a ticket ended: ready (its preview runs; version is the chart's version it was made from, page the changed screen's address in the preview) or failed (reason, one short sentence for the person). When the chart changed since that version the call is refused with what changed: make the draft follow it, then report again. A draft reported ready waits for the person's Approve, with the chart.",
+    {
+      ticketId: z.number().int(),
+      state: z.enum(['ready', 'failed']),
+      version: z.number().int().optional(),
+      page: z
+        .string()
+        .max(500)
+        .optional()
+        .describe('a path in the preview, such as /projects/1, or a whole http(s) address'),
+      reason: z.string().max(300).optional(),
+    },
+    ({ ticketId, ...input }) => charts.reportUiDraft(ticketId, input, caller),
+  )
+  tool(
+    'get_project_map',
+    "The project's map: a short page saying where its pages, shared parts, styles and texts are and how its preview starts, with who wrote it and updatedAt. An empty body: it has none yet (get_job_steps, job project-map).",
+    { projectId: z.number().int() },
+    ({ projectId }) => getProjectMap(projectId),
+  )
+  tool(
+    'set_project_map',
+    'Write the project\'s map, or correct it when it is wrong: the whole page, at most 4000 characters, paths and names only. was is the updatedAt of the map you read (left out on the first): a map changed since is not replaced.',
+    {
+      projectId: z.number().int(),
+      body: z.string().max(100_000),
+      was: z.string().optional(),
+    },
+    ({ projectId, ...input }) => setProjectMap(projectId, input, caller),
+  )
   tool(
     'post_update',
     "Post on a ticket: markdown plus optional files (screenshots, recordings) given as absolute paths on this machine. progress (default true) marks it as a step of the work; false makes it discussion, like comment on the ticket. A progress post, and any post made with as, goes to the feed's Agents tab, out of the human's way; the hand-off is the summary (set_ticket_summary), not a post, and an answer to the human's post is a reply under it (comment with replyTo), not a new post. tab says otherwise.",
