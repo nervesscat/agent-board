@@ -2645,7 +2645,6 @@
     "allTasks": "全部任务{{done}}/{{total}}",
     "filterStage": "阶段",
     "filterTags": "标签",
-    "showing": "显示{{shown}}/{{total}}",
     "activity": "活动",
     "feed": "动态流",
     "mainTip": "给你的：你的动态及其下的回复、决定和问题",

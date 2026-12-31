@@ -2645,7 +2645,6 @@
     "allTasks": "semua tugas {{done}}/{{total}}",
     "filterStage": "Tahap",
     "filterTags": "Tag",
-    "showing": "menampilkan {{shown}} dari {{total}}",
     "activity": "Aktivitas",
     "feed": "Umpan",
     "mainTip": "Untuk Anda: kiriman Anda beserta balasannya, keputusan, dan pertanyaan",

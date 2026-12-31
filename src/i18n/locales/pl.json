@@ -2842,7 +2842,6 @@
     "allTasks": "wszystkie zadania {{done}}/{{total}}",
     "filterStage": "Etap",
     "filterTags": "Tagi",
-    "showing": "pokazano {{shown}} z {{total}}",
     "activity": "Aktywność",
     "feed": "Strumień",
     "mainTip": "Dla ciebie: twoje wpisy z odpowiedziami pod nimi, decyzje i pytania",

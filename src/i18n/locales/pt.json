@@ -2712,7 +2712,6 @@
     "allTasks": "todas as tarefas {{done}}/{{total}}",
     "filterStage": "Etapa",
     "filterTags": "Tags",
-    "showing": "mostrando {{shown}} de {{total}}",
     "activity": "Atividade",
     "feed": "Feed",
     "mainTip": "Para você: suas publicações com as respostas abaixo delas, decisões e perguntas",

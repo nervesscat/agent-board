@@ -2645,7 +2645,6 @@
     "allTasks": "전체 작업 {{done}}/{{total}}",
     "filterStage": "단계",
     "filterTags": "태그",
-    "showing": "{{total}}개 중 {{shown}}개 표시",
     "activity": "활동",
     "feed": "피드",
     "mainTip": "당신용: 당신의 게시물과 그 아래 답글, 결정, 질문",

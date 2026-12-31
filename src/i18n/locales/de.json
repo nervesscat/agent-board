@@ -2712,7 +2712,6 @@
     "allTasks": "alle Aufgaben {{done}}/{{total}}",
     "filterStage": "Stufe",
     "filterTags": "Tags",
-    "showing": "zeige {{shown}} von {{total}}",
     "activity": "Aktivität",
     "feed": "Feed",
     "mainTip": "Für dich: deine Beiträge mit den Antworten darunter, Entscheidungen und Fragen",

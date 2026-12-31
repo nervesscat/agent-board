@@ -19,6 +19,7 @@ import {
   ExternalLink,
   Flag,
   FlagOff,
+  FunnelX,
   GitBranch,
   Hand,
   History,
@@ -69,6 +70,7 @@ import { SendBackDialog } from '#/components/SendBackDialog'
 import { Attachments } from '#/components/Attachments'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Empty, NothingFound } from '#/components/Empty'
+import { FilterCount } from '#/components/FilterCount'
 import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
 import { NeedsField, NeedsStatus, toastRefusal } from '#/components/Needs'
@@ -2730,11 +2732,14 @@ function Lanes({
               />
             )}
             {filtering && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                {tr('ticketPage.showing', { shown: lanes.length, total: t.lanes.length })}
-                <Button variant="ghost" size="xs" onClick={() => onFilter(NO_FILTER)}>
-                  {tr('common.resetFilters')}
-                </Button>
+              <div className="flex items-center gap-2">
+                <FilterCount count={lanes.length} />
+                {/* With nothing found, the box in place of the lanes offers it. */}
+                {lanes.length > 0 && (
+                  <Button variant="ghost" size="sm" onClick={() => onFilter(NO_FILTER)}>
+                    <FunnelX data-icon="inline-start" /> {tr('common.resetFilters')}
+                  </Button>
+                )}
               </div>
             )}
           </div>

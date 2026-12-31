@@ -2712,7 +2712,6 @@
     "allTasks": "all tasks {{done}}/{{total}}",
     "filterStage": "Stage",
     "filterTags": "Tags",
-    "showing": "showing {{shown}} of {{total}}",
     "activity": "Activity",
     "feed": "Feed",
     "mainTip": "For you: your posts with the replies under them, decisions and questions",

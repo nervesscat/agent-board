@@ -2712,7 +2712,6 @@
     "allTasks": "tutte le attività {{done}}/{{total}}",
     "filterStage": "Colonna",
     "filterTags": "Tag",
-    "showing": "mostrate {{shown}} di {{total}}",
     "activity": "Attività recente",
     "feed": "Feed",
     "mainTip": "Per te: i tuoi post con le risposte sotto, decisioni e domande",

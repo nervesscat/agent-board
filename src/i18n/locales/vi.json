@@ -2645,7 +2645,6 @@
     "allTasks": "mọi tác vụ {{done}}/{{total}}",
     "filterStage": "Cột",
     "filterTags": "Tag",
-    "showing": "hiện {{shown}} trên {{total}}",
     "activity": "Hoạt động",
     "feed": "Dòng tin",
     "mainTip": "Cho bạn: các bài đăng của bạn kèm phản hồi bên dưới, quyết định và câu hỏi",

@@ -2645,7 +2645,6 @@
     "allTasks": "全タスク {{done}}/{{total}}",
     "filterStage": "ステージ",
     "filterTags": "タグ",
-    "showing": "{{total}}件中{{shown}}件を表示",
     "activity": "アクティビティ",
     "feed": "フィード",
     "mainTip": "あなた向け: あなたの投稿と、その下の返信、判断、質問",

@@ -2712,7 +2712,6 @@
     "allTasks": "tüm görevler {{done}}/{{total}}",
     "filterStage": "Aşama",
     "filterTags": "Etiketler",
-    "showing": "{{total}} içinden {{shown}} gösteriliyor",
     "activity": "Etkinlik",
     "feed": "Akış",
     "mainTip": "Senin için: gönderilerin ve altındaki yanıtlar, kararlar ve sorular",

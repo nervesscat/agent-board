@@ -2713,7 +2713,6 @@
     "allTasks": "toutes les tâches {{done}}/{{total}}",
     "filterStage": "Étape",
     "filterTags": "Tags",
-    "showing": "{{shown}} affichés sur {{total}}",
     "activity": "Activité",
     "feed": "Flux",
     "mainTip": "Pour vous : vos publications avec les réponses dessous, décisions et questions",

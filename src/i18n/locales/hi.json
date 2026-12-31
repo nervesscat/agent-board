@@ -2712,7 +2712,6 @@
     "allTasks": "सभी टास्क {{done}}/{{total}}",
     "filterStage": "चरण",
     "filterTags": "टैग",
-    "showing": "{{total}} में से {{shown}} दिख रहे",
     "activity": "गतिविधि",
     "feed": "फ़ीड",
     "mainTip": "आपके लिए: आपके पोस्ट और उनके नीचे जवाब, फ़ैसले और सवाल",

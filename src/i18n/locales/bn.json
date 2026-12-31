@@ -2712,7 +2712,6 @@
     "allTasks": "সব কাজ {{done}}/{{total}}",
     "filterStage": "ধাপ",
     "filterTags": "ট্যাগ",
-    "showing": "{{total}}-এর {{shown}}টি দেখানো হচ্ছে",
     "activity": "কার্যকলাপ",
     "feed": "ফিড",
     "mainTip": "আপনার জন্য: আপনার পোস্ট ও তার নিচের উত্তর, সিদ্ধান্ত ও প্রশ্ন",

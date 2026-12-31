@@ -2842,7 +2842,6 @@
     "allTasks": "все задачи {{done}}/{{total}}",
     "filterStage": "Этап",
     "filterTags": "Теги",
-    "showing": "показано {{shown}} из {{total}}",
     "activity": "Активность",
     "feed": "Лента",
     "mainTip": "Для вас: ваши записи с ответами под ними, решения и вопросы",

@@ -2712,7 +2712,6 @@
     "allTasks": "todas las tareas {{done}}/{{total}}",
     "filterStage": "Etapa",
     "filterTags": "Etiquetas",
-    "showing": "mostrando {{shown}} de {{total}}",
     "activity": "Actividad",
     "feed": "Actividad del ticket",
     "mainTip": "Para ti: tus publicaciones con sus respuestas, decisiones y preguntas",
