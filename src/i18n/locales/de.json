@@ -2242,7 +2242,7 @@
     "searchTickets": "Tickets suchen",
     "searchPlaceholder": "Nach Name oder Thread suchen",
     "laneTagHint": "Nur Lanes tragen „{{tag}}“. Lanes stehen in der Liste.",
-    "clearSearchAria": "Suche zurücksetzen",
+    "clearSearchAria": "Suche leeren",
     "loadError": "Die Tickets konnten nicht geladen werden: {{error}}"
   },
   "needs": {

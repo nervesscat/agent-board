@@ -36,7 +36,7 @@
     "cleanup": "Caricamento di pulizia…",
     "runs": "Caricamento di esecuzioni…",
     "branchState": "Caricamento di stato del branch…",
-    "tags": "Caricamento di tag…",
+    "tags": "Caricamento tag…",
     "previews": "Caricamento di preview…",
     "repositories": "Caricamento di repository…",
     "roadmap": "Caricamento di roadmap…",
@@ -2242,7 +2242,7 @@
     "searchTickets": "Cerca ticket",
     "searchPlaceholder": "Cerca per nome o discussione",
     "laneTagHint": "Solo le lane hanno «{{tag}}». Le lane sono nell’elenco.",
-    "clearSearchAria": "Azzera la ricerca",
+    "clearSearchAria": "Cancella la ricerca",
     "loadError": "Impossibile caricare i ticket: {{error}}"
   },
   "needs": {
@@ -2867,7 +2867,7 @@
     "group": {
       "setup": "Configurazione e versioni",
       "work": "Lavoro",
-      "machine": "Questa macchina",
+      "machine": "Questo computer",
       "housekeeping": "Manutenzione"
     },
     "snooze": {
@@ -3104,7 +3104,7 @@
     "off": "La ripresa è disattivata.",
     "templateTitle": "Modello",
     "templateIntro": "Un modello è una riga di comando fissa fornita dalla bacheca. Un comando sopra ha la precedenza sul modello.",
-    "templateOff": "Spento",
+    "templateOff": "No",
     "templateCommandWins": "Un comando è impostato sopra: viene eseguito e il modello non è usato.",
     "about": "Quando rispondi a una domanda o rimandi un ticket al lavoro, la bacheca riavvia il suo agente con la tua risposta."
   },
@@ -3160,7 +3160,7 @@
       "noRound": "Nessun round"
     },
     "time": {
-      "any": "Sempre",
+      "any": "Qualsiasi momento",
       "hour": "Ultima ora",
       "today": "Oggi",
       "week": "Ultimi 7 giorni"

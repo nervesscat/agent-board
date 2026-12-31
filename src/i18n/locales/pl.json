@@ -36,7 +36,7 @@
     "cleanup": "Wczytywanie: porządki…",
     "runs": "Wczytywanie: uruchomienia…",
     "branchState": "Wczytywanie: stan gałęzi…",
-    "tags": "Wczytywanie: tagi…",
+    "tags": "Wczytywanie tagów…",
     "previews": "Wczytywanie: podglądy…",
     "repositories": "Wczytywanie: repozytoria…",
     "roadmap": "Wczytywanie: roadmapa…",
@@ -3088,8 +3088,8 @@
       "runsAs": "Działa z agentem zespołu wybranym dla niego. Jego instrukcje są zapisane na stronie Zespół.",
       "runsAsDefault": "Działa z domyślnym agentem. Jego instrukcje są zapisane na stronie Zespół."
     },
-    "moveUp": "Przesuń wyżej",
-    "moveDown": "Przesuń niżej",
+    "moveUp": "Przesuń w górę",
+    "moveDown": "Przesuń w dół",
     "moveUpTip": "Przesuń wyżej: {{step}} uruchamia się wcześniej",
     "moveDownTip": "Przesuń niżej: {{step}} uruchamia się później",
     "run": "Uruchamiaj: {{step}}",
@@ -3266,7 +3266,7 @@
     "off": "Wznawianie jest wyłączone.",
     "templateTitle": "Szablon",
     "templateIntro": "Szablon to stała linia poleceń dostarczana przez tablicę. Polecenie powyżej ma pierwszeństwo przed szablonem.",
-    "templateOff": "Wyłącz",
+    "templateOff": "Wyłączone",
     "templateCommandWins": "Polecenie jest ustawione powyżej: ono działa, szablon nie jest używany.",
     "about": "Gdy odpowiesz na pytanie lub odeślesz zgłoszenie do pracy, tablica ponownie uruchamia jego agenta z twoją odpowiedzią."
   },

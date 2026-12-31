@@ -1945,7 +1945,7 @@
       },
       "board": {
         "title": "Quadro",
-        "subtitle": "Funcionalidades em andamento",
+        "subtitle": "Funcionalidades atuais",
         "keywords": "tickets, funcionalidades, kanban, etapas, em andamento"
       },
       "roadmap": {
@@ -2242,7 +2242,7 @@
     "searchTickets": "Buscar tickets",
     "searchPlaceholder": "Buscar por nome ou conversa",
     "laneTagHint": "Só as lanes têm “{{tag}}”. As lanes aparecem na lista.",
-    "clearSearchAria": "Limpar busca",
+    "clearSearchAria": "Limpar pesquisa",
     "loadError": "Não foi possível carregar os tickets: {{error}}"
   },
   "needs": {
@@ -2542,7 +2542,7 @@
     "filters": {
       "filterButton": "Filtrar tickets",
       "panelTitle": "Filtros",
-      "search": "Pesquisar tickets",
+      "search": "Buscar tickets",
       "clearSearch": "Limpar pesquisa",
       "stage": "Etapa",
       "tag": "Tag",
@@ -2557,7 +2557,7 @@
       "customRange": "Período personalizado",
       "from": "De",
       "to": "Até",
-      "searchTags": "Pesquisar tags",
+      "searchTags": "Buscar tags",
       "searchPeople": "Pesquisar responsáveis",
       "searchRepos": "Pesquisar repositórios",
       "noOptions": "Nenhuma correspondência",
@@ -3104,7 +3104,7 @@
     "off": "A retomada está desativada.",
     "templateTitle": "Predefinição",
     "templateIntro": "Uma predefinição é uma linha de comando fixa fornecida pelo quadro. Um comando acima tem prioridade sobre a predefinição.",
-    "templateOff": "Desligar",
+    "templateOff": "Desativado",
     "templateCommandWins": "Há um comando definido acima: ele é executado e a predefinição não é usada.",
     "about": "Quando você responde a uma pergunta ou devolve um ticket ao trabalho, o quadro inicia o agente dele de novo com a sua resposta."
   },
@@ -3160,7 +3160,7 @@
       "noRound": "Sem rodada"
     },
     "time": {
-      "any": "Qualquer período",
+      "any": "Qualquer momento",
       "hour": "Última hora",
       "today": "Hoje",
       "week": "Últimos 7 dias"

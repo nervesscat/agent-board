@@ -3105,7 +3105,7 @@
     "off": "La reprise est désactivée.",
     "templateTitle": "Gabarit",
     "templateIntro": "Un gabarit est une ligne de commande fixe fournie par le tableau. Une commande ci-dessus l’emporte sur le gabarit.",
-    "templateOff": "Désactiver",
+    "templateOff": "Désactivé",
     "templateCommandWins": "Une commande est définie ci-dessus : elle s’exécute, le gabarit n’est pas utilisé.",
     "about": "Quand vous répondez à une question ou renvoyez un ticket au travail, le tableau relance son agent avec votre réponse."
   },
@@ -3161,7 +3161,7 @@
       "noRound": "Sans tour"
     },
     "time": {
-      "any": "Toute période",
+      "any": "À tout moment",
       "hour": "Dernière heure",
       "today": "Aujourd’hui",
       "week": "7 derniers jours"

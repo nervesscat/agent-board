@@ -1904,7 +1904,7 @@
         "keywords": "pr, pull request, 评审, 合并, review, merge, 裁决, 发现, 评审结果, verdict, findings"
       },
       "previews": {
-        "title": "Previews",
+        "title": "Preview",
         "subtitle": "看板运行的 preview",
         "keywords": "运行, 服务器, 端口, runs, servers, ports"
       },
@@ -2622,8 +2622,8 @@
     "editTagsTip": "点击编辑标签",
     "addTags": "+ 标签",
     "instructions": "说明",
-    "attaching": "附加中…",
-    "attach": "附加",
+    "attaching": "附上中…",
+    "attach": "附上",
     "instructionsPlaceholder": "要做什么、怎样算完成、绝对不能做什么。",
     "removeNamed": "移除 {{name}}",
     "otherReposTip": "该 ticket 在项目其他仓库中的工作，各在自己的分支上：显示在“分支”和“运行项”中",
@@ -3019,7 +3019,7 @@
     "timeout": "多少分钟后停止",
     "save": "保存",
     "saving": "保存中…",
-    "timeoutProblem": "{{min}} 到 {{max}} 之间的整数。",
+    "timeoutProblem": "一个从{{min}}到{{max}}的整数。",
     "off": "恢复已关闭。",
     "templateTitle": "模板",
     "templateIntro": "模板是看板提供的固定命令行。上方的命令优先于模板。",
@@ -3078,7 +3078,7 @@
       "noRound": "无轮次"
     },
     "time": {
-      "any": "不限时间",
+      "any": "任何时间",
       "hour": "最近一小时",
       "today": "今天",
       "week": "最近 7 天"
@@ -3221,7 +3221,7 @@
     "rest": "看板的其他部分仍可使用。",
     "text": "请重新加载此页面。如果再次出现，请复制详细信息交给智能体或负责看板的人。",
     "reload": "重新加载",
-    "details": "详细信息"
+    "details": "详情"
   },
   "runReason": {
     "restarted": "看板重启时已停止",

@@ -1021,7 +1021,7 @@
     "nothing": "Nada subido hoy",
     "title": "Subido hoy",
     "checked": "origin comprobado {{ago}}",
-    "notFetched": "origin aún sin consultar",
+    "notFetched": "origin aún sin traer",
     "byRepo": "Subido hoy por repositorio",
     "emptyRepos": "Hoy no llegó nada a origin en los repositorios de este proyecto.",
     "hint": "Commits que llegaron hoy a un branch de origin, cada uno una vez, sin contar los merges."
@@ -1087,7 +1087,7 @@
     "diffGroup": "Qué cambió en {{field}} del informe",
     "bothEmpty": "Ambos están vacíos.",
     "state": {
-      "pending": "te necesita",
+      "pending": "esperándote",
       "accepted": "conservado",
       "reverted": "revertido"
     },
@@ -1944,7 +1944,7 @@
         "keywords": "inicio, proyecto, resumen, te necesita, home, project, summary, needs you"
       },
       "board": {
-        "title": "Features",
+        "title": "Tablero",
         "subtitle": "Features en curso",
         "keywords": "tickets, features, kanban, etapas, en curso, stages, in progress"
       },
@@ -2242,7 +2242,7 @@
     "searchTickets": "Buscar tickets",
     "searchPlaceholder": "Buscar por nombre o hilo",
     "laneTagHint": "Solo las lanes tienen «{{tag}}». Las lanes aparecen en la lista.",
-    "clearSearchAria": "Quitar la búsqueda",
+    "clearSearchAria": "Borrar búsqueda",
     "loadError": "No se pudieron cargar los tickets: {{error}}"
   },
   "needs": {
@@ -2607,9 +2607,9 @@
       "blocked": "bloqueada",
       "instructionsChanged": "Instrucciones del proyecto cambiadas",
       "changedBy": "por <actor/>",
-      "reviewed": "Revisadas",
-      "revertTip": "Deja las instrucciones como estaban antes de este cambio",
-      "revertBlockedTip": "Las instrucciones cambiaron de nuevo desde entonces: revierte primero el cambio posterior",
+      "reviewed": "Revisado",
+      "revertTip": "Devuelve las instrucciones a como estaban antes de este cambio",
+      "revertBlockedTip": "Las instrucciones cambiaron de nuevo desde entonces: revierte antes el cambio posterior",
       "revert": "Revertir",
       "workflowChanged": "Flujo de trabajo cambiado",
       "workflowRevertTip": "Devolver el flujo de trabajo a como estaba antes de este cambio",
@@ -2694,7 +2694,7 @@
     "instructions": "Instrucciones",
     "attaching": "Adjuntando…",
     "attach": "Adjuntar",
-    "instructionsPlaceholder": "Qué hacer, cómo saber que está hecho, qué no hacer nunca.",
+    "instructionsPlaceholder": "Qué hacer, cómo saber que está hecho y qué no hacer nunca.",
     "removeNamed": "Quitar {{name}}",
     "otherReposTip": "El trabajo del ticket en otros repositorios del proyecto, cada uno en su propio branch: aparecen en Branch y Ejecuciones",
     "otherRepos": "Otros repositorios",
@@ -2867,7 +2867,7 @@
     "group": {
       "setup": "Configuración y versiones",
       "work": "Trabajo",
-      "machine": "Este equipo",
+      "machine": "Esta máquina",
       "housekeeping": "Mantenimiento"
     },
     "snooze": {
@@ -3104,7 +3104,7 @@
     "off": "La reanudación está desactivada.",
     "templateTitle": "Plantilla",
     "templateIntro": "Una plantilla es una línea de comando fija que trae el tablero. Un comando de arriba tiene prioridad sobre la plantilla.",
-    "templateOff": "Apagar",
+    "templateOff": "Desactivado",
     "templateCommandWins": "Hay un comando arriba: se ejecuta y no se usa la plantilla.",
     "about": "Cuando respondes una pregunta o devuelves un ticket al trabajo, el tablero vuelve a iniciar su agente con tu respuesta."
   },
@@ -3160,7 +3160,7 @@
       "noRound": "Sin ronda"
     },
     "time": {
-      "any": "Cualquier fecha",
+      "any": "Cualquier momento",
       "hour": "Última hora",
       "today": "Hoy",
       "week": "Últimos 7 días"

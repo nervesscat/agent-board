@@ -36,7 +36,7 @@
     "cleanup": "temizlik yükleniyor…",
     "runs": "run'lar yükleniyor…",
     "branchState": "branch durumu yükleniyor…",
-    "tags": "etiketler yükleniyor…",
+    "tags": "Etiketler yükleniyor…",
     "previews": "preview'lar yükleniyor…",
     "repositories": "repolar yükleniyor…",
     "roadmap": "yol haritası yükleniyor…",
@@ -2542,7 +2542,7 @@
     "filters": {
       "filterButton": "ticket'ları filtrele",
       "panelTitle": "Filtreler",
-      "search": "ticket'larda ara",
+      "search": "Ticket ara",
       "clearSearch": "Aramayı temizle",
       "stage": "Aşama",
       "tag": "Etiket",
@@ -2557,7 +2557,7 @@
       "customRange": "Özel aralık",
       "from": "Başlangıç",
       "to": "Bitiş",
-      "searchTags": "Etiketlerde ara",
+      "searchTags": "Etiket ara",
       "searchPeople": "Atananlarda ara",
       "searchRepos": "Repolarda ara",
       "noOptions": "Eşleşme yok",
@@ -2867,7 +2867,7 @@
     "group": {
       "setup": "Kurulum ve sürümler",
       "work": "İş",
-      "machine": "Bu bilgisayar",
+      "machine": "Bu makine",
       "housekeeping": "Temizlik"
     },
     "snooze": {
@@ -3160,7 +3160,7 @@
       "noRound": "Turu yok"
     },
     "time": {
-      "any": "Her zaman",
+      "any": "Herhangi bir zaman",
       "hour": "Son saat",
       "today": "Bugün",
       "week": "Son 7 gün"
