@@ -228,8 +228,8 @@ test('many suggested chips stay two rows tall and scroll, in the New ticket dial
   await expect(inlineField).toBeFocused()
   await addLastChip(inline, inlineField, page)
   await inlineField.press('Enter')
-  // The suggestions no ticket used lately are offered by name, so the last of them is Module 9.
-  await expect.poll(async () => (await api.getTicket(created.id)).tags).toEqual(['Module 9'])
+  // The suggestions no ticket used lately are offered by name, so the last of them is Module 50.
+  await expect.poll(async () => (await api.getTicket(created.id)).tags).toEqual(['Module 50'])
 })
 
 test('a few suggested chips take their own height, with no scroll', async ({ page, project }) => {
@@ -372,7 +372,7 @@ test.describe('at 390px', () => {
     await expect(last).toBeInViewport()
     await last.tap()
     // The last by name: the suggestions no ticket used lately are offered in that order.
-    await expect(dialog.getByRole('button', { name: 'Remove Module 9' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Remove Module 50' })).toBeVisible()
     expect(await scrollsSideways(page)).toBe(false)
   })
 })

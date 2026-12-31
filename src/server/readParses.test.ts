@@ -82,9 +82,10 @@ describe('live work parses only the lines it shows', () => {
     expect(parses()).toBeLessThanOrEqual(12)
   })
 
-  it('reads a line for the quiet tickets it shows, not for every open one', async () => {
+  it('reads a line for the last ten quiet tickets, not for every silent one', async () => {
     const { getLiveWork } = await import('./liveWork')
-    // Sixteen open tickets with a progress post each: only ten are shown, so at most ten lines are read.
+    // Sixteen more open tickets with a progress post each, their agents silent since: all seventeen are listed, and at
+    // most ten lines are read.
     for (let i = 0; i < 16; i++) {
       const t = features.createTicket(
         pid,
@@ -97,9 +98,9 @@ describe('live work parses only the lines it shows', () => {
     resetParses()
     const live = getLiveWork(pid, later())
 
-    expect(live.recentlyActive).toHaveLength(10)
-    expect(live.recentlyActive.every((r) => r.state !== '')).toBe(true)
-    // Ten recent posts and ten shown lines: twenty parses, where one per open ticket would be twenty-six.
+    expect(live.recentlyActive).toHaveLength(17)
+    expect(live.recentlyActive.map((r) => r.state !== '')).toEqual(live.recentlyActive.map((_, i) => i < 10))
+    // Ten recent posts and ten lines: twenty parses, where one per open ticket would be twenty-seven.
     expect(parses()).toBeLessThanOrEqual(20)
   })
 })
