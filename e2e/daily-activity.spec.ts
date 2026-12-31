@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 
 import { localDate } from '#/lib/format'
 import { inDatabase } from './db'
-import { expect, expectTooltip, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 const scrollsSideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
@@ -93,8 +93,14 @@ test('a line about a ticket opens it, and Back returns to the hour left open', a
   })
   expect(res.ok()).toBe(true)
   const { id } = (await res.json()) as { id: number }
+  await ok(human.patch(`/api/tickets/${id}`, { data: { status: 'in_progress' } }))
   await page.goto(`/projects/${project.id}/daily`)
   await activityOf(page).getByRole('button', { name: 'Open all' }).click()
+  // What follows the ticket's name stands beside the link, with its space.
+  const moved = activityOf(page)
+    .getByRole('listitem')
+    .filter({ hasText: `#${id} Say what happened (status` })
+  await expect(moved.last()).toBeVisible()
   await activityOf(page)
     .getByRole('link', { name: `created ticket #${id} Say what happened` })
     .click()

@@ -17,6 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, type DailyPayload } from '#/lib/api'
 import { clock, dayName } from '#/lib/format'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { RowProject } from '#/lib/project'
 import { remember } from '#/lib/remembered'
 import { cn } from '#/lib/utils'
@@ -186,6 +187,34 @@ function hourLabel(iso: string) {
  */
 const DONE = 'min-w-0 wrap-anywhere sm:flex-1 sm:basis-72'
 
+/**
+ * A line about a ticket: its words up to the ticket's name open the ticket, and what an agent wrote after it keeps the
+ * links of its own.
+ */
+function TicketDone({ text, id, ticket }: { text: string; id: number; ticket: NonNullable<Line['ticket']> }) {
+  // Under another name since, the number alone ends the link.
+  const named = `#${id} ${escapeMarkdown(ticket.title)}`
+  const at = text.indexOf(named)
+  const number = new RegExp(`#${id}(?!\\d)`).exec(text)
+  const end = at >= 0 ? at + named.length : number ? number.index + number[0].length : text.length
+  return (
+    <span className={DONE}>
+      <Link
+        to="/projects/$id/features/$ticketId"
+        params={{ id: String(ticket.projectId), ticketId: String(id) }}
+        className="hover:underline"
+      >
+        <Markdown inline links="text">
+          {text.slice(0, end)}
+        </Markdown>
+      </Link>
+      {/* Markdown drops the space a text starts with. */}
+      {text[end] === ' ' && ' '}
+      {end < text.length && <Markdown inline>{text.slice(end)}</Markdown>}
+    </span>
+  )
+}
+
 function ActivityLine({ line: a, withProject }: { line: Line; withProject: boolean }) {
   const { t } = useTranslation()
   return (
@@ -223,16 +252,8 @@ function ActivityLine({ line: a, withProject }: { line: Line; withProject: boole
             {a.text}
           </Markdown>
         </Link>
-      ) : a.ticketProjectId && a.refId ? (
-        <Link
-          to="/projects/$id/features/$ticketId"
-          params={{ id: String(a.ticketProjectId), ticketId: String(a.refId) }}
-          className={cn(DONE, 'hover:underline')}
-        >
-          <Markdown inline links="text">
-            {a.text}
-          </Markdown>
-        </Link>
+      ) : a.ticket && a.refId ? (
+        <TicketDone text={a.text} id={a.refId} ticket={a.ticket} />
       ) : (
         <Markdown inline className={DONE}>
           {a.text}

@@ -10,8 +10,8 @@ export const today = (d = new Date()) => {
 }
 
 /**
- * The rows with their project's name, and with the project of the ticket a row is about, where it can be opened:
- * null for a row about something else, and for a ticket deleted since.
+ * The rows with their project's name, and with the ticket a row is about, where it can be opened: its project and its
+ * title as they are now, null for a row about something else and for a ticket deleted since.
  */
 function withPlaces(
   rows: ReturnType<typeof listActivity>,
@@ -21,16 +21,16 @@ function withPlaces(
   const about = [...new Set(rows.flatMap((a) => (a.refType === 'ticket' && a.refId ? [a.refId] : [])))]
   const tickets = new Map(
     db
-      .select({ id: schema.tickets.id, projectId: schema.tickets.projectId })
+      .select({ id: schema.tickets.id, projectId: schema.tickets.projectId, title: schema.tickets.title })
       .from(schema.tickets)
       .where(idsIn(schema.tickets.id, about))
       .all()
-      .map((t) => [t.id, t.projectId]),
+      .map(({ id, ...t }) => [id, t]),
   )
   return rows.map((a) => ({
     ...a,
     project: names.get(a.projectId!) ?? null,
-    ticketProjectId: (a.refType === 'ticket' && tickets.get(a.refId!)) || null,
+    ticket: (a.refType === 'ticket' && tickets.get(a.refId!)) || null,
   }))
 }
 

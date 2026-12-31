@@ -66,7 +66,7 @@ describe('the daily report', () => {
     }
   })
 
-  it('names the project a line’s ticket is in, so it can be opened, and none for a ticket deleted since', async () => {
+  it('names the ticket a line is about and its project, so it can be opened, and none for a ticket deleted since', async () => {
     const { createProject } = await import('./projects')
     const { createTicket, deleteTicket } = await import('./features')
     const project = createProject({ name: 'Lines', kinds: ['music'] }, 'enrique')
@@ -74,8 +74,8 @@ describe('the daily report', () => {
     const gone = createTicket(project.id, { title: 'Gone' }, 'enrique')
     await deleteTicket(gone.id, 'enrique')
     const rows = daily.dailyReport(daily.today(), project.id).activity
-    const of = (text: string) => rows.find((a) => a.text.startsWith(text))?.ticketProjectId
-    expect(of(`created ticket #${kept.id}`)).toBe(project.id)
+    const of = (text: string) => rows.find((a) => a.text.startsWith(text))?.ticket
+    expect(of(`created ticket #${kept.id}`)).toEqual({ projectId: project.id, title: 'Kept' })
     expect(of(`created ticket #${gone.id}`)).toBeNull()
     expect(of('created project')).toBeNull()
   })

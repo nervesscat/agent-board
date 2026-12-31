@@ -367,8 +367,8 @@ export interface TicketGit {
 export interface DailyPayload {
   date: string
   projects: { id: number; name: string }[]
-  /** `ticketProjectId`: the project of the ticket a line is about (its `refId`); null when there is none to open. */
-  activity: (Activity & { project: string | null; ticketProjectId: number | null })[]
+  /** `ticket`: the one a line is about (its `refId`), as it is now; null when there is none to open. */
+  activity: (Activity & { project: string | null; ticket: { projectId: number; title: string } | null })[]
 }
 
 /** `/api/report-due`: the projects whose report the board is reminding about right now. */
