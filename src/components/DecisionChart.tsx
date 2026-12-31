@@ -323,19 +323,21 @@ export function DecisionChart({
         select(null)
       }}
     >
-      <DialogTrigger render={<ChartButton />}>
-        <Workflow /> {tr('decisionChart.title')}
-        {waits && (
-          <>
-            <span
-              aria-hidden
-              data-slot="chart-waits"
-              className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-amber-500"
-            />
-            <span className="sr-only">{tr('decisionChart.waits')}</span>
-          </>
-        )}
-      </DialogTrigger>
+      <Tip content={tr(waits ? 'decisionChart.waits' : 'decisionChart.title')}>
+        <DialogTrigger render={<ChartButton />}>
+          <Workflow /> <span className="max-sm:sr-only">{tr('decisionChart.title')}</span>
+          {waits && (
+            <>
+              <span
+                aria-hidden
+                data-slot="chart-waits"
+                className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-amber-500"
+              />
+              <span className="sr-only">{tr('decisionChart.waits')}</span>
+            </>
+          )}
+        </DialogTrigger>
+      </Tip>
       <DialogContent
         data-testid="decision-chart"
         className="flex h-[min(52rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 max-sm:h-dvh max-sm:max-w-none max-sm:rounded-none sm:max-w-4xl"
@@ -499,9 +501,17 @@ export function DecisionChart({
 type Act = 'undo' | 'approve' | 'withdraw' | 'skip' | 'chart' | 'draft'
 type Done = 'enter' | 'escape' | 'blur'
 
-/** The button on the ticket. Its dot takes no room: the header is the same width with and without it. */
+/**
+ * The button on the ticket: on a phone its icon alone, for the header stays on screen over the page and its words would
+ * cost it a row. Its dot takes no room, so the header is the same width with and without it.
+ */
 const ChartButton = ({ className, ...props }: React.ComponentProps<typeof Button>) => (
-  <Button variant="outline" size="sm" className={cn('relative', className)} {...props} />
+  <Button
+    variant="outline"
+    size="sm"
+    className={cn('relative max-sm:size-7 max-sm:p-0', className)}
+    {...props}
+  />
 )
 
 /** Its place in the header of a ticket that is still on its way. */
@@ -509,7 +519,7 @@ export function ChartButtonPlace() {
   const { t } = useTranslation()
   return (
     <ChartButton tabIndex={-1}>
-      <Workflow /> {t('decisionChart.title')}
+      <Workflow /> <span className="max-sm:sr-only">{t('decisionChart.title')}</span>
     </ChartButton>
   )
 }
