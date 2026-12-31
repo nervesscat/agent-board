@@ -359,7 +359,7 @@ function Cleanup() {
             heading={tr('cleanup.title')}
             about={
               <>
-                {t('cleanup.agentsNote')}
+                {tr('cleanup.agentsNote')}
                 {/* One icon beside the title: a second one that looks the same says nothing about which is which. */}
                 {head && head.leftOut.length > 0 && (
                   <span className="mt-1.5 block">{leftOutText(head, tr)}</span>
