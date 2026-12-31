@@ -282,6 +282,10 @@ test.describe('the Report switch', () => {
     await save.click()
     await expect.poll(async () => (await settingsOf(human, project.id)).alertMinutes).toBe(90)
     expect(await settingsOf(human, project.id)).toMatchObject({ enabled: true })
+    // Enter in the field saves too, as in the other settings.
+    await remind.fill('75')
+    await remind.press('Enter')
+    await expect.poll(async () => (await settingsOf(human, project.id)).alertMinutes).toBe(75)
     await expect(toggle).toBeChecked()
   })
 

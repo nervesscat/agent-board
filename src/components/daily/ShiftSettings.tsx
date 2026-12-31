@@ -89,47 +89,38 @@ export function ShiftSettings({ projectId, settings }: { projectId: number; sett
           <TurnReportOn projectId={projectId} />
         </div>
       )}
-      {/* Muted while off by its background and border, never by fading the text. */}
-      <div
-        data-testid="schedule-fields"
-        data-muted={!settings.enabled || undefined}
-        className={cn('space-y-4', !settings.enabled && 'rounded-md border border-dashed bg-muted/30 p-3')}
+      {/* A form, so Enter in a field saves, as in the other settings. */}
+      <form
+        noValidate
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!save.isPending && !switching) save.mutate()
+        }}
       >
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5">
-              <Label htmlFor="report-cadence" className="text-xs">
-                {t('shift.due')}
-              </Label>
-              <InfoTip
-                label={t('infoTip.about', { name: t('shift.due') })}
-                text={cadence === 'weekly' ? t('shift.hintWeekly') : t('shift.hintDaily')}
-              />
-            </div>
-            <Select value={cadence} onValueChange={(v) => setCadence(v as ReportCadence)} items={CADENCES}>
-              <SelectTrigger id="report-cadence" size="sm" className="w-28">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(CADENCES).map(([k, v]) => (
-                  <SelectItem key={k} value={k}>
-                    {v}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {cadence === 'weekly' && (
+        {/* Muted while off by its background and border, never by fading the text. */}
+        <div
+          data-testid="schedule-fields"
+          data-muted={!settings.enabled || undefined}
+          className={cn('space-y-4', !settings.enabled && 'rounded-md border border-dashed bg-muted/30 p-3')}
+        >
+          <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1">
-              <Label htmlFor="report-weekday" className="text-xs">
-                {t('shift.weekdayLabel')}
-              </Label>
-              <Select value={weekday} onValueChange={(v) => setWeekday(v as string)} items={WEEKDAY_ITEMS}>
-                <SelectTrigger id="report-weekday" size="sm" className="w-32">
+              <div className="flex items-center gap-1.5">
+                <Label htmlFor="report-cadence" className="text-xs">
+                  {t('shift.due')}
+                </Label>
+                <InfoTip
+                  label={t('infoTip.about', { name: t('shift.due') })}
+                  text={cadence === 'weekly' ? t('shift.hintWeekly') : t('shift.hintDaily')}
+                />
+              </div>
+              <Select value={cadence} onValueChange={(v) => setCadence(v as ReportCadence)} items={CADENCES}>
+                <SelectTrigger id="report-cadence" size="sm" className="w-28">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.entries(WEEKDAY_ITEMS).map(([k, v]) => (
+                  {Object.entries(CADENCES).map(([k, v]) => (
                     <SelectItem key={k} value={k}>
                       {v}
                     </SelectItem>
@@ -137,82 +128,100 @@ export function ShiftSettings({ projectId, settings }: { projectId: number; sett
                 </SelectContent>
               </Select>
             </div>
-          )}
-        </div>
+            {cadence === 'weekly' && (
+              <div className="space-y-1">
+                <Label htmlFor="report-weekday" className="text-xs">
+                  {t('shift.weekdayLabel')}
+                </Label>
+                <Select value={weekday} onValueChange={(v) => setWeekday(v as string)} items={WEEKDAY_ITEMS}>
+                  <SelectTrigger id="report-weekday" size="sm" className="w-32">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(WEEKDAY_ITEMS).map(([k, v]) => (
+                      <SelectItem key={k} value={k}>
+                        {v}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
 
-        <div className="flex flex-wrap gap-x-8 gap-y-4">
-          <AnalogClock label={t('shift.start')} value={shiftStart} onChange={setShiftStart} />
-          <AnalogClock label={t('shift.end')} value={shiftEnd} onChange={setShiftEnd} />
-        </div>
+          <div className="flex flex-wrap gap-x-8 gap-y-4">
+            <AnalogClock label={t('shift.start')} value={shiftStart} onChange={setShiftStart} />
+            <AnalogClock label={t('shift.end')} value={shiftEnd} onChange={setShiftEnd} />
+          </div>
 
-        {/* The group is named by its label alone: the info icon's own name is not part of it. */}
-        <fieldset aria-labelledby={workdaysLabel} className="space-y-1.5">
-          <legend className="text-xs font-medium">
-            <span className="inline-flex items-center gap-1.5">
-              <span id={workdaysLabel}>{t('shift.workdays')}</span>
-              <InfoTip
-                label={t('infoTip.about', { name: t('shift.workdays') })}
-                text={t('shift.workdaysHint')}
+          {/* The group is named by its label alone: the info icon's own name is not part of it. */}
+          <fieldset aria-labelledby={workdaysLabel} className="space-y-1.5">
+            <legend className="text-xs font-medium">
+              <span className="inline-flex items-center gap-1.5">
+                <span id={workdaysLabel}>{t('shift.workdays')}</span>
+                <InfoTip
+                  label={t('infoTip.about', { name: t('shift.workdays') })}
+                  text={t('shift.workdaysHint')}
+                />
+              </span>
+            </legend>
+            <div className="flex flex-wrap gap-x-3 gap-y-2">
+              {DAYS.map((day) => {
+                const name = weekdayName(day, t)
+                return (
+                  <label key={day} className="flex min-h-7 items-center gap-1.5 text-sm">
+                    <Checkbox
+                      aria-label={name}
+                      checked={workdays.includes(day)}
+                      onCheckedChange={(on) =>
+                        setWorkdays(on ? [...workdays, day] : workdays.filter((d) => d !== day))
+                      }
+                    />
+                    <span aria-hidden>{weekdayShort(day, t)}</span>
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
+
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1">
+              <Label htmlFor="report-alert-minutes" className="text-xs">
+                {t('shift.remind')}
+              </Label>
+              <Input
+                id="report-alert-minutes"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={720}
+                step={5}
+                value={alert}
+                aria-invalid={badAlert || undefined}
+                onChange={(e) => setAlert(e.target.value)}
+                className="w-24"
               />
-            </span>
-          </legend>
-          <div className="flex flex-wrap gap-x-3 gap-y-2">
-            {DAYS.map((day) => {
-              const name = weekdayName(day, t)
-              return (
-                <label key={day} className="flex min-h-7 items-center gap-1.5 text-sm">
-                  <Checkbox
-                    aria-label={name}
-                    checked={workdays.includes(day)}
-                    onCheckedChange={(on) =>
-                      setWorkdays(on ? [...workdays, day] : workdays.filter((d) => d !== day))
-                    }
-                  />
-                  <span aria-hidden>{weekdayShort(day, t)}</span>
-                </label>
-              )
-            })}
+            </div>
+            <NotifyMe />
           </div>
-        </fieldset>
-
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1">
-            <Label htmlFor="report-alert-minutes" className="text-xs">
-              {t('shift.remind')}
-            </Label>
-            <Input
-              id="report-alert-minutes"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={720}
-              step={5}
-              value={alert}
-              aria-invalid={badAlert || undefined}
-              onChange={(e) => setAlert(e.target.value)}
-              className="w-24"
-            />
-          </div>
-          <NotifyMe />
         </div>
-      </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        {problem && (
-          <p role="alert" className="mr-auto text-xs text-destructive">
-            {problem}
-          </p>
-        )}
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => save.mutate()}
-          disabled={!changed || Boolean(problem)}
-          pending={save.isPending || switching}
-        >
-          {save.isPending ? t('shift.saving') : t('shift.save')}
-        </Button>
-      </div>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {problem && (
+            <p role="alert" className="mr-auto text-xs text-destructive">
+              {problem}
+            </p>
+          )}
+          <Button
+            type="submit"
+            size="sm"
+            disabled={!changed || Boolean(problem)}
+            pending={save.isPending || switching}
+          >
+            {save.isPending ? t('shift.saving') : t('shift.save')}
+          </Button>
+        </div>
+      </form>
     </div>
   )
 }

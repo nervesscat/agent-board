@@ -169,7 +169,14 @@ export function TailnetEntrance() {
           <Label htmlFor="tailnet-origin">{t('tailnet.entrance')}</Label>
           <InfoTip label={t('infoTip.about', { name: t('tailnet.entrance') })} text={t('tailnet.hint')} />
         </div>
-        <div className="flex min-w-0 flex-wrap gap-2">
+        <form
+          noValidate
+          className="flex min-w-0 items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            save.mutate(value.trim())
+          }}
+        >
           <Input
             id="tailnet-origin"
             className="min-w-0 flex-1"
@@ -181,20 +188,20 @@ export function TailnetEntrance() {
             autoComplete="off"
             spellCheck={false}
           />
-        </div>
-        <div className="flex flex-wrap gap-2">
+          <Button
+            type="submit"
+            size="sm"
+            disabled={locked || save.isPending || value.trim() === (s.saved ?? '')}
+          >
+            {save.isPending ? t('postTools.saving') : t('postTools.save')}
+          </Button>
+        </form>
+        <div className="flex flex-wrap gap-2 empty:hidden">
           {name && !locked && (
             <Button variant="outline" size="sm" onClick={() => setDraft(`https://${name}`)}>
               {t('tailnet.use', { name })}
             </Button>
           )}
-          <Button
-            size="sm"
-            onClick={() => save.mutate(value.trim())}
-            disabled={locked || save.isPending || value.trim() === (s.saved ?? '')}
-          >
-            {save.isPending ? t('postTools.saving') : t('postTools.save')}
-          </Button>
           {s.saved && (
             <AlertDialog>
               <AlertDialogTrigger
