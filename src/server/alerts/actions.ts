@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { kindHas } from '#/lib/kinds'
 import { HttpError, notFound } from '../http'
 import { getProject, listProjects } from '../projects'
 import { visibleAlerts } from './feed'
@@ -131,7 +132,7 @@ export interface AlertTypeView {
 
 /** Every type with whether this project muted it. */
 export function alertTypesOf(projectId: number): AlertTypeView[] {
-  getProject(projectId)
+  const { kinds } = getProject(projectId)
   const muted = new Set(
     db
       .select()
@@ -148,7 +149,8 @@ export function alertTypesOf(projectId: number): AlertTypeView[] {
     description: t.description,
     scope: t.scope,
     muted: muted.has(t.type),
-    applies: applies(t),
+    // One of a page its kinds do not have never comes: the PR queue's without software.
+    applies: applies(t) && (t.module === null || kindHas(t.module, kinds)),
   }))
 }
 

@@ -71,7 +71,7 @@ export function ProjectSettings({ id }: { id: string }) {
       <StagesEditor projectId={id} lead={lead} />
       <RunsSettings projectId={id} />
       <ResumeSettings key={`resume-${id}`} projectId={id} />
-      <LayoutEditor key={`layout-${id}`} projectId={id} saved={p.layout} lead={lead} />
+      <LayoutEditor key={`layout-${id}`} projectId={id} saved={p.layout} kinds={p.kinds} lead={lead} />
     </div>
   )
 }
