@@ -3340,7 +3340,7 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
  */
 function SummaryReplies({ postId, count }: { postId: number; count: number }) {
   const { t: tr } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useEntryFlag(`summary.replies.${postId}`)
   const anchor = useContext(ShownAnchor)
   const opensFor = anchor?.holder === `post-${postId}` ? anchor.hash : null
   useEffect(() => {
@@ -3365,7 +3365,7 @@ function SummaryReplies({ postId, count }: { postId: number; count: number }) {
           }
           size={count && !open ? 'xs' : 'icon-xs'}
           aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => setOpen(!open)}
         >
           <MessageSquare />
           {!open && count > 0 && count}

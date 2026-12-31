@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { FoldSummary } from '#/components/FoldSummary'
 import { Skeleton } from '#/components/ui/skeleton'
 import { errorMessage, get, type WorkflowEffective } from '#/lib/api'
 import type { Complexity } from '#/lib/constants'
+import { useEntryFlag } from '#/lib/remembered'
 
 /** The query key of the text for a preset and complexity: a save drops all of them. */
 export const readsKey = (projectId: string) => ['workflow-text', projectId] as const
@@ -25,7 +25,7 @@ export function WhatAgentsRead({
   complexity: Complexity
 }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useEntryFlag(`workflow.reads.${projectId}`)
   const { data, error } = useQuery({
     queryKey: [...readsKey(projectId), preset, complexity],
     queryFn: () =>

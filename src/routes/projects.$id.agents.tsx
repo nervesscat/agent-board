@@ -58,6 +58,7 @@ import { useProject } from '#/lib/project'
 import { cn } from '#/lib/utils'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
 import { useHydrated } from '#/lib/useHydrated'
+import { useEntryFlag } from '#/lib/remembered'
 
 export const Route = createFileRoute('/projects/$id/agents')({
   component: AgentsRoute,
@@ -303,7 +304,8 @@ function AgentRow({
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
-  const [open, setOpen] = useState(false)
+  // Its tickets are links: a Back from one finds the agent open, as it was left.
+  const [open, setOpen] = useEntryFlag(`team.${agent.id}`)
   const remove = useMutation({
     mutationFn: () => del(`/api/agents/${agent.id}`),
     onSuccess: () => {

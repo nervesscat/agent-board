@@ -10,6 +10,7 @@ import { ShiftSettings } from '#/components/daily/ShiftSettings'
 import { Skeleton } from '#/components/ui/skeleton'
 import { get, type ReportSettingsView } from '#/lib/api'
 import { describeSchedule } from '#/lib/reports'
+import { useEntryFlag } from '#/lib/remembered'
 
 /**
  * How the project's reports are made, folded away until opened: what they must say (the prompt and the
@@ -17,7 +18,7 @@ import { describeSchedule } from '#/lib/reports'
  */
 export function ReportSettingsPanel({ projectId }: { projectId: number }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useEntryFlag(`report.settings.${projectId}`)
   // Drawn from the first time it is opened, and only hidden once folded: a text being changed in it stays.
   const [drawn, setDrawn] = useState(false)
   const { data: settings, error } = useQuery({
@@ -54,7 +55,7 @@ export function ReportSettingsPanel({ projectId }: { projectId: number }) {
           )}
         </button>
       </h2>
-      {drawn && (
+      {(open || drawn) && (
         <div hidden={!open} className="space-y-6 border-t p-4">
           <ReportPromptSettings projectId={projectId} settings={settings} />
           <ShiftSettings projectId={projectId} settings={settings} />

@@ -66,3 +66,33 @@ test('the instructions, the timeline and the stage history of a ticket stay unfo
   await expect(page.getByRole('button', { name: 'Show less' })).toHaveCount(3)
   await expect(page.getByText('Paragraph 30 of the instructions.')).toBeVisible()
 })
+
+test('an agent of the Team and the report settings stay unfolded after Back', async ({
+  page,
+  project,
+  human,
+}) => {
+  await ok(
+    human.post(`/api/projects/${project.id}/agents`, {
+      data: { name: 'folder', instructions: 'Keeps its place.', delegation: '', reportTemplate: '' },
+    }),
+  )
+  await ok(
+    human.post(`/api/projects/${project.id}/tickets`, { data: { title: 'Held for it', assignee: 'folder' } }),
+  )
+  await page.goto(`/projects/${project.id}/agents`)
+  const agent = page.getByRole('button', { name: 'folder', exact: true })
+  await agent.click()
+  await page.getByRole('link', { name: /Held for it/ }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Held for it')
+  await page.goBack()
+  await expect(agent).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByText('Keeps its place.')).toBeVisible()
+
+  await page.goto(`/projects/${project.id}/daily`)
+  const settings = page.getByRole('button', { name: /^Report settings/ })
+  await settings.click()
+  await page.reload()
+  await expect(settings).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('group', { name: 'Prompt' })).toBeVisible()
+})
