@@ -319,6 +319,12 @@ test('dragging reorders the Overview and moves a ticket section to the other col
   await expect(cardTitles(page)).toHaveText(
     starting(['Carrying over', 'Needs you', 'Agents at work', 'In progress', 'Lost contact', 'Notes']),
   )
+  // As it is seen on a wide screen too, where the usual order has rows of its own.
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const seen = async (title: string) => (await cardTitles(page).filter({ hasText: title }).boundingBox())!
+  expect((await seen('Carrying over')).y).toBeLessThan((await seen('Needs you')).y)
+  expect((await seen('In progress')).x).toBeLessThan((await seen('Lost contact')).x)
+  expect((await seen('In progress')).y).toBe((await seen('Lost contact')).y)
 
   // Home: this project's block follows its layout, another's has the order it came with. Home shows the project this
   // page is in, so every project's block needs All projects picked first; a card stands there when it has something in
