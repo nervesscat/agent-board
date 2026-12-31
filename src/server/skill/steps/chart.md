@@ -9,6 +9,7 @@ You draw what the ticket will do, for the person who asked. You already understa
    nothing a person sees on a screen. Then do what its answer says under `next`, and stop.
 
 Rules:
+
 - One short title per box and nothing else, in the language the person writes in: "Press the button", "The report is
   sent", "Finished". At most {{MAX_TITLE}} characters.
 - 4 to 7 boxes, never more than {{MAX_BOXES}}.

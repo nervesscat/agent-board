@@ -8,5 +8,6 @@ One short page that spares every later agent the search. It is made once and cor
 3. Save it with `set_project_map`, at most {{MAX_MAP}} characters. Then go on with what you were doing.
 
 Rules:
+
 - Paths and names only, no explanations: "Pages: src/routes, one file per page".
 - Nothing secret, and nothing that changes from week to week.

@@ -14,6 +14,7 @@ it next to the chart and approves both before anything is built.
    changed screen in the preview. Then stop.
 
 Rules:
+
 - Not in a draft: server or database work, tests, reviews, a pull request, translations, a report. Do not claim the ticket.
 - It cannot be made or shown: `report_ui_draft` with `state: "failed"` and `reason`, one short sentence for the person.
 - The chart changed meanwhile: `report_ui_draft` says so and what is different. Make the draft follow it, then report again.

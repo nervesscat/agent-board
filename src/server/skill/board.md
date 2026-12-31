@@ -141,6 +141,21 @@ Creating a top-level ticket (only when the human asks): first check and ask as t
 the first.
 Lanes of a ticket you are working are yours to create (next section).
 
+**The decision chart.** A new feature, or a change to what a person sees or does, gets one right after
+`create_ticket`: a few boxes saying what the ticket will do, for the human to read, change and approve before
+anything is built. `get_job_steps` with `job: "chart"` gives the four steps; `set_chart` saves it in one call and
+answers `next`, which says how to start the agent that makes the UI draft (`start_ui_draft` gives that agent
+everything, `report_ui_draft` ends it). A small bug or a chore has a chart only when someone asks for one.
+
+- `chart` on `get_ticket` is null without one. While `chart.held` is true the build waits for the human: the board
+  refuses a build span and a hand-off to the builder, and `get_workflow` says what to do instead. Do not pick such a
+  ticket up to build it. A ticket without a chart, or one already being built, is never held.
+- Only the human approves, in the chart's window. The board says it on the ticket; `get_workflow` then carries the
+  approved chart, which the result is checked against.
+- To change one: `get_chart`, keep the `id` of every box that stays, `set_chart` with the `version` you read. What
+  someone changed meanwhile is kept; a change that cannot hold beside theirs is refused with what is there now.
+  Changing an approved chart asks for approval again.
+
 ## 3. While working
 
 - Anything a person sees or uses (a page, a component, a form, a flow, a message) is built and

@@ -130,6 +130,16 @@ while the Daily page is hidden or reports are off. A person may still open the h
    `summary` (`summary` on `get_ticket`, the one state post at the top of Main): where the last
    session left off, what is done, the next steps, the PR and the preview. Read the latest posts and
    the branch too when the summary is behind them.
+   **Its decision chart.** `chart` on `get_ticket` is a few boxes saying what the ticket will do, null without one.
+   A new feature, or a change to what a person sees or does, gets one right after `create_ticket`:
+   `get_job_steps` (`job: "chart"`) has the steps, `set_chart` saves it and answers what to do next, such as starting
+   the agent that makes the UI draft (`start_ui_draft`, `report_ui_draft`). The human reads it, changes it and approves
+   both in the chart's window; no agent can. While `chart.held` is true the build waits for that: a build span and a
+   hand-off to the builder are refused (409), and `get_workflow` says what to do instead. A small bug, a chore or
+   any ticket without a chart is worked as always, and one already being built is never held. To change a chart,
+   `get_chart` first and pass its `version`: a change made meanwhile is kept, and changing an approved chart asks for
+   approval again. The project's map (`get_project_map`, `set_project_map`) says where its pages, shared parts,
+   styles and texts are: correct it when it is wrong.
 3. **Break it down**: a new ticket starts with its project's default phases as its top-level
    tasks (`get_project` → `defaultPhases`; built in: Implementation, then the hand-off's Pushed, PR,
    CI, Preview, Summary, Merged). Tasks go two levels and no more: the concrete steps of the

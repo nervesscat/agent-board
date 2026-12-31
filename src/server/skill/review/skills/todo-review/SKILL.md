@@ -66,6 +66,8 @@ Parse `$ARGUMENTS` as space-separated tokens:
      works it `as` that agent);
    - free of unmerged `needs`: a ticket whose needs are not all `merged` builds on someone else's
      open branch; skip it with "waits on #<id>";
+   - not held by its decision chart: `chart` on `get_ticket` is null or its `held` is false, else skip it with
+     "its chart waits for approval";
    - not waiting on the human: `decisions` (its open decision cards) is 0, else skip it with
      "decision open". An unattended run never answers such a card (`answer_decision`); an
      interactive run may answer one only after it asked the human in the chat (AskUserQuestion in
