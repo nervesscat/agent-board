@@ -338,12 +338,15 @@ export function WorkflowPage({
 
   return (
     <div className="max-w-6xl space-y-6">
-      <div className="mb-4 flex items-center gap-1">
-        <h1 className={PAGE_TITLE}>{tr('workflowPage.title')}</h1>
-        <InfoTip
-          label={tr('infoTip.about', { name: tr('workflowPage.title') })}
-          text={tr('workflowPage.intro')}
-        />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1">
+          <h1 className={PAGE_TITLE}>{tr('workflowPage.title')}</h1>
+          <InfoTip
+            label={tr('infoTip.about', { name: tr('workflowPage.title') })}
+            text={tr('workflowPage.intro')}
+          />
+        </div>
+        <NewWorkflowDialog choices={copyChoices(data.presets)} from={viewed} onCreate={create} />
       </div>
 
       {(data.fellBack || missing) && (
@@ -368,13 +371,7 @@ export function WorkflowPage({
         </p>
       )}
 
-      <PresetSwitcher
-        presets={data.presets}
-        active={data.active}
-        viewed={viewed}
-        onView={onView}
-        extra={<NewWorkflowDialog choices={copyChoices(data.presets)} from={viewed} onCreate={create} />}
-      />
+      <PresetSwitcher presets={data.presets} active={data.active} viewed={viewed} onView={onView} />
 
       <TagMap tags={data.tags} presets={data.presets} />
 
@@ -498,8 +495,10 @@ function WorkflowSkeleton() {
   const { t } = useTranslation()
   return (
     <div className="max-w-6xl space-y-6">
-      {/* The page's name is there at once, as on every page. */}
-      <h1 className={cn(PAGE_TITLE, 'mb-4')}>{t('workflowPage.title')}</h1>
+      {/* The page's name is there at once, as on every page, on a line as high as the loaded page's with its button. */}
+      <div className="mb-4 flex min-h-8 items-center">
+        <h1 className={PAGE_TITLE}>{t('workflowPage.title')}</h1>
+      </div>
       <DelayedLoading label={t('loading.page')} className="space-y-6">
         <div aria-hidden className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (

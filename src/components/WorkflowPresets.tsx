@@ -1,5 +1,4 @@
 import { Check, Pencil } from 'lucide-react'
-import type { ReactNode } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
@@ -30,20 +29,18 @@ export function presetLine(p: Pick<Preset, 'id' | 'kind' | 'description' | 'cust
  * The presets, the four built-in ones lightest to heaviest and then Content, then the project's own workflows, as a row of cards: its name, a line
  * on what it is (a custom one says which preset it was copied from), whether it is the project's Active one and
  * whether the human Tweaked it. How many steps and review rounds it has is in its tooltip, and over its graph. Picking
- * one shows its graph; it does not make it active. `extra` (the "New workflow" button) sits under the cards.
+ * one shows its graph; it does not make it active.
  */
 export function PresetSwitcher({
   presets,
   active,
   viewed,
   onView,
-  extra,
 }: {
   presets: readonly Preset[]
   active: string
   viewed: string
   onView: (preset: string) => void
-  extra?: ReactNode
 }) {
   const { t } = useTranslation()
   return (
@@ -100,7 +97,6 @@ export function PresetSwitcher({
             </Tip>
           )
         })}
-        {extra}
       </div>
     </div>
   )

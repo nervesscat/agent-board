@@ -134,7 +134,7 @@ export function NewWorkflowDialog({
         if (next) setSource(choices.some((c) => c.id === from) ? from : (choices[0]?.id ?? from))
       }}
     >
-      <DialogTrigger render={<Button type="button" variant="outline" size="sm" data-new-workflow />}>
+      <DialogTrigger render={<Button type="button" data-new-workflow />}>
         <Plus data-icon="inline-start" /> {t('workflowCustom.new')}
       </DialogTrigger>
       <DialogContent>
