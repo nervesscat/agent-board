@@ -16,6 +16,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from '#/componen
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
 import { type AgentTokenRow, errorMessage, get, type HostTools, type Me, post } from '#/lib/api'
+import { hostToolsQuery } from '#/lib/hostToolsQuery'
 import { hostToolText } from '#/lib/hostToolText'
 import {
   missingTools,
@@ -37,11 +38,7 @@ import { useHydrated } from '#/lib/useHydrated'
 function useOnboarding() {
   const me = useQuery({ queryKey: ['me'], queryFn: () => get<Me>('/api/me'), staleTime: Infinity })
   const human = me.data ? !me.data.agent : false
-  const tools = useQuery({
-    queryKey: ['host-tools'],
-    queryFn: () => get<HostTools>('/api/host-tools'),
-    staleTime: 60_000,
-  })
+  const tools = useQuery(hostToolsQuery)
   const projects = useProjects()
   const tokens = useQuery({
     queryKey: ['agent-tokens'],
