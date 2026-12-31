@@ -4,8 +4,9 @@ import { Trans, useTranslation } from 'react-i18next'
 
 import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
+import { PartFailed } from '#/components/LoadProblem'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '#/components/ui/dialog'
-import { errorMessage, get } from '#/lib/api'
+import { get } from '#/lib/api'
 import type { DiffLine } from '#/lib/hunks'
 import { cn } from '#/lib/utils'
 import type { SkillFileDiff } from '#/server/agents'
@@ -39,7 +40,7 @@ export function SkillFileDiffDialog({
   if (file !== null && file !== last) setLast(file)
   const shown = file ?? last
   const query = new URLSearchParams({ path: shown ?? '', ...(repoId ? { repoId: String(repoId) } : {}) })
-  const { data, error } = useQuery({
+  const { data, error, refetch } = useQuery({
     queryKey: ['review-skills-diff', repoId ?? 'global', shown, opened],
     queryFn: () => get<SkillFileDiff>(`/api/agent-setup/review-skills/diff?${query}`),
     enabled: file !== null,
@@ -60,8 +61,8 @@ export function SkillFileDiffDialog({
             />
           </div>
         </DialogHeader>
-        {error ? (
-          <p className="text-sm text-destructive">{errorMessage(error)}</p>
+        {error && !data ? (
+          <PartFailed error={error} onRetry={refetch} />
         ) : !data ? (
           <DelayedLoading label={t('loading.changes')}>
             <SkeletonText lines={8} />

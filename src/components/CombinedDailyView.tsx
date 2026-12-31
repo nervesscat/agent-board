@@ -4,11 +4,12 @@ import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { DayPicker } from '#/components/DailyView'
+import { LoadFailed } from '#/components/LoadProblem'
 import { PAGE_TITLE } from '#/components/PageTitle'
 import { LeftOut, ScopeErrors } from '#/components/Scope'
 import { ActivityLog } from '#/components/daily/ActivityLog'
 import { REPORT_STATUS, statusLabel } from '#/components/daily/status'
-import { errorMessage, get, type CombinedDaily } from '#/lib/api'
+import { get, type CombinedDaily } from '#/lib/api'
 import { periodLabel } from '#/lib/reports'
 import { cn } from '#/lib/utils'
 
@@ -43,11 +44,7 @@ export function CombinedDailyView({
         <DayPicker date={date} onDate={onDate} />
       </div>
       <ScopeErrors head={data} />
-      {error && (
-        <p role="alert" className="text-sm break-words text-destructive">
-          {errorMessage(error)}
-        </p>
-      )}
+      {error && !data && <LoadFailed error={error} />}
       {!!data?.reports.length && (
         <section aria-label={t('scope.reports')} className="space-y-1.5">
           <h2 className="text-sm font-medium">{t('scope.reports')}</h2>

@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 
 import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
-import { Button } from '#/components/ui/button'
-import { errorMessage, get } from '#/lib/api'
+import { PartFailed } from '#/components/LoadProblem'
+import { get } from '#/lib/api'
 import { dayName, formatNumber } from '#/lib/format'
 import type { SendBackStats } from '#/server/sendBackStats'
 
@@ -16,7 +16,7 @@ import type { SendBackStats } from '#/server/sendBackStats'
  */
 export function SendBackStatsPanel({ projectId }: { projectId: string }) {
   const { t } = useTranslation()
-  const { data, error, isPending, refetch, isFetching } = useQuery({
+  const { data, error, isPending, refetch } = useQuery({
     queryKey: ['send-back-stats', projectId],
     queryFn: () => get<SendBackStats>(`/api/projects/${projectId}/send-back-stats?weeks=8`),
     refetchInterval: 60_000,
@@ -39,15 +39,8 @@ export function SendBackStatsPanel({ projectId }: { projectId: string }) {
           text={t('sendBackStats.info')}
         />
       </div>
-      {error ? (
-        <div className="mt-3 space-y-2">
-          <p role="alert" className="text-sm break-words text-destructive">
-            {errorMessage(error)}
-          </p>
-          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
-            {t('loading.retry')}
-          </Button>
-        </div>
+      {error && !data ? (
+        <PartFailed error={error} onRetry={refetch} className="mt-3" />
       ) : isPending ? (
         <DelayedLoading label={t('loading.sendBackStats')} className="mt-3">
           <SkeletonCard lines={4} />

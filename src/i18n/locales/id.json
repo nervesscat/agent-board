@@ -51,6 +51,7 @@
     "retry": "Coba lagi",
     "ticketFailed": "Tiket ini tidak dapat dimuat",
     "failed": "Tidak bisa memuat halaman ini: {{error}}",
+    "partFailed": "Bagian ini tidak bisa dimuat: {{error}}",
     "projects": "Memuat proyek…",
     "page": "Memuat…"
   },

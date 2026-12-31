@@ -58,6 +58,26 @@ export function LoadProblem({
   )
 }
 
+/** In the place of a part of a page, or of what a window shows, that could not be read: why, and the button that asks again. */
+export function PartFailed({
+  error,
+  onRetry,
+  className,
+}: {
+  error: unknown
+  onRetry: () => unknown
+  className?: string
+}) {
+  const { t } = useTranslation()
+  return (
+    <LoadProblem
+      text={t('loading.partFailed', { error: errorMessage(error) })}
+      onRetry={() => void onRetry()}
+      className={cn('text-muted-foreground', className)}
+    />
+  )
+}
+
 /**
  * In the place of a page, or of a page's list, that could not be read: what failed and why, and the button that asks
  * again. Not an empty state: nothing here says that there is nothing.

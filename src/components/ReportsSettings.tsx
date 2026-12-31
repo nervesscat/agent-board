@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { FoldSummary } from '#/components/FoldSummary'
 import { InfoTip } from '#/components/InfoTip'
+import { PartFailed } from '#/components/LoadProblem'
 import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { SubmitButton } from '#/components/SubmitButton'
 import { Button } from '#/components/ui/button'
@@ -67,12 +68,7 @@ export function ReportsSettings() {
     return (
       <section id="reports" className="scroll-mt-16 space-y-3">
         <h2 className={SECTION_TITLE}>{t('settings.board.reports.title')}</h2>
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(query.error)}
-        </p>
-        <Button variant="outline" size="sm" onClick={() => query.refetch()}>
-          {t('loading.retry')}
-        </Button>
+        <PartFailed error={query.error} onRetry={query.refetch} />
       </section>
     )
   // While the settings load, the section keeps its heading and says in words what it waits for.
@@ -183,9 +179,7 @@ function PreviewDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
           <DialogDescription>{t('settings.board.reports.previewText')}</DialogDescription>
         </DialogHeader>
         {preview.isError ? (
-          <p role="alert" className="text-sm text-destructive">
-            {errorMessage(preview.error)}
-          </p>
+          <PartFailed error={preview.error} onRetry={preview.refetch} />
         ) : (
           <ReportBody body={preview.data} />
         )}
@@ -309,9 +303,7 @@ function ReportBugDialog({
             <FoldSummary>{t('settings.board.reports.bugPreview')}</FoldSummary>
             <div className="mt-2">
               {preview.isError ? (
-                <p role="alert" className="text-sm text-destructive">
-                  {errorMessage(preview.error)}
-                </p>
+                <PartFailed error={preview.error} onRetry={preview.refetch} />
               ) : (
                 <ReportBody body={preview.data} />
               )}

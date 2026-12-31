@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { Actor } from '#/components/Actor'
 import { ChangeDiff } from '#/components/daily/SettingsChangeDiff'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
+import { PartFailed } from '#/components/LoadProblem'
 import { TitleTip } from '#/components/TitleTip'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
@@ -58,7 +59,7 @@ export function useSettleInstructions(projectId: number | string) {
 export function InstructionsHistory({ projectId }: { projectId: string }) {
   const { t } = useTranslation()
   const { data: me } = useQuery({ queryKey: ['me'], queryFn: () => get<Me>('/api/me'), staleTime: Infinity })
-  const { data, error } = useQuery({
+  const { data, error, refetch } = useQuery({
     queryKey: instructionChangesKey(projectId),
     queryFn: () => get<InstructionChangeRow[]>(`/api/projects/${projectId}/instructions/changes`),
     // An orchestrator may change them at any time.
@@ -75,7 +76,7 @@ export function InstructionsHistory({ projectId }: { projectId: string }) {
         about={t('instructions.historyDescription')}
         className="text-sm font-medium"
       />
-      {error && <p className="text-xs text-destructive">{errorMessage(error)}</p>}
+      {error && !data && <PartFailed error={error} onRetry={refetch} />}
       {!data && !error && (
         <DelayedLoading label={t('loading.instructionsHistory')}>
           <SkeletonCard lines={3} />

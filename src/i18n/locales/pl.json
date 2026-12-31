@@ -51,6 +51,7 @@
     "retry": "Spróbuj ponownie",
     "ticketFailed": "Nie udało się wczytać tego zgłoszenia",
     "failed": "Nie udało się wczytać tej strony: {{error}}",
+    "partFailed": "Nie udało się tego wczytać: {{error}}",
     "projects": "Ładowanie projektów…",
     "page": "Wczytywanie…"
   },

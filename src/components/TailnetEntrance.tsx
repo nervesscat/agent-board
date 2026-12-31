@@ -17,6 +17,7 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { FoldSummary } from '#/components/FoldSummary'
+import { HostToolFix } from '#/components/HostToolFix'
 import { InfoTip } from '#/components/InfoTip'
 import { SECTION_TITLE } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
@@ -253,7 +254,11 @@ function NextStep({ state }: { state: EntranceState }) {
             ? t('tailnet.next.ready', { name: ts.name })
             : null
   if (!text) return null
-  return <p className="text-sm">{text}</p>
+  return (
+    <p className="text-sm">
+      <HostToolFix>{text}</HostToolFix>
+    </p>
+  )
 }
 
 /** Whether `tailscale serve` sends 443 to the board, and the command to run when it does not. */

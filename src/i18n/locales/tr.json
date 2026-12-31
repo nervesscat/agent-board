@@ -51,6 +51,7 @@
     "retry": "Yeniden dene",
     "ticketFailed": "Bu ticket yüklenemedi",
     "failed": "Bu sayfa yüklenemedi: {{error}}",
+    "partFailed": "Bu yüklenemedi: {{error}}",
     "projects": "Projeler yükleniyor…",
     "page": "Yükleniyor…"
   },

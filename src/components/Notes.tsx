@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
+import { PartFailed } from '#/components/LoadProblem'
 import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
 import { TitleCount } from '#/components/ui/badge'
@@ -70,7 +71,7 @@ export function Notes({
     setWriting((now) => ({ ...now, [note]: fields }))
   const stop = (note: string | number) =>
     setWriting((now) => Object.fromEntries(Object.entries(now).filter(([id]) => id !== String(note))))
-  const { data, error, isLoading } = useQuery({
+  const { data, error, isLoading, refetch } = useQuery({
     queryKey: scope ? notesKey(scope) : key,
     queryFn: () => get<Listing<ProjectNote>>(`/api/projects/${scope ?? projectId}/notes`),
     select: (list) => itemsOf(list).filter((note) => note.projectId === projectId),
@@ -177,7 +178,7 @@ export function Notes({
           </DelayedLoading>
         ) : error && !data ? (
           // A first load that failed says so; a later failed refetch keeps the notes already shown.
-          <p className="text-sm text-destructive">{errorMessage(error)}</p>
+          <PartFailed error={error} onRetry={refetch} />
         ) : !notes.length && !adding ? (
           <EmptyNotes />
         ) : (

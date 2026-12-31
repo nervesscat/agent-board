@@ -51,6 +51,7 @@
     "retry": "Réessayer",
     "ticketFailed": "Impossible de charger ce ticket",
     "failed": "Impossible de charger cette page : {{error}}",
+    "partFailed": "Impossible de charger ceci : {{error}}",
     "projects": "Chargement des projets…",
     "page": "Chargement…"
   },

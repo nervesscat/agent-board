@@ -51,6 +51,7 @@
     "retry": "Retry",
     "ticketFailed": "Could not load this ticket",
     "failed": "Could not load this page: {{error}}",
+    "partFailed": "Could not load this: {{error}}",
     "projects": "Loading projects…",
     "page": "Loading…"
   },

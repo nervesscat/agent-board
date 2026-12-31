@@ -51,6 +51,7 @@
     "retry": "Reintentar",
     "ticketFailed": "No se pudo cargar este ticket",
     "failed": "No se pudo cargar esta página: {{error}}",
+    "partFailed": "No se pudo cargar esto: {{error}}",
     "projects": "Cargando proyectos…",
     "page": "Cargando…"
   },

@@ -2,8 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { FoldSummary } from '#/components/FoldSummary'
+import { PartFailed } from '#/components/LoadProblem'
 import { Skeleton } from '#/components/ui/skeleton'
-import { errorMessage, get, type WorkflowEffective } from '#/lib/api'
+import { get, type WorkflowEffective } from '#/lib/api'
 import type { Complexity } from '#/lib/constants'
 import { useEntryFlag } from '#/lib/remembered'
 
@@ -26,7 +27,7 @@ export function WhatAgentsRead({
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useEntryFlag(`workflow.reads.${projectId}`)
-  const { data, error } = useQuery({
+  const { data, error, refetch } = useQuery({
     queryKey: [...readsKey(projectId), preset, complexity],
     queryFn: () =>
       get<WorkflowEffective>(
@@ -45,10 +46,8 @@ export function WhatAgentsRead({
         <h2>{t('workflowReads.title')}</h2>
       </FoldSummary>
       <div className="border-t p-3">
-        {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {errorMessage(error)}
-          </p>
+        {error && !data ? (
+          <PartFailed error={error} onRetry={refetch} />
         ) : data ? (
           <pre
             aria-label={t('workflowReads.textLabel')}

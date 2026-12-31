@@ -5,6 +5,7 @@ import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AgentPet } from '#/components/AgentPet'
+import { LoadProblem } from '#/components/LoadProblem'
 import { Markdown } from '#/components/Markdown'
 import { TitleCount } from '#/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
@@ -40,7 +41,7 @@ export function AgentsAtWork({
   const { t } = useTranslation()
   const projectId = p.project.id
   const scope = useContext(BlocksOf)
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['live-work', scope ?? projectId],
     queryFn: () =>
       get<LiveWorkPayload | Combined<LiveWorkPayload & { projectId: number }>>(
@@ -65,8 +66,12 @@ export function AgentsAtWork({
       <CardContent>
         {isLoading ? (
           <Skeleton className="h-12 w-full max-w-sm" />
-        ) : error || !data ? (
-          <p className="text-sm text-muted-foreground">{t('agentsAtWork.error')}</p>
+        ) : !data ? (
+          <LoadProblem
+            text={t('agentsAtWork.error')}
+            onRetry={() => void refetch()}
+            className="text-muted-foreground"
+          />
         ) : !pets.length ? (
           <div data-testid="agents-empty" className="flex min-h-11 items-center gap-2.5">
             <AgentPet state="asleep" />

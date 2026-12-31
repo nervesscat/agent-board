@@ -5,12 +5,13 @@ import { useTranslation } from 'react-i18next'
 
 import { Actor } from '#/components/Actor'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
+import { PartFailed } from '#/components/LoadProblem'
 import { Markdown } from '#/components/Markdown'
 import { Thread } from '#/components/Thread'
 import { Badge } from '#/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { Tip } from '#/components/ui/tooltip'
-import { errorMessage, get, type ReviewResult } from '#/lib/api'
+import { get, type ReviewResult } from '#/lib/api'
 import { ago, shortSha, stamp } from '#/lib/format'
 import { RowProject, repoLabel, useProject } from '#/lib/project'
 import { reviewChecks } from '#/lib/reviewChecks'
@@ -120,7 +121,7 @@ export function ReviewResultDialog({
   const [last, setLast] = useState(resultId)
   if (resultId !== null && resultId !== last) setLast(resultId)
   const shownId = resultId ?? last
-  const { data, error } = useQuery({
+  const { data, error, refetch } = useQuery({
     queryKey: ['review-result', shownId],
     queryFn: () => get<ReviewResult>(`/api/reviews/results/${shownId}`),
     enabled: shownId !== null,
@@ -131,8 +132,8 @@ export function ReviewResultDialog({
         <DialogHeader>
           <DialogTitle>{t('reviewResult.title')}</DialogTitle>
         </DialogHeader>
-        {error ? (
-          <p className="text-sm text-destructive">{errorMessage(error)}</p>
+        {error && !data ? (
+          <PartFailed error={error} onRetry={refetch} />
         ) : data ? (
           <RowProject value={data.projectId}>
             <ReviewResultView r={data} />

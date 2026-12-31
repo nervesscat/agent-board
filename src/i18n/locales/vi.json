@@ -51,6 +51,7 @@
     "retry": "Thử lại",
     "ticketFailed": "Không tải được ticket này",
     "failed": "Không tải được trang này: {{error}}",
+    "partFailed": "Không tải được phần này: {{error}}",
     "projects": "Đang tải dự án…",
     "page": "Đang tải…"
   },

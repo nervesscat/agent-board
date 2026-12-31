@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
 import { memo } from 'react'
+import { PartFailed } from '#/components/LoadProblem'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
@@ -13,14 +14,7 @@ import { ShowMore } from '#/components/ShowMore'
 import { WorkTimelineBar } from '#/components/WorkTimeline'
 import { LastNote, WorkLine, WorkSummary } from '#/components/WorkStatus'
 import { Tip } from '#/components/ui/tooltip'
-import {
-  errorMessage,
-  get,
-  type TicketEvent,
-  type TicketEvents,
-  type TicketFull,
-  type WorkTimeline,
-} from '#/lib/api'
+import { get, type TicketEvent, type TicketEvents, type TicketFull, type WorkTimeline } from '#/lib/api'
 import { shared } from '#/i18n'
 import { clock, shortDay, stamp } from '#/lib/format'
 import { stallStage } from '#/lib/activityTimeline'
@@ -41,7 +35,7 @@ export const WorkTimelineCard = memo(function WorkTimelineCard({ t }: { t: Ticke
   const { t: tr } = useTranslation()
   const stages = useStages(t.projectId)
   const [more, setMore] = useEntryFlag(`timeline.${t.id}`)
-  const { data, error } = useQuery({
+  const { data, error, refetch } = useQuery({
     queryKey: ['ticket-events', t.id],
     queryFn: () => get<TicketEvents>(`/api/tickets/${t.id}/events`),
     refetchInterval: 10_000,
@@ -64,8 +58,8 @@ export const WorkTimelineCard = memo(function WorkTimelineCard({ t }: { t: Ticke
           <RunReportsWindow projectId={t.projectId} reports={t.runReports} serverNow={data?.timeline.now} />
         </div>
       </div>
-      {error ? (
-        <p className="text-sm text-destructive">{errorMessage(error)}</p>
+      {error && !data ? (
+        <PartFailed error={error} onRetry={refetch} />
       ) : !data ? (
         <DelayedLoading label={tr('loading.timeline')}>
           <SkeletonText lines={3} />
