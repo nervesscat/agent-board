@@ -106,7 +106,7 @@ describe('tooltips', () => {
       'components/FolderPicker.tsx',
       'components/NotificationCenter.tsx',
       'components/RunsSettings.tsx',
-      'components/TailnetEntrance.tsx',
+      'components/CopyButton.tsx',
       'components/Updates.tsx',
       'components/UpdateCard.tsx',
       'components/ui/dialog.tsx',
