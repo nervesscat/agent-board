@@ -44,7 +44,7 @@ const tile = (page: Page, name: string) => tiles(page).filter({ has: page.getByT
 const names = (page: Page) => tiles(page).locator('[data-slot="file-name"]')
 /** The names on the tiles now: only once the tiles are known to be there (allInnerTexts does not wait). */
 const tileNames = (page: Page) => names(page).allInnerTexts()
-const thumb = (t: Locator) => t.getByRole('link', { name: /^Open .+\./ })
+const thumb = (t: Locator) => t.getByRole('link', { name: /^Open (?!thread:).+\./ })
 
 /**
  * What the pointer would hit at the middle of `l`, and which bar that is when a bar it is: the
@@ -133,7 +133,7 @@ test('the Gallery module lists the files with their size, uploader, time and tic
   await expect(shot).toContainText(`#${t.id} Screens of the parser`)
   // The name is cut short on the tile; the whole of it shows on hover, with the size, as do who and when exactly.
   await expectTooltip(shot.getByText(longName, { exact: true }), `${longName} · ${fileSize(image.size)}`)
-  await expectTooltip(shot.locator('time'), new RegExp(`^${AGENT} · .*\\d`))
+  await expectTooltip(shot.locator('time'), new RegExp(`^By ${AGENT}, .*\\d`))
 
   // An image is its small copy, loaded lazily; a video only its first frame, never playing.
   await expect(thumb(shot).locator('img')).toHaveAttribute('loading', 'lazy')
