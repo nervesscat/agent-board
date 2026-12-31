@@ -45,9 +45,8 @@ import { timelineFromActivity, stallStage } from '#/lib/activityTimeline'
 import { threadAnchor } from '#/lib/anchors'
 import type { AreaId } from '#/lib/layout'
 import { errorMessage, post, type ProjectSummary, type SummaryPayload as Payload } from '#/lib/api'
-import { currentLocale, shared } from '#/i18n'
 import { heardAgo } from '#/lib/agentsAtWork'
-import { ago, clock, stamp } from '#/lib/format'
+import { ago, clock, sinceClock, stamp } from '#/lib/format'
 import { carriedPosts, needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
 import { readThrough } from '#/lib/kept'
 import { ALL_PROJECTS, BlocksOf, RowProject } from '#/lib/project'
@@ -438,21 +437,6 @@ function StageBadge({ p, status }: { p: ProjectSummary; status: string }) {
       {stage.name}
     </span>
   )
-}
-
-/** "since 09:40" today, "since Tue 3" this week, "since Sep 28" before. */
-function since(iso: string) {
-  const d = new Date(iso)
-  const now = new Date()
-  if (d.toDateString() === now.toDateString()) return shared.t('workStatus.since', { time: clock(iso) })
-  const days = (now.getTime() - d.getTime()) / 86_400_000
-  if (days < 6)
-    return shared.t('overview.sinceDate', {
-      date: `${d.toLocaleDateString(currentLocale(), { weekday: 'short' })} ${d.getDate()}`,
-    })
-  return shared.t('overview.sinceDate', {
-    date: d.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' }),
-  })
 }
 
 /** A stalled ticket's details, from the Needs you list that names it: its minutes counted on `now`. */
@@ -1047,7 +1031,7 @@ function LostContact({ p, now }: CardProps) {
                     <Tip
                       content={[
                         tr('overview.lost.lastHeardTip', { when: stamp(heard) }),
-                        `${l.phase} · ${since(l.since)}`,
+                        `${l.phase} · ${sinceClock(l.since, now)}`,
                       ].join('\n')}
                     >
                       <span data-testid="silent-for" className="tabular-nums">

@@ -96,19 +96,19 @@ export async function generateReport(
   if (running.has(projectId))
     throw new HttpError(
       409,
-      `claude is already writing the report for ${periodLabel(cadence, running.get(projectId)!)}`,
+      `claude is already writing the report for ${periodLabel(cadence, running.get(projectId)!, now)}`,
     )
 
   const lines = periodDays(cadence, period, now).flatMap((day) =>
     listActivity(day, projectId).map((a) => `${day} ${hhmm(a.createdAt)} ${a.actor}: ${a.text}`),
   )
-  if (!lines.length) throw new HttpError(400, `nothing happened in ${periodLabel(cadence, period)}`)
+  if (!lines.length) throw new HttpError(400, `nothing happened in ${periodLabel(cadence, period, now)}`)
 
   const template = effectiveTemplate(settings.template)
   const prompt = reportPrompt({
     project: project.name,
     cadence,
-    label: periodLabel(cadence, period),
+    label: periodLabel(cadence, period, now),
     instructions: settings.prompt.trim() || DEFAULT_PROMPT,
     template,
     lines,

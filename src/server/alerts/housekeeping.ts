@@ -31,8 +31,8 @@ const DAY_MS = 24 * 60 * MINUTE_MS
 const projectOf = (ctx: AlertContext) => ctx.projectId!
 
 /** "the daily report for Mon, Oct 5" / "the weekly report for the week of Oct 5". */
-const reportOf = (cadence: 'daily' | 'weekly', period: string) =>
-  `the ${cadence} report for ${cadence === 'weekly' ? 'the ' : ''}${periodLabel(cadence, period)}`
+const reportOf = (cadence: 'daily' | 'weekly', period: string, now: number) =>
+  `the ${cadence} report for ${cadence === 'weekly' ? 'the ' : ''}${periodLabel(cadence, period, new Date(now))}`
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
@@ -104,7 +104,7 @@ export function checkReportDue(ctx: AlertContext): AlertCandidate[] {
     {
       subject: `${due.cadence}:${due.period}`,
       severity: 'info',
-      title: `${capital(reportOf(due.cadence, due.period))} is ${missing ? 'missing' : 'due soon'}`,
+      title: `${capital(reportOf(due.cadence, due.period, ctx.now()))} is ${missing ? 'missing' : 'due soon'}`,
       body: missing ? `It was due at ${clock(due.dueAt)}.` : `It is due at ${clock(due.dueAt)}.`,
       buttons: [
         { id: 'open', label: 'Open Reports', kind: 'link', href: `/projects/${projectId}/daily` },
@@ -142,7 +142,7 @@ export function checkReportFailed(ctx: AlertContext): AlertCandidate[] {
     {
       subject: error.period,
       severity: 'warning',
-      title: `${capital(reportOf(cadence, error.period))} could not be generated`,
+      title: `${capital(reportOf(cadence, error.period, ctx.now()))} could not be generated`,
       body: escapeMarkdown(error.message),
       buttons: [
         { id: 'retry', label: 'Try again', kind: 'action', primary: true },

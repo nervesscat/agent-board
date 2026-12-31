@@ -149,7 +149,7 @@ function PeriodReport({
   format: ReportFormat
 }) {
   const { t } = useTranslation()
-  const label = periodLabel(cadence, period.period, t)
+  const label = periodLabel(cadence, period.period, undefined, t)
   const qc = useQueryClient()
   const draft = `report.${projectId}.${period.period}`
   // A report left half written is open again on the next visit, with no focus of its own.

@@ -224,7 +224,8 @@ export function groupRuns(rows: Row[], today = new Date().toDateString()): Run[]
     const sameDay = dayOf(r) === day
     day = dayOf(r)
     if (last && sameDay && last.agent === r.agent && last.by === r.by) last.rows.push(r)
-    else runs.push({ agent: r.agent, by: r.by, rows: [r], day: dated && !sameDay ? shortDay(r.at) : '' })
+    else
+      runs.push({ agent: r.agent, by: r.by, rows: [r], day: dated && !sameDay ? shortDay(r.at, today) : '' })
   }
   return runs
 }

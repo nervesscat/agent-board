@@ -55,7 +55,7 @@ export function ReportDueBanner() {
           }),
           {
             body: t(d.cadence === 'weekly' ? 'reportDue.notifyBodyWeekly' : 'reportDue.notifyBodyDaily', {
-              label: periodLabel(d.cadence, d.period, t),
+              label: periodLabel(d.cadence, d.period, new Date(now), t),
               time: clock(d.dueAt),
             }),
             tag: `report-due-${key}`,

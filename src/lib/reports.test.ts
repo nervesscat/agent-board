@@ -234,8 +234,11 @@ describe('periodsBetween', () => {
   })
 
   it('names them for people', () => {
-    expect(periodLabel('daily', '2026-10-04')).toBe('Sun, Oct 4')
-    expect(periodLabel('weekly', '2026-09-28')).toBe('week of Sep 28')
+    expect(periodLabel('daily', '2026-10-04', new Date('2026-12-31T12:00:00'))).toBe('Sun, Oct 4')
+    expect(periodLabel('weekly', '2026-09-28', new Date('2026-12-31T12:00:00'))).toBe('week of Sep 28')
+    // Read in another year, a day without its year is two days.
+    expect(periodLabel('daily', '2026-12-31', new Date('2027-01-09T12:00:00'))).toBe('Thu, Dec 31, 2026')
+    expect(periodLabel('weekly', '2026-12-28', new Date('2027-01-09T12:00:00'))).toBe('week of Dec 28, 2026')
   })
 })
 

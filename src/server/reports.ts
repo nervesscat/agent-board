@@ -308,7 +308,7 @@ export async function postReport(
     projectId,
     actor,
     kind: 'report',
-    text: `posted the ${cadence} report for ${escapeMarkdown(periodLabel(cadence, period))}`,
+    text: `posted the ${cadence} report for ${escapeMarkdown(periodLabel(cadence, period, now))}`,
     refType: 'report',
     refId: row.id,
   })
@@ -413,7 +413,7 @@ export function listReports(
       return [
         {
           period,
-          label: periodLabel(cadence, period),
+          label: periodLabel(cadence, period, now),
           due: dueAt(settings, period).toISOString(),
           status: reportStatus(settings, period, Boolean(report), now),
           report,

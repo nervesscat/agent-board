@@ -38,9 +38,9 @@ export function ago(iso: string | null | undefined): string {
 }
 
 /** A day with its month by name, "Dec 3", and its year when it is not this one: 12/3 is two different days. */
-export function shortDay(iso: string): string {
+export function shortDay(iso: string, now: Date | number | string = Date.now()): string {
   const day = new Date(iso)
-  const thisYear = day.getFullYear() === new Date().getFullYear()
+  const thisYear = day.getFullYear() === new Date(now).getFullYear()
   return dateText(day, { month: 'short', day: 'numeric', year: thisYear ? undefined : 'numeric' })
 }
 
@@ -70,16 +70,17 @@ const hourDigits = () => (clock('2000-01-01T03:06:00').startsWith('0') ? '2-digi
 
 /**
  * The hour of a moment, and its day too when that is another one than the day it is read beside (today,
- * or the start of a period for its end): "3:06 PM", "Dec 19, 3:06 PM". An hour alone reads as today's.
+ * or the start of a period for its end), and its year when that is another one too: "3:06 PM",
+ * "Dec 19, 3:06 PM", "Dec 19, 2025, 3:06 PM". An hour alone reads as today's.
  */
 export function clockOn(iso: string, beside: Date | number | string = Date.now()): string {
   const at = new Date(iso)
   if (at.toDateString() === new Date(beside).toDateString()) return clock(iso)
-  const thisYear = at.getFullYear() === new Date().getFullYear()
+  const sameYear = at.getFullYear() === new Date(beside).getFullYear()
   return dateText(at, {
     month: 'short',
     day: 'numeric',
-    year: thisYear ? undefined : 'numeric',
+    year: sameYear ? undefined : 'numeric',
     hour: hourDigits(),
     minute: '2-digit',
   })

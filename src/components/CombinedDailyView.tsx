@@ -66,7 +66,7 @@ export function CombinedDailyView({
                     {/* A day's report is the day's shown above; a week's says which week. */}
                     {r.cadence === 'weekly' && (
                       <span className="shrink-0 text-xs text-muted-foreground">
-                        {periodLabel(r.cadence, r.period, t)}
+                        {periodLabel(r.cadence, r.period, undefined, t)}
                       </span>
                     )}
                     <span className={cn('inline-flex shrink-0 items-center gap-1.5 text-xs', text)}>
