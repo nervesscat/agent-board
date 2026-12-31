@@ -181,7 +181,10 @@ export function Gallery() {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(o) => !o && setIndex(null)}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/90 motion-backdrop data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
+        <DialogPrimitive.Backdrop
+          data-slot="viewer-overlay"
+          className="fixed inset-0 z-50 bg-(--backdrop-viewer) motion-backdrop data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+        />
         <DialogPrimitive.Popup
           // Keys are handled here rather than on the document: the dialog keeps focus inside, so the
           // popup always sees them first. Focusable itself, so clicking the image keeps focus inside.

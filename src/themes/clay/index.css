@@ -10,6 +10,7 @@
 @import './fonts.css';
 
 [data-theme='clay'] {
+  --backdrop: oklch(0.3 0.09 310 / 30%);
   --clay-user: var(--user-primary, oklch(0.62 0.17 300));
   --clay-deep: oklch(from var(--clay-user) 0.46 min(c, 0.2) h);
   --clay-well: oklch(0.92 0.026 305);
@@ -395,9 +396,6 @@
   border-radius: 0 0 1.75rem 1.75rem;
   background-color: color-mix(in oklch, var(--muted) 55%, transparent);
   box-shadow: inset 0 3px 5px -3px var(--clay-shade-2);
-}
-[data-theme='clay'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
-  background-color: oklch(0.3 0.09 310 / 30%);
 }
 [data-theme='clay'] [data-slot='tooltip-content'] {
   border-color: transparent;
