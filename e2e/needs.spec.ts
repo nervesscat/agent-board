@@ -284,7 +284,7 @@ test('a branch that holds work of another the board cannot tell is its own gets 
   // What a need is stands behind the label's icon.
   await expectTooltip(
     details.getByRole('button', { name: 'About Needs', exact: true }),
-    "Tickets whose branches must be merged into this one's base before it can be done",
+    "Tickets whose branches must be merged into this one's base before it can be done.",
   )
 })
 
