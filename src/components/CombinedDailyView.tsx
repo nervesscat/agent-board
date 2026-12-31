@@ -35,7 +35,7 @@ export function CombinedDailyView({
   })
   return (
     <div className="space-y-6">
-      <div className="mb-4 flex flex-wrap items-start gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <h1 className={PAGE_TITLE}>{t('daily.title')}</h1>
           <LeftOut head={data} />

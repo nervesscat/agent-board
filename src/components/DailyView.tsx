@@ -53,18 +53,15 @@ export function DailyView({
 
   return (
     <div className="space-y-6">
-      <div className="mb-4 flex flex-wrap items-start gap-3">
-        <div className="min-w-0">
-          <h1 className={PAGE_TITLE}>{t('daily.title')}</h1>
-          {projectId !== undefined && (
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              {/* Nothing is ever pushed from a project with no code. */}
-              {project && hasGitSide(project.kinds) && <PushedTodayBadge projectId={projectId} />}
-              <ShiftClock projectId={projectId} />
-            </div>
-          )}
-        </div>
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className={PAGE_TITLE}>{t('daily.title')}</h1>
         <DayPicker date={date} onDate={onDate} />
+        {/* Under the title and the day, which keep one line on a phone too. */}
+        <div className="flex basis-full flex-wrap items-center gap-2 empty:hidden">
+          {/* Nothing is ever pushed from a project with no code. */}
+          {project && hasGitSide(project.kinds) && <PushedTodayBadge projectId={projectId} />}
+          <ShiftClock projectId={projectId} />
+        </div>
       </div>
 
       <SettingsChangeNotice projectId={projectId} />
