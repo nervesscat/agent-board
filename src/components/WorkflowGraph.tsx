@@ -77,7 +77,7 @@ export function WorkflowGraph({
 }
 
 /** The head of an arrow, pointing down. */
-function Arrowhead() {
+export function Arrowhead() {
   return (
     <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden className="block shrink-0 fill-current">
       <path d="M0 0h10L5 7z" />
@@ -98,7 +98,7 @@ function Stub({ className }: { className?: string }) {
 const LINE = 'text-muted-foreground/70'
 
 /** An arrow from one node to the next, top to bottom; its label (outside the arrow, readable) says when it is taken. */
-function Edge({ from, to, label }: { from: string; to: string; label?: string }) {
+export function Edge({ from, to, label }: { from: string; to: string; label?: string }) {
   return (
     <div className={cn('relative flex shrink-0 justify-center', LINE)}>
       <div data-edge={`${from}>${to}`} aria-hidden className="flex h-7 flex-col items-center">

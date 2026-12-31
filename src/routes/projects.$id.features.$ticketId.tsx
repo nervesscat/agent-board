@@ -67,6 +67,7 @@ import { ShowMore } from '#/components/ShowMore'
 import { StatusSelect } from '#/components/StatusSelect'
 import { SendBackDialog } from '#/components/SendBackDialog'
 import { Attachments } from '#/components/Attachments'
+import { DecisionChart } from '#/components/DecisionChart'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Empty, NothingFound } from '#/components/Empty'
 import { InfoTip } from '#/components/InfoTip'
@@ -781,6 +782,7 @@ const TicketView = memo(function TicketView({
               className="min-w-0"
             />
             <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <DecisionChart key={t.id} />
               <div className="flex items-center gap-1.5">
                 {/* On a phone the header stays on screen over the page: this word would cost it a row. */}
                 <Label
