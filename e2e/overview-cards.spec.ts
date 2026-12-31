@@ -151,7 +151,7 @@ test('a stalled ticket says why and since when, in the same words on Needs you, 
     .getByRole('listitem')
     .filter({ has: page.getByRole('link', { name: new RegExp(`#${turn.t.id} Waiting for a look`) }) })
   await expect(turnRow.getByTestId('work-line')).toHaveAttribute('data-state', 'your-turn')
-  await expect(turnRow.getByTestId('work-line')).toHaveAccessibleName(/Your turn · waiting 2d/)
+  await expect(turnRow.getByTestId('work-line')).toHaveAccessibleName(/Your turn · waiting 2 d/)
   // In progress: the same one line, with nothing that says it a second time under it.
   const progress = section(page, 'In progress')
     .getByRole('listitem')
@@ -164,7 +164,7 @@ test('a stalled ticket says why and since when, in the same words on Needs you, 
     .getByRole('listitem')
     .filter({ hasText: `#${quiet.t.id} Quiet importer` })
   await expect(quietRow.getByTestId('work-line')).toHaveAttribute('data-state', 'quiet')
-  await expect(quietRow.getByTestId('work-line')).toHaveAccessibleName(/Quiet 1d/)
+  await expect(quietRow.getByTestId('work-line')).toHaveAccessibleName(/Quiet 1 d/)
   // It started yesterday but is still being worked, so Carrying over leaves it out. The ticket in review
   // that started yesterday is there, with the same line as the Needs you row.
   startedAt(turn.t.id, yesterdayNoon())
@@ -173,7 +173,7 @@ test('a stalled ticket says why and since when, in the same words on Needs you, 
   await expect(carrying.getByRole('listitem').filter({ hasText: 'Quiet importer' })).toHaveCount(0)
   const carried = carrying.getByRole('listitem').filter({ hasText: `#${turn.t.id} Waiting for a look` })
   await expect(carried.getByTestId('work-line')).toHaveAttribute('data-state', 'your-turn')
-  await expect(carried.getByTestId('work-line')).toHaveAccessibleName(/Your turn · waiting 2d/)
+  await expect(carried.getByTestId('work-line')).toHaveAccessibleName(/Your turn · waiting 2 d/)
   await ok(
     agent.post(`/api/tickets/${quiet.lane.id}/updates`, {
       data: { body: 'lane: tests pass', progress: true },

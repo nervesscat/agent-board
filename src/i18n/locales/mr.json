@@ -2346,13 +2346,7 @@
       "working": "आता काम सुरू · शेवटचा निरोप {{duration}}",
       "approved": "काही खुले नाही · मंजूर, merge ची वाट"
     },
-    "unit": {
-      "m": "{{count}} मि",
-      "h": "{{count}} तास",
-      "d": "{{count}} दि"
-    },
     "since": "{{time}} पासून",
-    "minutes": "{{count}} मि.",
     "lastWord": "शेवटचा निरोप {{duration}} पूर्वी",
     "noWordYet": "अजून निरोप नाही",
     "why": {
@@ -2395,13 +2389,8 @@
     "created": "कामाच्या {{duration}} आधी तयार केले",
     "notToScaleNote": "ही वेळ लहान ब्लॉकमध्ये दाखवली आहे, खऱ्या लांबीत नाही.",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}}से",
-      "minutes": "{{count}}मि",
-      "hours": "{{count}}तास",
-      "hoursMinutes": "{{h}}तास {{m}}मि"
-    },
     "spoken": {
+      "seconds": "{{count}} से",
       "underMinute": "एका मिनिटापेक्षा कमी",
       "days": "{{count}} दि.",
       "minutes": "{{count}} मिनिटे",

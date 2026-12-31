@@ -2346,13 +2346,7 @@
       "working": "Au travail · dernier signe {{duration}}",
       "approved": "Rien d’ouvert · approuvé, en attente de merge"
     },
-    "unit": {
-      "m": "{{count}} min",
-      "h": "{{count}} h",
-      "d": "{{count}} j"
-    },
     "since": "depuis {{time}}",
-    "minutes": "{{count}} min",
     "lastWord": "dernier signe il y a {{duration}}",
     "noWordYet": "pas encore de signe",
     "why": {
@@ -2395,13 +2389,8 @@
     "created": "créé {{duration}} avant le travail",
     "notToScaleNote": "Cette durée est affichée comme un bloc court, pas à sa longueur réelle.",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}} s",
-      "minutes": "{{count}} min",
-      "hours": "{{count}} h",
-      "hoursMinutes": "{{h}} h {{m}} min"
-    },
     "spoken": {
+      "seconds": "{{count}} s",
       "underMinute": "moins d’une minute",
       "days": "{{count}} j",
       "minutes": "{{count}} min",

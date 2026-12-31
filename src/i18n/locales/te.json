@@ -2346,13 +2346,7 @@
       "working": "ఇప్పుడు పనిలో · చివరి మాట {{duration}}",
       "approved": "ఏదీ తెరిచి లేదు · ఆమోదించబడింది, merge కోసం వేచి ఉంది"
     },
-    "unit": {
-      "m": "{{count}}ని",
-      "h": "{{count}}గం",
-      "d": "{{count}}రో"
-    },
     "since": "{{time}} నుండి",
-    "minutes": "{{count}} నిమి.",
     "lastWord": "చివరి మాట {{duration}} క్రితం",
     "noWordYet": "ఇంకా సమాచారం లేదు",
     "why": {
@@ -2395,13 +2389,8 @@
     "created": "పనికి {{duration}} ముందు సృష్టించబడింది",
     "notToScaleNote": "ఈ సమయం అసలు నిడివిలో కాకుండా చిన్న బ్లాక్‌గా చూపబడింది.",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}}సె",
-      "minutes": "{{count}}ని",
-      "hours": "{{count}}గం",
-      "hoursMinutes": "{{h}}గం {{m}}ని"
-    },
     "spoken": {
+      "seconds": "{{count}} సె",
       "underMinute": "ఒక నిమిషం లోపు",
       "days": "{{count}} రో.",
       "minutes": "{{count}} నిమి.",

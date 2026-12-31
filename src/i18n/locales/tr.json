@@ -2346,13 +2346,7 @@
       "working": "Şimdi çalışıyor · son haber {{duration}}",
       "approved": "Açık iş yok · onaylandı, merge bekliyor"
     },
-    "unit": {
-      "m": "{{count}}dk",
-      "h": "{{count}}sa",
-      "d": "{{count}}g"
-    },
     "since": "{{time}} saatinden beri",
-    "minutes": "{{count}} dk",
     "lastWord": "son haber {{duration}} önce",
     "noWordYet": "henüz haber yok",
     "why": {
@@ -2395,13 +2389,8 @@
     "created": "işten {{duration}} önce oluşturuldu",
     "notToScaleNote": "Bu süre gerçek uzunluğunda değil, kısa bir blok olarak gösterilir.",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}}sn",
-      "minutes": "{{count}}dk",
-      "hours": "{{count}}sa",
-      "hoursMinutes": "{{h}}sa {{m}}dk"
-    },
     "spoken": {
+      "seconds": "{{count}} sn",
       "underMinute": "bir dakikadan az",
       "days": "{{count}} g",
       "minutes": "{{count}} dk",

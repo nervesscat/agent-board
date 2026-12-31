@@ -44,12 +44,12 @@ test('a stalled ticket shows on its card, in the list and in Needs you, linking 
     .getByRole('link', { name: new RegExp(`#${quiet.t.id} Quiet importer`) })
     .getByTestId('work-line')
   await expect(quietLine).toHaveAttribute('data-state', 'quiet')
-  await expect(quietLine).toHaveAccessibleName(/Quiet 1d/)
+  await expect(quietLine).toHaveAccessibleName(/Quiet 1 d/)
   const turnLine = page
     .getByRole('link', { name: new RegExp(`#${turn.t.id} Waiting for a look`) })
     .getByTestId('work-line')
   await expect(turnLine).toHaveAttribute('data-state', 'your-turn')
-  await expect(turnLine).toHaveAccessibleName(/Your turn · waiting 2d/)
+  await expect(turnLine).toHaveAccessibleName(/Your turn · waiting 2 d/)
   await page.getByRole('tab', { name: 'List' }).click()
   await expect(
     page.getByRole('link', { name: new RegExp(`#${t.id} Ship the importer`) }).getByTestId('work-line'),
@@ -59,10 +59,10 @@ test('a stalled ticket shows on its card, in the list and in Needs you, linking 
   ).toHaveCount(0)
   await expect(
     page.getByRole('link', { name: new RegExp(`#${quiet.t.id} Quiet importer`) }).getByTestId('work-line'),
-  ).toHaveAccessibleName('Quiet 1d')
+  ).toHaveAccessibleName('Quiet 1 d')
   await expect(
     page.getByRole('link', { name: new RegExp(`#${turn.t.id} Waiting for a look`) }).getByTestId('work-line'),
-  ).toHaveAccessibleName('Your turn · waiting 2d')
+  ).toHaveAccessibleName('Your turn · waiting 2 d')
 
   await page.goto(`/projects/${project.id}`)
   const needsYou = section(page, 'Needs you')

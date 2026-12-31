@@ -2346,13 +2346,7 @@
       "working": "अभी काम पर · आख़िरी ख़बर {{duration}}",
       "approved": "कुछ खुला नहीं · मंज़ूर, merge की प्रतीक्षा"
     },
-    "unit": {
-      "m": "{{count}} मि",
-      "h": "{{count}} घं",
-      "d": "{{count}} दि"
-    },
     "since": "{{time}} से",
-    "minutes": "{{count}} मिनट",
     "lastWord": "आख़िरी ख़बर {{duration}} पहले",
     "noWordYet": "अभी कोई ख़बर नहीं",
     "why": {
@@ -2395,13 +2389,8 @@
     "created": "काम से {{duration}} पहले बना",
     "notToScaleNote": "यह समय छोटे ब्लॉक में दिखाया गया है, असली लंबाई में नहीं।",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}} से",
-      "minutes": "{{count}} मि",
-      "hours": "{{count}} घं",
-      "hoursMinutes": "{{h}} घं {{m}} मि"
-    },
     "spoken": {
+      "seconds": "{{count}} से",
       "underMinute": "एक मिनट से कम",
       "days": "{{count}} दिन",
       "minutes": "{{count}} मिनट",

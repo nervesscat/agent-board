@@ -2474,13 +2474,7 @@
       "working": "Працює зараз · останнє слово {{duration}}",
       "approved": "Нічого не відкрито · схвалено, чекає на злиття"
     },
-    "unit": {
-      "m": "{{count}} хв",
-      "h": "{{count}} год",
-      "d": "{{count}} дн"
-    },
     "since": "з {{time}}",
-    "minutes": "{{count}} хв",
     "lastWord": "останнє слово {{duration}} тому",
     "noWordYet": "ще без вістей",
     "why": {
@@ -2523,13 +2517,8 @@
     "created": "створено за {{duration}} до роботи",
     "notToScaleNote": "Цей час показано коротким блоком, а не в справжню довжину.",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}} с",
-      "minutes": "{{count}} хв",
-      "hours": "{{count}} год",
-      "hoursMinutes": "{{h}} год {{m}} хв"
-    },
     "spoken": {
+      "seconds": "{{count}} с",
       "underMinute": "менше хвилини",
       "days": "{{count}} дн",
       "minutes": "{{count}} хв",

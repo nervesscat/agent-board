@@ -2346,13 +2346,7 @@
       "working": "இப்போது வேலை · கடைசித் தகவல் {{duration}}",
       "approved": "திறந்தது எதுவுமில்லை · ஏற்கப்பட்டது, merge-க்காகக் காத்திருப்பு"
     },
-    "unit": {
-      "m": "{{count}}நி",
-      "h": "{{count}}மணி",
-      "d": "{{count}}நா"
-    },
     "since": "{{time}} முதல்",
-    "minutes": "{{count}} நிமி",
     "lastWord": "கடைசித் தகவல் {{duration}} முன்",
     "noWordYet": "இன்னும் தகவல் இல்லை",
     "why": {
@@ -2395,13 +2389,8 @@
     "created": "வேலைக்கு {{duration}} முன் உருவானது",
     "notToScaleNote": "இந்த நேரம் உண்மையான நீளத்தில் அல்லாமல் சிறிய தொகுதியாகக் காட்டப்படுகிறது.",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}}வி",
-      "minutes": "{{count}}நி",
-      "hours": "{{count}}மணி",
-      "hoursMinutes": "{{h}}மணி {{m}}நி"
-    },
     "spoken": {
+      "seconds": "{{count}} வி",
       "underMinute": "ஒரு நிமிடத்துக்குள்",
       "days": "{{count}} நாள்",
       "minutes": "{{count}} நிமிடம்",

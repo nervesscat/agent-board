@@ -2474,13 +2474,7 @@
       "working": "Работает · последнее слово {{duration}}",
       "approved": "Нет открытого · одобрен, ждёт слияния"
     },
-    "unit": {
-      "m": "{{count}} мин",
-      "h": "{{count}} ч",
-      "d": "{{count}} д"
-    },
     "since": "с {{time}}",
-    "minutes": "{{count}} мин",
     "lastWord": "последнее слово {{duration}} назад",
     "noWordYet": "слов пока нет",
     "why": {
@@ -2523,13 +2517,8 @@
     "created": "создан за {{duration}} до работы",
     "notToScaleNote": "Это время показано коротким блоком, а не в реальную длину.",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}} с",
-      "minutes": "{{count}} мин",
-      "hours": "{{count}} ч",
-      "hoursMinutes": "{{h}} ч {{m}} мин"
-    },
     "spoken": {
+      "seconds": "{{count}} с",
       "underMinute": "меньше минуты",
       "days": "{{count}} д",
       "minutes": "{{count}} мин",

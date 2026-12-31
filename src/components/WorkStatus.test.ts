@@ -61,8 +61,8 @@ describe('WorkLine', () => {
         now: NOW,
       }),
     )
-    expect(name(out)).toBe('Working now · last word 12m')
-    expect(text(out)).toBe('12m')
+    expect(name(out)).toBe('Working now · last word 12 min')
+    expect(text(out)).toBe('12 min')
     expect(out).toContain('data-testid="work-line"')
     expect(out).toContain('data-state="working"')
   })
@@ -90,7 +90,7 @@ describe('WorkLine', () => {
       }),
     )
     expect(name(out)).toBe(`Waiting on you · since ${clock(at('12:09'))}`)
-    expect(text(out)).toBe('Waiting on you 21m')
+    expect(text(out)).toBe('Waiting on you 21 min')
     expect(out).toContain('text-amber-700')
     expect(out).toContain('dark:text-amber-400')
     expect(out).toContain('data-state="waiting"')
@@ -108,7 +108,7 @@ describe('WorkLine', () => {
         stage: 'Bug Found',
       }),
     )
-    expect(name(out)).toBe('No word 47m')
+    expect(name(out)).toBe('No word 47 min')
     expect(out).toContain('data-state="no-word"')
     // The why is the tooltip's (asserted on the answer itself); the row's words are exact.
     expect(text(out)).not.toContain('Stalled')
@@ -136,8 +136,8 @@ describe('WorkLine', () => {
         now: NOW,
       }),
     )
-    expect(name(out)).toBe('Lost contact 12m')
-    expect(text(out)).toBe('Lost contact 12m')
+    expect(name(out)).toBe('Lost contact 12 min')
+    expect(text(out)).toBe('Lost contact 12 min')
     expect(out).toContain('data-state="lost"')
   })
 
@@ -168,7 +168,7 @@ describe('WorkLine', () => {
         now: NOW,
       }),
     )
-    expect(name(out)).toBe('Your turn · waiting 2h')
+    expect(name(out)).toBe('Your turn · waiting 2 h')
     expect(out).toContain('data-state="your-turn"')
   })
 
@@ -184,15 +184,15 @@ describe('WorkLine', () => {
       text(html(createElement(WorkLine, { timeline: t, now: NOW, ...more })))
 
     it('says the state’s short name and its time beside the icon', () => {
-      expect(words(lost)).toBe('Lost contact 12m')
-      expect(words(stalled)).toBe('No word 47m')
-      expect(words(review)).toBe('Your turn 2h')
+      expect(words(lost)).toBe('Lost contact 12 min')
+      expect(words(stalled)).toBe('No word 47 min')
+      expect(words(review)).toBe('Your turn 2 h')
       expect(words(blocked)).toMatch(/^Waiting on you/)
     })
 
     it('keeps the states that ask nothing of anyone to an icon and a time', () => {
-      expect(words(timeline({ liveness: liveness() }))).toBe('12m')
-      expect(words(timeline({ progressAt: '2026-10-18T10:00:00.000Z' }))).toBe('2d')
+      expect(words(timeline({ liveness: liveness() }))).toBe('12 min')
+      expect(words(timeline({ progressAt: '2026-10-18T10:00:00.000Z' }))).toBe('2 d')
       expect(words(timeline({ liveness: liveness({ state: 'idle', spans: [] }) }))).toBe('')
     })
 
@@ -203,13 +203,13 @@ describe('WorkLine', () => {
 
     it('leaves the wait on a person to what stands beside it, when that says so already', () => {
       expect(words(blocked, { variant: 'badge', told: true })).toBe('')
-      expect(words(review, { told: true })).toBe('2h')
-      expect(words(lost, { told: true })).toBe('Lost contact 12m')
+      expect(words(review, { told: true })).toBe('2 h')
+      expect(words(lost, { told: true })).toBe('Lost contact 12 min')
     })
 
     it('leaves the icon out where the row has it in a column of its own', () => {
       const out = html(createElement(WorkLine, { timeline: stalled, now: NOW, variant: 'words' }))
-      expect(text(out)).toBe('No word 47m')
+      expect(text(out)).toBe('No word 47 min')
       expect(out).not.toContain('<svg')
       expect(html(createElement(WorkMark, { timeline: stalled, now: NOW }))).toContain('<svg')
     })
@@ -239,21 +239,21 @@ describe('WorkLine', () => {
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(Date.parse(at('12:20')))
       const t = timeline({ now: at('12:30'), liveness: liveness(), progressAt: at('12:18') })
-      expect(name(html(createElement(WorkLine, { timeline: t })))).toBe('Working now · last word 12m')
+      expect(name(html(createElement(WorkLine, { timeline: t })))).toBe('Working now · last word 12 min')
     })
 
     it('counts the same time when the browser clock runs ahead of the server', () => {
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(Date.parse(at('12:40')))
       const t = timeline({ now: at('12:30'), liveness: liveness(), progressAt: at('12:18') })
-      expect(name(html(createElement(WorkLine, { timeline: t })))).toBe('Working now · last word 12m')
+      expect(name(html(createElement(WorkLine, { timeline: t })))).toBe('Working now · last word 12 min')
     })
 
     it('corrects a lost contact line too, not only the working one', () => {
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(Date.parse(at('12:20')))
       const t = timeline({ now: at('12:30'), liveness: liveness({ state: 'lost', since: at('11:44') }) })
-      expect(name(html(createElement(WorkLine, { timeline: t })))).toBe('Lost contact 12m')
+      expect(name(html(createElement(WorkLine, { timeline: t })))).toBe('Lost contact 12 min')
     })
   })
 })
@@ -272,7 +272,7 @@ describe('the time beside a state’s icon', () => {
     const shown = Object.values(states).map((t) =>
       text(html(createElement(WorkLine, { timeline: t, now: NOW }))),
     )
-    expect(shown).toEqual(['No word 8h', 'Your turn 2d', 'Lost contact 12m', '3d', '12m'])
+    expect(shown).toEqual(['No word 8 h', 'Your turn 2 d', 'Lost contact 12 min', '3 d', '12 min'])
   })
 
   it.each(LANGUAGES)('is there in %s, in its own units', async (language) => {
@@ -345,7 +345,7 @@ describe('WorkLine from an activity', () => {
       },
       { since: at('12:08'), minutes: 22, lastAgent: 'builder', lastBy: '', lastFrom: 'event' } as Stalled,
     )
-    expect(name(html(createElement(WorkLine, { timeline: t, now: NOW })))).toBe('No word 22m')
+    expect(name(html(createElement(WorkLine, { timeline: t, now: NOW })))).toBe('No word 22 min')
   })
 })
 

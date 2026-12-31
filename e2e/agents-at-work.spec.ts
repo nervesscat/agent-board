@@ -137,7 +137,7 @@ test('an agent that claims and posts, and records no events, reads the same in e
   await ok(agent.post(`/api/tickets/${t.id}/updates`, { data: { body: 'Half of it is written.' } }))
   await page.reload()
   await expect(pets(page)).toHaveAccessibleName(/, last heard just now, working$/)
-  await expect(line).toHaveAccessibleName('Working now · last word 0m')
+  await expect(line).toHaveAccessibleName('Working now · last word 0 min')
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await expect(page.getByRole('region', { name: 'Timeline' }).getByTestId('work-line')).toHaveAccessibleName(
     /^Working now · last word \d+m$/,

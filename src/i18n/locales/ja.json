@@ -2282,13 +2282,7 @@
       "working": "作業中 · 最終連絡 {{duration}}",
       "approved": "作業なし · 承認済み、マージ待ち"
     },
-    "unit": {
-      "m": "{{count}}分",
-      "h": "{{count}}時間",
-      "d": "{{count}}日"
-    },
     "since": "{{time}}から",
-    "minutes": "{{count}}分",
     "lastWord": "最終連絡 {{duration}}前",
     "noWordYet": "まだ連絡なし",
     "why": {
@@ -2331,13 +2325,8 @@
     "created": "作業の{{duration}}前に作成",
     "notToScaleNote": "この時間は実際の長さではなく、短いブロックで表示しています。",
     "alsoThenItem": "{{name}}、{{time}}",
-    "duration": {
-      "seconds": "{{count}}秒",
-      "minutes": "{{count}}分",
-      "hours": "{{count}}時間",
-      "hoursMinutes": "{{h}}時間{{m}}分"
-    },
     "spoken": {
+      "seconds": "{{count}}秒",
       "underMinute": "1分未満",
       "days": "{{count}}日",
       "minutes": "{{count}}分",

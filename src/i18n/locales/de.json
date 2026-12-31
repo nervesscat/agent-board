@@ -2346,13 +2346,7 @@
       "working": "Arbeitet gerade · letztes Lebenszeichen vor {{duration}}",
       "approved": "Nichts offen · genehmigt, wartet aufs Mergen"
     },
-    "unit": {
-      "m": "{{count}} Min.",
-      "h": "{{count}} Std.",
-      "d": "{{count}} T."
-    },
     "since": "seit {{time}}",
-    "minutes": "{{count}} Min.",
     "lastWord": "letztes Lebenszeichen vor {{duration}}",
     "noWordYet": "noch kein Lebenszeichen",
     "why": {
@@ -2395,13 +2389,8 @@
     "created": "{{duration}} vor der Arbeit erstellt",
     "notToScaleNote": "Diese Zeit ist als kurzer Block gezeigt, nicht in ihrer echten Länge.",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}} s",
-      "minutes": "{{count}} Min.",
-      "hours": "{{count}} Std.",
-      "hoursMinutes": "{{h}} Std. {{m}} Min."
-    },
     "spoken": {
+      "seconds": "{{count}} s",
       "underMinute": "unter einer Minute",
       "days": "{{count}} T.",
       "minutes": "{{count}} Min.",

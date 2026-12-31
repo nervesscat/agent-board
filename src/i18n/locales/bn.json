@@ -2346,13 +2346,7 @@
       "working": "এখন কাজ চলছে · শেষ খবর {{duration}}",
       "approved": "কিছু খোলা নেই · অনুমোদিত, merge-এর অপেক্ষায়"
     },
-    "unit": {
-      "m": "{{count}}মি",
-      "h": "{{count}}ঘ",
-      "d": "{{count}}দি"
-    },
     "since": "{{time}} থেকে",
-    "minutes": "{{count}} মিনিট",
     "lastWord": "শেষ খবর {{duration}} আগে",
     "noWordYet": "এখনও কোনো খবর নেই",
     "why": {
@@ -2395,13 +2389,8 @@
     "created": "কাজের {{duration}} আগে তৈরি",
     "notToScaleNote": "এই সময় ছোট ব্লকে দেখানো হয়েছে, আসল দৈর্ঘ্যে নয়।",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}}সে",
-      "minutes": "{{count}}মি",
-      "hours": "{{count}}ঘ",
-      "hoursMinutes": "{{h}}ঘ {{m}}মি"
-    },
     "spoken": {
+      "seconds": "{{count}} সে",
       "underMinute": "এক মিনিটেরও কম",
       "days": "{{count}} দিন",
       "minutes": "{{count}} মিনিট",

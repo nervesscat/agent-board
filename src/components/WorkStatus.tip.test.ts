@@ -87,7 +87,7 @@ describe('WorkLine’s tooltip', () => {
         ],
       }),
     })
-    expect(said(out)).toBe('Lost contact 12m\nclaude · build · 46 min · last word 12 min ago')
+    expect(said(out)).toBe('Lost contact 12 min\nclaude · build · 46 min · last word 12 min ago')
     expect(occurrences(out, 'claude · build · 46 min · last word 12 min ago')).toBe(1)
   })
 
@@ -95,7 +95,7 @@ describe('WorkLine’s tooltip', () => {
     // A quiet day: the why is the silence, the per-agent line says who is there.
     const out = html({ liveness: liveness(), progressAt: LONG_AGO })
     expect(said(out).split('\n')).toEqual([
-      'Quiet 1d',
+      'Quiet 1 d',
       `no progress post since Oct 19, ${clock(LONG_AGO)}`,
       DETAIL,
     ])
@@ -126,7 +126,7 @@ describe('WorkLine’s tooltip for each state', () => {
       said(html({ stage: { key: 'blocked', kind: 'blocked', since: at('12:00') }, waitingOnHuman: true })),
     ).toBe('Waiting on you')
     expect(said(html({ stage: { key: 'review', kind: 'review', since: at('12:00') } }))).toBe(
-      'Your turn · waiting 30m',
+      'Your turn · waiting 30 min',
     )
   })
 })
@@ -153,7 +153,7 @@ describe('WorkLine’s keyboard stop', () => {
     })
     expect(working).toContain('data-state="working"')
     expect(working).toContain('tabindex="0"')
-    expect(said(working)).toBe('Working now · last word 2m')
+    expect(said(working)).toBe('Working now · last word 2 min')
   })
 
   it('is a tab stop with a tooltip, and no tab stop or tooltip where the surface turns the tooltip off', () => {

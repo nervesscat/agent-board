@@ -2474,13 +2474,7 @@
       "working": "Pracuje · ostatnia wieść {{duration}}",
       "approved": "Nic otwartego · zatwierdzone, czeka na scalenie"
     },
-    "unit": {
-      "m": "{{count}}min",
-      "h": "{{count}}h",
-      "d": "{{count}}d"
-    },
     "since": "od {{time}}",
-    "minutes": "{{count}} min",
     "lastWord": "ostatnia wieść {{duration}} temu",
     "noWordYet": "jeszcze brak wieści",
     "why": {
@@ -2523,13 +2517,8 @@
     "created": "utworzono {{duration}} przed pracą",
     "notToScaleNote": "Ten czas pokazano jako krótki blok, a nie w rzeczywistej długości.",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}}s",
-      "minutes": "{{count}}min",
-      "hours": "{{count}}h",
-      "hoursMinutes": "{{h}}h {{m}}min"
-    },
     "spoken": {
+      "seconds": "{{count}} s",
       "underMinute": "poniżej minuty",
       "days": "{{count}} d.",
       "minutes": "{{count}} min",

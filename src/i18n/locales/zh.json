@@ -2282,13 +2282,7 @@
       "working": "正在工作 · 上次消息 {{duration}}",
       "approved": "无进行项 · 已批准，等待合并"
     },
-    "unit": {
-      "m": "{{count}}分",
-      "h": "{{count}}时",
-      "d": "{{count}}天"
-    },
     "since": "自{{time}}起",
-    "minutes": "{{count}}分钟",
     "lastWord": "{{duration}}前有消息",
     "noWordYet": "还没有消息",
     "why": {
@@ -2331,13 +2325,8 @@
     "created": "在工作开始前{{duration}}创建",
     "notToScaleNote": "这段时间以短块显示，不是实际长度。",
     "alsoThenItem": "{{name}}，{{time}}",
-    "duration": {
-      "seconds": "{{count}}秒",
-      "minutes": "{{count}}分",
-      "hours": "{{count}}时",
-      "hoursMinutes": "{{h}}时{{m}}分"
-    },
     "spoken": {
+      "seconds": "{{count}}秒",
       "underMinute": "不到一分钟",
       "days": "{{count}}天",
       "minutes": "{{count}}分钟",

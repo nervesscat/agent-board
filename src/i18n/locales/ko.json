@@ -2282,13 +2282,7 @@
       "working": "작업 중 · 마지막 소식 {{duration}}",
       "approved": "열린 것 없음 · 승인됨, 병합 대기"
     },
-    "unit": {
-      "m": "{{count}}분",
-      "h": "{{count}}시간",
-      "d": "{{count}}일"
-    },
     "since": "{{time}}부터",
-    "minutes": "{{count}}분",
     "lastWord": "마지막 소식 {{duration}} 전",
     "noWordYet": "아직 소식 없음",
     "why": {
@@ -2331,13 +2325,8 @@
     "created": "작업 {{duration}} 전에 생성됨",
     "notToScaleNote": "이 시간은 실제 길이가 아니라 짧은 블록으로 표시돼요.",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}}초",
-      "minutes": "{{count}}분",
-      "hours": "{{count}}시간",
-      "hoursMinutes": "{{h}}시간 {{m}}분"
-    },
     "spoken": {
+      "seconds": "{{count}}초",
       "underMinute": "1분 미만",
       "days": "{{count}}일",
       "minutes": "{{count}}분",

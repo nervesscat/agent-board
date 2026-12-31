@@ -2346,13 +2346,7 @@
       "working": "Working now · last word {{duration}}",
       "approved": "Nothing open · approved, waiting to merge"
     },
-    "unit": {
-      "m": "{{count}}m",
-      "h": "{{count}}h",
-      "d": "{{count}}d"
-    },
     "since": "since {{time}}",
-    "minutes": "{{count}} min",
     "lastWord": "last word {{duration}} ago",
     "noWordYet": "no word yet",
     "why": {
@@ -2395,13 +2389,8 @@
     "created": "created {{duration}} before work",
     "notToScaleNote": "This time is shown as a short block, not at its real length.",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}}s",
-      "minutes": "{{count}}m",
-      "hours": "{{count}}h",
-      "hoursMinutes": "{{h}}h {{m}}m"
-    },
     "spoken": {
+      "seconds": "{{count}} s",
       "underMinute": "under a minute",
       "days": "{{count}} d",
       "minutes": "{{count}} min",

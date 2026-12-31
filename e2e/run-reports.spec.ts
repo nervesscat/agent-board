@@ -47,7 +47,7 @@ test('a run report written through the MCP shows in the Timeline card’s report
 
   await dialog.getByRole('button', { name: /hunt/ }).click()
   await expect(dialog.getByRole('heading', { name: 'Run report: hunt round 2' })).toBeVisible()
-  await expect(dialog).toContainText('40m')
+  await expect(dialog).toContainText('40 min')
   await expect(dialog).toContainText('Difficulty')
   await expect(dialog).toContainText('4 / 5')
   await expect(dialog).toContainText('Not verified')

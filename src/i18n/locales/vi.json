@@ -2282,13 +2282,7 @@
       "working": "Đang làm · tin cuối {{duration}}",
       "approved": "Không có gì mở · đã duyệt, chờ merge"
     },
-    "unit": {
-      "m": "{{count}}ph",
-      "h": "{{count}}g",
-      "d": "{{count}}ng"
-    },
     "since": "từ {{time}}",
-    "minutes": "{{count}} phút",
     "lastWord": "tin cuối {{duration}} trước",
     "noWordYet": "chưa có tin",
     "why": {
@@ -2331,13 +2325,8 @@
     "created": "tạo {{duration}} trước khi làm",
     "notToScaleNote": "Khoảng thời gian này được hiển thị bằng một khối ngắn, không theo độ dài thật.",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}}s",
-      "minutes": "{{count}}ph",
-      "hours": "{{count}}g",
-      "hoursMinutes": "{{h}}g {{m}}ph"
-    },
     "spoken": {
+      "seconds": "{{count}} s",
       "underMinute": "dưới một phút",
       "days": "{{count}} ngày",
       "minutes": "{{count}} phút",
