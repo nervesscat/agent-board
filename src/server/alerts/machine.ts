@@ -6,6 +6,7 @@ import { and, eq, inArray, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { escapeMarkdown } from '#/lib/markdownPlain'
+import { fixLine } from '#/lib/toolCommands'
 import { MIGRATIONS_SEEN } from '#/db/migrate'
 import { lastHuman } from '../actors'
 import { config, servedEntrance, type PublicEntrance } from '../config'
@@ -291,7 +292,7 @@ function agentLoginAlerts(ctx: AlertContext): AlertCandidate[] {
       severity: claude.optional ? 'info' : 'warning',
       title: 'The claude CLI was not found on this machine',
       body: `Without it ${claude.breaks} does not work.`,
-      details: claude.fix ? [`To fix: ${escapeMarkdown(claude.fix)}`] : undefined,
+      details: claude.fix ? [fixLine(claude.fix)] : undefined,
       buttons: [checkAgain],
     })
   else if (claude?.found && claude.version && versionBelow(claude.version, CLAUDE_MIN_VERSION))
@@ -374,7 +375,7 @@ function githubAlerts(ctx: AlertContext): AlertCandidate[] {
         severity: 'problem',
         title: 'The GitHub CLI was not found on this machine',
         body: `Without it ${gh.breaks} do not work.`,
-        details: gh.fix ? [`To fix: ${escapeMarkdown(gh.fix)}`] : undefined,
+        details: gh.fix ? [fixLine(gh.fix)] : undefined,
         buttons: [checkAgain],
       },
     ]
@@ -385,7 +386,7 @@ function githubAlerts(ctx: AlertContext): AlertCandidate[] {
         severity: 'problem',
         title: 'The GitHub CLI is not signed in',
         body: `Without it ${gh.breaks} do not work.`,
-        details: gh.fix ? [`To fix: ${escapeMarkdown(gh.fix)}`] : undefined,
+        details: gh.fix ? [fixLine(gh.fix)] : undefined,
         buttons: [checkAgain],
       },
     ]
