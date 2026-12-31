@@ -189,7 +189,7 @@ export function ProjectChooser({
             ref={showPicked}
             role="group"
             aria-label={t('projectSwitcher.projects')}
-            className="max-h-80 min-h-11 overflow-x-hidden overflow-y-auto overscroll-contain"
+            className="max-h-[19rem] min-h-11 overflow-x-hidden overflow-y-auto overscroll-contain"
           >
             {found.map((p) => {
               return (
