@@ -2187,7 +2187,8 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
         )}
         {blocking === task.id && (
           <form
-            className="mt-1.5 ml-6 flex gap-2"
+            // On a phone the reason has a line of its own, the buttons under it.
+            className="mt-1.5 ml-6 flex flex-wrap gap-2"
             onSubmit={(e) => {
               e.preventDefault()
               tag.mutate({ id: task.id, blocked: true, reason: reason.trim() })
@@ -2203,7 +2204,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
               maxLength={500}
               placeholder={tr('ticketPage.blockedPlaceholder')}
               aria-label={tr('ticketPage.whyBlocked', { name: task.text })}
-              className="h-7"
+              className="h-7 flex-1 basis-56"
             />
             <Button type="submit" size="sm" variant="outline" disabled={tag.isPending}>
               <Hand data-icon="inline-start" /> {tr('ticketPage.markBlocked')}
@@ -2294,12 +2295,11 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                       }}
                       placeholder={tr('ticketPage.addSubtask')}
                       aria-label={tr('ticketPage.newSubtaskOf', { name: task.text })}
-                      className="h-7"
                     />
                     <AddButton type="submit" label={tr('ticketPage.addSubtask')} empty={!subtext.trim()} />
                     <Button
                       type="button"
-                      size="sm"
+                      size="icon"
                       variant="ghost"
                       onClick={() => setSubtaskOf(null)}
                       aria-label={tr('common.close')}
@@ -2355,34 +2355,37 @@ function FilterRow<K extends string>({
 }) {
   const { t: tr } = useTranslation()
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+    <div className="flex items-baseline gap-1.5 text-xs">
       <span className="w-16 shrink-0 text-muted-foreground">{label}</span>
-      <button
-        type="button"
-        onClick={onClear}
-        className={`rounded-full border px-2.5 py-0.5 transition-colors ${
-          active.length ? 'text-muted-foreground hover:text-foreground' : 'border-foreground/40 bg-muted'
-        }`}
-      >
-        {tr('ticketPage.all')}
-      </button>
-      {chips.map((c) => {
-        const on = active.includes(c.key)
-        return (
-          <button
-            key={c.key}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onToggle(c.key)}
-            className={`inline-flex items-center gap-1 rounded-full border px-1 py-0.5 pr-2.5 transition-colors ${
-              on ? 'border-foreground/40 bg-muted' : 'border-transparent hover:border-border'
-            } ${(active.length && !on) || c.count === 0 ? 'opacity-50 hover:opacity-100' : ''}`}
-          >
-            {c.label}
-            <span className="tabular-nums text-muted-foreground">{c.count}</span>
-          </button>
-        )
-      })}
+      {/* Those that do not fit go under the first ones, not under the label. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onClear}
+          className={`rounded-full border px-2.5 py-0.5 transition-colors ${
+            active.length ? 'text-muted-foreground hover:text-foreground' : 'border-foreground/40 bg-muted'
+          }`}
+        >
+          {tr('ticketPage.all')}
+        </button>
+        {chips.map((c) => {
+          const on = active.includes(c.key)
+          return (
+            <button
+              key={c.key}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onToggle(c.key)}
+              className={`inline-flex items-center gap-1 rounded-full border px-1 py-0.5 pr-2.5 transition-colors ${
+                on ? 'border-foreground/40 bg-muted' : 'border-transparent hover:border-border'
+              } ${(active.length && !on) || c.count === 0 ? 'opacity-50 hover:opacity-100' : ''}`}
+            >
+              {c.label}
+              <span className="tabular-nums text-muted-foreground">{c.count}</span>
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
