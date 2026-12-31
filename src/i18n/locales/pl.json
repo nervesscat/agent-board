@@ -2822,12 +2822,6 @@
     "mute": "Wycisz ten rodzaj w tym projekcie",
     "copied": "Skopiowano",
     "copyFailed": "Nie udało się skopiować: zaznacz tekst ręcznie",
-    "unit": {
-      "s": "{{value}} s",
-      "min": "{{value}} min",
-      "h": "{{value}} godz.",
-      "d": "{{value}} d"
-    },
     "severity": {
       "info": "Informacja",
       "warning": "Ostrzeżenie",

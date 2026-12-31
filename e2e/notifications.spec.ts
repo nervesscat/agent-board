@@ -463,10 +463,13 @@ test('a board path routes inside the board and an absolute URL is an external li
   await page.goto(`/projects/${project.id}`)
   const bell = bellOf(page)
   await expect(bell).toHaveText('2')
+  await expect(bell).toHaveAccessibleName('Notifications 2')
   await bell.click()
   const panel = panelOf(page)
   await panel.getByRole('link', { name: path.title }).click()
   await page.waitForURL(`**/projects/${project.id}/cleanup`)
+  // The panel makes way for the page its link opened.
+  await expect(panel).toHaveCount(0)
 
   await page.goto(`/projects/${project.id}`)
   await bellOf(page).click()

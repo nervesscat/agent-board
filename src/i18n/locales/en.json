@@ -2684,12 +2684,6 @@
     "mute": "Mute this kind in this project",
     "copied": "Copied",
     "copyFailed": "Could not copy: select the text instead",
-    "unit": {
-      "s": "{{value}} s",
-      "min": "{{value}} min",
-      "h": "{{value}} h",
-      "d": "{{value}} d"
-    },
     "severity": {
       "info": "Info",
       "warning": "Warning",

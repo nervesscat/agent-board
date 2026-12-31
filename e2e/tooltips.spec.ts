@@ -1807,7 +1807,7 @@ test("a notification's Dismiss button, reached from the keyboard, shows no toolt
     }),
   )
   await page.goto(`/projects/${project.id}`)
-  const bell = page.getByRole('button', { name: 'Notifications', exact: true })
+  const bell = page.getByRole('button', { name: /^Notifications( \d+)?$/ })
   const panel = page.getByRole('dialog')
   await bell.focus()
   await page.keyboard.press('Enter')
@@ -1883,7 +1883,7 @@ test("Enter on the notifications bell focuses the first notice's Dismiss, and on
     }),
   )
   await page.goto(`/projects/${project.id}`)
-  const bell = page.getByRole('button', { name: 'Notifications', exact: true })
+  const bell = page.getByRole('button', { name: /^Notifications( \d+)?$/ })
   await bell.focus()
   await page.keyboard.press('Enter')
   const panel = page.getByRole('dialog')
@@ -2370,7 +2370,7 @@ test("one Escape closes the notifications popover while a notice's Dismiss toolt
     }),
   )
   await page.goto(`/projects/${project.id}`)
-  await page.getByRole('button', { name: 'Notifications', exact: true }).click()
+  await page.getByRole('button', { name: /^Notifications( \d+)?$/ }).click()
   const panel = page.getByRole('dialog')
   await expect(panel).toBeVisible()
   const dismiss = panel.getByRole('button', { name: 'Dismiss Hover dismiss', exact: true })
@@ -2403,7 +2403,7 @@ test('a popover in the sticky header stays where its trigger is when the page sc
     .poll(() => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight))
     .toBe(true)
   const triggers = [
-    { trigger: page.getByRole('button', { name: 'Notifications', exact: true }), name: 'notifications' },
+    { trigger: page.getByRole('button', { name: /^Notifications( \d+)?$/ }), name: 'notifications' },
     { trigger: page.getByRole('button', { name: 'Project', exact: true }), name: 'project' },
     { trigger: page.getByRole('button', { name: /^Getting started, / }), name: 'getting started' },
   ]
@@ -2466,7 +2466,7 @@ test("a notice's Dismiss tooltip, hovered as the page scrolls under the pointer,
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight))
     .toBe(true)
-  await page.getByRole('button', { name: 'Notifications', exact: true }).click()
+  await page.getByRole('button', { name: /^Notifications( \d+)?$/ }).click()
   const panel = page.getByRole('dialog')
   await expect(panel).toBeVisible()
   const dismiss = panel.getByRole('button', { name: 'Dismiss Hover dismiss', exact: true })

@@ -2685,12 +2685,6 @@
     "mute": "Mettre ce type en sourdine dans ce projet",
     "copied": "Copié",
     "copyFailed": "Copie impossible : sélectionnez plutôt le texte",
-    "unit": {
-      "s": "{{value}} s",
-      "min": "{{value}} min",
-      "h": "{{value}} h",
-      "d": "{{value}} j"
-    },
     "severity": {
       "info": "Info",
       "warning": "Avertissement",

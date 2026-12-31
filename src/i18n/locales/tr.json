@@ -2684,12 +2684,6 @@
     "mute": "Bu türü bu projede sessize al",
     "copied": "Kopyalandı",
     "copyFailed": "Kopyalanamadı: metni seç",
-    "unit": {
-      "s": "{{value}} sn",
-      "min": "{{value}} dk",
-      "h": "{{value}} sa",
-      "d": "{{value}} g"
-    },
     "severity": {
       "info": "Bilgi",
       "warning": "Uyarı",

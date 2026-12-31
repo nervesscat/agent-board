@@ -32,7 +32,8 @@ import {
 import { alertsByGroup, worstSeverity } from '#/lib/alerts'
 import { alertGroupLabel, snoozeLabel } from '#/lib/alertText'
 import { CLEANUP_DELETE_JOB, countsOf, deleteResults, keptItems } from '#/lib/cleanupResults'
-import { formatNumber } from '#/lib/format'
+import { longDuration } from '#/lib/durations'
+import { ago } from '#/lib/format'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { type Listing, itemsOf } from '#/lib/combined'
 import { usePending } from '#/lib/pending'
@@ -359,7 +360,7 @@ export function NotificationCenter() {
       <Tip content={t('notifications.title')}>
         <PopoverTrigger
           render={<Button variant="ghost" size="icon" className="relative shrink-0" />}
-          aria-label={t('notifications.title')}
+          aria-label={badge > 0 ? `${t('notifications.title')} ${badge}` : t('notifications.title')}
         >
           <Bell />
           {badge > 0 && (
@@ -376,6 +377,11 @@ export function NotificationCenter() {
         align="end"
         positionMethod="fixed"
         className="max-h-(--available-height) w-80 max-w-[calc(100vw-2rem)] gap-0 overflow-y-auto p-0"
+        // What a link in it opens is under the panel, on a phone the whole of it: the panel makes way.
+        onClick={(e) => {
+          if (!e.defaultPrevented || !(e.target as Element).closest('a')) return
+          changeOpen(false)
+        }}
       >
         <div className="flex items-center gap-2 border-b px-3 py-2">
           <PopoverTitle className="text-sm font-medium">{t('notifications.title')}</PopoverTitle>
@@ -630,7 +636,7 @@ function TrackedCardView({
           </p>
           {card.stale && (
             <p className="text-xs text-amber-700 dark:text-amber-400">
-              {t('notifications.stale', { since: since(card.updatedAt) })}
+              {t('notifications.stale', { since: longDuration(Date.now() - Date.parse(card.updatedAt)) })}
             </p>
           )}
         </>
@@ -686,7 +692,7 @@ function NoticeCardView({
         <Dismiss label={card.title} onDismiss={onDismiss} />
       </div>
       <p className="text-xs break-words text-muted-foreground">
-        {card.actor} · <Markdown inline>{card.body}</Markdown>{' '}
+        {card.actor} · {ago(card.updatedAt)} · <Markdown inline>{card.body}</Markdown>{' '}
         <InfoTip
           label={t('infoTip.about', { name: card.title })}
           text={<Markdown inline>{t('notifications.cannotWait', { reason: card.reason })}</Markdown>}
@@ -895,23 +901,4 @@ function summaryOf(job: JobState): string | null {
   } catch {
     return null
   }
-}
-
-/** How long ago `at` was: `12 s`, `2.4 min`, `7.1 h`, `3 d`. The stale marker says it. */
-function since(at: string): string {
-  return duration(Date.now() - Date.parse(at))
-}
-
-function duration(ms: number): string {
-  const seconds = Math.max(0, ms) / 1000
-  const one = { minimumFractionDigits: 1, maximumFractionDigits: 1 }
-  if (seconds < 10) return shared.t('notifications.unit.s', { value: formatNumber(seconds, one) })
-  if (seconds < 60) return shared.t('notifications.unit.s', { value: Math.round(seconds) })
-  const minutes = seconds / 60
-  if (minutes < 10) return shared.t('notifications.unit.min', { value: formatNumber(minutes, one) })
-  if (minutes < 60) return shared.t('notifications.unit.min', { value: Math.round(minutes) })
-  const hours = minutes / 60
-  if (hours < 10) return shared.t('notifications.unit.h', { value: formatNumber(hours, one) })
-  if (hours < 24) return shared.t('notifications.unit.h', { value: Math.round(hours) })
-  return shared.t('notifications.unit.d', { value: Math.round(hours / 24) })
 }

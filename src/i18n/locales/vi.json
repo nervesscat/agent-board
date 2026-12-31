@@ -2615,12 +2615,6 @@
     "mute": "Tắt loại này trong dự án này",
     "copied": "Đã sao chép",
     "copyFailed": "Không sao chép được: hãy chọn văn bản",
-    "unit": {
-      "s": "{{value}} giây",
-      "min": "{{value}} phút",
-      "h": "{{value}} giờ",
-      "d": "{{value}} ngày"
-    },
     "severity": {
       "info": "Thông tin",
       "warning": "Cảnh báo",

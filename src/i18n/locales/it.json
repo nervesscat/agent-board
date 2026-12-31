@@ -2684,12 +2684,6 @@
     "mute": "Silenzia questo tipo in questo progetto",
     "copied": "Copiato",
     "copyFailed": "Impossibile copiare: seleziona il testo",
-    "unit": {
-      "s": "{{value}} s",
-      "min": "{{value}} min",
-      "h": "{{value}} h",
-      "d": "{{value}} g"
-    },
     "severity": {
       "info": "Info",
       "warning": "Avviso",

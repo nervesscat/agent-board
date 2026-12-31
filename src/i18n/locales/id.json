@@ -2615,12 +2615,6 @@
     "mute": "Bisukan jenis ini di proyek ini",
     "copied": "Tersalin",
     "copyFailed": "Tidak bisa menyalin: pilih teksnya saja",
-    "unit": {
-      "s": "{{value}} dtk",
-      "min": "{{value}} mnt",
-      "h": "{{value}} j",
-      "d": "{{value}} h"
-    },
     "severity": {
       "info": "Info",
       "warning": "Peringatan",
