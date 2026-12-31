@@ -736,16 +736,6 @@ const TicketView = memo(function TicketView({
               </span>
             </Tip>
           )}
-          {t.archivedAt && !t.parentId && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={archive.isPending}
-              onClick={() => archive.mutate('restore')}
-            >
-              <ArchiveRestore /> {tr('ticketBoard.restore')}
-            </Button>
-          )}
           <NeedsStatus t={t} />
           {asked[0] && (
             <Tip content={<Markdown inline>{asked[0].body}</Markdown>}>
@@ -806,6 +796,17 @@ const TicketView = memo(function TicketView({
                     <Archive /> {tr('ticketBoard.archive')}
                   </Button>
                 </Tip>
+              )}
+              {/* In the place of Archive, which it takes back. */}
+              {t.archivedAt && !t.parentId && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={archive.isPending}
+                  onClick={() => archive.mutate('restore')}
+                >
+                  <ArchiveRestore /> {tr('ticketBoard.restore')}
+                </Button>
               )}
               {/* A PR's ticket cannot be deleted: it is archived instead. */}
               {!t.prId && (
