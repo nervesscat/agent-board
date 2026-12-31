@@ -1732,6 +1732,16 @@ export function richExtensions(placeholder = '') {
 const writtenBy = (editor: Editor) => (editor.isEmpty ? '' : tidy(editor.getMarkdown()))
 
 /**
+ * The row with Save under an editor on a page: it stays at the bottom of the screen while the text above it is longer
+ * than the screen, so a change at the top of a long text is saved from there. The editor takes `SAVE_BAR_ROOM` as its
+ * `caretRoom`, so what is typed is never under the row.
+ */
+// Its sides cover the ring the editor has while it is typed in.
+export const SAVE_BAR =
+  'sticky bottom-0 z-10 -mx-1 flex items-center justify-end gap-2 bg-background px-1 py-2'
+export const SAVE_BAR_ROOM = { top: 160, bottom: 60 }
+
+/**
  * Rich text in, markdown out: what agents write and read stays markdown, people get formatting
  * buttons instead of syntax. Tables, task lists, code and images round-trip. Files pasted or dropped
  * go to `onFiles` (the caller attaches them) instead of into the text. With `onAttach` the toolbar starts

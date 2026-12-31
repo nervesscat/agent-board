@@ -59,7 +59,7 @@ import { Actor, useActorKinds } from '#/components/Actor'
 import { AnnotateImage, useAnnotations } from '#/components/AnnotateImage'
 import { ComplexitySelect } from '#/components/Complexity'
 import { WorkflowSelect, useWorkflowChoices } from '#/components/WorkflowSelect'
-import { RichEditor } from '#/components/RichEditor'
+import { RichEditor, SAVE_BAR, SAVE_BAR_ROOM } from '#/components/RichEditor'
 import { AssigneeSelect } from '#/components/AssigneeSelect'
 import { BranchSelect } from '#/components/BranchSelect'
 import { ShowMore } from '#/components/ShowMore'
@@ -1582,12 +1582,13 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
               onCancel={cancel}
               autoFocus
               minHeight="min-h-40"
+              caretRoom={SAVE_BAR_ROOM}
               label={tr('ticketPage.instructions')}
               placeholder={tr('ticketPage.instructionsPlaceholder')}
             />
           </div>
           <ChangedMeanwhile from={from} saved={t.body} mine={body} />
-          <div className="flex justify-end gap-2">
+          <div className={SAVE_BAR}>
             <Button type="button" variant="ghost" size="sm" onClick={cancel}>
               {tr('common.cancel')}
             </Button>

@@ -12,7 +12,7 @@ import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { PAGE_TITLE } from '#/components/PageTitle'
-import { RichEditor } from '#/components/RichEditor'
+import { RichEditor, SAVE_BAR, SAVE_BAR_ROOM } from '#/components/RichEditor'
 import { SaveState } from '#/components/SaveState'
 import { TitleTip } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
@@ -141,11 +141,12 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
             onCancel={cancel}
             autoFocus
             minHeight="min-h-64"
+            caretRoom={SAVE_BAR_ROOM}
             label={t('instructions.sectionLabel')}
             placeholder={t('instructions.placeholder')}
           />
           <ChangedMeanwhile from={from} saved={saved} mine={body} />
-          <div className="flex items-center justify-end gap-2">
+          <div className={SAVE_BAR}>
             <SaveState dirty={dirty} className="mr-auto" />
             <Button type="button" variant="ghost" size="sm" onClick={cancel}>
               {t('common.cancel')}
