@@ -317,7 +317,8 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
       }
     })
     .sort((a, b) => Date.parse(b.lastHeardAt) - Date.parse(a.lastHeardAt))
-    .slice(0, RECENT_TICKETS)
+    // One whose agent went silent stays however many tickets were written or changed since: nobody else tells of it.
+    .filter((t, i) => i < RECENT_TICKETS || t.stalled || t.phase !== null)
   // The lines are read for the tickets shown: the quiet ones above and the blocked ones below.
   const states = stateLines([
     ...recentlyActive.map((r) => r.ticketId),
