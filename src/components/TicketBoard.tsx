@@ -44,6 +44,7 @@ import { hasWork, stallStage, timelineFromActivity } from '#/lib/activityTimelin
 import { DEFAULT_COMPLEXITY } from '#/lib/constants'
 import { ago, stamp } from '#/lib/format'
 import { type Dropped, useFlip, useStagger } from '#/lib/motion'
+import { named } from '#/lib/named'
 import { RowProject, useProject } from '#/lib/project'
 import { type MergedColumn, columnOf, mergedColumn, placeInMerged, stageIn } from '#/lib/scopeStages'
 import type { ScopeView } from '#/lib/scopeView'
@@ -400,6 +401,7 @@ function ArchiveAll({ stage, n, onConfirm }: { stage: string; n: number; onConfi
             <Button
               variant="ghost"
               size="xs"
+              aria-label={named(t('ticketBoard.archiveAll'), stage)}
               // Taller than the header's text, it must not push its column's cards below the other columns'.
               className="-my-0.5 h-5 px-1.5 font-normal tracking-normal normal-case"
             />

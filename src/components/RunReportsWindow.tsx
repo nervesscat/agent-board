@@ -74,7 +74,7 @@ function FilterSelect({
         <SelectTrigger id={id} size="sm" className="w-full">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent alignItemWithTrigger={false}>
+        <SelectContent>
           {Object.entries(items).map(([v, name]) => (
             <SelectItem key={v} value={v}>
               {name}

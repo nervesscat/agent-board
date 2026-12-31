@@ -295,9 +295,7 @@ function StageFilter({
             )}
           </SelectValue>
         </SelectTrigger>
-        {/* Below the trigger, from the top of the list: laid over it, near the top of the page, the
-            list would open scrolled to the stage picked. */}
-        <SelectContent alignItemWithTrigger={false} align="start">
+        <SelectContent>
           {options.map((o) => (
             <SelectItem key={o.key} value={o.key}>
               <span className="truncate">{o.name}</span>

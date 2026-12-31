@@ -213,7 +213,7 @@ function GalleryPage() {
               <SelectValue>{(v: GallerySort) => <SortLabel sort={v} />}</SelectValue>
             </SelectTrigger>
           </Tip>
-          <SelectContent alignItemWithTrigger={false} align="start">
+          <SelectContent>
             {SORTS.map((o) => (
               <SelectItem key={o.value} value={o.value}>
                 <SortLabel sort={o.value} />

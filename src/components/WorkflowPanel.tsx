@@ -282,7 +282,7 @@ function TeamPicker({
         <SelectTrigger aria-label={t('workflowPanel.team.title')} className="w-full">
           <SelectValue>{(v: string) => named(v, items[v] ?? v)}</SelectValue>
         </SelectTrigger>
-        <SelectContent alignItemWithTrigger={false}>
+        <SelectContent>
           {Object.entries(items).map(([key, text]) => (
             <SelectItem key={key} value={key}>
               {named(key, text)}
@@ -482,7 +482,7 @@ function EffortSelect({
         <SelectTrigger aria-label={t('workflowPanel.effort')} className="w-full">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent alignItemWithTrigger={false}>
+        <SelectContent>
           {WORKFLOW_EFFORTS.map((effort) => (
             <SelectItem key={effort} value={effort}>
               {EFFORT_NAMES[effort]}

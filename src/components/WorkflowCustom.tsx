@@ -180,7 +180,7 @@ export function NewWorkflowDialog({
               <SelectTrigger id="workflow-from" className="w-full">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false}>
+              <SelectContent>
                 {choices.map((c) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.label}
@@ -297,7 +297,7 @@ export function AddStepSelect({
         <Plus className="size-3.5" aria-hidden />
         <SelectValue placeholder={kinds.length ? t('workflowCustom.addStep') : t('workflowCustom.allIn')} />
       </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false}>
+      <SelectContent>
         {kinds.map((id) => (
           <SelectItem key={id} value={id}>
             {WORKFLOW_STEPS[id].label}
