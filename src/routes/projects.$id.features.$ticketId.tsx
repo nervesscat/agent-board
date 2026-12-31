@@ -3341,6 +3341,8 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
 function SummaryReplies({ postId, count }: { postId: number; count: number }) {
   const { t: tr } = useTranslation()
   const [open, setOpen] = useEntryFlag(`summary.replies.${postId}`)
+  // Reply, with none to read, was pressed to write one.
+  const [writing, setWriting] = useState(false)
   const anchor = useContext(ShownAnchor)
   const opensFor = anchor?.holder === `post-${postId}` ? anchor.hash : null
   useEffect(() => {
@@ -3365,7 +3367,10 @@ function SummaryReplies({ postId, count }: { postId: number; count: number }) {
           }
           size={count && !open ? 'xs' : 'icon-xs'}
           aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            setWriting(!open && !count)
+            setOpen(!open)
+          }}
         >
           <MessageSquare />
           {!open && count > 0 && count}
@@ -3373,7 +3378,7 @@ function SummaryReplies({ postId, count }: { postId: number; count: number }) {
       </div>
       {open && (
         <div className="mt-3 min-w-0 border-t pt-3">
-          <Thread parentType="update" parentId={postId} compact />
+          <Thread parentType="update" parentId={postId} compact writing={writing} />
         </div>
       )}
     </>
@@ -3501,6 +3506,8 @@ function PostCard({
   const { t: tr } = useTranslation()
   const stillWaiting = useStillWaiting()
   const [thread, setThread] = useEntryFlag(`post.thread.${u.id}`)
+  // Reply, with none to read, was pressed to write one.
+  const [writing, setWriting] = useState(false)
   const [editing, setEditing] = useState(false)
   const onError = (err: unknown) => toast.error(errorMessage(err))
   const edit = useMutation({
@@ -3591,7 +3598,10 @@ function PostCard({
             }
             size={replies && !thread ? 'xs' : 'icon-xs'}
             aria-expanded={thread}
-            onClick={() => setThread(!thread)}
+            onClick={() => {
+              setWriting(!thread && !replies)
+              setThread(!thread)
+            }}
           >
             <MessageSquare />
             {!thread && replies > 0 && replies}
@@ -3620,6 +3630,7 @@ function PostCard({
             parentType="update"
             parentId={u.id}
             compact
+            writing={writing}
             onSent={isOpenQuestion(u) ? () => stillWaiting(u.id) : undefined}
           />
         </div>

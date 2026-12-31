@@ -73,7 +73,9 @@ test('posts on a ticket, replies, edits and deletes', async ({ page, api, human 
 
   // Reply under it.
   await actions.getByRole('button', { name: 'Reply', exact: true }).click()
-  await post.getByRole('textbox', { name: 'Reply' }).fill('Yes, off by default.')
+  const replyBox = post.getByRole('textbox', { name: 'Reply' })
+  await expect(replyBox).toBeFocused()
+  await replyBox.fill('Yes, off by default.')
   await post.getByRole('button', { name: 'Reply', exact: true }).click()
   await expect(post.getByText('Yes, off by default.')).toBeVisible()
   await expect(actions.getByRole('button', { name: 'Hide replies' })).toBeVisible()

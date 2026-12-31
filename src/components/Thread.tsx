@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Reply } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -133,11 +133,14 @@ export function Thread({
   parentType,
   parentId,
   compact = false,
+  writing = false,
   onSent,
 }: {
   parentType: Parent
   parentId: number
   compact?: boolean
+  /** Opened to write a reply: the caret is in the box. */
+  writing?: boolean
   /** Once a reply written here is in the thread. */
   onSent?: () => void
 }) {
@@ -148,6 +151,11 @@ export function Thread({
   const [body, setBody, bodySent] = useDraft(`reply.${parentType}.${parentId}`)
   const [files, setFiles] = useState<File[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
+  // Reply on one of them goes to the box, which can be a screen further down.
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (replyTo !== null) form.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus()
+  }, [replyTo])
   // A picture opens the canvas before it joins the reply's files; the rest go straight in.
   const annotate = useAnnotations((added) => setFiles((prev) => [...prev, ...added]))
   const drop = useFileDrop(annotate.add)
@@ -187,6 +195,7 @@ export function Thread({
         <CommentItem key={c.id} c={c} comments={comments} threadKey={key} onReply={() => setReplyTo(c.id)} />
       ))}
       <form
+        ref={form}
         {...drop.props}
         className={cn('space-y-2 rounded-md', drop.className)}
         onSubmit={(e) => {
@@ -208,6 +217,7 @@ export function Thread({
           onFiles={annotate.add}
           onAttach={() => fileInput.current?.click()}
           onSubmit={submit}
+          autoFocus={writing}
           minHeight={compact ? 'min-h-12' : 'min-h-20'}
           label={t('thread.reply')}
           placeholder={compact ? t('thread.placeholderCompact', { ask }) : t('thread.placeholder', { ask })}
