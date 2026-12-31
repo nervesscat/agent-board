@@ -621,7 +621,6 @@
   },
   "stagesEditor": {
     "title": "Étapes",
-    "description": "Les colonnes du tableau des fonctionnalités, de gauche à droite. Le type indique au tableau ce que signifie une étape : vous attend, en revue, terminée.",
     "newPlaceholder": "Nouvelle étape, p. ex. QA",
     "add": "Ajouter l’étape",
     "moveAnyway": "Les déplacer quand même",
@@ -1564,7 +1563,7 @@
       "candidates": "Comment les candidats ont été produits, et ce qui a été écarté",
       "disproof": "Comment il a tenté de réfuter chaque constat",
       "unsettled": "Constats qu’il n’a pas pu trancher, et pourquoi",
-      "asked": "Ce que l’humain a demandé, dans ses mots",
+      "asked": "Ce que vous avez demandé, dans vos mots",
       "compared": "Comment chaque demande a été comparée au résultat",
       "pushbacks": "Objections probables",
       "conflicts": "Le merge, ses conflits, et comment ils ont été lus"
@@ -1609,7 +1608,7 @@
     "added": "{{names}} ajouté",
     "defaults": {
       "title": "Agents par défaut",
-      "files": "Le maker produit les fichiers du travail dans le dossier du projet et les joint au ticket ; l’humain les approuve ou renvoie le ticket. Un agent qui travaille sur ce projet se connecte à <code>{{path}}</code> sur l’adresse du tableau.",
+      "files": "Le maker produit les fichiers du travail dans le dossier du projet et les joint au ticket ; vous les approuvez ou renvoyez le ticket. Un agent qui travaille sur ce projet se connecte à <code>{{path}}</code> sur l’adresse du tableau.",
       "software": "Ils écrivent la spec, réalisent le changement, le relisent et le comparent à vos mots. Les skills qui les lancent s’installent dans Connecter un agent.",
       "addAll": "Ajouter les agents par défaut",
       "addNames": "Ajouter {{names}}"
@@ -1780,7 +1779,7 @@
   "actor": {
     "howBoard": "le tableau, enregistré automatiquement",
     "howHuman": "vous, connecté avec une passkey",
-    "howOrchestrator": "un agent, connecté avec un token que l’humain a fait orchestrateur : il modifie aussi les instructions des projets",
+    "howOrchestrator": "un agent, connecté avec un token que vous avez fait orchestrateur : il modifie aussi les instructions des projets",
     "howWorkerUnder": "un agent, un worker sous {{parent}}",
     "howAgent": "un agent, connecté avec un token",
     "projectAgent": "{{name}} (un des agents du projet)",
@@ -2650,7 +2649,6 @@
     "archivedByLane": "Archivée par {{name}} {{when}}, avec le ticket dont elle est une lane",
     "someone": "quelqu’un",
     "archivedBadge": "Archivé",
-    "archiveTip": "Le retirer du tableau, avec ses lanes ; Archivés, sur la page des fonctionnalités, le ramène",
     "deleteTitle": "Supprimer ce ticket ?",
     "deleteBody": "Les tâches, mises à jour, pièces jointes et le fil partent avec lui. Cette action est irréversible.",
     "deleteLanes_one": "Il a {{count}} lane : supprimez-la aussi, ou gardez-la et remontez-la d’un niveau.",
@@ -3042,7 +3040,7 @@
       "claim": "Verrouillée : rien ne peut démarrer avant que le ticket soit lu et pris en charge.",
       "build": "Verrouillée : rien n’est livré sans que le changement soit construit.",
       "gate": "Verrouillée : aucun changement ne passe sans contrôle.",
-      "intent": "Verrouillée au-dessus de faible : tout ticket au-dessus de faible est comparé aux propres mots de l’humain avant sa remise.",
+      "intent": "Verrouillée au-dessus de faible : tout ticket au-dessus de faible est comparé à vos propres mots avant sa remise.",
       "rounds": "Verrouillé : vous relisez le brouillon avant la remise.",
       "always": "Verrouillée : le ticket ne peut pas être remis sans elle."
     },

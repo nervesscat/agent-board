@@ -609,7 +609,6 @@
   },
   "stagesEditor": {
     "title": "Tahap",
-    "description": "Kolom papan fitur, dari kiri ke kanan. Jenisnya memberi tahu papan arti sebuah tahap: menunggu Anda, ditinjau, selesai.",
     "newPlaceholder": "Tahap baru, mis. QA",
     "add": "Tambah tahap",
     "moveAnyway": "Pindahkan saja",
@@ -1518,7 +1517,7 @@
       "candidates": "Cara kandidat dihasilkan, dan apa yang dibuang",
       "disproof": "Cara mencoba membantah setiap temuan",
       "unsettled": "Temuan yang tidak bisa dituntaskan, dan alasannya",
-      "asked": "Yang diminta manusia, dengan kata-katanya",
+      "asked": "Yang kamu minta, dengan kata-katamu",
       "compared": "Cara setiap permintaan dibandingkan dengan hasil",
       "pushbacks": "Kemungkinan penolakan",
       "conflicts": "Merge, konfliknya, dan cara membacanya"
@@ -1563,7 +1562,7 @@
     "added": "{{names}} ditambahkan",
     "defaults": {
       "title": "Agen bawaan",
-      "files": "Maker membuat file pekerjaan di folder proyek dan melampirkannya ke tiket; manusia menyetujuinya atau mengembalikan tiket. Agen yang mengerjakan proyek ini terhubung ke <code>{{path}}</code> pada alamat papan.",
+      "files": "Maker membuat file pekerjaan di folder proyek dan melampirkannya ke tiket; kamu menyetujuinya atau mengembalikan tiket. Agen yang mengerjakan proyek ini terhubung ke <code>{{path}}</code> pada alamat papan.",
       "software": "Mereka menulis spec, membuat perubahan, meninjaunya, dan mencocokkannya dengan kata-kata Anda. Skill yang menjalankannya dipasang di Hubungkan agen.",
       "addAll": "Tambah agen bawaan",
       "addNames": "Tambah {{names}}"
@@ -1730,7 +1729,7 @@
   "actor": {
     "howBoard": "papan, dicatat otomatis",
     "howHuman": "Anda, masuk dengan passkey",
-    "howOrchestrator": "agen, masuk dengan token yang dijadikan manusia sebagai orkestrator: ia juga mengubah instruksi proyek",
+    "howOrchestrator": "agen, masuk dengan token yang kamu jadikan orkestrator: ia juga mengubah instruksi proyek",
     "howWorkerUnder": "agen, pekerja di bawah {{parent}}",
     "howAgent": "agen, masuk dengan token",
     "projectAgent": "{{name}} (salah satu agen proyek)",
@@ -2580,7 +2579,6 @@
     "archivedByLane": "Diarsipkan oleh {{name}} {{when}}, bersama tiket induk lane ini",
     "someone": "seseorang",
     "archivedBadge": "Diarsipkan",
-    "archiveTip": "Keluarkan dari papan, beserta lane-nya; Diarsipkan di halaman fitur mengembalikannya",
     "deleteTitle": "Hapus tiket ini?",
     "deleteBody": "Tugas, pembaruan, lampiran, dan utas ikut terhapus. Ini tidak bisa dibatalkan.",
     "deleteLanes_other": "Tiket ini punya {{count}} lane: hapus juga, atau pertahankan dan naikkan satu tingkat.",
@@ -2960,8 +2958,8 @@
       "claim": "Terkunci: tidak ada yang bisa dimulai sebelum tiket dibaca dan diklaim.",
       "build": "Terkunci: tidak ada yang diserahkan tanpa perubahannya dibangun.",
       "gate": "Terkunci: tidak ada perubahan yang lanjut tanpa diperiksa.",
-      "intent": "Terkunci di atas low: setiap tiket di atas low diperiksa terhadap kata-kata manusia sendiri sebelum diserahkan.",
-      "rounds": "Terkunci: manusia meninjau draf sebelum serah terima.",
+      "intent": "Terkunci di atas low: setiap tiket di atas low diperiksa terhadap kata-katamu sendiri sebelum diserahkan.",
+      "rounds": "Terkunci: kamu meninjau draf sebelum serah terima.",
       "always": "Terkunci: tiket tidak bisa diserahkan tanpanya."
     },
     "move": {

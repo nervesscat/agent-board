@@ -621,7 +621,6 @@
   },
   "stagesEditor": {
     "title": "Etapas",
-    "description": "As colunas do quadro de funcionalidades, da esquerda para a direita. O tipo diz ao quadro o que uma etapa significa: esperando você, em revisão, concluída.",
     "newPlaceholder": "Nova etapa, ex.: QA",
     "add": "Adicionar etapa",
     "moveAnyway": "Mover mesmo assim",
@@ -1564,7 +1563,7 @@
       "candidates": "Como os candidatos foram produzidos e o que foi descartado",
       "disproof": "Como tentou refutar cada achado",
       "unsettled": "Achados que não conseguiu resolver e por quê",
-      "asked": "O que a pessoa pediu, com as palavras dela",
+      "asked": "O que você pediu, com as suas palavras",
       "compared": "Como cada pedido foi comparado com o resultado",
       "pushbacks": "Prováveis objeções",
       "conflicts": "O merge, seus conflitos e como foram lidos"
@@ -1609,7 +1608,7 @@
     "added": "{{names}} adicionado(s)",
     "defaults": {
       "title": "Agentes padrão",
-      "files": "O maker cria os arquivos do trabalho na pasta do projeto e os anexa ao ticket; a pessoa os aprova ou devolve o ticket. Um agente que trabalha neste projeto se conecta a <code>{{path}}</code> no endereço do quadro.",
+      "files": "O maker cria os arquivos do trabalho na pasta do projeto e os anexa ao ticket; você os aprova ou devolve o ticket. Um agente que trabalha neste projeto se conecta a <code>{{path}}</code> no endereço do quadro.",
       "software": "Eles escrevem a spec, fazem a mudança, revisam e comparam com as suas palavras. As skills que os executam são instaladas em Conectar um agente.",
       "addAll": "Adicionar os agentes padrão",
       "addNames": "Adicionar {{names}}"
@@ -1780,7 +1779,7 @@
   "actor": {
     "howBoard": "o quadro, registrado automaticamente",
     "howHuman": "você, conectado com uma passkey",
-    "howOrchestrator": "um agente, conectado com um token que a pessoa tornou orquestrador: ele também altera as instruções dos projetos",
+    "howOrchestrator": "um agente, conectado com um token que você tornou orquestrador: ele também altera as instruções dos projetos",
     "howWorkerUnder": "um agente, executor sob {{parent}}",
     "howAgent": "um agente, conectado com um token",
     "projectAgent": "{{name}} (um dos agentes do projeto)",
@@ -2649,7 +2648,6 @@
     "archivedByLane": "Arquivado por {{name}} {{when}}, junto com o ticket de que é lane",
     "someone": "alguém",
     "archivedBadge": "Arquivado",
-    "archiveTip": "Tire-o do quadro, com suas lanes; Arquivados na página de funcionalidades o traz de volta",
     "deleteTitle": "Excluir este ticket?",
     "deleteBody": "Tarefas, atualizações, anexos e a conversa vão junto. Isto não pode ser desfeito.",
     "deleteLanes_one": "Ele tem {{count}} lane: exclua-a também ou mantenha-a e suba-a um nível.",
@@ -3041,7 +3039,7 @@
       "claim": "Fixo: nada pode começar antes de o ticket ser lido e assumido.",
       "build": "Fixo: nada é entregue sem que a mudança seja construída.",
       "gate": "Fixo: nenhuma mudança segue sem ser verificada.",
-      "intent": "Fixo acima de baixa: todo ticket acima de baixa é conferido com as próprias palavras da pessoa antes de ser entregue.",
+      "intent": "Fixo acima de baixa: todo ticket acima de baixa é conferido com as suas próprias palavras antes de ser entregue.",
       "rounds": "Bloqueado: você revisa o rascunho antes da entrega.",
       "always": "Fixo: o ticket não pode ser entregue sem ele."
     },

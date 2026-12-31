@@ -92,7 +92,7 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
     <section id="stages" aria-label={t('stagesEditor.title')} className="max-w-3xl scroll-mt-16 space-y-3">
       <TitleTip
         heading={t('stagesEditor.title')}
-        about={boardSentence(lead, t, 'stagesEditor.description', 'kindWords.stagesDescription')}
+        about={boardSentence(lead, t, 'kindWords.stagesDescription')}
         className={SECTION_TITLE}
       />
       <ul className="divide-y rounded-lg border">

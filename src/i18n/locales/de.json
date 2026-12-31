@@ -621,7 +621,6 @@
   },
   "stagesEditor": {
     "title": "Stufen",
-    "description": "Die Spalten des Feature-Boards, von links nach rechts. Die Art sagt dem Board, was eine Stufe bedeutet: wartet auf dich, im Review, erledigt.",
     "newPlaceholder": "Neue Stufe, z. B. QA",
     "add": "Stufe hinzufügen",
     "moveAnyway": "Trotzdem verschieben",
@@ -1564,7 +1563,7 @@
       "candidates": "Wie Kandidaten entstanden, und was verworfen wurde",
       "disproof": "Wie jeder Befund zu widerlegen versucht wurde",
       "unsettled": "Befunde, die sich nicht klären ließen, und warum",
-      "asked": "Was der Mensch verlangte, in seinen Worten",
+      "asked": "Was du verlangt hast, in deinen Worten",
       "compared": "Wie jede Forderung mit dem Ergebnis verglichen wurde",
       "pushbacks": "Wahrscheinliche Einwände",
       "conflicts": "Der Merge, seine Konflikte, und wie sie gelesen wurden"
@@ -1609,7 +1608,7 @@
     "added": "{{names}} hinzugefügt",
     "defaults": {
       "title": "Standard-Agents",
-      "files": "Der Maker erstellt die Dateien der Arbeit im Ordner des Projekts und hängt sie ans Ticket an; der Mensch genehmigt sie oder schickt das Ticket zurück. Ein Agent, der an diesem Projekt arbeitet, verbindet sich mit <code>{{path}}</code> unter der Adresse des Boards.",
+      "files": "Der Maker erstellt die Dateien der Arbeit im Ordner des Projekts und hängt sie ans Ticket an; du genehmigst sie oder schickst das Ticket zurück. Ein Agent, der an diesem Projekt arbeitet, verbindet sich mit <code>{{path}}</code> unter der Adresse des Boards.",
       "software": "Sie schreiben die Spec, bauen die Änderung, prüfen sie und vergleichen sie mit deinen Worten. Die Skills dafür installierst du unter „Agent verbinden“.",
       "addAll": "Standard-Agents hinzufügen",
       "addNames": "{{names}} hinzufügen"
@@ -1780,7 +1779,7 @@
   "actor": {
     "howBoard": "das Board, automatisch erfasst",
     "howHuman": "du, mit einem Passkey angemeldet",
-    "howOrchestrator": "ein Agent, angemeldet mit einem Token, den der Mensch zum Orchestrator gemacht hat: Er ändert auch die Anweisungen der Projekte",
+    "howOrchestrator": "ein Agent, angemeldet mit einem Token, den du zum Orchestrator gemacht hast: Er ändert auch die Anweisungen der Projekte",
     "howWorkerUnder": "ein Agent, ein Worker unter {{parent}}",
     "howAgent": "ein Agent, angemeldet mit einem Token",
     "projectAgent": "{{name}} (einer der Agents des Projekts)",
@@ -2649,7 +2648,6 @@
     "archivedByLane": "Archiviert von {{name}} {{when}}, mit dem Ticket, dessen Lane es ist",
     "someone": "jemand",
     "archivedBadge": "Archiviert",
-    "archiveTip": "Mit seinen Lanes vom Board nehmen; „Archiviert“ auf der Features-Seite holt es zurück",
     "deleteTitle": "Dieses Ticket löschen?",
     "deleteBody": "Aufgaben, Beiträge, Anhänge und der Thread gehen mit. Das lässt sich nicht rückgängig machen.",
     "deleteLanes_one": "Es hat {{count}} Lane: Lösche sie mit oder behalte sie und hebe sie eine Ebene höher.",
@@ -3041,7 +3039,7 @@
       "claim": "Fest: Nichts kann beginnen, bevor das Ticket gelesen und übernommen ist.",
       "build": "Fest: Nichts wird geliefert, ohne dass die Änderung gebaut wurde.",
       "gate": "Fest: Keine Änderung geht ungeprüft weiter.",
-      "intent": "Fest über Niedrig: Jedes Ticket über Niedrig wird vor der Übergabe an den eigenen Worten des Menschen geprüft.",
+      "intent": "Fest über Niedrig: Jedes Ticket über Niedrig wird vor der Übergabe an deinen eigenen Worten geprüft.",
       "rounds": "Gesperrt: Du prüfst den Entwurf vor der Übergabe.",
       "always": "Fest: Ohne diesen Schritt kann das Ticket nicht übergeben werden."
     },

@@ -25,11 +25,8 @@ describe('the words a lead kind gives the board', () => {
   it('a software lead keeps the words the board always had (in English)', () => {
     expect(en.kindWords.board.software).toBe('Ongoing features')
     expect(en.layoutEditor.element.nav.features).toBe('Ongoing features')
-    expect(boardSentence('software', t, 'ticketPage.archiveTip', 'kindWords.archiveTip')).toBe(
-      en.ticketPage.archiveTip,
-    )
-    expect(boardSentence('software', t, 'stagesEditor.description', 'kindWords.stagesDescription')).toBe(
-      en.stagesEditor.description,
+    expect(boardSentence('software', t, 'kindWords.archiveTip')).toBe(
+      'Take it off the board, with its lanes; the Archived tab on Ongoing features brings it back',
     )
   })
 
@@ -48,7 +45,7 @@ describe('the words a lead kind gives the board', () => {
   })
 
   it('a non-software sentence names its own board in its own place', () => {
-    expect(boardSentence('lawyer', t, 'ticketPage.archiveTip', 'kindWords.archiveTip')).toBe(
+    expect(boardSentence('lawyer', t, 'kindWords.archiveTip')).toBe(
       'Take it off the board, with its lanes; the Archived tab on Ongoing matters brings it back',
     )
   })

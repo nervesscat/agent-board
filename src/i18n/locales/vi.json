@@ -609,7 +609,6 @@
   },
   "stagesEditor": {
     "title": "Cột",
-    "description": "Các cột của board tính năng, từ trái sang phải. Loại cho board biết một cột nghĩa là gì: đang chờ bạn, đang review, đã xong.",
     "newPlaceholder": "Cột mới, ví dụ QA",
     "add": "Thêm cột",
     "moveAnyway": "Vẫn chuyển",
@@ -1518,7 +1517,7 @@
       "candidates": "Cách tạo ứng viên, và những gì đã bị loại",
       "disproof": "Cách cố bác bỏ từng phát hiện",
       "unsettled": "Các phát hiện không kết luận được, và vì sao",
-      "asked": "Điều con người yêu cầu, bằng lời của họ",
+      "asked": "Điều bạn yêu cầu, bằng lời của bạn",
       "compared": "Cách so từng yêu cầu với kết quả",
       "pushbacks": "Những điểm có thể bị phản đối",
       "conflicts": "Lần merge, các xung đột, và cách đọc chúng"
@@ -1563,7 +1562,7 @@
     "added": "Đã thêm {{names}}",
     "defaults": {
       "title": "Agent mặc định",
-      "files": "Maker tạo các tệp của công việc trong thư mục của dự án và đính kèm vào ticket; con người duyệt chúng hoặc trả ticket lại. Agent làm dự án này kết nối tới <code>{{path}}</code> trên địa chỉ của board.",
+      "files": "Maker tạo các tệp của công việc trong thư mục của dự án và đính kèm vào ticket; bạn duyệt chúng hoặc trả ticket lại. Agent làm dự án này kết nối tới <code>{{path}}</code> trên địa chỉ của board.",
       "software": "Họ viết spec, làm thay đổi, review và đối chiếu với lời của bạn. Các skill chạy họ được cài ở Kết nối agent.",
       "addAll": "Thêm các agent mặc định",
       "addNames": "Thêm {{names}}"
@@ -1730,7 +1729,7 @@
   "actor": {
     "howBoard": "board, được ghi tự động",
     "howHuman": "bạn, đăng nhập bằng passkey",
-    "howOrchestrator": "một agent, đăng nhập bằng token mà con người đã đặt làm orchestrator: nó cũng đổi được hướng dẫn của dự án",
+    "howOrchestrator": "một agent, đăng nhập bằng token mà bạn đã đặt làm orchestrator: nó cũng đổi được hướng dẫn của dự án",
     "howWorkerUnder": "một agent, worker dưới {{parent}}",
     "howAgent": "một agent, đăng nhập bằng token",
     "projectAgent": "{{name}} (một agent của dự án)",
@@ -2580,7 +2579,6 @@
     "archivedByLane": "Được {{name}} lưu trữ {{when}}, cùng ticket mà nó là lane",
     "someone": "ai đó",
     "archivedBadge": "Đã lưu trữ",
-    "archiveTip": "Đưa nó khỏi board, cùng các lane; Đã lưu trữ trên trang tính năng sẽ đưa nó về",
     "deleteTitle": "Xóa ticket này?",
     "deleteBody": "Các tác vụ, cập nhật, tệp đính kèm và luồng đi theo. Không thể hoàn tác.",
     "deleteLanes_other": "Nó có {{count}} lane: xóa chúng luôn, hoặc giữ lại và chuyển lên một cấp.",
@@ -2960,8 +2958,8 @@
       "claim": "Cố định: không gì bắt đầu được trước khi ticket được đọc và nhận.",
       "build": "Cố định: không có gì được giao nếu thay đổi chưa được build.",
       "gate": "Cố định: không thay đổi nào đi tiếp mà chưa được kiểm tra.",
-      "intent": "Cố định từ mức vừa: mọi ticket trên mức thấp đều được đối chiếu với lời của chính con người trước khi bàn giao.",
-      "rounds": "Đã khóa: người duyệt xem bản nháp trước khi bàn giao.",
+      "intent": "Cố định từ mức vừa: mọi ticket trên mức thấp đều được đối chiếu với lời của chính bạn trước khi bàn giao.",
+      "rounds": "Đã khóa: bạn xem bản nháp trước khi bàn giao.",
       "always": "Cố định: không có nó thì ticket không thể bàn giao."
     },
     "move": {

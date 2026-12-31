@@ -609,7 +609,6 @@
   },
   "stagesEditor": {
     "title": "阶段",
-    "description": "功能看板的列，从左到右。类型告诉看板某个阶段的含义：等待你处理、评审中、已完成。",
     "newPlaceholder": "新阶段，如 QA",
     "add": "添加阶段",
     "moveAnyway": "仍然移动",
@@ -1518,7 +1517,7 @@
       "candidates": "候选问题如何产生，以及舍弃了什么",
       "disproof": "如何尝试推翻每条发现",
       "unsettled": "无法判定的发现及原因",
-      "asked": "人的要求，用他们自己的话",
+      "asked": "你的要求，用你自己的话",
       "compared": "每项要求如何与结果对照",
       "pushbacks": "可能被指出的问题",
       "conflicts": "merge、冲突，以及如何解读"
@@ -1563,7 +1562,7 @@
     "added": "已添加 {{names}}",
     "defaults": {
       "title": "默认智能体",
-      "files": "制作者在项目文件夹中制作工作所需的文件并附到 ticket 上；由人批准，或把 ticket 退回。负责此项目的智能体连接到看板地址上的 <code>{{path}}</code>。",
+      "files": "制作者在项目文件夹中制作工作所需的文件并附到 ticket 上；由你批准，或把 ticket 退回。负责此项目的智能体连接到看板地址上的 <code>{{path}}</code>。",
       "software": "它们编写 spec、完成更改、进行评审，并与你的原话核对。运行它们的 skill 在“连接智能体”中安装。",
       "addAll": "添加默认智能体",
       "addNames": "添加 {{names}}"
@@ -1730,7 +1729,7 @@
   "actor": {
     "howBoard": "看板，自动记录",
     "howHuman": "你，使用 passkey 登录",
-    "howOrchestrator": "智能体，使用被人设为编排者的 token 登录：它也能修改项目的说明",
+    "howOrchestrator": "智能体，使用你设为编排者的 token 登录：它也能修改项目的说明",
     "howWorkerUnder": "智能体，{{parent}} 名下的执行者",
     "howAgent": "智能体，使用 token 登录",
     "projectAgent": "{{name}}（项目的智能体之一）",
@@ -2580,7 +2579,6 @@
     "archivedByLane": "{{when}}由 {{name}} 归档，随它所属 lane 的 ticket 一起",
     "someone": "某人",
     "archivedBadge": "已归档",
-    "archiveTip": "把它连同其 lane 移出看板；功能页的“已归档”可将其找回",
     "deleteTitle": "删除此 ticket？",
     "deleteBody": "任务、更新、附件和讨论串也会一并删除。此操作无法撤销。",
     "deleteLanes_other": "它有{{count}}个 lane：一并删除，或保留并上移一级。",
@@ -2960,8 +2958,8 @@
       "claim": "已锁定：ticket 被读取并认领之前，什么都不能开始。",
       "build": "已锁定：没有构建出更改，就不会交付任何东西。",
       "gate": "已锁定：任何更改都不会未经检查就继续。",
-      "intent": "低以上已锁定：低以上的每个 ticket 在交接前，都会对照人自己的原话进行检查。",
-      "rounds": "已锁定：交付前由人工评审草稿。",
+      "intent": "低以上已锁定：低以上的每个 ticket 在交接前，都会对照你自己的原话进行检查。",
+      "rounds": "已锁定：交付前由你评审草稿。",
       "always": "已锁定：没有它，ticket 无法交接。"
     },
     "move": {

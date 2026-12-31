@@ -111,7 +111,7 @@
         "plain": "Plain",
         "plainText": "Black, white and grey.",
         "colour": "Primary colour",
-        "colourReset": "Use the look’s colour",
+        "colourReset": "Use the look's colour",
         "sample": "Ticket title"
       },
       "language": {
@@ -546,7 +546,7 @@
     },
     "folders": {
       "title": "Folders",
-      "description": "Plain folders on this machine where this project’s work is kept, with no git. An agent works in the folder its ticket names, else in the first.",
+      "description": "Plain folders on this machine where this project's work is kept, with no git. An agent works in the folder its ticket names, else in the first.",
       "empty": "No folders yet. Until you add one, agents keep this project's files here:",
       "add": "Add folder",
       "name": "Name",
@@ -621,7 +621,6 @@
   },
   "stagesEditor": {
     "title": "Stages",
-    "description": "The columns of the features board, left to right. A stage's kind tells the board what it means: waiting on you, in review, done.",
     "newPlaceholder": "New stage, e.g. QA",
     "add": "Add stage",
     "moveAnyway": "Move them anyway",
@@ -1448,8 +1447,8 @@
     "open": "Open",
     "openBrowser": "Open in browser",
     "throughBoard": "Through the board",
-    "startTipPreview": "Build it and run it on a free port, from the ticket’s worktree",
-    "startTipJob": "Build it and start it in the background, from the ticket’s worktree",
+    "startTipPreview": "Build it and run it on a free port, from the ticket's worktree",
+    "startTipJob": "Build it and start it in the background, from the ticket's worktree",
     "start": "Start",
     "stop": "Stop",
     "restartTip": "Stop it, build it again and start it",
@@ -1564,9 +1563,9 @@
       "candidates": "How candidates were produced, and what was dropped",
       "disproof": "How it tried to disprove each finding",
       "unsettled": "Findings it could not settle, and why",
-      "asked": "What the human asked, in their words",
+      "asked": "What you asked, in your words",
       "compared": "How each ask was compared with the result",
-      "pushbacks": "Likely push-backs: what the human may object to",
+      "pushbacks": "Likely push-backs",
       "conflicts": "The merge, its conflicts, and how they were read"
     },
     "label": "{{agent}} round {{round}}",
@@ -1609,7 +1608,7 @@
     "added": "Added {{names}}",
     "defaults": {
       "title": "Default agents",
-      "files": "The maker makes the work's files in the project's folder and attaches them to the ticket; the human approves them or sends the ticket back. An agent that works this project connects to <code>{{path}}</code> on the board's address.",
+      "files": "The maker makes the work's files in the project's folder and attaches them to the ticket; you approve them or send the ticket back. An agent that works this project connects to <code>{{path}}</code> on the board's address.",
       "software": "They write the spec, build the change, review it, and check it against your words. The skills that run them install on Connect an agent.",
       "addAll": "Add the default agents",
       "addNames": "Add {{names}}"
@@ -1780,7 +1779,7 @@
   "actor": {
     "howBoard": "the board, recorded automatically",
     "howHuman": "you, signed in with a passkey",
-    "howOrchestrator": "an agent, signed in with a token the human made an orchestrator: it also changes the projects' instructions",
+    "howOrchestrator": "an agent, signed in with a token you made an orchestrator: it also changes the projects' instructions",
     "howWorkerUnder": "an agent, a worker under {{parent}}",
     "howAgent": "an agent, signed in with a token",
     "projectAgent": "{{name}} (one of the project's agents)",
@@ -2126,7 +2125,7 @@
     "createIn": "Create a ticket in {{name}}",
     "createInThis": "Create a ticket in this project",
     "copyLink": "Copy ticket link",
-    "copyLinkText": "Put this ticket’s address on the clipboard",
+    "copyLinkText": "Put this ticket's address on the clipboard",
     "linkCopied": "Ticket link copied",
     "startPreview": "Start preview",
     "startPreviewText": "Start the ticket's previews and jobs",
@@ -2649,7 +2648,6 @@
     "archivedByLane": "Archived by {{name}} {{when}}, with the ticket it is a lane of",
     "someone": "someone",
     "archivedBadge": "Archived",
-    "archiveTip": "Take it off the board, with its lanes; Archived on the features page brings it back",
     "deleteTitle": "Delete this ticket?",
     "deleteBody": "Tasks, updates, attachments and the thread go with it. This cannot be undone.",
     "deleteLanes_one": "It has {{count}} lane: delete them too, or keep them and move them up a level.",
@@ -3041,8 +3039,8 @@
       "claim": "Locked: nothing can start before the ticket is read and claimed.",
       "build": "Locked: nothing is delivered without the change being built.",
       "gate": "Locked: no change moves on unchecked.",
-      "intent": "Locked above low: every ticket above low is checked against the human's own words before it is handed off.",
-      "rounds": "Locked: the human reviews the draft before the hand-off.",
+      "intent": "Locked above low: every ticket above low is checked against your own words before it is handed off.",
+      "rounds": "Locked: you review the draft before the hand-off.",
       "always": "Locked: the ticket cannot be handed off without it."
     },
     "move": {
@@ -3096,8 +3094,8 @@
     },
     "chosen": "{{model}} model, {{effort}} effort",
     "whyRun": "from the run that asked",
-    "whyComplexity": "from the table for the ticket’s complexity",
-    "whyUnrecorded": "the run’s model is not recorded: from the table for the ticket’s complexity",
+    "whyComplexity": "from the table for the ticket's complexity",
+    "whyUnrecorded": "the run's model is not recorded: from the table for the ticket's complexity",
     "noEffort": "this CLI takes no effort setting",
     "session": "resumed session {{id}}",
     "pendingWaiting": "waiting live until {{time}}",

@@ -796,7 +796,7 @@ const TicketView = memo(function TicketView({
                 />
               </div>
               {!t.archivedAt && !t.parentId && isClosed(kind) && (
-                <Tip content={boardSentence(lead, tr, 'ticketPage.archiveTip', 'kindWords.archiveTip')}>
+                <Tip content={boardSentence(lead, tr, 'kindWords.archiveTip')}>
                   <Button
                     variant="outline"
                     size="sm"

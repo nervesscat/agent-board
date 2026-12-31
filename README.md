@@ -61,7 +61,7 @@ pnpm start             # the board on http://localhost:47100, in the background;
    MCP server on this machine (Claude Code, Codex and OpenCode alike), with a token of its own. Command mode shows the
    line to run in your terminal instead
    (`claude mcp add --transport http --scope user board http://localhost:47100/api/mcp --header "Authorization: Bearer <token>"`).
-   **Install skill** writes the board skill and the review skills on the board's machine; the copy lines
+   **Install skills** writes the board skill and the review skills on the board's machine; the copy lines
    stay for other machines, and carry a short-lived download token.
 5. **Open a session and hand out work**: in your repo start your agent and type `/session`: it
    briefs you on the board and delegates the tickets you name. Write a ticket, or ask for one in the
@@ -131,8 +131,8 @@ ticked by itself once the board sees it done:
 2. **Create a project and add its first repository**: **New project**, then **Add repository** on
    its Repositories page (the checkout's folder, its GitHub repo, its base branch).
 3. **Connect an agent**: **Connect** on Connect an agent (or copy its line and run it in your terminal), and
-   press **Install skill** there to write the skills on this machine.
-4. **Write a first ticket and hand it to the agent**: a ticket on the project's Features page, then
+   press **Install skills** there to write the skills on this machine.
+4. **Write a first ticket and hand it to the agent**: a ticket on the project's Ongoing features page, then
    in your repo run `claude` and say `/board pick up the next ticket`.
 
 Until every step has been done once or you dismiss it, the top bar keeps a **Getting started · 2/4**
@@ -151,7 +151,7 @@ Agents: each one connects with an agent token (its name is the agent's name on t
 follows `AGENTS.md`. Connect an agent (`/agents`) makes the token: pick the CLI and press **Connect**, or copy
 its MCP line in Command mode, which carries it
 (`claude mcp add --transport http --scope user board http://localhost:47100/api/mcp --header "Authorization: Bearer <token>"`).
-**Install skill** on the same page writes the board skill and the review skills on this machine; the
+**Install skills** on the same page writes the board skill and the review skills on this machine; the
 install lines, for another machine, carry a short-lived download token minted when one is copied.
 
 ## Signing in
@@ -181,7 +181,7 @@ install lines, for another machine, carry a short-lived download token minted wh
   expires (a year after it was made) or was revoked, so a token is shown once, and a new name or CLI makes a new one. Connect an agent lists them with **Revoke**; an unknown, revoked or expired token gets 401.
   The skill install lines do not carry that token: copying one mints a **download credential**, good for
   about ten minutes, that only downloads the board skill and the review bundle (never `/api/mcp` or a
-  board route). **Install skill** on Connect an agent writes both on the machine the board runs on, with
+  board route). **Install skills** on Connect an agent writes both on the machine the board runs on, with
   no token at all.
 - **Roles.** An agent token made on Connect an agent is an **orchestrator**
   by default: the token in those commands runs the work and delegates it. An orchestrator may also change

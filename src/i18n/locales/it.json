@@ -621,7 +621,6 @@
   },
   "stagesEditor": {
     "title": "Colonne",
-    "description": "Le colonne della bacheca delle funzionalità, da sinistra a destra. Il tipo dice alla bacheca che cosa significa una colonna: aspetta te, in revisione, fatta.",
     "newPlaceholder": "Nuova colonna, es. QA",
     "add": "Aggiungi colonna",
     "moveAnyway": "Sposta comunque",
@@ -1564,7 +1563,7 @@
       "candidates": "Come sono stati prodotti i candidati, e cosa è stato scartato",
       "disproof": "Come ha provato a confutare ogni problema",
       "unsettled": "Problemi che non ha saputo stabilire, e perché",
-      "asked": "Cosa ha chiesto l'utente, con le sue parole",
+      "asked": "Cosa hai chiesto, con le tue parole",
       "compared": "Come ogni richiesta è stata confrontata con il risultato",
       "pushbacks": "Probabili obiezioni",
       "conflicts": "Il merge, i suoi conflitti e come sono stati letti"
@@ -1609,7 +1608,7 @@
     "added": "Aggiunti {{names}}",
     "defaults": {
       "title": "Agenti predefiniti",
-      "files": "Il maker crea i file del lavoro nella cartella del progetto e li allega al ticket; l'utente li approva o rimanda indietro il ticket. Un agente che lavora a questo progetto si connette a <code>{{path}}</code> all'indirizzo della bacheca.",
+      "files": "Il maker crea i file del lavoro nella cartella del progetto e li allega al ticket; tu li approvi o rimandi indietro il ticket. Un agente che lavora a questo progetto si connette a <code>{{path}}</code> all'indirizzo della bacheca.",
       "software": "Scrivono la specifica, realizzano la modifica, la revisionano e la confrontano con le tue parole. Le skill che li eseguono si installano in Connetti un agente.",
       "addAll": "Aggiungi gli agenti predefiniti",
       "addNames": "Aggiungi {{names}}"
@@ -1780,7 +1779,7 @@
   "actor": {
     "howBoard": "la bacheca, registrato automaticamente",
     "howHuman": "tu, con accesso tramite passkey",
-    "howOrchestrator": "un agente, con accesso tramite un token che l'utente ha reso orchestratore: modifica anche le istruzioni dei progetti",
+    "howOrchestrator": "un agente, con accesso tramite un token che hai reso orchestratore: modifica anche le istruzioni dei progetti",
     "howWorkerUnder": "un agente, un worker sotto {{parent}}",
     "howAgent": "un agente, con accesso tramite un token",
     "projectAgent": "{{name}} (un agente del progetto)",
@@ -2649,7 +2648,6 @@
     "archivedByLane": "Archiviato da {{name}} {{when}}, insieme al ticket di cui è una lane",
     "someone": "qualcuno",
     "archivedBadge": "Archiviato",
-    "archiveTip": "Toglilo dalla bacheca, con le sue lane; Archiviati nella pagina delle funzionalità lo riporta indietro",
     "deleteTitle": "Eliminare questo ticket?",
     "deleteBody": "Attività, aggiornamenti, allegati e discussione vanno via con esso. Non si può annullare.",
     "deleteLanes_one": "Ha {{count}} lane: eliminala insieme, oppure mantienila e spostala di un livello in su.",
@@ -3041,8 +3039,8 @@
       "claim": "Bloccato: niente può iniziare prima che il ticket sia letto e preso in carico.",
       "build": "Bloccato: niente viene consegnato senza che la modifica sia implementata.",
       "gate": "Bloccato: nessuna modifica va avanti senza controlli.",
-      "intent": "Bloccato sopra bassa: ogni ticket sopra bassa viene confrontato con le parole dell'utente prima della consegna.",
-      "rounds": "Bloccato: l’utente rivede la bozza prima della consegna.",
+      "intent": "Bloccato sopra bassa: ogni ticket sopra bassa viene confrontato con le tue parole prima della consegna.",
+      "rounds": "Bloccato: rivedi la bozza prima della consegna.",
       "always": "Bloccato: il ticket non può essere consegnato senza."
     },
     "move": {

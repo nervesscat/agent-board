@@ -621,7 +621,6 @@
   },
   "stagesEditor": {
     "title": "Aşamalar",
-    "description": "Özellik panosunun sütunları, soldan sağa. Tür, bir aşamanın ne anlama geldiğini panoya söyler: seni bekliyor, incelemede, bitti.",
     "newPlaceholder": "Yeni aşama, ör. QA",
     "add": "Aşama ekle",
     "moveAnyway": "Yine de taşı",
@@ -1564,7 +1563,7 @@
       "candidates": "Adayların nasıl üretildiği ve neyin elendiği",
       "disproof": "Her bulguyu çürütmeye nasıl çalıştığı",
       "unsettled": "Karara bağlayamadığı bulgular ve nedeni",
-      "asked": "İnsanın kendi sözleriyle istediği",
+      "asked": "Kendi sözlerinle istediğin",
       "compared": "Her isteğin sonuçla nasıl karşılaştırıldığı",
       "pushbacks": "Muhtemel itirazlar",
       "conflicts": "Merge, çakışmaları ve nasıl okunduğu"
@@ -1609,7 +1608,7 @@
     "added": "Eklendi: {{names}}",
     "defaults": {
       "title": "Varsayılan ajanlar",
-      "files": "Maker işin dosyalarını projenin klasöründe üretir ve ticket'a ekler; insan onları onaylar ya da ticket'ı geri gönderir. Bu projede çalışan bir ajan, panonun adresinde <code>{{path}}</code> yoluna bağlanır.",
+      "files": "Maker işin dosyalarını projenin klasöründe üretir ve ticket'a ekler; sen onları onaylar ya da ticket'ı geri gönderirsin. Bu projede çalışan bir ajan, panonun adresinde <code>{{path}}</code> yoluna bağlanır.",
       "software": "Spec'i yazar, değişikliği yapar, inceler ve söylediklerinle karşılaştırırlar. Onları çalıştıran skill'ler Ajan bağla sayfasında kurulur.",
       "addAll": "Varsayılan ajanları ekle",
       "addNames": "Ekle: {{names}}"
@@ -1780,7 +1779,7 @@
   "actor": {
     "howBoard": "pano, otomatik kaydedilir",
     "howHuman": "sen, passkey ile oturum açmış",
-    "howOrchestrator": "insanın orchestrator yaptığı bir token ile oturum açmış bir ajan: projelerin talimatlarını da değiştirir",
+    "howOrchestrator": "orchestrator yaptığın bir token ile oturum açmış bir ajan: projelerin talimatlarını da değiştirir",
     "howWorkerUnder": "bir ajan, {{parent}} altında bir worker",
     "howAgent": "bir ajan, bir token ile oturum açmış",
     "projectAgent": "{{name}} (projenin ajanlarından biri)",
@@ -2649,7 +2648,6 @@
     "archivedByLane": "Arşivleyen: {{name}}, {{when}}; bağlı olduğu ticket'la birlikte",
     "someone": "biri",
     "archivedBadge": "Arşivlendi",
-    "archiveTip": "Lane'leriyle birlikte panodan kaldır; özellikler sayfasındaki Arşivlenen onu geri getirir",
     "deleteTitle": "Bu ticket silinsin mi?",
     "deleteBody": "Görevleri, güncellemeleri, ekleri ve konuşması onunla gider. Bu geri alınamaz.",
     "deleteLanes_one": "{{count}} lane'i var: onu da sil ya da sakla ve bir üst düzeye taşı.",
@@ -3041,8 +3039,8 @@
       "claim": "Kilitli: ticket okunup üstlenilmeden hiçbir şey başlayamaz.",
       "build": "Kilitli: değişiklik yapılmadan hiçbir şey teslim edilmez.",
       "gate": "Kilitli: hiçbir değişiklik denetlenmeden ilerlemez.",
-      "intent": "Düşükten yukarıda kilitli: düşükten yukarıdaki her ticket, devredilmeden önce insanın kendi sözleriyle karşılaştırılır.",
-      "rounds": "Kilitli: devirden önce insan taslağı inceler.",
+      "intent": "Düşükten yukarıda kilitli: düşükten yukarıdaki her ticket, devredilmeden önce senin kendi sözlerinle karşılaştırılır.",
+      "rounds": "Kilitli: devirden önce taslağı sen incelersin.",
       "always": "Kilitli: ticket onsuz devredilemez."
     },
     "move": {
