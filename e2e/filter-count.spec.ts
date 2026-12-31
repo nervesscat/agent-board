@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 
-import { expect, expectTooltip, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 /**
  * The count beside the filters of Ongoing features: a ticket icon and the number, with the words
@@ -70,10 +70,15 @@ test('a search or a state alone shows its count too, and the archive offers noth
 test('the number beside a state is what picking it leaves, on the List with the lanes', async ({
   page,
   project,
+  human,
   api,
 }) => {
   const parent = await api.ticket({ title: 'With a lane', status: 'in_progress' })
-  await api.ticket({ title: 'Its lane', status: 'in_progress', parentId: parent.id })
+  await ok(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Its lane', status: 'in_progress', parentId: parent.id },
+    }),
+  )
   for (const [view, left] of [
     ['board', '1'],
     ['list', '2'],

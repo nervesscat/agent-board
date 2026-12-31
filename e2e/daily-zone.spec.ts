@@ -1,5 +1,5 @@
 import { wallClock } from '#/lib/boardClock'
-import { expect, ok, test, tooltip } from './fixtures'
+import { expect, test, tooltip } from './fixtures'
 
 // Kiritimati is a day ahead of Samoa, so whatever zone the board runs in, one of them is on another day than it.
 const boardZone = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -12,8 +12,8 @@ const away = ['Pacific/Kiritimati', 'Pacific/Pago_Pago'].find(
 test.describe('on a device in another time zone', () => {
   test.use({ timezoneId: away })
 
-  test("Daily opens on the board's day, with its hours, and says so", async ({ page, human, project }) => {
-    await ok(human.post('/api/tickets', { data: { projectId: project.id, title: 'Written just now' } }))
+  test("Daily opens on the board's day, with its hours, and says so", async ({ page, api, project }) => {
+    await api.ticket({ title: 'Written just now' })
     const asked: string[] = []
     page.on('request', (req) => {
       if (req.url().includes('/api/daily?')) asked.push(new URL(req.url()).searchParams.get('date') ?? '')
