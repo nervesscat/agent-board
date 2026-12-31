@@ -709,8 +709,6 @@
     "typePreview": "Podgląd",
     "typeJob": "Job",
     "portAuto": "auto",
-    "moveUp": "Przesuń w górę",
-    "moveDown": "Przesuń w dół",
     "edit": "Edytuj",
     "editRun": "Edytuj {{name}}",
     "delete": "Usuń",

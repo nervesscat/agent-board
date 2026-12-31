@@ -670,8 +670,6 @@
     "typePreview": "Preview",
     "typeJob": "Job",
     "portAuto": "自动",
-    "moveUp": "上移",
-    "moveDown": "下移",
     "edit": "编辑",
     "editRun": "编辑 {{name}}",
     "delete": "删除",

@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, FolderGit2, Pencil, Plus, X } from 'lucide-react'
+import { FolderGit2, Pencil, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { useDiscardChanges } from '#/components/DiscardChanges'
+import { MoveButtons } from '#/components/MoveButtons'
 import { SubmitButton } from '#/components/SubmitButton'
 import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { TrashIcon } from '#/components/TrashIcon'
@@ -32,6 +33,7 @@ import { useInlineForm } from '#/lib/inlineForm'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { RUN_PORTS, type RunConfigInput, type RunType, runConfigProblem } from '#/lib/runs'
+import { useReorder } from '#/lib/useReorder'
 
 /**
  * The project's runs, per repo: what the board starts from a ticket's worktree of each repo. A preview
@@ -80,17 +82,7 @@ function RepoRuns({ repo }: { repo: Repo }) {
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
-  const reorder = useMutation({
-    mutationFn: (ids: number[]) => put<RunConfig[]>(`/api/repos/${repo.id}/runs/order`, { ids }),
-    onSuccess: (rows) => qc.setQueryData(key, rows),
-    onError: (err) => toast.error(errorMessage(err)),
-  })
-  const move = (i: number, by: -1 | 1) => {
-    if (!runs) return
-    const ids = runs.map((r) => r.id)
-    ;[ids[i], ids[i + by]] = [ids[i + by]!, ids[i]!]
-    reorder.mutate(ids)
-  }
+  const move = useReorder<RunConfig>(key, (ids) => put(`/api/repos/${repo.id}/runs/order`, { ids }), refresh)
   return (
     <div
       className="space-y-2 rounded-lg border p-3"
@@ -149,28 +141,7 @@ function RepoRuns({ repo }: { repo: Repo }) {
                   {[r.install, r.build, r.start].filter(Boolean).join(' && ')}
                 </div>
               </div>
-              <Tip content={t('runsSettings.moveUp')}>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={t('lists.moveItemUp', { item: r.name })}
-                  disabled={i === 0}
-                  onClick={() => move(i, -1)}
-                >
-                  <ArrowUp />
-                </Button>
-              </Tip>
-              <Tip content={t('runsSettings.moveDown')}>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={t('lists.moveItemDown', { item: r.name })}
-                  disabled={i === runs.length - 1}
-                  onClick={() => move(i, 1)}
-                >
-                  <ArrowDown />
-                </Button>
-              </Tip>
+              <MoveButtons item={r.name} index={i} count={runs.length} onMove={(by) => move(i, by)} />
               <Tip content={t('runsSettings.edit')}>
                 <Button
                   variant="ghost"

@@ -683,8 +683,6 @@
     "typePreview": "Preview",
     "typeJob": "Job",
     "portAuto": "otomatik",
-    "moveUp": "Yukarı taşı",
-    "moveDown": "Aşağı taşı",
     "edit": "Düzenle",
     "editRun": "{{name}} çalıştırmasını düzenle",
     "delete": "Sil",

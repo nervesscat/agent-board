@@ -670,8 +670,6 @@
     "typePreview": "Preview",
     "typeJob": "Job",
     "portAuto": "otomatis",
-    "moveUp": "Naikkan",
-    "moveDown": "Turunkan",
     "edit": "Ubah",
     "editRun": "Ubah {{name}}",
     "delete": "Hapus",

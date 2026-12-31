@@ -670,8 +670,6 @@
     "typePreview": "Preview",
     "typeJob": "Job",
     "portAuto": "tự động",
-    "moveUp": "Chuyển lên",
-    "moveDown": "Chuyển xuống",
     "edit": "Sửa",
     "editRun": "Sửa {{name}}",
     "delete": "Xóa",

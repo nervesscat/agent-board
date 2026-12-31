@@ -709,8 +709,6 @@
     "typePreview": "Превью",
     "typeJob": "Job",
     "portAuto": "авто",
-    "moveUp": "Выше",
-    "moveDown": "Ниже",
     "edit": "Изменить",
     "editRun": "Изменить {{name}}",
     "delete": "Удалить",
