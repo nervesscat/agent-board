@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, ok, test } from './fixtures'
 
 // The forms that open in the page, in the place of a row or under a list. They close as a window does.
 const forms = [
@@ -36,3 +36,37 @@ for (const { name, path, open, first } of forms)
     await expect(field).toHaveCount(0)
     await expect(opener).toBeFocused()
   })
+
+test('an editor gives the focus back to its own Edit button, by Escape and by Save', async ({
+  page,
+  project,
+  human,
+}) => {
+  const ticket = await ok<{ id: number }>(
+    human.post(`/api/projects/${project.id}/tickets`, { data: { title: 'Edited', body: 'As it was.' } }),
+  )
+  await ok(
+    human.post(`/api/tickets/${ticket.id}/updates`, { data: { body: 'A post with an Edit of its own' } }),
+  )
+  for (const [path, region, editor] of [
+    ['/instructions', page.getByRole('main'), 'Instructions'],
+    [`/features/${ticket.id}`, page.getByRole('region', { name: 'Instructions' }), 'Instructions'],
+    [`/features/${ticket.id}`, page.getByRole('article').filter({ hasText: 'of its own' }), 'Edit text'],
+  ] as const) {
+    await page.goto(`/projects/${project.id}${path}`)
+    const edit = region.getByRole('button', { name: 'Edit', exact: true })
+    const box = region.getByRole('textbox', { name: editor })
+    await expect(async () => {
+      if (!(await box.count())) await edit.click({ timeout: 1000 })
+      await expect(box).toBeFocused({ timeout: 2000 })
+    }).toPass()
+    await page.keyboard.press('Escape')
+    await expect(edit).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(box).toBeFocused()
+    await page.keyboard.type('More. ')
+    await page.keyboard.press('ControlOrMeta+Enter')
+    await expect(box).toHaveCount(0)
+    await expect(edit).toBeFocused()
+  }
+})

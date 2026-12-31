@@ -138,6 +138,7 @@ import {
 } from '#/lib/api'
 import { useDraft } from '#/lib/draft'
 import { ago, agoLong, shortSha, stamp } from '#/lib/format'
+import { FocusBack } from '#/lib/inlineForm'
 import { useChosenInSight } from '#/lib/inSight'
 import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
 import {
@@ -1570,6 +1571,7 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
       </div>
       {editing ? (
         <div className="space-y-2">
+          <FocusBack />
           {/* Locked while the save is on its way: nothing typed then can be lost when it closes. */}
           <div inert={saving.isPending}>
             <RichEditor

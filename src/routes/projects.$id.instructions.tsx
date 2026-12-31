@@ -21,6 +21,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { ProjectsPage } from '#/components/ProjectsPage'
 import { isCombined } from '#/lib/combined'
 import { errorMessage, patch } from '#/lib/api'
+import { FocusBack } from '#/lib/inlineForm'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
 import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
@@ -135,6 +136,7 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
     >
       {editing ? (
         <div className="space-y-2">
+          <FocusBack />
           <RichEditor
             value={body}
             onChange={setBody}

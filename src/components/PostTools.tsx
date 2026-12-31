@@ -19,6 +19,7 @@ import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import { RichEditor } from '#/components/RichEditor'
 import { stamp } from '#/lib/format'
+import { useFocusBack } from '#/lib/inlineForm'
 import { cn } from '#/lib/utils'
 
 /** The text of a post or reply, being edited in place: Ctrl/⌘+Enter saves, Esc cancels, asking first when it changed. */
@@ -35,6 +36,7 @@ export function EditBox({
 }) {
   const { t } = useTranslation()
   const [body, setBody] = useState(value)
+  useFocusBack()
   const { cancel, question } = useDiscardChanges(body !== value && !pending, onCancel)
   const save = () => body.trim() && !pending && onSave(body)
   return (
