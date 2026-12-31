@@ -67,6 +67,27 @@ test('a search or a state alone shows its count too, and the archive offers noth
   await expect(count(page)).toHaveCount(0)
 })
 
+test('the number beside a state is what picking it leaves, on the List with the lanes', async ({
+  page,
+  project,
+  api,
+}) => {
+  const parent = await api.ticket({ title: 'With a lane', status: 'in_progress' })
+  await api.ticket({ title: 'Its lane', status: 'in_progress', parentId: parent.id })
+  for (const [view, left] of [
+    ['board', '1'],
+    ['list', '2'],
+  ] as const) {
+    await page.goto(`/projects/${project.id}/features?view=${view}`)
+    await page.getByRole('button', { name: 'State' }).click()
+    const option = page.locator('label').filter({ hasText: 'Nothing open' })
+    await expect(option).toHaveText(`Nothing open${left}`)
+    await option.click()
+    await expect(count(page)).toHaveAccessibleName(left === '1' ? '1 ticket' : '2 tickets')
+    await page.evaluate(() => localStorage.clear())
+  }
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 

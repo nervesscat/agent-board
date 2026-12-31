@@ -338,7 +338,13 @@ function Features() {
   // The Tags and State filters of the List reach the lanes too, unsearched: every ticket not archived, lanes
   // included, each row saying whose lane it is. With neither filter the List is the top level, as the board is.
   const filtering = Boolean(tag || parseWorkStates(state).length)
-  const everyTicket = useQuery({ ...ticketsQuery(id, 'all'), enabled: filtering, refetchInterval: 10_000 })
+  // The State filter's own numbers count them as well, from the moment it is opened.
+  const [counting, setCounting] = useState(false)
+  const everyTicket = useQuery({
+    ...ticketsQuery(id, 'all'),
+    enabled: filtering || (view === 'list' && counting),
+    refetchInterval: 10_000,
+  })
   // The List and the Board both know the lanes' tags: a tag only a lane carries is kept (the Board says
   // where its lanes are), and a tag nobody carries is dropped. The archive applies no tags, so it is left alone. The lane-wide list may be a cached copy: before
   // a picked tag is judged unknown, that list is fetched afresh (once per tag), and a failed load keeps the tag.
@@ -409,8 +415,10 @@ function Features() {
   // The error of the list on show while none of it was read: said in its place, since "no tickets" is an answer.
   const unread =
     view === 'archived' ? !archived && archiveError : !data && !(laneWide && everyTicket.data) && error
-  // How many of the rows the Tags filter leaves are in each state, so the State filter can say.
-  const inTag = (searching ? (found.data ?? []) : unsearched).filter(tagged)
+  // How many of the rows the Tags filter leaves are in each state, so the State filter can say: what a pick shows, which
+  // on the List is the lanes too.
+  const pickable = view === 'list' ? (everyTicket.data ?? unsearched) : unsearched
+  const inTag = (searching ? (found.data ?? []) : pickable).filter(tagged)
   const counts = Object.fromEntries(
     WORK_LINE_STATES.map((s) => [s, inTag.filter((t) => stateOf(t) === s).length]),
   ) as Record<WorkLineState, number>
@@ -443,7 +451,9 @@ function Features() {
         </div>
         <div className="contents lg:ml-auto lg:flex lg:max-w-full lg:shrink-0 lg:flex-wrap lg:items-center lg:gap-1.5">
           <div className="order-last col-span-full flex flex-wrap items-center gap-2 lg:contents">
-            {view !== 'archived' && <StateFilter value={chosen} counts={counts} onChange={filterStates} />}
+            {view !== 'archived' && (
+              <StateFilter value={chosen} counts={counts} onChange={filterStates} onOpen={setCounting} />
+            )}
             {view !== 'archived' && <TagFilter projectId={id} value={tag} onChange={filterTag} />}
             {/* The rows on screen, whatever narrows them; none while a search is still loading. */}
             {filtered && !(searching && found.data === undefined) && <FilterCount count={listed.length} />}
@@ -666,17 +676,19 @@ function StateFilter({
   value,
   counts,
   onChange,
+  onOpen,
 }: {
   value: WorkLineState[]
   counts: Record<WorkLineState, number>
   onChange: (states: WorkLineState[]) => void
+  onOpen: (open: boolean) => void
 }) {
   const { t } = useTranslation()
   const toggle = (s: WorkLineState, on: boolean) =>
     onChange(WORK_LINE_STATES.filter((x) => (x === s ? on : value.includes(x))))
   return (
     <div className="flex items-center gap-1">
-      <Popover>
+      <Popover onOpenChange={onOpen}>
         <PopoverTrigger
           // A picker as the Tags one beside it: a look that draws its fields and arrows its own way does it here too.
           data-slot="combobox-trigger"
