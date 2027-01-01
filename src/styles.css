@@ -493,6 +493,7 @@ html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
 }
 .tiptap ul[data-type='taskList'] li > div {
   flex: 1;
+  min-width: 0; /* a long path breaks here as it does in the text */
 }
 .tiptap ul[data-type='taskList'] li > div > p {
   margin: 0;
