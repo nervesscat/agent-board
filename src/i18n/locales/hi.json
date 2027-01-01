@@ -2200,7 +2200,7 @@
     "list": "सूची",
     "archived": "आर्काइव्ड",
     "noMatch": "“{{query}}” से कोई ticket नहीं मिला।",
-    "state": "स्थिति",
+    "allStates": "सभी स्थितियाँ",
     "clearState": "स्थिति फ़िल्टर साफ़ करें",
     "allTags": "सभी टैग",
     "filterByTag": "टैग से फ़िल्टर करें",

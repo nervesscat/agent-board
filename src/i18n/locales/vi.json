@@ -2140,7 +2140,7 @@
     "list": "Danh sách",
     "archived": "Đã lưu trữ",
     "noMatch": "Không có ticket nào khớp “{{query}}”.",
-    "state": "Trạng thái",
+    "allStates": "Mọi trạng thái",
     "clearState": "Xóa bộ lọc trạng thái",
     "allTags": "Mọi tag",
     "filterByTag": "Lọc theo tag",

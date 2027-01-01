@@ -2318,7 +2318,7 @@
     "list": "Lista",
     "archived": "Zarchiwizowane",
     "noMatch": "Żadne zgłoszenie nie pasuje do „{{query}}”.",
-    "state": "Stan",
+    "allStates": "Wszystkie stany",
     "clearState": "Wyczyść filtr stanu",
     "allTags": "Wszystkie tagi",
     "filterByTag": "Filtruj po tagu",

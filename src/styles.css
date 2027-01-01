@@ -95,7 +95,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --ring: oklch(0.6 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -109,7 +109,7 @@
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-ring: oklch(0.6 0 0);
   /* A mark of the brand's own colour: the step a ticket is at, a dragged scroll rail. */
   --brand: oklch(0.55 0.2 320);
   /* The logo (src/components/CrossBoardMark.tsx): a quiet one here, its cable in the brand's colour. Each look sets
@@ -174,7 +174,8 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    /* The whole colour: at half of it the browser's thin line was too faint to follow on a card. */
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;
@@ -388,13 +389,22 @@ html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
 /* Paragraphs in rendered markdown and the editor: Enter in the editor starts a paragraph, and the
    typography plugin sets paragraphs a blank line apart, so lines typed one under the other read as
    double spaced. Two paragraphs in a row sit a quarter em apart instead, the same in the editor as
-   once rendered; next to a heading, list, quote, code block or image, that block's margin still
-   sets the space. */
+   once rendered; next to a heading, quote, code block or image, and after a list, that block's margin
+   still sets the space. */
 .prose :where(p:has(+ p)) {
   margin-bottom: 0.25em;
 }
 .prose :where(p + p) {
   margin-top: 0.25em;
+}
+
+/* A line that leads into a list ("Before the merge", and its points) stands by the list, as a heading does: with the
+   plugin's margin between them it read as the end of the paragraph above, which is a quarter em away. */
+.prose :where(p:has(+ :is(ul, ol))) {
+  margin-bottom: 0.4em;
+}
+.prose :where(p + :is(ul, ol)) {
+  margin-top: 0.4em;
 }
 
 /* Headings in rendered markdown and the editor: the typography plugin makes the first level 30px, over the 20px of the

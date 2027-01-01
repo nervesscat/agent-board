@@ -62,7 +62,10 @@ function Folders() {
         <DelayedLoading label={t('loading.folders')}>
           <div aria-hidden className="space-y-2">
             {[0, 1].map((i) => (
-              <Skeleton key={i} className="h-14" />
+              <div key={i} className="space-y-3 rounded-lg border p-3">
+                <Skeleton className="h-4 w-1/3" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
             ))}
           </div>
         </DelayedLoading>

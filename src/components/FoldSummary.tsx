@@ -11,7 +11,7 @@ export function FoldSummary({ children, className }: { children: ReactNode; clas
   return (
     <summary
       className={cn(
-        'flex w-fit cursor-pointer items-center gap-1 rounded-sm text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden',
+        'flex w-fit cursor-pointer items-center gap-1 rounded-sm text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden',
         className,
       )}
     >

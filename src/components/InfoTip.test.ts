@@ -27,7 +27,7 @@ describe('the info icon, as the page holds it', () => {
   it('keeps the touch target at 44 px around a 24 px icon, with a visible focus ring', () => {
     const html = markup({ label: 'About x', text: 'y' })
     expect(html).toContain('before:-inset-2.5')
-    expect(html).toContain('focus-visible:ring-3')
+    expect(html).toContain('focus-visible:ring-2 focus-visible:ring-ring')
   })
 
   it('gives every instance its own describedby id, so two icons on one page never share a text', () => {

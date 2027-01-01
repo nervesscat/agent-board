@@ -37,6 +37,7 @@ import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { RichEditor } from '#/components/RichEditor'
 import { ProjectsPage } from '#/components/ProjectsPage'
+import { CODE_FIELD } from '#/lib/codeField'
 import { AGENT_NAME, agentNameOf } from '#/lib/agents'
 import { isCombined } from '#/lib/combined'
 import {
@@ -340,7 +341,7 @@ function AgentRow({
             type="button"
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="inline-flex max-w-full items-center gap-1 rounded-sm text-left font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="inline-flex max-w-full items-center gap-1 rounded-sm text-left font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             {/* The arrow before the words, as in every other fold (FoldSummary). */}
             <ChevronRight
@@ -563,6 +564,7 @@ function AgentForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t('projectAgents.namePlaceholder')}
+            {...CODE_FIELD}
             required
             autoFocus
             maxLength={40}
@@ -616,7 +618,7 @@ function AgentForm({
             type="button"
             aria-expanded={templateOpen}
             onClick={() => setTemplateOpen(!templateOpen)}
-            className="inline-flex items-center gap-1 rounded-sm text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="inline-flex items-center gap-1 rounded-sm text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             {/* The arrow before the words, as in every other fold (FoldSummary). */}
             <ChevronRight

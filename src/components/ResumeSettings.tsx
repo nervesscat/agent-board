@@ -9,6 +9,7 @@ import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { Tip } from '#/components/ui/tooltip'
 import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
+import { CODE_FIELD } from '#/lib/codeField'
 import { errorMessage, get, patch, put } from '#/lib/api'
 import { stamp } from '#/lib/format'
 import { useProject } from '#/lib/project'
@@ -123,6 +124,7 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
           <Input
             id="resume-command"
             className="font-mono"
+            {...CODE_FIELD}
             placeholder={t('resumeSettings.commandPlaceholder')}
             maxLength={RESUME_COMMAND_MAX}
             value={command}

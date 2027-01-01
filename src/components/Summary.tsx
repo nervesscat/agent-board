@@ -38,7 +38,7 @@ import { Badge, TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { cn } from 'cn'
-import { Skeleton } from '#/components/ui/skeleton'
+import { SkeletonCard } from '#/components/Loading'
 import { Tip } from '#/components/ui/tooltip'
 import { stallFor } from '#/components/StallLine'
 import { CHART_HASH } from '#/lib/decisionChart'
@@ -159,8 +159,10 @@ export function PhoneGettingStarted() {
 export function SummarySkeleton() {
   return (
     <div className="grid gap-4 lg:grid-cols-3">
-      {[0, 1, 2, 3].map((i) => (
-        <Skeleton key={i} className={cn('h-40', i === 0 && 'lg:col-span-full')} />
+      <SkeletonCard lines={6} className="lg:col-span-full lg:h-[28rem]" />
+      <SkeletonCard lines={2} className="lg:col-span-full" />
+      {[0, 1, 2].map((i) => (
+        <SkeletonCard key={i} lines={4} />
       ))}
     </div>
   )

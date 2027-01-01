@@ -18,6 +18,7 @@ import {
 } from '#/lib/project'
 import { forget, whenArrived } from '#/lib/remembered'
 import { LAST_MODULE } from '#/lib/lastModule'
+import { anyProject } from '#/lib/projectFrame'
 import { type Scope, formatScope, onlyProject, parseScope } from '#/lib/scope'
 import { useHydrated } from '#/lib/useHydrated'
 
@@ -32,6 +33,7 @@ export const Route = createFileRoute('/')({
     const scope = parseScope(search.project)
     return scope ? { project: addressOf(scope) } : {}
   },
+  loader: ({ context }) => anyProject(context.queryClient),
 })
 
 function Home() {
@@ -39,6 +41,7 @@ function Home() {
   const router = useRouter()
   const navigate = Route.useNavigate()
   const { project: named } = Route.useSearch()
+  const any = Route.useLoaderData()
   const hydrated = useHydrated()
   const remembered = useRememberedProject()
   const choice = useProjectChoice()
@@ -90,8 +93,8 @@ function Home() {
       )}
     </div>
   )
-  // A board with no project has no pages to go to.
-  if (hydrated && projects?.length === 0) return body
+  // A board with no project has no pages to go to: the server says so for the first paint.
+  if (hydrated && projects ? projects.length === 0 : !any) return body
   return (
     <ProjectShell id={picked ?? (named === undefined ? ALL_PROJECTS : String(named))}>{body}</ProjectShell>
   )

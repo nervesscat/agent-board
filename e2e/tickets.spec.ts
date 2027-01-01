@@ -346,8 +346,10 @@ test('keeps the list it steps through when a ticket in it moves to another stage
     .getByRole('link', { name: /Second/ })
     .click()
   await expect(page).toHaveURL(url(second!.id))
-  await expect(page.getByText('1 of 1 in In review')).toBeVisible()
-  await expect(page.getByRole('link', { name: /ticket in In progress/ })).toHaveCount(0)
+  // Alone in that column there is nothing to step to, and no steps are drawn.
+  await expect(page.getByRole('combobox').filter({ hasText: 'In review' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^(Previous|Next) ticket in / })).toHaveCount(0)
+  await expect(page.getByText(/^\d+ of \d+ in /)).toHaveCount(0)
 })
 
 test('a lane filter on a ticket stepped to keeps the list it steps through, on Back and on reload', async ({

@@ -94,7 +94,7 @@ function DiffView({ diff }: { diff: SkillFileDiff }) {
       role="region"
       aria-label={t('skillDiff.changes')}
       tabIndex={0}
-      className="min-w-0 overflow-x-auto rounded-md border font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="min-w-0 overflow-x-auto rounded-md border font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className="w-max min-w-full py-1">
         {diff.header.map((h) => (

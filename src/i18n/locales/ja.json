@@ -2140,7 +2140,7 @@
     "list": "リスト",
     "archived": "アーカイブ済み",
     "noMatch": "「{{query}}」に一致するチケットはありません。",
-    "state": "状態",
+    "allStates": "すべての状態",
     "clearState": "状態のフィルターをクリア",
     "allTags": "すべてのタグ",
     "filterByTag": "タグで絞り込み",

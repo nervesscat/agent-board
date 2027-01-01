@@ -2200,7 +2200,7 @@
     "list": "তালিকা",
     "archived": "আর্কাইভ",
     "noMatch": "“{{query}}”-এর সাথে কোনো ticket মেলেনি।",
-    "state": "অবস্থা",
+    "allStates": "সব অবস্থা",
     "clearState": "অবস্থার ফিল্টার সাফ করুন",
     "allTags": "সব ট্যাগ",
     "filterByTag": "ট্যাগ দিয়ে ফিল্টার",

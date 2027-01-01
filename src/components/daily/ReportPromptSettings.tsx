@@ -246,7 +246,7 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
             }}
             autoFocus
             spellCheck={false}
-            className="min-h-40 font-mono text-xs md:text-xs"
+            className="min-h-40 font-mono md:text-xs"
           />
           <NoHeadings template={draft} />
           <ChangedMeanwhile from={from} saved={settings.template} mine={draft} />

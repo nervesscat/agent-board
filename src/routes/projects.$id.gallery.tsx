@@ -160,6 +160,8 @@ function GalleryPage() {
       },
       initialPageParam: '',
       getNextPageParam: (last) => last.next ?? undefined,
+      // A file an agent attaches meanwhile shows by itself, as on the other lists.
+      refetchInterval: 30_000,
       // A filter keeps the tiles it replaces on show, dimmed; another project's never stay.
       placeholderData: (previous, previousQuery) =>
         previousQuery?.queryKey[1] === id ? keepPreviousData(previous) : undefined,

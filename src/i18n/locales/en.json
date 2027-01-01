@@ -2200,7 +2200,7 @@
     "list": "List",
     "archived": "Archived",
     "noMatch": "No tickets match “{{query}}”.",
-    "state": "State",
+    "allStates": "All states",
     "clearState": "Clear the state filter",
     "allTags": "All tags",
     "filterByTag": "Filter by tag",

@@ -22,7 +22,7 @@ export const PLAIN_LOOK_LIGHT: Record<string, string> = {
   '--destructive': 'oklch(0.577 0.245 27.325)',
   '--border': 'oklch(0.922 0 0)',
   '--input': 'oklch(0.922 0 0)',
-  '--ring': 'oklch(0.708 0 0)',
+  '--ring': 'oklch(0.6 0 0)',
   '--spacing': '4px',
   '--radius': '10px',
   '--radius-sm': 'calc(var(--radius) * 0.6)',
