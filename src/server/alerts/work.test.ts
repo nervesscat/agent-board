@@ -512,7 +512,7 @@ describe('25: ready for you', () => {
     const t = withPr(pid, repo.id, pr.number, 'review')
     expect(await check('ready-for-you', pid, 1 * DAY)).toEqual([])
     expect(await check('ready-for-you', pid, work.READY_WAIT_DAYS * DAY + HOUR)).toMatchObject([
-      { subject: String(t.id), severity: 'info', buttons: [{ label: 'Open the PR page' }] },
+      { subject: String(t.id), severity: 'info', buttons: [{ label: 'Open the ticket' }] },
     ])
     expect(await check('ready-for-you', pid, work.READY_WARNING_DAYS * DAY + HOUR)).toMatchObject([
       { subject: String(t.id), severity: 'warning' },
@@ -550,7 +550,7 @@ describe('26: an agent asked to archive a ticket', () => {
         title: `claude asks to archive #${done.id} ${done.title}`,
         buttons: [
           { id: 'archive', kind: 'action', label: 'Archive' },
-          { id: 'keep', kind: 'action', label: 'Keep it' },
+          { id: 'keep', kind: 'action', label: 'Keep' },
           { kind: 'link', href: `/projects/${pid}/features/${done.id}` },
         ],
       },
@@ -833,7 +833,7 @@ describe('28: a PR waiting on you in the PR queue', () => {
         subject: String(quiet.id),
         severity: 'info',
         title: `PR #${quiet.number} ${quiet.title} is waiting on you`,
-        buttons: [{ kind: 'link', label: 'Open the PR review', href: `/projects/${pid}/prs` }],
+        buttons: [{ kind: 'link', label: 'Open the PR queue', href: `/projects/${pid}/prs` }],
       },
     ])
     // Not on hold: nothing to release.

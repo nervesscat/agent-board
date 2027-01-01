@@ -1515,7 +1515,7 @@ muted per project):
   only one passkey, a sign-in from a new device and a tailnet entrance that does not answer (only when the
   board is reachable beyond this machine), the preview limit reached (Stop the oldest and start this one)
   and file storage that does not answer (S3 only).
-- **Housekeeping**: cleanup ready, report due, and report generation failed (Try again).
+- **Housekeeping**: cleanup ready, report due, and report generation failed (Retry).
 
 ## Bug and crash reports
 

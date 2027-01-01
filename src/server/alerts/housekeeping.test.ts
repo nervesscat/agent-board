@@ -222,7 +222,7 @@ describe('report due (15)', () => {
       severity: 'info',
       title: 'The daily report for Mon, Oct 5 is due soon',
       buttons: [
-        { id: 'open', label: 'Open Reports', kind: 'link', href: `/projects/${p}/daily` },
+        { id: 'open', label: 'Open Daily', kind: 'link', href: `/projects/${p}/daily` },
         { id: 'settings', label: 'Report settings', kind: 'link', href: `/projects/${p}/daily?focus=report` },
       ],
     })
@@ -348,16 +348,15 @@ describe('report generation failed (35)', () => {
       title: 'The weekly report for the week of Oct 5 could not be generated',
       body: expect.stringContaining('asked to fail'),
       buttons: [
-        { id: 'retry', label: 'Try again', kind: 'action', primary: true },
+        { id: 'retry', label: 'Retry', kind: 'action', primary: true },
         { id: 'write', label: 'Write it by hand', kind: 'link', href: `/projects/${p}/daily` },
-        { id: 'open', label: 'Open Reports', kind: 'link', href: `/projects/${p}/daily` },
         { id: 'settings', label: 'Report settings', kind: 'link', href: `/projects/${p}/daily?focus=report` },
       ],
     })
     expect(c!.body).toMatch(/^claude exited with 3/)
   })
 
-  it('Try again runs the generation: the report is stored, the alert resolves and the check is empty', async () => {
+  it('Retry runs the generation: the report is stored, the alert resolves and the check is empty', async () => {
     const { p, now } = weekly('fail')
     await expect(gen.generateReport(p, {}, now)).rejects.toBeDefined()
     const nowMs = () => now.getTime()

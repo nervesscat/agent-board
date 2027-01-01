@@ -21,7 +21,7 @@ import {
   type AlertContext,
   type AlertType,
 } from './registry'
-import { span } from './span'
+import { span } from './times'
 
 /**
  * The alerts about work that waits on the human or is going wrong (ideas 6 to 9, 24 to 29 and 33). Each
@@ -312,7 +312,7 @@ const readyForYou: AlertType = {
           severity: waited > READY_WARNING_DAYS * DAY_MS ? 'warning' : 'info',
           title: `${label(ticket.id, ticket.title)} has been ready for your verdict for ${span(waited)}`,
           body: 'Checks are green and the branch is up to date.',
-          buttons: [{ ...openTicket(projectId, ticket.id), label: 'Open the PR page' }],
+          buttons: [openTicket(projectId, ticket.id)],
         },
       ]
     })
@@ -437,7 +437,7 @@ const archiveRequested: AlertType = {
         ),
         buttons: [
           { id: 'archive', label: 'Archive', kind: 'action', primary: true },
-          { id: 'keep', label: 'Keep it', kind: 'action' },
+          { id: 'keep', label: 'Keep', kind: 'action' },
           openTicket(projectId, first.id),
         ],
       }
@@ -548,7 +548,7 @@ const prWaiting: AlertType = {
             body: `${pr.hold ? 'On hold' : `By ${escapeMarkdown(pr.author)}`}. Nothing has happened on it for ${span(quiet)}.`,
             details: pr.hold && pr.holdNote ? [`Hold: ${escapeMarkdown(pr.holdNote)}`] : undefined,
             buttons: [
-              { id: 'open', label: 'Open the PR review', kind: 'link', href: `/projects/${projectId}/prs` },
+              { id: 'open', label: 'Open the PR queue', kind: 'link', href: `/projects/${projectId}/prs` },
               ...(pr.hold
                 ? [{ id: 'release', label: 'Release the hold', kind: 'action', primary: true } as const]
                 : []),

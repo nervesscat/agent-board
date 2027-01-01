@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 
 import { workDuration } from '#/lib/workStatus'
 
-import { span } from './span'
+import { clock, dayOf, span, when } from './times'
 
 const MIN = 60_000
 
@@ -26,4 +26,12 @@ it('gives a silence the length the pages give it', () => {
     const [count, unit] = workDuration(ms).split(' ') as [string, string]
     expect(span(ms).replace(/s$/, '')).toBe(`${count} ${units[unit]}`)
   }
+})
+
+it('writes a time and a day as the pages do in English', () => {
+  const at = '2026-12-03T17:30:00'
+  expect(clock(at).replace(/\s/g, ' ')).toBe('5:30 PM')
+  expect(dayOf(at, Date.parse('2026-12-20T00:00:00'))).toBe('Dec 3')
+  expect(dayOf(at, Date.parse('2027-01-02T00:00:00'))).toBe('Dec 3, 2026')
+  expect(when(at)).toContain(' at 5:30')
 })

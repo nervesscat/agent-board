@@ -10,6 +10,7 @@ import type { CheckoutUpdates, DesktopUpdates, UpdatesState } from '#/lib/update
 import type { HostTools } from '../hostTools'
 import type { AlertActionContext, AlertCandidate, AlertContext, AlertType } from './registry'
 import type { SetupEdges } from './setup'
+import { dayOf } from './times'
 
 // The alerts live in SQLite and read the skills from disk: point both at throwaway folders before anything
 // loads them. Test mode, as the other alert tests.
@@ -557,9 +558,11 @@ describe('idea 2: a board update is available', () => {
       severity: 'info',
       title: 'CrossBoard 1.2.0 is available',
     })
-    expect(alert!.body).toContain('This board runs 1.0.0. Released 2030-06-10.')
+    expect(alert!.body).toContain('This board runs 1.0.0. Released Jun 10, 2030.')
     expect(alert!.body).toContain('git pull on main')
-    expect(alert!.buttons).toEqual([{ id: 'open', label: 'Open', kind: 'link', href: '/settings#updates' }])
+    expect(alert!.buttons).toEqual([
+      { id: 'open', label: 'Open Settings', kind: 'link', href: '/settings#updates' },
+    ])
   })
 
   describe('through the evaluator', () => {
@@ -810,7 +813,7 @@ describe('idea 16: an agent token about to expire', () => {
     const found = await check(token())
     const a = found.find((c) => c.subject === String(soon.id))!
     expect(a).toMatchObject({ severity: 'warning', title: 'The token for soon-agent expires in 14 days' })
-    expect(a.body).toContain(soon.expiresAt.slice(0, 10))
+    expect(a.body).toContain(dayOf(soon.expiresAt))
     const b = found.find((c) => c.subject === String(gone.id))!
     expect(b).toMatchObject({ severity: 'problem', title: 'The token for gone-agent has expired' })
     expect(a.buttons).toContainEqual({
@@ -867,13 +870,13 @@ describe('idea 17: an update stuck in the desktop app', () => {
     })
   })
 
-  it('is raised for a failed check, with the reason and Try again, which checks again and resolves', async () => {
+  it('is raised for a failed check, with the reason and Retry, which checks again and resolves', async () => {
     const t = typeOf(types(), 'desktop-update-stuck')
     fakes.state = desktop({ status: 'error', error: 'could not reach the update server' })
     const [alert] = await check(t)
     expect(alert).toMatchObject({ subject: 'error', title: 'The last update check failed' })
     expect(alert!.body).toBe('could not reach the update server')
-    expect(alert!.buttons).toContainEqual({ id: 'retry', label: 'Try again', kind: 'action', primary: true })
+    expect(alert!.buttons).toContainEqual({ id: 'retry', label: 'Retry', kind: 'action', primary: true })
     expect(await action(t, 'retry', 'error')).toMatchObject({ resolve: true })
     expect(fakes.calls).toEqual(['check'])
   })
