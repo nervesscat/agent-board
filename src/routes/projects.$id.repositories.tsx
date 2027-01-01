@@ -7,6 +7,7 @@ import { Empty } from '#/components/Empty'
 import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
 import { PAGE_TITLE } from '#/components/PageTitle'
+import { WholePath } from '#/components/PathText'
 import { RepoDialog } from '#/components/RepoDialog'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
@@ -82,7 +83,7 @@ function Repositories() {
                 </CardHeader>
                 {/* The whole path, on as many lines as it takes: its end is what names the folder. */}
                 <CardContent className="font-mono text-xs [overflow-wrap:anywhere] text-muted-foreground">
-                  {r.repoPath}
+                  <WholePath path={r.repoPath} />
                 </CardContent>
               </Card>
             </button>

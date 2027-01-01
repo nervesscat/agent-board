@@ -2458,7 +2458,6 @@
       "pushed": "push করেছে",
       "openedPr": "PR খুলেছে{{note}}",
       "merged": "merge করেছে",
-      "preview": "preview {{note}}",
       "somethingElse": "অন্য কিছু",
       "lockNote": "তালা ({{note}})",
       "lock": "তালা",
@@ -2868,7 +2867,7 @@
     "deleteDescription": "প্রজেক্ট এটি অনুসরণ করলে {{standard}}-এ ফিরে যায়। যেসব ticket এটি বেছেছে সেগুলো প্রজেক্টেরটি অনুসরণ করে। এটি ফেরানো যায় না।",
     "deleteWorkflow": "ওয়ার্কফ্লো মুছুন",
     "addStep": "ধাপ যোগ করুন",
-    "allIn": "সব ধরন আগে থেকেই আছে"
+    "allIn": "সব ধাপ আগে থেকেই আছে"
   },
   "workflowGraph": {
     "label": "{{complexity}} ticket-এর জন্য {{label}} ওয়ার্কফ্লো",

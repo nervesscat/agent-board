@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import { PathInput } from '#/components/PathInput'
 import { SubmitButton } from '#/components/SubmitButton'
 import { Button } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '#/components/ui/dialog'
@@ -161,7 +162,7 @@ export function RepoDialog({
               />
             </div>
             <div className="flex gap-2">
-              <Input
+              <PathInput
                 id="path"
                 // The project is known already: the path is what a new one is about.
                 autoFocus={!repo && !isNew}
@@ -171,7 +172,6 @@ export function RepoDialog({
                 required
                 aria-invalid={aboutPath || undefined}
                 aria-describedby={aboutPath ? 'path-error' : undefined}
-                className="min-w-0 font-mono"
               />
               <BrowseButton
                 mode="checkout"

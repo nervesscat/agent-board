@@ -6,6 +6,10 @@ const UPLOAD = /^\/api\/uploads\/\d+$/
 /** Where this build serves: `/`, or a preview's path on the board's origin. */
 const BASE: string = import.meta.env?.BASE_URL ?? '/'
 
+/** A page of this board that a text names by its path: under the board's own base, which a preview has. */
+export const pageUrl = (href: string, base = BASE) =>
+  href.startsWith('/projects/') ? `${base}${href.slice(1)}` : href
+
 /**
  * The address to load a file from. A preview is served under a path of its own, and a browser asks for an
  * `<img>` or a link at the address as written: without that path a preview would show the board's own files.

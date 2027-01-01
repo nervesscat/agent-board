@@ -2458,7 +2458,6 @@
       "pushed": "subió commits",
       "openedPr": "abrió el PR{{note}}",
       "merged": "fusionó",
-      "preview": "preview {{note}}",
       "somethingElse": "otra cosa",
       "lockNote": "el lock ({{note}})",
       "lock": "el lock",
@@ -2868,7 +2867,7 @@
     "deleteDescription": "Si el proyecto lo sigue, vuelve a {{standard}}. Los tickets que lo indican siguen el del proyecto. No se puede deshacer.",
     "deleteWorkflow": "Eliminar flujo de trabajo",
     "addStep": "Añadir un paso",
-    "allIn": "Ya están todos"
+    "allIn": "Ya están todos los pasos"
   },
   "workflowGraph": {
     "label": "Flujo de trabajo {{label}} para un ticket de complejidad {{complexity}}",

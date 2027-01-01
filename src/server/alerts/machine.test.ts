@@ -832,6 +832,14 @@ describe('13 a migration applied', () => {
     })
     // Migrations are named NNNN_name (up to 0069) or YYYYMMDDHHMMSS_slug (the checker's two forms).
     expect(last.every((n) => /^(\d{4}|\d{14})_/.test(n))).toBe(true)
+
+    // An update that brings many names three, and says how many more there are.
+    db.update(schema.settings)
+      .set({ value: { at: applied.at(-6)!.at } })
+      .where(eq(schema.settings.key, 'alertMigrationsSeen'))
+      .run()
+    const [many] = await check('migration-applied')
+    expect(many!.details).toEqual([...applied.slice(-5, -2).map((m) => m.name), 'and 2 more'])
   })
 
   it('Got it marks them seen, and a migration applied later is a new alert', async () => {

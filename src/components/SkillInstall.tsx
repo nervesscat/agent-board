@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { FoldSummary } from '#/components/FoldSummary'
+import { WholePath } from '#/components/PathText'
 import { TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { ApiError, errorMessage, post } from '#/lib/api'
@@ -184,7 +185,8 @@ export function SkillInstallButton({
                 >
                   {result.files.map((f) => (
                     <li key={f.path}>
-                      {f.path} <span className="opacity-80">· {t(`skills.action.${f.action}`)}</span>
+                      <WholePath path={f.path} />{' '}
+                      <span className="opacity-80">· {t(`skills.action.${f.action}`)}</span>
                     </li>
                   ))}
                 </ul>

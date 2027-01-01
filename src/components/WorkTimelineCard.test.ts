@@ -93,6 +93,15 @@ describe('sentence', () => {
     expect(sentence(opened, (key) => key, shared.t)).toBe('opened the PR: #205')
   })
 
+  it('says what happened to a preview in the words of its mark, and "Preview" once', async () => {
+    const { shared } = await import('#/i18n')
+    const said = (note: string) =>
+      sentence({ at: at('12:00'), kind: 'preview', note } as never, (key) => key, shared.t)
+    expect(said('Preview \\(new board\\) building')).toBe('Preview (new board): Building')
+    expect(said('building')).toBe('preview: Building')
+    expect(said('Storybook stopped: stopped by mara')).toBe('preview: Storybook: Stopped by mara')
+  })
+
   it('reads a phase name and an agent name in the story as written', async () => {
     const { shared } = await import('#/i18n')
     const { plainText } = await import('#/lib/markdownPlain')

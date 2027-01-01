@@ -11,7 +11,7 @@ import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { RanOn, latestFacts } from '#/components/RunFacts'
 import { RunReportsWindow } from '#/components/RunReportsWindow'
 import { ShowMore } from '#/components/ShowMore'
-import { WorkTimelineBar } from '#/components/WorkTimeline'
+import { WorkTimelineBar, markName } from '#/components/WorkTimeline'
 import { LastNote, WorkLine, WorkSummary } from '#/components/WorkStatus'
 import { Tip } from '#/components/ui/tooltip'
 import { get, type TicketEvent, type TicketEvents, type TicketFull, type WorkTimeline } from '#/lib/api'
@@ -19,6 +19,7 @@ import { shared } from '#/i18n'
 import { clock, shortDay, stamp } from '#/lib/format'
 import { stallStage } from '#/lib/activityTimeline'
 import { useStages } from '#/lib/project'
+import { previewNote } from '#/lib/runReason'
 import { useEntryFlag } from '#/lib/remembered'
 import { useNow, useServerOffset } from '#/lib/useNow'
 import { waitTarget } from '#/lib/waitTarget'
@@ -108,9 +109,12 @@ function Story({
 }) {
   const { t: tr } = useTranslation()
   const now = onServerClock(useNow(1000), useServerOffset(timeline.now))
+  const runs = groupRuns(storyRows(events, timeline, now, stageName, tr))
+  // 4:05 AM under 10:45 AM: what they say stays in one column.
+  const width = Math.max(0, ...runs.flatMap((run) => run.rows.map((r) => clock(r.at).length)))
   return (
     <ul aria-label={tr('workTimeline.card.story')} className="space-y-3 text-xs">
-      {groupRuns(storyRows(events, timeline, now, stageName, tr)).map((run) => (
+      {runs.map((run) => (
         <li key={run.rows[0]!.id}>
           {run.day && (
             <h3 className="mb-2 flex items-center gap-2 pt-1 font-medium">
@@ -126,7 +130,11 @@ function Story({
             {run.rows.map((r) => (
               <li key={r.id} className="flex min-w-0 items-baseline gap-x-2">
                 <Tip content={stamp(r.at)}>
-                  <time dateTime={r.at} className="shrink-0 font-mono text-muted-foreground tabular-nums">
+                  <time
+                    dateTime={r.at}
+                    className="shrink-0 text-right font-mono text-muted-foreground tabular-nums"
+                    style={{ minWidth: `${width}ch` }}
+                  >
                     {clock(r.at)}
                   </time>
                 </Tip>
@@ -271,10 +279,16 @@ export function sentence(e: TicketEvent, stageName: (key: string) => string, tr:
     case 'merge':
       return e.note || tr('workTimeline.story.merged')
     case 'preview':
-      return tr('workTimeline.story.preview', { note: e.note })
+      return previewSentence(e.note, tr)
     default:
       return e.note || e.kind
   }
+}
+
+/** What happened to a preview, in the words of its mark on the chart. A run is often named Preview, which says it already. */
+function previewSentence(note: string, tr: TFunction): string {
+  const said = previewNote(note, tr)
+  return /^preview\b.*:/i.test(said) ? said : `${markName('preview', tr)}: ${said}`
 }
 
 /** A duration for the story: `0 s`, `85 s`, `1 min 25 s`, `43 min`, `2 h 5 min`. */

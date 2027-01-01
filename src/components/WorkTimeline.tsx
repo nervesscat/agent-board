@@ -86,7 +86,7 @@ const until = (seg: { open: boolean; start: string; end: string }, live: boolean
   seg.open && live ? tr('workTimeline.now') : clockOn(seg.end, seg.start)
 
 /** The board event's name where the chart's own table (WorkTimelineStyle) holds it in English only. */
-const markName = (kind: string, tr: TFunction) =>
+export const markName = (kind: string, tr: TFunction) =>
   kind === 'push' || kind === 'pr' || kind === 'preview' || kind === 'merge'
     ? tr(`workTimeline.mark.${kind}`)
     : tr('workTimeline.mark.other')

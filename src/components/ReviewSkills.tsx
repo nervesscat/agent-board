@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 
 import { CopyBlock } from '#/components/AgentPicker'
 import { FoldSummary } from '#/components/FoldSummary'
+import { WholePath } from '#/components/PathText'
 import { SkillFileDiffDialog } from '#/components/SkillFileDiff'
 import { TitleTip } from '#/components/TitleTip'
 import { Badge } from '#/components/ui/badge'
@@ -397,7 +398,9 @@ function SkillsItem({
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <div className="min-w-0 flex-1">
           <p className="text-sm">{name}</p>
-          <p className="font-mono text-xs break-all text-muted-foreground">{path}</p>
+          <p className="font-mono text-xs wrap-anywhere text-muted-foreground">
+            <WholePath path={path} />
+          </p>
         </div>
         <Badge variant={outdated ? 'destructive' : status === 'current' ? 'secondary' : 'outline'}>
           {statusLabel}
@@ -433,9 +436,8 @@ function SkillsItem({
                       className="flex w-full gap-2 rounded-sm text-left outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                     >
                       <span className="w-16 shrink-0">{t(`skills.fileStatus.${f.status}`)}</span>
-                      <span className="min-w-0 break-all underline-offset-2 hover:underline">
-                        {/* i18n-ignore: a path */}
-                        .claude/{f.path}
+                      <span className="min-w-0 wrap-anywhere underline-offset-2 hover:underline">
+                        <WholePath path={`.claude/${f.path}`} />
                       </span>
                     </button>
                   </li>

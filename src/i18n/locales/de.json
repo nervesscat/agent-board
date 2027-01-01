@@ -2458,7 +2458,6 @@
       "pushed": "gepusht",
       "openedPr": "öffnete den PR{{note}}",
       "merged": "gemergt",
-      "preview": "Preview {{note}}",
       "somethingElse": "etwas anderes",
       "lockNote": "die Sperre ({{note}})",
       "lock": "die Sperre",
@@ -2868,7 +2867,7 @@
     "deleteDescription": "Folgt das Projekt ihm, geht es zurück zu {{standard}}. Tickets, die ihn nennen, folgen dem des Projekts. Das lässt sich nicht rückgängig machen.",
     "deleteWorkflow": "Workflow löschen",
     "addStep": "Schritt hinzufügen",
-    "allIn": "Alle Arten sind schon drin"
+    "allIn": "Alle Schritte sind schon drin"
   },
   "workflowGraph": {
     "label": "Workflow {{label}} für ein Ticket mit Komplexität {{complexity}}",

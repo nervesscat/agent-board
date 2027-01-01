@@ -2584,7 +2584,6 @@
       "pushed": "wypchnięto",
       "openedPr": "otworzył PR{{note}}",
       "merged": "scalono",
-      "preview": "podgląd {{note}}",
       "somethingElse": "coś innego",
       "lockNote": "blokada ({{note}})",
       "lock": "blokada",
@@ -3014,7 +3013,7 @@
     "deleteDescription": "Jeśli projekt go używa, wraca do {{standard}}. Zgłoszenia, które go wskazują, używają przepływu projektu. Tego nie można cofnąć.",
     "deleteWorkflow": "Usuń przepływ pracy",
     "addStep": "Dodaj krok",
-    "allIn": "Wszystkie rodzaje są już dodane"
+    "allIn": "Wszystkie kroki są już dodane"
   },
   "workflowGraph": {
     "label": "Przepływ pracy {{label}} dla zgłoszenia, złożoność: {{complexity}}",

@@ -2458,7 +2458,6 @@
       "pushed": "push edildi",
       "openedPr": "PR açıldı{{note}}",
       "merged": "merge edildi",
-      "preview": "preview {{note}}",
       "somethingElse": "başka bir şey",
       "lockNote": "kilit ({{note}})",
       "lock": "kilit",
@@ -2868,7 +2867,7 @@
     "deleteDescription": "Proje onu izliyorsa {{standard}} iş akışına döner. Onu seçen ticket'lar projeninkini izler. Bu geri alınamaz.",
     "deleteWorkflow": "İş akışını sil",
     "addStep": "Adım ekle",
-    "allIn": "Tüm türler zaten ekli"
+    "allIn": "Tüm adımlar zaten ekli"
   },
   "workflowGraph": {
     "label": "{{label}} iş akışı, ticket karmaşıklığı: {{complexity}}",

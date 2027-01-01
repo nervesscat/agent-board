@@ -2395,7 +2395,6 @@
       "pushed": "đã push",
       "openedPr": "đã mở PR{{note}}",
       "merged": "đã merge",
-      "preview": "preview {{note}}",
       "somethingElse": "việc khác",
       "lockNote": "khóa ({{note}})",
       "lock": "khóa",
@@ -2795,7 +2794,7 @@
     "deleteDescription": "Nếu dự án đang theo nó, dự án trở về {{standard}}. Ticket chọn nó sẽ theo quy trình của dự án. Không thể hoàn tác.",
     "deleteWorkflow": "Xóa quy trình",
     "addStep": "Thêm bước",
-    "allIn": "Đã có đủ mọi loại"
+    "allIn": "Đã có đủ mọi bước"
   },
   "workflowGraph": {
     "label": "Quy trình {{label}} cho ticket mức {{complexity}}",

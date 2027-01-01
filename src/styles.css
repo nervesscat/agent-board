@@ -426,17 +426,11 @@ html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
   content: none;
 }
 
-/* Tables in rendered markdown sit in their own scroll box (Markdown.tsx). The typography plugin
-   sets them 100% wide, so a wide one squeezes every column to its narrowest word before it
-   overflows. Instead it takes its natural width (never less than the box, so a short one looks as
-   before) and scrolls sideways, each cell capped so a sentence wraps at a readable width. */
+/* Tables in rendered markdown sit in their own scroll box. Each cell says the least room it needs (cellRoom in
+   Markdown.tsx), so a table is as wide as its box while its words can wrap, and scrolls sideways past that, with no
+   column squeezed to its narrowest word. */
 .prose :where([data-md-table-scroll] > table) {
-  width: max-content;
-  min-width: 100%;
   margin-block: 0; /* the box has the room around it, which joins its neighbours' */
-}
-.prose :where([data-md-table-scroll] > table) :where(th, td) {
-  max-width: 40ch;
 }
 
 /* A checklist in rendered markdown: the box is the mark of its line, so it stands where the dot of another list does

@@ -1879,7 +1879,9 @@ export function requestArchive(
     `Archive ${ids.map((id) => `#${id}`).join(', ')}?`,
     '',
     ...tickets.map(
-      (t) => `- #${t.id} ${escapeMarkdown(t.title)} (${escapeMarkdown(stageOf(stages, t.status).name)})`,
+      // Each opens beside the card: what to answer depends on what they are.
+      (t) =>
+        `- [#${t.id} ${escapeMarkdown(t.title)}](/projects/${projectId}/features/${t.id}) (${escapeMarkdown(stageOf(stages, t.status).name)})`,
     ),
     '',
     'Archive takes them off the board, their lanes with them; any of them can be restored from the Archived tab.',
@@ -2528,6 +2530,8 @@ export function postUpdate(
     tab?: FeedTab
     decision?: boolean
     summary?: { change: string; first: boolean }
+    /** False when the caller logs the act itself: one act is one line of the day. */
+    logged?: boolean
   } = {},
 ) {
   const ticket = getTicket(ticketId)
@@ -2566,7 +2570,7 @@ export function postUpdate(
   })
   touch(ticketId)
   // A decision says itself what was asked (postDecision): one act is one line of the day.
-  if (opts.decision) return row
+  if (opts.decision || opts.logged === false) return row
   const on = `#${ticketId} ${escapeMarkdown(ticket.title)}${via ? ` (via ${escapeMarkdown(via)})` : ''}`
   logActivity({
     projectId: ticket.projectId,

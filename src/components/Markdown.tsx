@@ -13,7 +13,7 @@ import { FoldSummary } from '#/components/FoldSummary'
 import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
 import { asShown } from '#/lib/markdownPlain'
-import { dropDownload, pictureUrl } from '#/lib/pictures'
+import { dropDownload, pageUrl, pictureUrl } from '#/lib/pictures'
 import { type AgentFace, useProjectAgents } from '#/lib/project'
 import { useEntryChoice } from '#/lib/remembered'
 
@@ -165,6 +165,26 @@ function MarkdownWithAgents(props: MarkdownProps) {
   return <MarkdownContent {...props} agents={agents} />
 }
 
+type HastNode = { type: string; tagName?: string; value?: string; children?: HastNode[] }
+
+/**
+ * The least room a cell of a table takes, by what it holds, so that the table fits its box where its words can wrap
+ * and only then scrolls sideways: a word or two stay on one line, a sentence gets half its length (up to 32
+ * characters), and a picture is not squeezed to nothing.
+ */
+function cellRoom(cell: HastNode | undefined): { minWidth?: string; whiteSpace?: 'nowrap' } {
+  let length = 0
+  let picture = false
+  const read = (n: HastNode) => {
+    if (n.type === 'text') length += (n.value ?? '').length
+    if (n.tagName === 'img') picture = true
+    n.children?.forEach(read)
+  }
+  if (cell) read(cell)
+  if (picture) return { minWidth: '24ch' }
+  return length <= 12 ? { whiteSpace: 'nowrap' } : { minWidth: `${Math.min(32, Math.max(12, length / 2))}ch` }
+}
+
 /** A short, stable key for a text: the same text gives the same key on every mount and reload (FNV-1a, base 36). */
 function contentKey(text: string): string {
   let hash = 0x811c9dc5
@@ -211,7 +231,13 @@ function componentsFor(
         </HashAnchor>
       )
     return (
-      <a {...props} className={linkClass} target="_blank" rel="noreferrer">
+      <a
+        {...props}
+        href={props.href && pageUrl(props.href)}
+        className={linkClass}
+        target="_blank"
+        rel="noreferrer"
+      >
         {label}
       </a>
     )
@@ -274,6 +300,8 @@ function componentsFor(
       a: anchor,
       img: image,
       table: table('div'),
+      th: ({ node, ...props }) => <th {...props} style={{ ...props.style, ...cellRoom(node) }} />,
+      td: ({ node, ...props }) => <td {...props} style={{ ...props.style, ...cellRoom(node) }} />,
       pre: ({ node: _n, ...props }) => <CodeBlock {...props} />,
       details: ({ id, open, children: held }) => (
         <Fold name={`${name}-${id}`} open={open}>

@@ -1,3 +1,4 @@
+import { nameParts } from '#/lib/actorName'
 import { characterPicture } from '#/lib/characterPictures'
 import { characterOf } from '#/lib/characters'
 import { type AgentFace, useProjectAgent } from '#/lib/project'
@@ -36,8 +37,13 @@ export function AgentAvatar({
   )
 }
 
-/** The face before a name, where the name is one of the project's agents; nothing for any other name. */
+/**
+ * The face before a name, where the name is one of the project's agents, or the one it works as under another
+ * (`orch/verify` is `verify`); nothing for any other name.
+ */
 export function FaceOf({ name, className }: { name: string; className?: string }) {
-  const agent = useProjectAgent(name)
+  const own = useProjectAgent(name)
+  const under = useProjectAgent(nameParts(name).leaf)
+  const agent = own ?? under
   return agent ? <AgentAvatar agent={agent} className={className} /> : null
 }

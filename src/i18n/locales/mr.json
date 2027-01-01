@@ -2458,7 +2458,6 @@
       "pushed": "push केले",
       "openedPr": "PR उघडला{{note}}",
       "merged": "merge केले",
-      "preview": "preview {{note}}",
       "somethingElse": "आणखी काहीतरी",
       "lockNote": "लॉक ({{note}})",
       "lock": "लॉक",
@@ -2868,7 +2867,7 @@
     "deleteDescription": "प्रोजेक्ट तो पाळत असेल तर {{standard}} वर परत जातो. तो निवडलेली ticket प्रोजेक्टचा पाळतात. हे मागे घेता येत नाही.",
     "deleteWorkflow": "वर्कफ्लो हटवा",
     "addStep": "पायरी जोडा",
-    "allIn": "सर्व प्रकार आधीच आहेत"
+    "allIn": "सर्व पायऱ्या आधीच आहेत"
   },
   "workflowGraph": {
     "label": "{{complexity}} ticket साठी {{label}} वर्कफ्लो",

@@ -131,7 +131,7 @@ test('Repositories and Notes: slow data shows a labeled placeholder, not an empt
   await expect(page.getByRole('button', { name: 'Add repository' })).toBeVisible()
   await expect(status(page, 'Loading repositories…')).toBeVisible()
   await expect(page.getByText('No repositories in this project yet')).toHaveCount(0)
-  await expect(page.getByText('repo', { exact: true })).toBeVisible()
+  await expect(page.locator('[data-slot="card-title"]').getByText('repo', { exact: true })).toBeVisible()
   await expect(status(page, 'Loading repositories…')).toHaveCount(0)
 
   await delayApi(page, new RegExp(`^/api/projects/${project.id}/notes`))

@@ -99,7 +99,7 @@ import { TrashIcon } from '#/components/TrashIcon'
 import { TagsInput, useTagChoices, useTagExample } from '#/components/TagsInput'
 import { ReachBadge } from '#/components/ReachBadge'
 import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
-import { ReviewResultButton, VERDICT_OUTDATED } from '#/components/ReviewResult'
+import { ReviewResultButton, VerdictBadge } from '#/components/ReviewResult'
 import { ActionButton, EditBox, Edited, PostActions } from '#/components/PostTools'
 import { Thread } from '#/components/Thread'
 import {
@@ -3963,13 +3963,10 @@ function PrLine({ pr }: { pr: NonNullable<TicketFull['pr']> }) {
       {pr.latestReview && (
         <ReviewResultButton
           resultId={pr.latestReview.id}
-          className={cn(
-            'rounded bg-muted px-1 hover:underline',
-            pr.latestReview.fresh === false && VERDICT_OUTDATED,
-          )}
+          className="min-w-0"
           tip={pr.latestReview.fresh === false ? tr('ticketPage.reviewOlder') : tr('ticketPage.latestReview')}
         >
-          {pr.latestReview.verdict}
+          <VerdictBadge verdict={pr.latestReview.verdict} outdated={pr.latestReview.fresh === false} />
         </ReviewResultButton>
       )}
     </div>

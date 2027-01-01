@@ -2395,7 +2395,6 @@
       "pushed": "已推送",
       "openedPr": "打开了 PR{{note}}",
       "merged": "已合并",
-      "preview": "preview {{note}}",
       "somethingElse": "其他事件",
       "lockNote": "锁（{{note}}）",
       "lock": "锁",
@@ -2795,7 +2794,7 @@
     "deleteDescription": "如果项目遵循它，就会回到{{standard}}。指定它的 ticket 会遵循项目的工作流。此操作无法撤销。",
     "deleteWorkflow": "删除工作流",
     "addStep": "添加步骤",
-    "allIn": "所有类型都已添加"
+    "allIn": "所有步骤都已添加"
   },
   "workflowGraph": {
     "label": "复杂度为{{complexity}}的 ticket 的{{label}}工作流",

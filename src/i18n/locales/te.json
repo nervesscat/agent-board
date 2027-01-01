@@ -2458,7 +2458,6 @@
       "pushed": "పుష్ చేసింది",
       "openedPr": "PR తెరిచింది{{note}}",
       "merged": "merge చేసింది",
-      "preview": "preview {{note}}",
       "somethingElse": "మరేదో",
       "lockNote": "లాక్ ({{note}})",
       "lock": "లాక్",
@@ -2868,7 +2867,7 @@
     "deleteDescription": "ప్రాజెక్ట్ దాన్ని అనుసరిస్తుంటే {{standard}}కు తిరిగి వెళ్తుంది. దాన్ని ఎంచుకున్న ticketలు ప్రాజెక్ట్‌దాన్ని అనుసరిస్తాయి. దీన్ని రద్దు చేయలేరు.",
     "deleteWorkflow": "వర్క్‌ఫ్లోను తొలగించు",
     "addStep": "దశను జోడించు",
-    "allIn": "అన్ని రకాలూ ఇప్పటికే ఉన్నాయి"
+    "allIn": "అన్ని దశలూ ఇప్పటికే ఉన్నాయి"
   },
   "workflowGraph": {
     "label": "{{complexity}} ticket కోసం {{label}} వర్క్‌ఫ్లో",

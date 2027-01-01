@@ -2395,7 +2395,6 @@
       "pushed": "푸시함",
       "openedPr": "PR 열림{{note}}",
       "merged": "병합됨",
-      "preview": "미리보기 {{note}}",
       "somethingElse": "기타",
       "lockNote": "잠금({{note}})",
       "lock": "잠금",
@@ -2795,7 +2794,7 @@
     "deleteDescription": "프로젝트가 따르고 있으면 {{standard}}(으)로 돌아가요. 이 워크플로를 지정한 티켓은 프로젝트의 것을 따라요. 되돌릴 수 없어요.",
     "deleteWorkflow": "워크플로 삭제",
     "addStep": "단계 추가",
-    "allIn": "모든 종류가 이미 있어요"
+    "allIn": "모든 단계가 이미 있어요"
   },
   "workflowGraph": {
     "label": "{{complexity}} 티켓의 {{label}} 워크플로",

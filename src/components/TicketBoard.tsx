@@ -966,16 +966,19 @@ export function ArchivedList({
                 </div>
               </div>
               {!t.parent && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="relative z-1"
-                  aria-label={named(tr('ticketBoard.restore'), `#${t.id}`)}
-                  disabled={restoring === t.id}
-                  onClick={() => onRestore(t.id)}
-                >
-                  <ArchiveRestore /> {tr('ticketBoard.restore')}
-                </Button>
+                // On a phone only its icon: the word would take a quarter of the row from the title.
+                <Tip content={tr('ticketBoard.restore')}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="relative z-1 max-sm:w-8 max-sm:px-0"
+                    aria-label={named(tr('ticketBoard.restore'), `#${t.id}`)}
+                    disabled={restoring === t.id}
+                    onClick={() => onRestore(t.id)}
+                  >
+                    <ArchiveRestore /> <span className="max-sm:sr-only">{tr('ticketBoard.restore')}</span>
+                  </Button>
+                </Tip>
               )}
             </li>
           </RowProject>

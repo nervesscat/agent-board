@@ -140,6 +140,13 @@ const SECTION_KEYS = [
   'conflicts',
 ] as const
 
+/** A key of a report in words: `browserProbesNotDone` is "browser probes not done". */
+export const spelledKey = (key: string): string =>
+  key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[-_]/g, ' ')
+    .toLowerCase()
+
 /** A section key as the board shows it. An unknown key is spelled out as it is. */
 export const runReportSectionLabel = (key: string, t: TFunction = shared.t): string =>
   ((SECTION_KEYS as readonly string[]).includes(key)

@@ -2458,7 +2458,6 @@
       "pushed": "pushed",
       "openedPr": "opened the PR{{note}}",
       "merged": "merged",
-      "preview": "preview {{note}}",
       "somethingElse": "something else",
       "lockNote": "the lock ({{note}})",
       "lock": "the lock",
@@ -2868,7 +2867,7 @@
     "deleteDescription": "If the project follows it, it goes back to {{standard}}. Tickets that name it follow the project's. This cannot be undone.",
     "deleteWorkflow": "Delete workflow",
     "addStep": "Add a step",
-    "allIn": "Every kind is in"
+    "allIn": "All steps are in"
   },
   "workflowGraph": {
     "label": "{{label}} workflow for a {{complexity}} ticket",
