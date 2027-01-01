@@ -199,6 +199,10 @@
   .motion-press {
     -webkit-tap-highlight-color: transparent;
   }
+  /* What only a screen reader is told is not copied with what is seen: "4" beside "4 actions" came out as "44 actions". */
+  .sr-only {
+    user-select: none;
+  }
   html {
     @apply font-sans;
     /* A touch screen has no hover: what is tapped (a row, a card, a tab, a fold) is marked by the browser for a

@@ -55,3 +55,22 @@ test.describe('on a phone', () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(CODE)
   })
 })
+
+test('a copy of the page holds what is seen, not what only a screen reader is told', async ({
+  page,
+  project,
+  api,
+}) => {
+  const t = await api.ticket({ title: 'Copied whole', status: 'in_progress' })
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const title = page.getByRole('heading', { level: 1, name: 'Copied whole' })
+  await expect(title).toBeVisible()
+  // The facts under the title are spoken in full ("Opened by enrique (Human) on …").
+  await expect(page.getByText(/^Opened by /)).toBeAttached()
+  await page.evaluate(() => getSelection()!.selectAllChildren(document.querySelector('main')!))
+  await page.keyboard.press('ControlOrMeta+c')
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(copied).toContain('Copied whole')
+  expect(copied).not.toContain('Opened by')
+})
