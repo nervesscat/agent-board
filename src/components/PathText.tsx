@@ -5,6 +5,16 @@ import { useTranslation } from 'react-i18next'
 import { CopyButton } from '#/components/CopyButton'
 import { Tip } from '#/components/ui/tooltip'
 
+/** A whole path on as many lines as it takes, each ending after a slash: a name is broken
+ * only where it is wider than the line itself. */
+export function WholePath({ path }: { path: string }) {
+  return path.split(/(?<=[/\\])/).map((part, i) => (
+    <span key={i} className="inline-block max-w-full">
+      {part}
+    </span>
+  ))
+}
+
 type Path = Omit<ComponentProps<'span'>, 'children' | 'dir'> & { path: string }
 
 /**
@@ -23,7 +33,7 @@ export function CutPath({ path, className, ...props }: Path) {
 /** The same with the whole path in its tooltip. */
 export function PathText(props: Path) {
   return (
-    <Tip content={props.path}>
+    <Tip content={<WholePath path={props.path} />}>
       <CutPath {...props} />
     </Tip>
   )
