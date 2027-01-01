@@ -88,7 +88,7 @@ describe('the plain look tokens the picker puts on its Plain card', () => {
     expect(PLAIN_LOOK_DARK['--spacing']).toBe('4px')
   })
 
-  it('has grey text that reads on its grey chips and on the page, light and dark (4.5:1)', async () => {
+  it('has grey text that reads on its grey chips and on the page, and a focus mark that shows, light and dark', async () => {
     const { PLAIN_LOOK_DARK, PLAIN_LOOK_LIGHT } = await import('../components/lookTokens')
     // A grey is oklch(L 0 0), and the luminance of a grey is L cubed.
     const luminance = (grey: string | undefined) => {
@@ -100,6 +100,12 @@ describe('the plain look tokens the picker puts on its Plain card', () => {
       for (const ground of ['--muted', '--background']) {
         const [a, b] = [luminance(look['--muted-foreground']), luminance(look[ground])].sort((x, y) => y - x)
         expect((a! + 0.05) / (b! + 0.05), ground).toBeGreaterThanOrEqual(4.5)
+      }
+    // The mark of where the keyboard is: a line, which needs 3:1.
+    for (const look of [PLAIN_LOOK_LIGHT, PLAIN_LOOK_DARK] as Record<string, string>[])
+      for (const ground of ['--card', '--background']) {
+        const [a, b] = [luminance(look['--ring']), luminance(look[ground])].sort((x, y) => y - x)
+        expect((a! + 0.05) / (b! + 0.05), `ring on ${ground}`).toBeGreaterThanOrEqual(3)
       }
   })
 })
