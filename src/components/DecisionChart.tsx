@@ -364,7 +364,7 @@ export function DecisionChart({
                 size="icon-sm"
                 className="ml-auto"
                 aria-label={tr('decisionChart.undo')}
-                disabled={act.isPending}
+                pending={act.isPending}
                 onClick={() => {
                   select(null)
                   act.mutate('undo')
@@ -458,7 +458,7 @@ export function DecisionChart({
                     <Tip content={tr('decisionChart.undoApproval')}>
                       <Button
                         variant="outline"
-                        disabled={act.isPending}
+                        pending={act.isPending}
                         onClick={() => act.mutate('withdraw')}
                       >
                         <Pressed busy={busy('withdraw')} icon={Undo2} /> {tr('decisionChart.undo')}
@@ -478,9 +478,8 @@ export function DecisionChart({
                     text={tr(chart.screen ? 'decisionChart.approveAbout' : 'decisionChart.approveAboutChart')}
                   />
                   <Button
-                    disabled={
-                      (chart.screen && chart.draft.state !== 'ready') || edits.length > 0 || act.isPending
-                    }
+                    disabled={(chart.screen && chart.draft.state !== 'ready') || edits.length > 0}
+                    pending={act.isPending}
                     onClick={() => {
                       select(null)
                       act.mutate('approve')
@@ -594,10 +593,10 @@ function NoChart({
       )}
       {!closed && !waiting && (
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <Button disabled={busy} onClick={onAsk}>
+          <Button pending={busy} onClick={onAsk}>
             {t(asked || chart?.askError ? 'decisionChart.askAgain' : 'decisionChart.ask')}
           </Button>
-          <Button variant="outline" disabled={busy} onClick={onDraw}>
+          <Button variant="outline" pending={busy} onClick={onDraw}>
             {t('decisionChart.draw')}
           </Button>
         </div>
@@ -695,7 +694,7 @@ function DraftStatus({
         // The board stopped its preview meanwhile (it does when it restarts): one press brings it back.
         state === 'ready' &&
         place && (
-          <Button variant="outline" disabled={starting || start.isPending} onClick={() => start.mutate()}>
+          <Button variant="outline" pending={starting || start.isPending} onClick={() => start.mutate()}>
             <Pressed busy={starting || start.isPending} icon={Play} />{' '}
             {t(starting ? 'decisionChart.draft.starting' : 'decisionChart.draft.start')}
           </Button>
@@ -707,7 +706,7 @@ function DraftStatus({
             variant="ghost"
             size="icon"
             aria-label={t('decisionChart.draft.renew')}
-            disabled={pending}
+            pending={pending}
             onClick={() => onAct('draft')}
           >
             <Pressed busy={busy('draft')} icon={RotateCcw} />
@@ -717,7 +716,7 @@ function DraftStatus({
       {!closed && (state === 'failed' || state === 'silent' || state === 'none' || state === 'left') && (
         <Button
           variant={state === 'left' ? 'ghost' : 'outline'}
-          disabled={pending}
+          pending={pending}
           onClick={() => onAct('draft')}
         >
           {state === 'failed' || state === 'silent' ? (
@@ -733,7 +732,7 @@ function DraftStatus({
         </Button>
       )}
       {!closed && (state === 'failed' || state === 'silent' || state === 'none') && (
-        <Button variant="ghost" disabled={pending} onClick={() => onAct('skip')}>
+        <Button variant="ghost" pending={pending} onClick={() => onAct('skip')}>
           {t('decisionChart.draft.skip')}
         </Button>
       )}

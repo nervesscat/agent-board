@@ -12,6 +12,7 @@ import { RichEditor, SAVE_BAR, SAVE_BAR_ROOM } from '#/components/RichEditor'
 import { SaveState } from '#/components/SaveState'
 import { TitleTip } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
+import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, put } from '#/lib/api'
 import { ago } from '#/lib/format'
 import { FocusBack } from '#/lib/inlineForm'
@@ -93,16 +94,31 @@ function Map({ projectId, map }: { projectId: string; map: ProjectMapView }) {
             <Button type="button" variant="ghost" size="sm" onClick={cancel}>
               {t('common.cancel')}
             </Button>
-            <Button type="button" size="sm" onClick={submit} disabled={!dirty || save.isPending}>
-              {save.isPending ? t('instructions.saving') : t('instructions.save')}
-            </Button>
+            <Tip content={t('instructions.saveHint')}>
+              <Button type="button" size="sm" onClick={submit} disabled={!dirty} pending={save.isPending}>
+                {save.isPending ? t('instructions.saving') : t('instructions.save')}
+              </Button>
+            </Tip>
           </div>
         </div>
       ) : saved ? (
         <>
-          <div className="rounded-md border p-4">
-            <Markdown>{saved}</Markdown>
-          </div>
+          {/* As the instructions above it: clicking the text edits it; a link inside still opens. */}
+          <Tip content={t('instructions.clickToEdit')}>
+            <div
+              role="button"
+              tabIndex={0}
+              className="cursor-text rounded-md border p-4 hover:bg-muted/30"
+              onClick={(e) => {
+                if (!(e.target as HTMLElement).closest('a, img')) edit()
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') edit()
+              }}
+            >
+              <Markdown>{saved}</Markdown>
+            </div>
+          </Tip>
           <p className="text-xs text-muted-foreground">
             {t('decisionChart.changedBy', { name: map.updatedBy, when: ago(map.updatedAt) })}
           </p>
