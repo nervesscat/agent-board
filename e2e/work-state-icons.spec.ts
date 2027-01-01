@@ -37,7 +37,7 @@ test('the State filter keeps the Board to the states picked, counts them, and ke
   await expect(card(page, review.id, 'Review the copy')).toBeVisible()
   await expect(card(page, open.id, 'Not started yet')).toBeVisible()
 
-  await page.getByRole('button', { name: /^State/ }).click()
+  await page.getByRole('button', { name: /^(All states|Waiting on you)/ }).click()
   await expect(stateBox(page, 'Your turn').locator('..')).toContainText('1')
   await stateBox(page, 'Your turn').click()
   expect(stateParam(page)).toBe('your-turn')
@@ -54,7 +54,7 @@ test('the State filter keeps the Board to the states picked, counts them, and ke
 
   // Reloaded, the same states are picked and the same rows shown.
   await page.reload()
-  await page.getByRole('button', { name: /^State/ }).click()
+  await page.getByRole('button', { name: /^(All states|Waiting on you)/ }).click()
   await expect(stateBox(page, 'Waiting on you')).toBeChecked()
   await expect(stateBox(page, 'Your turn')).toBeChecked()
   await expect(card(page, review.id, 'Review the copy')).toBeVisible()

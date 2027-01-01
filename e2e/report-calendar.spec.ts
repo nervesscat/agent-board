@@ -296,8 +296,10 @@ test("keyboard focus on today's day draws the look's focus, as a button focused 
   await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { cadence: 'daily' } }))
   await page.goto(`/projects/${project.id}/daily`)
   // The focus a look draws: its outline (style and width, when it draws one) and its shadow (a ring).
+  // Read once its change has ended: a button's outline goes to its width in a moment, from the browser's own 3px.
   const focusStyle = (locator: Locator) =>
-    locator.evaluate((el) => {
+    locator.evaluate(async (el) => {
+      await Promise.allSettled(el.getAnimations().map((a) => a.finished))
       const s = getComputedStyle(el)
       return {
         outline: s.outlineStyle === 'none' ? 'none' : `${s.outlineStyle} ${s.outlineWidth}`,
