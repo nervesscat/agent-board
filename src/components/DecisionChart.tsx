@@ -1074,7 +1074,7 @@ function Box({
           onClick={() => onSelect(box.id, true)}
           className={cn(
             FACE,
-            'rounded-[inherit] outline-none hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50',
+            'rounded-[inherit] outline-none hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring',
           )}
         >
           {face}
@@ -1138,7 +1138,7 @@ function TitleField({
             finish('escape')
           }
         }}
-        className="block field-sizing-content min-h-11 w-full resize-none bg-transparent px-4 py-3 text-center leading-snug outline-none focus-visible:ring-0 max-sm:text-base"
+        className="block field-sizing-content min-h-11 w-full resize-none bg-transparent px-4 py-3 text-center leading-snug outline-none focus-visible:ring-0 max-md:text-base"
       />
       {note && (
         <p
