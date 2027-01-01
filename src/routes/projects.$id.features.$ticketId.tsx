@@ -144,6 +144,7 @@ import { useDraft } from '#/lib/draft'
 import { ago, shortSha, stamp } from '#/lib/format'
 import { FocusBack } from '#/lib/inlineForm'
 import { useChosenInSight } from '#/lib/inSight'
+import { useSelecting } from '#/lib/selecting'
 import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
 import {
   laneStageOrder,
@@ -1313,6 +1314,7 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
   // The title the field was opened with: a title an agent changed meanwhile is not an edit of this field.
   const [opened, setOpened] = useState(t.title)
   const titleRef = useRef<HTMLSpanElement>(null)
+  const { onPointerDownCapture, selecting } = useSelecting()
   // Enter or Escape closes the field from the keyboard: the focus goes back to the title, not the page.
   const returnFocus = useRef(false)
   // A Space pressed on the title, so that its keyup opens the field.
@@ -1366,7 +1368,9 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
           ref={titleRef}
           role="button"
           tabIndex={0}
-          onClick={open}
+          onPointerDownCapture={onPointerDownCapture}
+          // Its words can be selected to copy them.
+          onClick={() => !selecting() && open()}
           onKeyDown={(e) => {
             if (e.key === ' ') {
               e.preventDefault()

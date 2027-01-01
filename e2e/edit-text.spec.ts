@@ -64,6 +64,17 @@ test('the instructions are read with the mouse without opening the editor: words
   await expect.poll(() => page.evaluate(() => getSelection()!.toString())).toBe('')
   await expect(editor).toHaveCount(0)
 
+  // The title is read the same way.
+  const title = page.getByRole('heading', { level: 1 })
+  const first = await lettersAt(title, 'Read me')
+  const last = await lettersAt(title, 'Read me', 6)
+  await page.mouse.move(first.x, first.y)
+  await page.mouse.down()
+  await page.mouse.move(last.x, last.y, { steps: 5 })
+  await page.mouse.up()
+  expect(await page.evaluate(() => getSelection()!.toString())).toBe('Read m')
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveCount(0)
+
   await card.locator('summary').click()
   await expect(card.getByText('Kept for later.')).toBeVisible()
   await card.locator('pre').hover()
