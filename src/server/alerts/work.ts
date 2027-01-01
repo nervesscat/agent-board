@@ -21,6 +21,7 @@ import {
   type AlertContext,
   type AlertType,
 } from './registry'
+import { span } from './span'
 
 /**
  * The alerts about work that waits on the human or is going wrong (ideas 6 to 9, 24 to 29 and 33). Each
@@ -65,15 +66,6 @@ const openTicket = (projectId: number, ticketId: number): AlertButton => ({
   kind: 'link',
   href: ticketHref(projectId, ticketId),
 })
-
-/** How long, in the words a card uses: minutes under an hour, hours under two days, else days. */
-export function span(ms: number): string {
-  const minutes = Math.max(1, Math.round(ms / 60_000))
-  if (minutes < 60) return plural(minutes, 'minute')
-  const hours = Math.round(minutes / 60)
-  if (hours < 48) return plural(hours, 'hour')
-  return plural(Math.round(hours / 24), 'day')
-}
 
 /** How long one evaluation's summary of a project is reused by the checks that read it. */
 export const SUMMARY_TTL_MS = 15_000

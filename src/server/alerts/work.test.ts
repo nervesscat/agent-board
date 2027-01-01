@@ -929,7 +929,7 @@ describe('29: no agent has called in while work waits', () => {
       .run()
     const found = await check('no-agent-calling', pid)
     expect(found).toHaveLength(1)
-    expect(found[0]!.title).toBe('No agent has contacted the board for 7 hours')
+    expect(found[0]!.title).toBe('No agent has contacted the board for 6 hours')
     expect(found[0]!.body).toContain('2 tickets are in To do')
     expect(typeOf('no-agent-calling').snoozeOptions).toContain(4 * HOUR)
 

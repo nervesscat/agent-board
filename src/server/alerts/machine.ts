@@ -45,6 +45,7 @@ import {
   type AlertContext,
   type AlertType,
 } from './registry'
+import { span } from './span'
 
 /**
  * The alerts about this machine and how the board is reached (ideas 4, 5, 10 to 13, 21 to 23, 32 and
@@ -147,14 +148,6 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 /** A moment in the words a card uses: `2026-11-21 11:48 UTC`. */
 const when = (at: string | number) => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`
-
-/** How long, in the words a card uses. */
-function span(ms: number): string {
-  const minutes = Math.max(1, Math.round(ms / MINUTE_MS))
-  if (minutes < 60) return plural(minutes, 'minute')
-  const hours = Math.round(minutes / 60)
-  return hours < 48 ? plural(hours, 'hour') : plural(Math.round(hours / 24), 'day')
-}
 
 const gigabytes = (bytes: number) => `${(bytes / GB).toFixed(1)} GB`
 const percent = (fraction: number) => `${Math.round(fraction * 100)}%`
