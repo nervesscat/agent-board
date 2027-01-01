@@ -397,6 +397,20 @@ html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
   font-weight: 500;
 }
 
+/* What stays in place while the lines of its box pass under it (an editor's buttons, its Save): the box's surface, its
+   tint if it has one, closed by the page's colour, as the cards of some looks let through what is behind them. */
+.pinned-surface {
+  background:
+    linear-gradient(var(--surface-tint, transparent), var(--surface-tint, transparent)),
+    linear-gradient(var(--surface, transparent), var(--surface, transparent)), var(--background);
+}
+
+/* A code block's text has the size of the block. The plugin's small prose makes code smaller than the words around it a
+   second time there: 10 px, where a chip beside it and every other code on the board has 12. */
+.prose :where(pre code) {
+  font-size: inherit;
+}
+
 /* Paragraphs in rendered markdown and the editor: Enter in the editor starts a paragraph, and the
    typography plugin sets paragraphs a blank line apart, so lines typed one under the other read as
    double spaced. Two paragraphs in a row sit a quarter em apart instead, the same in the editor as

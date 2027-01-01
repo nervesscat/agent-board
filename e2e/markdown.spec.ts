@@ -52,6 +52,9 @@ test('inline code renders as a tinted chip without backticks; a code block keeps
   expect(code.after).toMatch(NO_CONTENT)
   expect(code.background).toBe('rgba(0, 0, 0, 0)')
   expect(code.padding).toBe('0px')
+  // As large as the chip: small prose does not shrink it twice.
+  const size = (el: Element) => getComputedStyle(el).fontSize
+  expect(await block.evaluate(size)).toBe(await inline.evaluate(size))
 
   // The editor shows inline code the same way.
   await instructions.getByRole('button', { name: 'Edit' }).click()
