@@ -293,7 +293,11 @@ export function AddStepSelect({
       disabled={kinds.length === 0}
       onValueChange={(v) => v && onAdd(v as WorkflowStepId)}
     >
-      <SelectTrigger aria-label={t('workflowCustom.addStep')} data-add-step className="w-full sm:w-fit sm:min-w-52">
+      <SelectTrigger
+        aria-label={t('workflowCustom.addStep')}
+        data-add-step
+        className="w-full sm:w-fit sm:min-w-52"
+      >
         <Plus className="size-3.5" aria-hidden />
         <SelectValue placeholder={kinds.length ? t('workflowCustom.addStep') : t('workflowCustom.allIn')} />
       </SelectTrigger>
