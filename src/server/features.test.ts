@@ -268,6 +268,22 @@ describe('activity lines of a post', () => {
     expect(plainText(updated)).toContain('tags → _t_, Fix `kwargs`')
     expect(plainText(updated)).toContain('status To do → _x_ *ship* now')
 
+    // Each change is named, and a write that changes nothing has no line.
+    const count = () =>
+      db.select().from(schema.activity).where(eq(schema.activity.projectId, pid)).all().length
+    const before = count()
+    features.updateTicket(t.id, { title: 'lines', complexity: 'mid', workflowPreset: null }, 'me')
+    expect(count()).toBe(before)
+    features.updateTicket(t.id, { complexity: 'high', workflowPreset: 'light' }, 'me')
+    const last = db.select().from(schema.activity).where(eq(schema.activity.projectId, pid)).all().at(-1)!
+    expect(plainText(last.text)).toBe(`updated ticket #${t.id} lines (complexity → high, workflow → Light)`)
+    features.updateTicket(t.id, { workflowPreset: null }, 'me')
+    expect(
+      plainText(
+        db.select().from(schema.activity).where(eq(schema.activity.projectId, pid)).all().at(-1)!.text,
+      ),
+    ).toContain("(workflow → the project's)")
+
     const other = projects.createProject({ name: '_p_ *q*' }, 'me')
     const linesOf = (id: number) =>
       db
