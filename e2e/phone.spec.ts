@@ -181,7 +181,7 @@ test('no sideways scroll at 390px on the Overview, Daily (with a report), Previe
       },
     }),
   )
-  // A running link the board will not stop, with a long reason, and the limit and Stop all above.
+  // A running link the board will not stop, with a long reason, and the limit above: no Stop all, which would stop nothing.
   const live = http.createServer((_req, res) => res.end('a preview'))
   await new Promise<void>((resolve) => live.listen(0, '127.0.0.1', resolve))
   try {
@@ -201,8 +201,7 @@ test('no sideways scroll at 390px on the Overview, Daily (with a report), Previe
     await expect(tooltip(page)).toHaveText(/^The board will not stop it: a-very-long-relative/)
     expect(await scrollsSideways(page)).toBe(false)
     await expect(page.getByLabel('Preview limit', { exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Stop all' })).toBeVisible()
-    expect(await scrollsSideways(page)).toBe(false)
+    await expect(page.getByRole('button', { name: 'Stop all' })).toHaveCount(0)
     // The Stage filter, opened: All stages and every stage, each reachable, and still no sideways scroll.
     await page.getByRole('combobox', { name: 'Stage' }).tap()
     const options = page.getByRole('option')
