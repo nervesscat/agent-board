@@ -748,10 +748,10 @@ test('a page whose code is still on its way says at once that the press was take
     uploadThroughput: -1,
   })
   const coming = page.locator('[data-slot="coming-page"]')
-  await expect(coming).toHaveCount(0)
+  await expect(coming).toBeHidden()
   await page.getByRole('link', { name: 'Roadmap', exact: true }).click()
-  await expect(coming).toHaveCount(1)
+  await expect(coming).toHaveJSProperty('hidden', false)
   await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
   await expect(page.getByRole('heading', { level: 1, name: 'Roadmap' })).toBeVisible({ timeout: 20_000 })
-  await expect(coming).toHaveCount(0)
+  await expect(coming).toBeHidden()
 })
