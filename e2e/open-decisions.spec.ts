@@ -72,7 +72,7 @@ test('an open decision is the first post of the feed, however old, with its own 
   await expect(first.getByRole('group', { name: 'Decision' })).toContainText('Your decision is needed')
   // Its legend says when it was asked, as any row's does, and it sits on the rail like them.
   await expect(first.locator('> time')).toHaveAttribute('datetime', question.at!)
-  await expect(first.locator('> time')).toContainText('2 days ago')
+  await expect(first.locator('> time')).toContainText('2 d ago')
   await expect(first.locator('> div').first().locator('span')).toHaveCount(2)
   await openTab(page, 'Agents')
   await expectFeed(page, ['A step after it.'])
