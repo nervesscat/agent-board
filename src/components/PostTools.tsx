@@ -17,7 +17,7 @@ import {
 } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
-import { RichEditor } from '#/components/RichEditor'
+import { RichEditor, SAVE_BAR, SAVE_BAR_ROOM } from '#/components/RichEditor'
 import { stamp } from '#/lib/format'
 import { useFocusBack } from '#/lib/inlineForm'
 import { cn } from '#/lib/utils'
@@ -47,9 +47,10 @@ export function EditBox({
         onSubmit={save}
         onCancel={cancel}
         autoFocus
+        caretRoom={SAVE_BAR_ROOM}
         label={t('postTools.editText')}
       />
-      <div className="flex justify-end gap-2">
+      <div className={SAVE_BAR}>
         <Button type="button" variant="ghost" size="sm" onClick={cancel}>
           {t('common.cancel')}
         </Button>
