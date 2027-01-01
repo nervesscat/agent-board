@@ -272,6 +272,29 @@ test('a wide table keeps readable columns and scrolls sideways; the page does no
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280)
 })
 
+test('a table whose words can wrap fits its box; a word or two stay on one line', async ({ page, api }) => {
+  const body = [
+    '| | Page | What was wrong |',
+    '|---|---|---|',
+    '| **Did nothing, or misled** | | |',
+    '| C47 | Every button that sends | Pressed twice very fast, it made two orders or two messages |',
+    '| C48 | Notifications, Account | Switches stood still until the shop had answered |',
+  ].join('\n')
+  const t = await api.ticket({ title: 'Three columns', body })
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(`/projects/${t.projectId}/features/${t.id}`)
+  const box = page.getByRole('region', { name: 'Instructions' }).locator('[data-md-table-scroll]')
+  await expect(box).toBeVisible()
+  const room = () => box.evaluate((el) => el.scrollWidth - el.clientWidth)
+  expect(await room()).toBe(0)
+  // On a phone it may scroll, but its sentences are not squeezed to a word a line.
+  await page.setViewportSize({ width: 390, height: 844 })
+  const line = await box.evaluate((el) => parseFloat(getComputedStyle(el.querySelector('td')!).lineHeight))
+  const sentence = await box.getByRole('cell', { name: 'Pressed twice very fast' }).boundingBox()
+  expect(sentence!.height).toBeLessThan(line * 5)
+  expect((await box.getByRole('cell', { name: 'C47' }).boundingBox())!.height).toBe(sentence!.height)
+})
+
 test('a short table still fills its column as before', async ({ page, api }) => {
   const t = await api.ticket({ title: 'Short table', body: '| A | B |\n| - | - |\n| 1 | 2 |' })
   await page.goto(`/projects/${t.projectId}/features/${t.id}`)
