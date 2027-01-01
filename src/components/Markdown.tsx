@@ -300,7 +300,7 @@ function MarkdownContent({
       data-md-inline={inline ? '' : undefined}
       className={
         inline
-          ? `inline max-w-none break-words [overflow-wrap:anywhere] ${className}`
+          ? `inline max-w-none wrap-anywhere ${className}`
           : `prose prose-sm dark:prose-invert max-w-none break-words ${className}`
       }
     >
