@@ -58,7 +58,7 @@ export interface McpStatus {
   /** The board's entry: `unknown` when its file cannot be read as config. */
   entry: McpEntry | 'unknown'
   file?: string
-  /** What the person should do, when the state needs it. */
+  /** What the person should do, when the state needs it. A command to type is between backticks: the page shows it as code. */
   reason?: string
 }
 
@@ -75,8 +75,8 @@ const OTHER_ADDRESS = (client: AgentClient, file?: string) =>
   file
     ? `${CLI_LABEL[client]} already has a board entry at another address in ${file}, so it was not changed. ` +
       `Remove that entry, then press Connect again.`
-    : `Claude Code already has a board entry this board does not change (at another address, or in a scope other than user), so it was not changed. ` +
-      `Remove it with the scope claude mcp get ${NAME} shows: claude mcp remove ${NAME} --scope <that scope>, then connect again.`
+    : `Claude Code already has a board entry this board does not change (at another address, or in a scope other than user). ` +
+      `See its scope with \`claude mcp get ${NAME}\`, remove it with \`claude mcp remove ${NAME} --scope <that scope>\`, then press Connect again.`
 
 const CANNOT_RUN = (client: AgentClient, bin: string, code: string) =>
   `${CLI_LABEL[client]} could not be started from ${bin} (${code}). Check that it is the program, and runnable, then press Connect again.` +
@@ -833,7 +833,7 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
       return {
         status: 'failed',
         at,
-        reason: `claude could not remove the ${replaces ? 'board entry at the other address' : 'stale board entry'} (${redactToken(gone.stderr.trim(), token) || 'exit ' + gone.code}). Remove it with claude mcp remove ${NAME} --scope <the scope claude mcp get ${NAME} shows>, then press Connect again.`,
+        reason: `claude could not remove the ${replaces ? 'board entry at the other address' : 'stale board entry'} (${redactToken(gone.stderr.trim(), token) || 'exit ' + gone.code}). See its scope with \`claude mcp get ${NAME}\`, remove it with \`claude mcp remove ${NAME} --scope <that scope>\`, then press Connect again.`,
       }
     }
     removed = true

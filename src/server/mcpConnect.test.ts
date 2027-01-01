@@ -176,7 +176,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
     const value = await connectMcp('claude', NAME, BOARD)
     expect(value.status).toBe('failed')
     expect(value.reason).toBe(
-      'Claude Code already has a board entry this board does not change (at another address, or in a scope other than user), so it was not changed. Remove it with the scope claude mcp get board shows: claude mcp remove board --scope <that scope>, then connect again.',
+      'Claude Code already has a board entry this board does not change (at another address, or in a scope other than user). See its scope with `claude mcp get board`, remove it with `claude mcp remove board --scope <that scope>`, then press Connect again.',
     )
     expect(runs().map((c) => c.slice(0, 2))).toEqual([['mcp', 'get']])
     expect(runs().some((c) => c.includes('remove'))).toBe(false)
