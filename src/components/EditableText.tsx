@@ -34,7 +34,7 @@ export function EditableText({
         className={cn('cursor-text rounded-md outline-none hover:bg-muted/30', className)}
         onPointerDownCapture={onPointerDownCapture}
         onClick={(e) => {
-          if ((e.target as HTMLElement).closest(OWN_CLICK) || selecting()) return
+          if ((e.target as HTMLElement).closest(OWN_CLICK) || selecting(e.currentTarget)) return
           onEdit(placeAt(e.currentTarget, e.clientX, e.clientY))
         }}
       >

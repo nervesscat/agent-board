@@ -1,6 +1,10 @@
-import { useRef } from 'react'
+import { type PointerEvent, useRef } from 'react'
 
-const hasSelection = () => !!window.getSelection()?.toString()
+/** Whether words of this element are selected. */
+function selectedIn(el: Element): boolean {
+  const selection = window.getSelection()
+  return !!selection && !selection.isCollapsed && selection.containsNode(el, true)
+}
 
 /**
  * For a text that does something on a click: whether the click only selected words in it, to copy them, or took such a
@@ -9,9 +13,9 @@ const hasSelection = () => !!window.getSelection()?.toString()
 export function useSelecting() {
   const before = useRef(false)
   return {
-    onPointerDownCapture: () => {
-      before.current = hasSelection()
+    onPointerDownCapture: (event: PointerEvent<Element>) => {
+      before.current = selectedIn(event.currentTarget)
     },
-    selecting: () => before.current || hasSelection(),
+    selecting: (el: Element) => before.current || selectedIn(el),
   }
 }

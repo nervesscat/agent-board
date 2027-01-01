@@ -1369,8 +1369,16 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
           role="button"
           tabIndex={0}
           onPointerDownCapture={onPointerDownCapture}
-          // Its words can be selected to copy them.
-          onClick={() => !selecting() && open()}
+          // Its words can be selected to copy them. Chromium selects nothing by a drag in an inline element that takes
+          // the focus and stands after other words of its line, so it takes none while the mouse is down.
+          onPointerDown={({ currentTarget: title, pointerType }) => {
+            if (pointerType !== 'mouse') return
+            title.removeAttribute('tabindex')
+            const back = () => title.setAttribute('tabindex', '0')
+            window.addEventListener('pointerup', back, { once: true })
+            window.addEventListener('pointercancel', back, { once: true })
+          }}
+          onClick={(e) => !selecting(e.currentTarget) && open()}
           onKeyDown={(e) => {
             if (e.key === ' ') {
               e.preventDefault()
