@@ -448,8 +448,8 @@ function useWatchedProject() {
   return id ?? remembered
 }
 
-const CardTitle = ({ title }: { title: string }) => (
-  <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{title}</span>
+const CardTitle = ({ children }: { children: string }) => (
+  <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{children}</span>
 )
 
 /** What a card is about, behind a button as on the board's own notifications: a link in its title shows only under the pointer. */
@@ -526,7 +526,7 @@ function JobCard({
       <RowProjectName name={project} />
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
-        <CardTitle title={job.title} />
+        <CardTitle>{job.title}</CardTitle>
         <Dismiss label={job.title} onDismiss={onDismiss} />
       </div>
       {/* Done says it all; a job that failed still shows how far it got. */}
@@ -604,7 +604,7 @@ function TrackedCardView({
       <RowProjectName name={project} />
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
-        <CardTitle title={card.title} />
+        <CardTitle>{card.title}</CardTitle>
         <Dismiss label={card.title} onDismiss={onDismiss} />
       </div>
       <p className="text-xs break-words text-muted-foreground">
@@ -684,7 +684,7 @@ function NoticeCardView({
       <RowProjectName name={project} />
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
-        <CardTitle title={card.title} />
+        <CardTitle>{card.title}</CardTitle>
         <Dismiss label={card.title} onDismiss={onDismiss} />
       </div>
       <p className="text-xs break-words text-muted-foreground">
