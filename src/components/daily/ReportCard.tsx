@@ -189,13 +189,13 @@ function PeriodReport({
       {report && <ReportBody report={report} />}
       {period.versions > 1 && (
         <div>
-          {/* The card's section is the positioned ancestor: it floats in the card's top-right. */}
+          {/* The card's section is the positioned ancestor: it floats in the card's top-right, on the header's line. */}
           <Tip content={t('reportCard.history', { count: period.versions - 1 })}>
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="absolute top-2 right-2 text-muted-foreground"
+              className="absolute top-6 right-2.5 text-muted-foreground"
               aria-expanded={history}
               aria-label={t('reportCard.history', { count: period.versions - 1 })}
               onClick={() => setHistory(!history)}
@@ -241,7 +241,7 @@ function ReportBody({ report, note }: { report: ReportView; note?: string }) {
         <Actor name={report.author} /> · {stamp(report.createdAt)}
         {note && ` · ${note}`}
       </div>
-      {report.body && <Markdown className="mt-1">{report.body}</Markdown>}
+      {report.body && <Markdown className="mt-2.5">{report.body}</Markdown>}
       <Attachments items={report.attachments} />
     </div>
   )
@@ -309,6 +309,7 @@ function PostReport({
         value={body}
         onChange={setBody}
         onFiles={(added) => setFiles((prev) => [...prev, ...added])}
+        onAttach={() => fileInput.current?.click()}
         onSubmit={submit}
         onCancel={cancel}
         autoFocus={autoFocus}
@@ -326,9 +327,12 @@ function PostReport({
             e.target.value = ''
           }}
         />
-        <Button type="button" variant="ghost" size="sm" onClick={() => fileInput.current?.click()}>
-          <Paperclip data-icon="inline-start" /> {t('reportCard.attach')}
-        </Button>
+        {/* A project whose reports are files: picking one is the task, so it is a button with a word. */}
+        {format === 'file' && (
+          <Button type="button" variant="ghost" size="sm" onClick={() => fileInput.current?.click()}>
+            <Paperclip data-icon="inline-start" /> {t('reportCard.attach')}
+          </Button>
+        )}
         <PendingFiles files={files} onChange={setFiles} />
         <UnsentFiles files={send.isPending ? [] : files} drop={() => setFiles([])} />
         <div className="ml-auto flex gap-2">

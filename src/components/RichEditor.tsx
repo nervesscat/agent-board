@@ -1746,8 +1746,7 @@ export const SAVE_BAR_ROOM = { top: 160, bottom: 60 }
  * buttons instead of syntax. Tables, task lists, code and images round-trip. Files pasted or dropped
  * go to `onFiles` (the caller attaches them) instead of into the text. With `onAttach` the toolbar starts
  * with an attach button that calls it (the caller opens its file picker; `attaching` while it works);
- * forms that keep their attach in a row of their own leave it out. Ctrl/⌘+Enter calls `onSubmit`, Esc
- * `onCancel`.
+ * forms without files leave it out. Ctrl/⌘+Enter calls `onSubmit`, Esc `onCancel`.
  */
 export function RichEditor({
   value,
