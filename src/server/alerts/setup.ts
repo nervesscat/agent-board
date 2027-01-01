@@ -18,6 +18,7 @@ import { checkHostTools, hostTools, type HostTool, type HostTools, type ToolName
 import { listStages, type Stage } from '../stages'
 import { listAgentTokens } from '../tokens'
 import { checkForUpdates, insideDesktopApp, installUpdate, releaseCheckOn, updatesState } from '../updates'
+import { lines } from './lines'
 import { StateUnknown, type AlertCandidate, type AlertType } from './registry'
 import { dayOf } from './times'
 
@@ -60,8 +61,6 @@ export const realEdges: SetupEdges = {
 
 const SETTINGS = '/settings#updates'
 const AGENTS_PAGE = '/agents'
-const lines = (items: string[], most = 8) =>
-  items.length > most ? [...items.slice(0, most), `and ${items.length - most} more`] : items
 
 // --- 1: skills outdated ---
 

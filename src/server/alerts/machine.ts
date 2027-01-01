@@ -45,6 +45,7 @@ import {
   type AlertContext,
   type AlertType,
 } from './registry'
+import { lines } from './lines'
 import { span, when } from './times'
 
 /**
@@ -307,7 +308,9 @@ function agentLoginAlerts(ctx: AlertContext): AlertCandidate[] {
       body:
         'Run claude on this machine and sign in again. Until then reports and any agent started from here ' +
         'fail.',
-      details: failed.map((f) => `${escapeMarkdown(f.project.name)}: ${escapeMarkdown(f.error.message)}`),
+      details: lines(
+        failed.map((f) => `${escapeMarkdown(f.project.name)}: ${escapeMarkdown(f.error.message)}`),
+      ),
       buttons: [
         checkAgain,
         { id: 'reports', label: 'Open Daily', kind: 'link', href: `/projects/${first.id}/daily` },
@@ -391,7 +394,9 @@ function githubAlerts(ctx: AlertContext): AlertCandidate[] {
       body:
         'The gh login may have expired, or its token lacks a scope: run gh auth login (or gh auth refresh) ' +
         'on this machine.',
-      details: failures.map((f) => `${escapeMarkdown(name(f.projectId))}: ${escapeMarkdown(f.message)}`),
+      details: lines(
+        failures.map((f) => `${escapeMarkdown(name(f.projectId))}: ${escapeMarkdown(f.message)}`),
+      ),
       buttons: [checkAgain],
     },
   ]
@@ -688,7 +693,11 @@ function migrationAlerts(): AlertCandidate[] {
       severity: 'info',
       title: `The board applied ${plural(fresh.length, 'database migration')} when it started`,
       body: 'The board keeps no backup of its database: copy data/board.db to have one.',
-      details: fresh.map((m) => escapeMarkdown(m.name)),
+      // An update after a while brings many: a few names say which kind of thing it is.
+      details: lines(
+        fresh.map((m) => escapeMarkdown(m.name)),
+        3,
+      ),
       buttons: [{ id: 'seen', label: 'Got it', kind: 'action', primary: true }],
     },
   ]
