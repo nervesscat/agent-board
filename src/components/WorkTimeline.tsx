@@ -205,8 +205,10 @@ function Segment({
   )
 }
 
+/* A word is drawn where at least a few of its letters fit (`/seg`): cut to one letter and dots it says nothing, and the
+   tooltip has it. */
 const SEG_BASE =
-  'absolute flex min-w-0 items-center gap-1 overflow-hidden rounded-sm px-1 data-[narrow=true]:px-0 text-left leading-none whitespace-nowrap outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring'
+  '@container/seg absolute flex min-w-0 items-center gap-1 overflow-hidden rounded-sm px-1 data-[narrow=true]:px-0 text-left leading-none whitespace-nowrap outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring'
 
 /** Lane height in pixels: the compact chart (a lane of a Roadmap ticket) is shorter. */
 const lanePx = (compact: boolean) => (compact ? 16 : 20)
@@ -314,7 +316,7 @@ function WaitSegment({
       >
         <span aria-hidden className="h-px min-w-2 flex-1 bg-current" />
         {!seg.narrow && (
-          <span className="min-w-0 truncate rounded-sm bg-card px-1">
+          <span className="min-w-0 truncate rounded-sm bg-card px-1 @max-[3.25rem]/seg:hidden">
             {tr('workTimeline.delegatedTo', { on })}
           </span>
         )}
@@ -351,7 +353,7 @@ function WaitSegment({
         <>
           <Icon className="size-3 shrink-0" aria-hidden />
           {/* The pill hides the hatch behind the word; a human wait has no hatch, so its own colour shows. */}
-          <span className={`truncate rounded-sm px-0.5 ${human ? '' : 'bg-card'}`}>
+          <span className={`truncate rounded-sm px-0.5 @max-[3.25rem]/seg:hidden ${human ? '' : 'bg-card'}`}>
             {/* A bar is short: `lock` says it sooner than `the lock (test machine)`, which its tooltip has. */}
             {human || w.reason === 'other' ? waitTarget(w.reason, w.note ?? '', tr) : w.reason}
           </span>
@@ -422,7 +424,9 @@ function SpanSegment({
         data-open={s.open ? 'true' : 'false'}
         data-narrow={seg.narrow ? 'true' : undefined}
       >
-        {!seg.narrow && <span className="min-w-0 truncate">{phaseShort(s, tr)}</span>}
+        {!seg.narrow && (
+          <span className="min-w-0 truncate @max-[2.25rem]/seg:hidden">{phaseShort(s, tr)}</span>
+        )}
       </button>
     </Tip>
   )

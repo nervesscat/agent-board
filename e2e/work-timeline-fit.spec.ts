@@ -203,6 +203,11 @@ test('a ticket worked days ago and since in review shows its work after a Waitin
     const o = await overflow(own)
     expect(o, `ticket page at ${width}px`).toMatchObject({ outside: [], scrollers: 0, wider: false })
     expect(o.chips).toHaveLength(3)
-    for (const w of o.chips) expect(w).toBeLessThanOrEqual(73)
+    // A block named by a phrase has more room than one named by its stage, and the track keeps half its width.
+    for (const w of o.chips) expect(w).toBeLessThanOrEqual(117)
+    expect((await own.locator('[data-kind="review"]').boundingBox())!.width).toBeLessThanOrEqual(73)
+    if (width < 1280) continue
+    const name = own.locator('[data-kind="start"] span')
+    expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth), 'the name is whole').toBe(0)
   }
 })
