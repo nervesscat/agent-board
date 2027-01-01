@@ -8,7 +8,8 @@
 interface Early {
   /** `sure`: the app did not answer the press itself. */
   press: { el: HTMLElement; at: number; sure: boolean } | null
-  typed: { el: HTMLInputElement; value: string; at: number } | null
+  /** `was`: what the field held as the page came, which the app puts back in it. */
+  typed: { el: HTMLInputElement; value: string; was: string; at: number } | null
   /** Called for a press or words noted while the app takes the page over, part by part. */
   wake: () => void
   stop: () => void
@@ -40,7 +41,7 @@ export const KEEP_EARLY = `(function () {
   function input(e) {
     var el = e.target
     if (!el.matches('input[type="search"], input[type="text"]') || taken(el)) return
-    early.typed = { el: el, value: el.value, at: Date.now() }
+    early.typed = { el: el, value: el.value, was: el.getAttribute('value') || '', at: Date.now() }
     early.wake()
   }
   early.stop = function () {
@@ -68,15 +69,15 @@ export function replayEarly() {
   let waiting = false
   const step = () => {
     const { press, typed } = early
-    if (typed && over(typed)) early.typed = null
-    else if (typed && taken(typed.el)) {
+    const held = typed?.el.value
+    if (typed && (over(typed) || (held !== typed.value && held !== typed.was))) early.typed = null
+    else if (typed && taken(typed.el) && held !== typed.value) {
+      // Put back as it came as the app took it, which can be a moment after its props are on it. Through the element's own
+      // setter: React keeps one on the field, and would not hear of the change.
       early.typed = null
-      if (typed.el.value !== typed.value) {
-        // Through the element's own setter: React keeps one on the field, and would not hear of the change.
-        const own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
-        own.set!.call(typed.el, typed.value)
-        typed.el.dispatchEvent(new Event('input', { bubbles: true }))
-      }
+      const own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
+      own.set!.call(typed.el, typed.value)
+      typed.el.dispatchEvent(new Event('input', { bubbles: true }))
     }
     if (press && over(press)) early.press = null
     else if (press?.sure && taken(press.el)) {
