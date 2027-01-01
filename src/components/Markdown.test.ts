@@ -61,6 +61,17 @@ describe('a fold (<details>) in a text', () => {
   })
 })
 
+describe("GitHub's marked quotes", () => {
+  it('open with the word in bold, here and in one line', () => {
+    const quote = '> [!WARNING]\n> This deletes **all**.'
+    expect(text(html(quote))).toBe('Warning: This deletes all.')
+    expect(html(quote)).toContain('<strong>Warning:</strong>')
+    expect(plainText(quote)).toBe('Warning: This deletes all.')
+    expect(text(html('> [!WARNING] not a mark'))).toBe('[!WARNING] not a mark')
+    expect(text(html('> [!NOTE]\n>\n> A paragraph of its own.'))).toBe('Note: A paragraph of its own.')
+  })
+})
+
 describe('Markdown in a table cell', () => {
   it('draws a <br> as a line break, and shows any other tag, and a <br> outside a table, as written', () => {
     const table = html('| a |\n| - |\n| first<br>**second<BR />third** `<br>` <b>x</b> |')

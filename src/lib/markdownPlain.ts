@@ -82,10 +82,26 @@ function folds(tree: Node, count = { folds: 0 }): void {
   if (inside.length === 1) tree.children = root
 }
 
-/** A parsed text as it is shown: the line breaks of its table cells and its folds (`cellBreaks`, `folds`). */
+const ALERT = /^\[!(note|tip|important|warning|caution)\][ \t]*(?:\n|$)/i
+
+/** GitHub's marked quotes: a quote that opens with `[!WARNING]` opens with the word, in bold, and not with its mark. */
+function alerts(tree: Node): void {
+  for (const child of tree.children ?? []) alerts(child)
+  const first = tree.type === 'blockquote' && tree.children?.[0]
+  const mark = first && first.type === 'paragraph' && first.children?.[0]
+  const kind = mark && mark.type === 'text' && ALERT.exec(mark.value ?? '')
+  if (!kind) return
+  const word = kind[1]!
+  const title = { type: 'text', value: `${word[0]!.toUpperCase()}${word.slice(1).toLowerCase()}:` }
+  const rest = mark.value!.slice(kind[0].length)
+  first.children!.splice(0, 1, { type: 'strong', children: [title] }, { type: 'text', value: ` ${rest}` })
+}
+
+/** A parsed text as it is shown: the breaks in its table cells, its folds and its marked quotes. */
 export function asShown<T extends Node>(tree: T): T {
   cellBreaks(tree)
   folds(tree)
+  alerts(tree)
   return tree
 }
 
