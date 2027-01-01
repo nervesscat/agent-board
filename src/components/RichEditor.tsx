@@ -1815,7 +1815,8 @@ export function RichEditor({
         'aria-multiline': 'true',
         'aria-label': label ?? t('editor.text'),
         class: cn(
-          'prose prose-sm dark:prose-invert max-w-none break-words px-3 py-2 focus:outline-none focus-visible:ring-0',
+          // 16 px on a phone, as every field: an iPhone zooms the page into a smaller one.
+          'prose prose-sm max-md:text-base dark:prose-invert max-w-none break-words px-3 py-2 focus:outline-none focus-visible:ring-0',
           // The editor keeps a paragraph in every list item: without its margins the items stand as close as they are read.
           '[&_li>p:first-child]:mt-0 [&_li>p:last-child]:mb-0',
           minHeight,

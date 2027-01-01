@@ -23,6 +23,7 @@ import { SECTION_TITLE } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
+import { CODE_FIELD } from '#/lib/codeField'
 import { errorMessage, get, patch, post } from '#/lib/api'
 import { useUnsaved } from '#/lib/unsaved'
 import type { EntranceCheck, EntranceState } from '#/server/tailnetEntrance'
@@ -185,8 +186,7 @@ export function TailnetEntrance() {
             value={value}
             disabled={locked}
             onChange={(e) => setDraft(e.target.value)}
-            autoComplete="off"
-            spellCheck={false}
+            {...CODE_FIELD}
           />
           <Button
             type="submit"

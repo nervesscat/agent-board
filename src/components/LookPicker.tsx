@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { CODE_FIELD } from '#/lib/codeField'
 import { SECTION_TITLE } from '#/components/TitleTip'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
@@ -103,8 +104,7 @@ export function LookPicker() {
             value={draft}
             placeholder={HEX_EXAMPLE}
             maxLength={7}
-            spellCheck={false}
-            autoComplete="off"
+            {...CODE_FIELD}
             className="w-28 font-mono"
             onChange={(event) => {
               const typed = event.currentTarget.value

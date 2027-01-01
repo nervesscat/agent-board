@@ -22,6 +22,7 @@ import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { Tip } from '#/components/ui/tooltip'
+import { CODE_FIELD } from '#/lib/codeField'
 import { AGENT_TOKEN_NAME, agentNameOf } from '#/lib/agents'
 import { del, errorMessage, get, post } from '#/lib/api'
 import { ago, stamp } from '#/lib/format'
@@ -118,12 +119,11 @@ export function AgentNameField({
       </div>
       <Input
         id="agent-token-name"
-        autoComplete="off"
-        spellCheck={false}
+        {...CODE_FIELD}
         value={name}
         maxLength={40}
         onChange={(e) => onName(e.target.value)}
-        className="max-w-48 font-mono text-xs"
+        className="max-w-48 font-mono md:text-xs"
         aria-invalid={!valid}
       />
       <p className="text-xs text-muted-foreground empty:hidden" role="status">

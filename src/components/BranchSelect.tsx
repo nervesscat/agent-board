@@ -5,6 +5,7 @@ import { ControlSkeleton } from '#/components/ControlSkeleton'
 import { SearchSelect } from '#/components/SearchSelect'
 import { Input } from '#/components/ui/input'
 import { Select, SelectTrigger, SelectValue } from '#/components/ui/select'
+import { CODE_FIELD } from '#/lib/codeField'
 import { get } from '#/lib/api'
 import { useDebounced } from '#/lib/useDebounced'
 
@@ -62,6 +63,7 @@ export function BranchSelect({ value, onChange, repoId, repoPath, id, optional, 
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={`font-mono ${className}`}
+        {...CODE_FIELD}
         placeholder="main" // i18n-ignore: a branch name
       />
     )

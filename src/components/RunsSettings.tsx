@@ -28,6 +28,7 @@ import { Label } from '#/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
+import { CODE_FIELD } from '#/lib/codeField'
 import { del, errorMessage, get, patch, post, put, type Repo, type RunConfig } from '#/lib/api'
 import { useInlineForm } from '#/lib/inlineForm'
 import { hasGitSide } from '#/lib/kinds'
@@ -275,7 +276,8 @@ function RunForm({
         value={value}
         onChange={(e) => set(e.target.value)}
         placeholder={placeholder}
-        className="font-mono text-xs"
+        className="font-mono md:text-xs"
+        {...CODE_FIELD}
       />
     </div>
   )
@@ -354,14 +356,16 @@ function RunForm({
               onChange={(ev) => setEnv(env.map((x, j) => (j === i ? { ...x, key: ev.target.value } : x)))}
               // i18n-ignore: an environment variable name
               placeholder="NAME"
-              className="w-40 font-mono text-xs"
+              className="w-40 font-mono md:text-xs"
+              {...CODE_FIELD}
             />
             <Input
               aria-label={t('runsSettings.varValue', { n: i + 1 })}
               value={e.value}
               onChange={(ev) => setEnv(env.map((x, j) => (j === i ? { ...x, value: ev.target.value } : x)))}
               placeholder={t('runsSettings.valuePlaceholder')}
-              className="flex-1 font-mono text-xs"
+              className="flex-1 font-mono md:text-xs"
+              {...CODE_FIELD}
             />
             <Tip content={t('runsSettings.removeVar', { n: i + 1 })}>
               <Button

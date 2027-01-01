@@ -1,6 +1,7 @@
 import { type ComponentProps, useLayoutEffect, useRef } from 'react'
 
 import { Input } from '#/components/ui/input'
+import { CODE_FIELD } from '#/lib/codeField'
 import { cn } from '#/lib/utils'
 
 /**
@@ -30,6 +31,7 @@ export function PathInput({
         requestAnimationFrame(showEnd)
       }}
       className={cn('min-w-0 font-mono not-placeholder-shown:text-clip', className)}
+      {...CODE_FIELD}
       {...props}
     />
   )

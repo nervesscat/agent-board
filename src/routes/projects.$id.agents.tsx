@@ -37,6 +37,7 @@ import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { RichEditor } from '#/components/RichEditor'
 import { ProjectsPage } from '#/components/ProjectsPage'
+import { CODE_FIELD } from '#/lib/codeField'
 import { AGENT_NAME, agentNameOf } from '#/lib/agents'
 import { isCombined } from '#/lib/combined'
 import {
@@ -563,6 +564,7 @@ function AgentForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t('projectAgents.namePlaceholder')}
+            {...CODE_FIELD}
             required
             autoFocus
             maxLength={40}
