@@ -46,6 +46,9 @@ export function AgentIdentities() {
     mutationFn: ({ id, role }: { id: number; role: AgentTokenRow['role'] }) =>
       patch<AgentTokenRow>(`/api/agent-tokens/${id}`, { role }),
     onSuccess: (tok) => {
+      qc.setQueryData<AgentTokenRow[]>(['agent-tokens'], (rows) =>
+        rows?.map((r) => (r.id === tok.id ? { ...r, role: tok.role } : r)),
+      )
       toast.success(
         tok.role === 'orchestrator'
           ? t('tokens.identities.nowOrchestrator', { name: tok.name })
@@ -74,7 +77,10 @@ export function AgentIdentities() {
         <ul className="divide-y rounded-lg border text-sm">
           {tokens.data.map((tk) => {
             const subs = subsOf(tk.name)
-            const orchestrator = tk.role === 'orchestrator'
+            // The switch shows what was picked while the board is told, and goes back if it refuses.
+            const role =
+              setRole.isPending && setRole.variables.id === tk.id ? setRole.variables.role : tk.role
+            const orchestrator = role === 'orchestrator'
             return (
               <li
                 key={tk.id}

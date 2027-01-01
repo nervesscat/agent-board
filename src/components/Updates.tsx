@@ -198,6 +198,8 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
     onSuccess: onState,
     onError,
   })
+  // The switches show what was picked while the board is told, and go back if it refuses.
+  const chosen = { ...state.settings, ...(settings.isPending ? settings.variables : {}) }
   const busy = UPDATE_IN_PROGRESS.includes(state.status)
   // Not from a run from source: nothing to check against (the app is not packaged).
   const unsupported = state.status === 'unsupported'
@@ -311,7 +313,7 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
           <div className="flex items-center gap-2">
             <Switch
               id="updates-auto-check"
-              checked={state.settings.autoCheck}
+              checked={chosen.autoCheck}
               onCheckedChange={(autoCheck) => settings.mutate({ autoCheck })}
               disabled={settings.isPending}
             />
@@ -320,7 +322,7 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
           <div className="flex items-center gap-2">
             <Switch
               id="updates-prereleases"
-              checked={state.settings.prereleases}
+              checked={chosen.prereleases}
               onCheckedChange={(prereleases) => settings.mutate({ prereleases })}
               disabled={settings.isPending}
             />

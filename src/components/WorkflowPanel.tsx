@@ -15,6 +15,7 @@ import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
 import type { Complexity } from '#/lib/constants'
 import { useProjectAgents } from '#/lib/project'
+import { useSent } from '#/lib/useSent'
 import {
   WORKFLOW_EFFORTS,
   type ResolvedReview,
@@ -29,10 +30,10 @@ import { cn } from '#/lib/utils'
 
 /** What the human can change in the panel: each call saves at once (the page owns the saving). */
 export interface WorkflowEdits {
-  setEnabled: (id: WorkflowStepId, enabled: boolean) => void
-  setEffort: (id: WorkflowStepId, effort: WorkflowEffort) => void
+  setEnabled: (id: WorkflowStepId, enabled: boolean) => Promise<unknown>
+  setEffort: (id: WorkflowStepId, effort: WorkflowEffort) => Promise<unknown>
   /** The Team agent a node runs, by name; null puts back the default (the built-in agent of its role). */
-  setAgent: (nodeId: string, agent: string | null) => void
+  setAgent: (nodeId: string, agent: string | null) => Promise<unknown>
   /** Answers with the reason the count was not saved, or null once it was; the field goes back to the saved count. */
   setRounds: (level: Complexity, rounds: number) => Promise<string | null>
   /** Answers with the reason the move was not saved, or null once it was. */
@@ -166,7 +167,12 @@ function PanelBody({
       </div>
 
       {view.team ? (
-        <TeamPicker view={view} team={team} onPick={(name) => edits.setAgent(node.id, name)} />
+        <TeamPicker
+          key={`team ${node.id}`}
+          view={view}
+          team={team}
+          onPick={(name) => edits.setAgent(node.id, name)}
+        />
       ) : step?.agent === 'runner' ? (
         <p data-review-agents className="text-sm text-muted-foreground">
           {t('workflowPanel.runnerAgents')}
@@ -239,7 +245,7 @@ function TeamPicker({
   view: NodeView
   team: readonly string[]
   /** The Team agent's name, or null for the default. */
-  onPick: (name: string | null) => void
+  onPick: (name: string | null) => Promise<unknown>
 }) {
   const { t } = useTranslation()
   const ref = view.team!
@@ -255,7 +261,9 @@ function TeamPicker({
   }
   // A Team agent that holds the node's role under another name runs the node with no pick: the picker names it.
   const holder = ref.picked === null && ref.holder === true
-  const value = ref.picked ?? (holder ? ref.name : DEFAULT_PICK)
+  const [value, setValue] = useSent<string>(ref.picked ?? (holder ? ref.name : DEFAULT_PICK), (v) =>
+    onPick(v === DEFAULT_PICK ? null : v),
+  )
   const items: Record<string, string> = {
     [DEFAULT_PICK]: t('workflowPanel.team.default'),
   }
@@ -274,11 +282,7 @@ function TeamPicker({
           />
         )}
       </div>
-      <Select
-        value={value}
-        items={items}
-        onValueChange={(v) => v && v !== value && onPick(v === DEFAULT_PICK ? null : v)}
-      >
+      <Select value={value} items={items} onValueChange={(v) => v && v !== value && setValue(v)}>
         <SelectTrigger aria-label={t('workflowPanel.team.title')} className="w-full">
           <SelectValue>{(v: string) => named(v, items[v] ?? v)}</SelectValue>
         </SelectTrigger>
@@ -348,9 +352,18 @@ function StepSettings({
   return (
     <div ref={body} className="flex flex-col gap-4">
       {effort !== null && (
-        <EffortSelect step={step} text={effort} onChange={(e) => edits.setEffort(step.id, e)} />
+        <EffortSelect
+          key={`effort ${step.id}`}
+          step={step}
+          text={effort}
+          onChange={(e) => edits.setEffort(step.id, e)}
+        />
       )}
-      <EnabledSwitch step={step} onChange={(enabled) => edits.setEnabled(step.id, enabled)} />
+      <EnabledSwitch
+        key={`on ${step.id}`}
+        step={step}
+        onChange={(enabled) => edits.setEnabled(step.id, enabled)}
+      />
       <div className="flex flex-wrap items-center gap-2">
         <MoveButton step={step} direction="up" onMove={move} />
         <MoveButton step={step} direction="down" onMove={move} />
@@ -423,8 +436,15 @@ function MoveButton({
  * Whether the step runs. A locked step is always on and its switch is inert (the reason is written beside it);
  * the intent check is locked only above low, so its switch says whether it also runs for a low ticket.
  */
-function EnabledSwitch({ step, onChange }: { step: ResolvedStep; onChange: (enabled: boolean) => void }) {
+function EnabledSwitch({
+  step,
+  onChange,
+}: {
+  step: ResolvedStep
+  onChange: (enabled: boolean) => Promise<unknown>
+}) {
   const { t } = useTranslation()
+  const [enabled, setEnabled] = useSent(step.enabled, onChange)
   const aboveLow = step.lock === 'above-low'
   const locked = step.lock === 'always'
   const label = aboveLow
@@ -436,10 +456,10 @@ function EnabledSwitch({ step, onChange }: { step: ResolvedStep; onChange: (enab
         <Tip content={lockReasonText(step) ?? undefined}>
           <span className={cn('inline-flex', locked && 'cursor-not-allowed')}>
             <Switch
-              checked={locked ? true : step.enabled}
+              checked={locked ? true : enabled}
               disabled={locked}
               aria-label={label}
-              onCheckedChange={onChange}
+              onCheckedChange={setEnabled}
             />
           </span>
         </Tip>
@@ -464,10 +484,11 @@ function EffortSelect({
 }: {
   step: ResolvedStep
   text: string
-  onChange: (effort: WorkflowEffort) => void
+  onChange: (effort: WorkflowEffort) => Promise<unknown>
 }) {
   const { t } = useTranslation()
-  const value = step.effort ?? 'auto'
+  const saved = step.effort ?? 'auto'
+  const [value, setValue] = useSent<WorkflowEffort>(saved, onChange)
   return (
     <section className="space-y-1.5">
       <div className="flex items-center gap-1.5">
@@ -476,8 +497,8 @@ function EffortSelect({
       </div>
       <Select
         value={value}
-        onValueChange={(v) => v && v !== value && onChange(v as WorkflowEffort)}
-        items={{ ...EFFORT_NAMES, [value]: text }}
+        onValueChange={(v) => v && v !== value && setValue(v as WorkflowEffort)}
+        items={{ ...EFFORT_NAMES, [saved]: text }}
       >
         <SelectTrigger aria-label={t('workflowPanel.effort')} className="w-full">
           <SelectValue />
