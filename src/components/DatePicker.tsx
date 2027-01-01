@@ -58,6 +58,8 @@ export function DatePicker(props: Picked | Optional) {
         aria-label={optional ? `${props.placeholder}${day ? `: ${day}` : ''}` : undefined}
       >
         <CalendarDays data-icon="inline-start" />
+        {/* Room for the day until it is written: the arrow before it stays where it can be pressed. */}
+        {selected && !day && <span aria-hidden className="w-22" />}
         {selected ? day : <span className="text-muted-foreground">{optional ? props.placeholder : ''}</span>}
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align={optional ? 'start' : 'end'}>
