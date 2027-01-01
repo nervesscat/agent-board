@@ -362,7 +362,8 @@ html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
  */
 @supports (animation-timeline: scroll()) {
   .scroll-rail,
-  .edge-fade {
+  .edge-fade,
+  .tiptap .tableWrapper {
     --edge-mask: linear-gradient(
       to right,
       transparent,
@@ -464,8 +465,7 @@ html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
   vertical-align: -0.1em;
 }
 
-/* The rich text editor (TipTap): the placeholder of an empty editor, and checklists drawn as
-   checkboxes beside their text rather than as bullets. */
+/* The rich text editor (TipTap): the placeholder of an empty editor. */
 .tiptap p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
@@ -473,6 +473,7 @@ html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
   pointer-events: none;
   color: var(--muted-foreground);
 }
+/* A checklist as it will read: the box where the post has it, the words on the line of the other lists. */
 .tiptap ul[data-type='taskList'] {
   list-style: none;
   padding-left: 0;
@@ -480,17 +481,51 @@ html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
 .tiptap ul[data-type='taskList'] li {
   display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
+  gap: calc(1.4em - 13px);
+  padding-left: 0.6em;
 }
 .tiptap ul[data-type='taskList'] li > label {
-  margin-top: 0.3em;
+  display: flex;
+  align-items: center;
+  height: 1lh;
   user-select: none;
+  accent-color: var(--primary);
 }
 .tiptap ul[data-type='taskList'] li > div {
   flex: 1;
 }
 .tiptap ul[data-type='taskList'] li > div > p {
   margin: 0;
+}
+/* A table as it will read: the editor puts a paragraph in each cell, and its heading cells in no head, where the
+   typography plugin does not find them. */
+.tiptap :is(th, td) > p {
+  margin: 0;
+}
+/* Wider than the editor, it scrolls in its own box, as in the post: the page is no wider for it. */
+.tiptap .tableWrapper {
+  margin-block: 1.714em;
+  overflow-x: auto;
+}
+.tiptap .tableWrapper > table {
+  margin-block: 0;
+}
+/* On a phone, where most tables scroll, a sentence keeps a readable width instead of one word a line. */
+@media (width < 48rem) {
+  .tiptap :is(th, td) > p {
+    width: max-content;
+    max-width: 14rem;
+  }
+}
+.tiptap th {
+  padding: 0 1em 0.667em;
+  vertical-align: bottom;
+}
+.tiptap th:first-child {
+  padding-left: 0;
+}
+.tiptap th:last-child {
+  padding-right: 0;
 }
 
 /*
