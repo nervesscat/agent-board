@@ -14,7 +14,7 @@ import { LoadFailed } from '#/components/LoadProblem'
 import { PAGE_TITLE } from '#/components/PageTitle'
 import { PrState } from '#/components/PrState'
 import { RefreshButton } from '#/components/RefreshButton'
-import { ReviewResultDialog, VERDICT_OUTDATED, verdictTone } from '#/components/ReviewResult'
+import { ReviewResultDialog, VerdictBadge } from '#/components/ReviewResult'
 import { LeftOut, RowProjectName, ScopeErrors } from '#/components/Scope'
 import { Badge, CountBadge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
@@ -499,13 +499,13 @@ function PrCard({
           )}
           {pr.latestReview && (
             <Tip content={pr.latestReview.fresh ? tr('prQueue.reviewFresh') : tr('prQueue.reviewStale')}>
-              <Link to="/projects/$id/prs" params={{ id: pageId }} search={{ result: pr.latestReview.id }}>
-                <Badge
-                  variant={pr.latestReview.fresh ? verdictTone(pr.latestReview.verdict) : 'outline'}
-                  className={pr.latestReview.fresh ? '' : VERDICT_OUTDATED}
-                >
-                  {pr.latestReview.verdict}
-                </Badge>
+              <Link
+                to="/projects/$id/prs"
+                params={{ id: pageId }}
+                search={{ result: pr.latestReview.id }}
+                className="min-w-0"
+              >
+                <VerdictBadge verdict={pr.latestReview.verdict} outdated={!pr.latestReview.fresh} />
               </Link>
             </Tip>
           )}
