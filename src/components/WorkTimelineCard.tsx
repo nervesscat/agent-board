@@ -266,7 +266,8 @@ export function sentence(e: TicketEvent, stageName: (key: string) => string, tr:
       // The event's note already says what was pushed; the verb is only the fallback.
       return e.note || tr('workTimeline.story.pushed')
     case 'pr':
-      return tr('workTimeline.story.openedPr', { note })
+      // The note is "PR #205", and the sentence says "PR" already.
+      return tr('workTimeline.story.openedPr', { note: note.replace(/PR (?=#\d)/, '') })
     case 'merge':
       return e.note || tr('workTimeline.story.merged')
     case 'preview':
