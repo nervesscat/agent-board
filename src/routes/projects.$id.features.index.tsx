@@ -460,7 +460,13 @@ function Features() {
         <div className="contents lg:ml-auto lg:flex lg:max-w-full lg:shrink-0 lg:flex-wrap lg:items-center lg:gap-1.5">
           <div className="order-last col-span-full flex flex-wrap items-center gap-2 lg:contents">
             {view !== 'archived' && (
-              <StateFilter value={chosen} counts={counts} onChange={filterStates} onOpen={setCounting} />
+              <StateFilter
+                value={chosen}
+                counts={counts}
+                brief={chosen.length > (tag ? 0 : 1)}
+                onChange={filterStates}
+                onOpen={setCounting}
+              />
             )}
             {view !== 'archived' && <TagFilter projectId={id} value={tag} onChange={filterTag} />}
             {/* The rows on screen, whatever narrows them; none while a search is still loading. */}
@@ -686,39 +692,48 @@ function RowsLoading() {
 function StateFilter({
   value,
   counts,
+  brief,
   onChange,
   onOpen,
 }: {
   value: WorkLineState[]
   counts: Record<WorkLineState, number>
+  /** With a tag picked too, or several states: on a computer their icons say them, so the header keeps its one line. */
+  brief: boolean
   onChange: (states: WorkLineState[]) => void
   onOpen: (open: boolean) => void
 }) {
   const { t } = useTranslation()
   const toggle = (s: WorkLineState, on: boolean) =>
     onChange(WORK_LINE_STATES.filter((x) => (x === s ? on : value.includes(x))))
-  // What it is narrowed to, as the Tags one beside it says: the first state, and how many more.
-  const chosen = value[0] && WORK_STATE_ICON[value[0]]
+  // What it is narrowed to, as the Tags one beside it says.
+  const names = value.map((s) => workStateName(s, t)).join(', ')
+  const icons = brief ? value.slice(0, 3) : value.slice(0, 1)
+  const more = (shown: number) => (value.length > shown ? `+${value.length - shown}` : '')
   return (
     <div className="flex items-center gap-1">
       <Popover onOpenChange={onOpen}>
-        <PopoverTrigger
-          // A picker as the Tags one beside it: a look that draws its fields and arrows its own way does it here too.
-          data-slot="combobox-trigger"
-          data-size="sm"
-          className={cn(comboboxTriggerClass, 'min-w-0', value.length === 0 && 'text-muted-foreground')}
-        >
-          {chosen ? (
-            <chosen.Icon aria-hidden className={chosen.tone} />
-          ) : (
-            <CircleDot className="text-muted-foreground" />
-          )}
-          {value[0] ? workStateName(value[0], t) : t('ticketList.allStates')}
-          {value.length > 1 && (
-            <span className="tabular-nums text-muted-foreground">+{value.length - 1}</span>
-          )}
-          <ChevronDown className="pointer-events-none size-4 text-muted-foreground" />
-        </PopoverTrigger>
+        <Tip content={brief ? names : ''}>
+          <PopoverTrigger
+            // A picker as the Tags one beside it: a look that draws its fields and arrows its own way does it here too.
+            data-slot="combobox-trigger"
+            data-size="sm"
+            aria-label={names || undefined}
+            className={cn(comboboxTriggerClass, 'min-w-0', value.length === 0 && 'text-muted-foreground')}
+          >
+            {value.length === 0 && <CircleDot className="text-muted-foreground" />}
+            {icons.map((s, i) => {
+              const { Icon, tone } = WORK_STATE_ICON[s]
+              return <Icon key={s} aria-hidden className={cn(tone, i > 0 && 'max-lg:hidden')} />
+            })}
+            <span className={brief ? 'lg:hidden' : undefined}>
+              {value[0] ? workStateName(value[0], t) : t('ticketList.allStates')}
+            </span>
+            <span className="tabular-nums text-muted-foreground empty:hidden lg:hidden">{more(1)}</span>
+            <span className="tabular-nums text-muted-foreground empty:hidden max-lg:hidden">{more(3)}</span>
+            <ChevronDown className="pointer-events-none size-4 text-muted-foreground" />
+          </PopoverTrigger>
+        </Tip>
         <PopoverContent align="end" className="w-56 gap-0.5 p-1">
           {WORK_LINE_STATES.map((s) => {
             const { Icon, tone } = WORK_STATE_ICON[s]

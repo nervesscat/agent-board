@@ -509,7 +509,7 @@ test('reload keeps the tag, the state, the search and the List view together, an
   expect(after.get('view')).toBe('list')
   expect(after.toString()).toBe(before.toString())
   await expect(page.getByRole('searchbox', { name: 'Search tickets' })).toHaveValue('one')
-  await expect(stateTrigger(page)).toContainText('1')
+  await expect(stateTrigger(page)).toHaveAccessibleName('Waiting on you')
 
   // A new visit to the plain address (a new tab): the tag and the state come back; the search is transient.
   const fresh = await context.newPage()
