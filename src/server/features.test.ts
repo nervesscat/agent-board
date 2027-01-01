@@ -320,6 +320,35 @@ describe('activity lines of a post', () => {
     expect(plainText(line)).toBe(`decided "Y*e*s" on #${t.id} decision label`)
   })
 
+  it('writes one line for a question, one for its answer, and a reply names its ticket', async () => {
+    const pid = db.insert(schema.projects).values({ name: 'one line' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/one-line' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'One line', repoId }, 'me')
+    const q = features.askDecision(
+      t.id,
+      { body: 'which?', options: [{ label: 'Yes' }, { label: 'No' }] },
+      'claude',
+    )
+    features.decide(q.id, 0, 'After Monday', 'enrique')
+    const reply = features.addComment({ parentType: 'update', parentId: q.id, body: 'Thanks' }, 'claude')
+    features.editComment(reply.id, 'Thank you', 'claude')
+    await features.deleteComment(reply.id, 'claude')
+    const lines = db.select().from(schema.activity).where(eq(schema.activity.projectId, pid)).all()
+    expect(lines.slice(1).map((r) => [plainText(r.text), r.refType, r.refId])).toEqual(
+      [
+        `asked for a decision on #${t.id} One line: which?`,
+        `decided "Yes" on #${t.id} One line: After Monday`,
+        `replied on #${t.id} One line: Thanks`,
+        `edited a reply on #${t.id} One line`,
+        `deleted a reply by claude on #${t.id} One line: Thank you`,
+      ].map((text) => [text, 'ticket', t.id]),
+    )
+  })
+
   it('keeps a relayed decision label as written in its activity line', () => {
     const pid = db.insert(schema.projects).values({ name: 'decision line' }).returning().get().id
     const repoId = db
@@ -341,7 +370,7 @@ describe('activity lines of a post', () => {
       .all()
       .map((r) => r.text)
       .find((x) => x.startsWith('relayed the decision'))!
-    expect(plainText(line)).toBe(`relayed the decision "Y*e*s" on #${t.id} decision line`)
+    expect(plainText(line)).toBe(`relayed the decision "Y*e*s" on #${t.id} decision line: yes`)
   })
 
   it('keeps a decision label as written in the bold of the answers the post keeps', () => {
@@ -1307,7 +1336,7 @@ describe('the agent loop', () => {
         .where(eq(schema.activity.projectId, pid))
         .all()
         .map((r) => r.text),
-    ).toContain(`relayed the decision "SQLite" on #${t.id} relayed answer`)
+    ).toContain(`relayed the decision "SQLite" on #${t.id} relayed answer: SQLite, as the notes say`)
     // The second card is still open, so the ticket stays blocked.
     expect(features.getTicket(t.id).status).toBe('blocked')
 
