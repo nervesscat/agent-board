@@ -118,6 +118,26 @@ test('a decision lands on its post, marked for a moment; Back is the Overview ag
   await expectInView(post(page, decision), ticketHeader(page))
 })
 
+test('an entry opens wherever it is pressed, also under its title and at its end', async ({
+  page,
+  project,
+  api,
+  agent,
+}) => {
+  for (const end of [0.97, 0.5]) {
+    const ticket = await api.ticket({ title: 'Press me anywhere' })
+    const asked = await askDecision(agent, ticket.id, `Which way, at ${end}?`)
+    await overview(page, project)
+    const row = needsYou(page)
+      .getByRole('listitem')
+      .filter({ hasText: `at ${end}?` })
+    await expect(row).toBeVisible()
+    const { width, height } = await box(row)
+    await row.click({ position: { x: width * end, y: height - 3 } })
+    await expect(page).toHaveURL(new RegExp(`/features/${ticket.id}#post-${asked.id}$`))
+  }
+})
+
 test('a question on the ticket lands on the post that asks it, also opened fresh from the link', async ({
   page,
   project,
