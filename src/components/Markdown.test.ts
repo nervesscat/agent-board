@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ProjectAgent } from '#/lib/api'
+import { excerptMarkdown } from '#/lib/markdownExcerpt'
+import { plainText } from '#/lib/markdownPlain'
 
 const project = vi.hoisted(() => ({ agents: [] as unknown[] }))
 vi.mock('@tanstack/react-router', () => ({ useRouter: () => ({ history: { push: () => {} } }) }))
@@ -21,6 +23,43 @@ const text = (markup: string) =>
     .replace(/<[^>]+>/g, '')
     .replace(/\s+/g, ' ')
     .trim()
+
+describe('a fold (<details>) in a text', () => {
+  const list = '<details><summary>The <b>log</b></summary>\n\n- one\n- `two`\n\n</details>'
+
+  it('is drawn as a fold with its title and the blocks it holds, closed unless it says open', () => {
+    const out = html(`${list}\n\nAfter.`)
+    expect(out).toMatch(/<details class="[^"]*">\s*<summary[^>]*>.*The log.*<\/summary>\s*<ul>/s)
+    expect(out).toContain('<code>two</code>')
+    expect(out).not.toContain('&lt;')
+    expect(html(list.replace('<details>', '<details open>'))).toContain('<details open')
+  })
+
+  it('reads folds that touch each other or their words, and one in another', () => {
+    const two = html(
+      '<details>\n<summary>A</summary>\n**a**\n</details>\n<details><summary>B</summary>\n\nb\n\n</details>',
+    )
+    expect(two.match(/<details/g)).toHaveLength(2)
+    expect(two).toContain('<strong>a</strong>')
+    const nested = html(`<details><summary>Out</summary>\n\n${list}\n\n</details>`)
+    expect(nested).toMatch(/<details.*Out.*<details.*The log.*<\/details>.*<\/details>/s)
+  })
+
+  it('stays as written when it is not whole, or is code', () => {
+    expect(html('<details><summary>Log</summary>\n\nline')).toContain('&lt;details&gt;')
+    expect(html('<details>\n\nline\n\n</details>')).toContain('&lt;details&gt;')
+    expect(html('line\n\n</details>')).toContain('&lt;/details&gt;')
+    expect(html('`<details>`')).toContain('<code>&lt;details&gt;</code>')
+  })
+
+  it('reads the same in one line, with no tags in it', () => {
+    const inline = html(list, { inline: true })
+    expect(inline).not.toContain('<details')
+    expect(text(inline)).toBe('The log one two')
+    expect(plainText(list)).toBe('The log one two')
+    expect(excerptMarkdown(list)).toBe('The log')
+  })
+})
 
 describe('Markdown in a table cell', () => {
   it('draws a <br> as a line break, and shows any other tag, and a <br> outside a table, as written', () => {

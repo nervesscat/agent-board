@@ -3,7 +3,7 @@ import remarkParse from 'remark-parse'
 import remarkStringify from 'remark-stringify'
 import { unified } from 'unified'
 
-import { cellBreaks, plainText } from './markdownPlain'
+import { asShown, plainText } from './markdownPlain'
 
 const parser = unified().use(remarkParse).use(remarkGfm)
 
@@ -261,7 +261,7 @@ type InlineNode =
   | { type: 'delete'; children: InlineNode[] }
   | { type: 'link'; url: string; children: InlineNode[] }
 
-const BLOCK = new Set(['root', 'blockquote', 'list', 'listItem', 'table', 'tableRow'])
+const BLOCK = new Set(['root', 'blockquote', 'list', 'listItem', 'table', 'tableRow', 'fold'])
 const SKIP = new Set(['definition', 'thematicBreak', 'yaml'])
 
 const sameStyles = (a: Style[], b: Style[]) => a.length === b.length && a.every((x, i) => x === b[i])
@@ -662,7 +662,7 @@ function candidates(root: Node): Node[] {
       for (const child of node.children ?? []) out.push(child)
       return
     }
-    if (node.type === 'root' || node.type === 'blockquote' || node.type === 'listItem') {
+    if (['root', 'blockquote', 'listItem', 'fold'].includes(node.type)) {
       for (const child of node.children ?? []) walk(child)
       return
     }
@@ -750,7 +750,7 @@ const EXCERPT_MEMO_MAX_CHARS = 16_000
 const excerptMemo = new Map<string, string>()
 
 function excerptUncached(md: string, max: number): string {
-  const root = cellBreaks(parser.parse(md) as Node)
+  const root = asShown(parser.parse(md) as Node)
   const definitions = definitionsOf(root)
   let first: Piece[] = []
   for (const node of candidates(root)) {
@@ -770,7 +770,7 @@ function excerptUncached(md: string, max: number): string {
  */
 export function inlineExcerpt(md: string, max = 200): string {
   if (typeof md !== 'string' || !md) return ''
-  const root = cellBreaks(parser.parse(md) as Node)
+  const root = asShown(parser.parse(md) as Node)
   return serialize(cutPieces(piecesOf(root, definitionsOf(root)), max))
 }
 
@@ -800,7 +800,7 @@ export function inlineFlow(md: string): InlineFlow {
       .replace(/^ /, '')
     return { pieces: text ? [{ text, styles: [], link: null, code: false }] : [], text }
   }
-  const root = cellBreaks(parser.parse(md) as Node)
+  const root = asShown(parser.parse(md) as Node)
   const out = new Collector()
   out.definitions = definitionsOf(root)
   collect(root, { styles: [], link: null, code: false }, out)

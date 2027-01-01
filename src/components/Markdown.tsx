@@ -1,6 +1,6 @@
 import { useRouter } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
-import { type ComponentPropsWithoutRef, memo, useMemo } from 'react'
+import { type ComponentPropsWithoutRef, memo, type ReactNode, useMemo } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { useTranslation } from 'react-i18next'
 import remarkGfm from 'remark-gfm'
@@ -9,11 +9,13 @@ import { unified } from 'unified'
 
 import { AgentAvatar } from '#/components/AgentAvatar'
 import { CodeBlock } from '#/components/CodeBlock'
+import { FoldSummary } from '#/components/FoldSummary'
 import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
-import { cellBreaks } from '#/lib/markdownPlain'
+import { asShown } from '#/lib/markdownPlain'
 import { dropDownload, pictureUrl } from '#/lib/pictures'
 import { type AgentFace, useProjectAgents } from '#/lib/project'
+import { useEntryChoice } from '#/lib/remembered'
 
 const MENTION = '#agent:'
 
@@ -72,10 +74,46 @@ function linkMentions(md: string, agents: AgentFace[]): string {
   })
 }
 
-/** HTML is shown as written, but for the line break of a table cell. */
-const remarkCellBreaks = () => (tree: Parameters<typeof cellBreaks>[0]) => void cellBreaks(tree)
+/** HTML is shown as written, but for the line break of a table cell and a fold (`<details>`). */
+const remarkAsShown = () => (tree: Parameters<typeof asShown>[0]) => void asShown(tree)
 
-const remarkPlugins = [remarkGfm, remarkCellBreaks]
+const remarkPlugins = [remarkGfm, remarkAsShown]
+
+type Handlers = NonNullable<
+  NonNullable<ComponentPropsWithoutRef<typeof ReactMarkdown>['remarkRehypeOptions']>['handlers']
+>
+type Handler = NonNullable<Handlers['text']>
+
+/** A fold and its title as the elements `componentsFor` draws: no other elements of these names come from a text. */
+const fold: Handler = (state, node: { open?: boolean; place: number }) => ({
+  type: 'element',
+  tagName: 'details',
+  properties: { open: node.open, id: `${node.place}` },
+  children: state.wrap(state.all(node as never), true),
+})
+const foldTitle: Handler = (state, node) => ({
+  type: 'element',
+  tagName: 'summary',
+  properties: {},
+  children: state.all(node),
+})
+const handlers = { fold, foldTitle } as Handlers
+
+const OPEN_CLOSED = ['closed', 'open'] as const
+
+/** A fold of a text, left open when the reader comes back to the page. */
+function Fold({ name, open, children }: { name: string; open?: boolean; children: ReactNode }) {
+  const [shown, show] = useEntryChoice(`md.${name}`, open ? 'open' : 'closed', OPEN_CLOSED)
+  return (
+    <details
+      open={shown === 'open'}
+      onToggle={(e) => show(e.currentTarget.open ? 'open' : 'closed')}
+      className="my-3"
+    >
+      {children}
+    </details>
+  )
+}
 
 type MarkdownProps = {
   children: string
@@ -146,6 +184,7 @@ function componentsFor(
   inline: boolean,
   links: 'anchors' | 'text',
   agents: AgentFace[],
+  name: string,
 ): Components {
   const anchor: Components['a'] = ({ node: _n, children: label, ...props }) => {
     const agent =
@@ -236,6 +275,16 @@ function componentsFor(
       img: image,
       table: table('div'),
       pre: ({ node: _n, ...props }) => <CodeBlock {...props} />,
+      details: ({ id, open, children: held }) => (
+        <Fold name={`${name}-${id}`} open={open}>
+          {held}
+        </Fold>
+      ),
+      summary: ({ children: label }) => (
+        <FoldSummary className="font-medium text-foreground">
+          <span className="min-w-0">{label}</span>
+        </FoldSummary>
+      ),
     }
   return {
     a: anchor,
@@ -251,6 +300,8 @@ function componentsFor(
     ol: List,
     li: ListItem,
     blockquote: Blockquote,
+    details: ({ children: held }) => <span>{held}</span>,
+    summary: ({ children: label }) => <span className="font-semibold">{label}</span>,
     code: ({ node: _n, ...props }) => (
       <code {...props} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em] break-words" />
     ),
@@ -291,7 +342,10 @@ function MarkdownContent({
   )
   // The same components as long as what they read is: new ones would make React take every link and picture
   // down and put it up again.
-  const components = useMemo(() => componentsFor(t, inline, links, agents), [t, inline, links, agents])
+  const components = useMemo(
+    () => componentsFor(t, inline, links, agents, footnotes),
+    [t, inline, links, agents, footnotes],
+  )
   const text = useMemo(() => linkMentions(children, agents), [children, agents])
 
   const Wrapper = inline ? 'span' : 'div'
@@ -306,7 +360,7 @@ function MarkdownContent({
     >
       <ReactMarkdown
         remarkPlugins={remarkPlugins}
-        remarkRehypeOptions={{ clobberPrefix: `md${footnotes}-` }}
+        remarkRehypeOptions={{ clobberPrefix: `md${footnotes}-`, handlers }}
         components={components}
       >
         {text}

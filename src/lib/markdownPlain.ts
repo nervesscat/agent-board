@@ -6,7 +6,7 @@ import { unified } from 'unified'
  * Nodes whose children are separate blocks or rows: a space goes between them. A paragraph, a heading or a cell
  * holds inline children, which join with no space (`x**d**y` reads `xdy`).
  */
-const SPACED = new Set(['root', 'blockquote', 'list', 'listItem', 'table', 'tableRow'])
+const SPACED = new Set(['root', 'blockquote', 'list', 'listItem', 'table', 'tableRow', 'fold'])
 
 const parser = unified().use(remarkParse).use(remarkGfm)
 
@@ -14,6 +14,9 @@ interface Node {
   type: string
   value?: string
   alt?: string | null
+  open?: boolean
+  /** The how-manieth fold of its text it is. */
+  place?: number
   children?: Node[]
 }
 
@@ -21,12 +24,68 @@ interface Node {
  * A parsed text with each `<br>` in a table cell made the line break it stands for. A cell is one line of markdown, so
  * that tag is how the editor and agents write a second line in one. Any other HTML stays the words it is.
  */
-export function cellBreaks<T extends Node>(tree: T, inCell = tree.type === 'tableCell'): T {
+function cellBreaks<T extends Node>(tree: T, inCell = tree.type === 'tableCell'): T {
   if (inCell && tree.type === 'html' && /^<br\s*\/?>$/i.test(tree.value ?? '')) {
     tree.type = 'break'
     delete tree.value
   }
   for (const child of tree.children ?? []) cellBreaks(child, inCell || child.type === 'tableCell')
+  return tree
+}
+
+const FOLD_TAG = /<\/?(?:details|summary)\b/i
+const FOLD_TAGS =
+  /(<details(?:\s+open(?:=(?:"[^"]*"|'[^']*'|\w+))?)?\s*>|<\/details\s*>|<summary\s*>[\s\S]*?<\/summary\s*>)/i
+
+/**
+ * A parsed text with each `<details><summary>…</summary> … </details>`, the fold agents know from GitHub, made a `fold`
+ * of a `foldTitle` and the blocks it holds. One that is not whole (no title, never closed) stays the words it is.
+ */
+function folds(tree: Node, count = { folds: 0 }): void {
+  const children = tree.children
+  if (!children) return
+  for (const child of children) folds(child, count)
+  if (!children.some((c) => c.type === 'html' && FOLD_TAG.test(c.value ?? ''))) return
+  const root: Node[] = []
+  const inside: Node[][] = [root]
+  const closeIfTitled = () => inside.length > 1 && inside.pop()![0]?.type === 'foldTitle'
+  for (const child of children) {
+    // A tag and what touches it are one piece of HTML: its parts are taken apart, and the words between read as markdown.
+    const parts =
+      child.type === 'html' && FOLD_TAG.test(child.value ?? '') ? child.value!.split(FOLD_TAGS) : [child]
+    for (const part of parts) {
+      const here = inside.at(-1)!
+      if (typeof part !== 'string') here.push(part)
+      else if (/^<details/i.test(part)) {
+        const fold: Node = { type: 'fold', open: /\sopen/i.test(part), place: count.folds++, children: [] }
+        here.push(fold)
+        inside.push(fold.children!)
+      } else if (/^<\/details/i.test(part)) {
+        if (!closeIfTitled()) return
+      } else if (/^<summary/i.test(part)) {
+        if (inside.length === 1 || here.length) return
+        // The words of the title: bold or a heading in it is how GitHub's are made to stand out, which a title here does.
+        const words = part.replace(/<[^>]+>/g, '').trim()
+        if (!words) return
+        const [line] = (parser.parse(words) as Node).children ?? []
+        here.push({
+          type: 'foldTitle',
+          children: line?.type === 'paragraph' ? line.children : [{ type: 'text', value: words }],
+        })
+      } else if (part.trim()) {
+        const inner = parser.parse(part.trim()) as Node
+        if (FOLD_TAG.test(part)) return
+        here.push(...(inner.children ?? []))
+      }
+    }
+  }
+  if (inside.length === 1) tree.children = root
+}
+
+/** A parsed text as it is shown: the line breaks of its table cells and its folds (`cellBreaks`, `folds`). */
+export function asShown<T extends Node>(tree: T): T {
+  cellBreaks(tree)
+  folds(tree)
   return tree
 }
 
@@ -60,7 +119,7 @@ function textOf(node: Node): string {
  */
 export function plainText(md: string): string {
   if (typeof md !== 'string' || !md) return ''
-  const tree = cellBreaks(parser.parse(md) as Node)
+  const tree = asShown(parser.parse(md) as Node)
   return textOf(tree).replace(/\s+/g, ' ').trim()
 }
 
