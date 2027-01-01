@@ -283,7 +283,7 @@ export function TicketBoard({
                             }}
                             onDragEnd={endDrag}
                             // As tall as what it shows, up to a cap: a bare ticket stays small, a busy one stops growing.
-                            className={`flex max-h-40 cursor-grab flex-col overflow-hidden rounded-md border bg-card p-2.5 text-sm motion-state transition-colors hover:border-foreground/30 active:cursor-grabbing max-md:max-h-none ${
+                            className={`flex max-h-40 flex-col pointer-fine:cursor-grab overflow-hidden rounded-md border bg-card p-2.5 text-sm motion-state transition-colors hover:border-foreground/30 pointer-fine:active:cursor-grabbing max-md:max-h-none ${
                               dragging === t.id ? 'scale-(--motion-scale-from) opacity-40' : ''
                             }`}
                           >

@@ -196,8 +196,14 @@
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+  .motion-press {
+    -webkit-tap-highlight-color: transparent;
+  }
   html {
     @apply font-sans;
+    /* A touch screen has no hover: what is tapped (a row, a card, a tab, a fold) is marked by the browser for a
+       moment, as on any page, which Tailwind's reset takes away. A button shows a press of its own. */
+    -webkit-tap-highlight-color: color-mix(in oklch, var(--foreground) 14%, transparent);
     color-scheme: light;
     /* The root canvas, not just the body: the phone's status-bar and overscroll areas take their colour
        from here when the page paints them (viewport-fit=cover). Transparent fell back to white. */
