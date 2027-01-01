@@ -7,7 +7,8 @@
     "delete": "Видалити",
     "resetToDefault": "Скинути до типового",
     "resetFilters": "Скинути фільтри",
-    "fillFirst": "Спочатку заповніть: {{fields}}"
+    "fillFirst": "Спочатку заповніть: {{fields}}",
+    "tooLong": "Задовго: не більше {{max}} символів, а тут {{length}}."
   },
   "loading": {
     "ticket": "Завантаження: тікет…",
@@ -71,24 +72,7 @@
     "justNow": "щойно",
     "minutesAgo": "{{count}} хв тому",
     "hoursAgo": "{{count}} год тому",
-    "daysAgo": "{{count}} дн тому",
-    "minutesAgoLong_one": "{{count}} хвилину тому",
-    "minutesAgoLong_other": "{{count}} хвилини тому",
-    "hoursAgoLong_one": "{{count}} годину тому",
-    "hoursAgoLong_other": "{{count}} години тому",
-    "yesterday": "вчора",
-    "daysAgoLong_one": "{{count}} день тому",
-    "daysAgoLong_other": "{{count}} дня тому",
-    "weeksAgoLong_one": "{{count}} тиждень тому",
-    "weeksAgoLong_other": "{{count}} тижня тому",
-    "minutesAgoLong_few": "{{count}} хвилини тому",
-    "minutesAgoLong_many": "{{count}} хвилин тому",
-    "hoursAgoLong_few": "{{count}} години тому",
-    "hoursAgoLong_many": "{{count}} годин тому",
-    "daysAgoLong_few": "{{count}} дні тому",
-    "daysAgoLong_many": "{{count}} днів тому",
-    "weeksAgoLong_few": "{{count}} тижні тому",
-    "weeksAgoLong_many": "{{count}} тижнів тому"
+    "daysAgo": "{{count}} дн тому"
   },
   "settings": {
     "title": "Налаштування",
@@ -2667,11 +2651,7 @@
       "searchPeople": "Пошук виконавців",
       "searchRepos": "Пошук репозиторіїв",
       "noOptions": "Немає збігів",
-      "removeFilter": "Прибрати фільтр: {{field}} {{value}}",
-      "showing_one": "Показано {{shown}} з {{total}} тікета",
-      "showing_few": "Показано {{shown}} з {{total}} тікетів",
-      "showing_many": "Показано {{shown}} з {{total}} тікетів",
-      "showing_other": "Показано {{shown}} з {{total}} тікетів"
+      "removeFilter": "Прибрати фільтр: {{field}} {{value}}"
     },
     "empty": {
       "all": "Жоден тікет не в роботі, не заблокований і не на рев’ю.",
@@ -2866,7 +2846,6 @@
     "allTasks": "усі завдання {{done}}/{{total}}",
     "filterStage": "Етап",
     "filterTags": "Теги",
-    "showing": "показано {{shown}} із {{total}}",
     "activity": "Активність",
     "feed": "Стрічка",
     "mainTip": "Для вас: ваші дописи з відповідями під ними, рішення й питання",
@@ -3283,8 +3262,6 @@
     "back": "Назад до звітів",
     "none": "Звітів запусків ще немає.",
     "noMatch": "Жоден звіт не відповідає цим фільтрам.",
-    "count_one": "{{shown}} із {{count}} звіту",
-    "count_other": "{{shown}} із {{count}} звіту",
     "filter": {
       "agent": "Агент",
       "round": "Раунд",
@@ -3320,8 +3297,6 @@
       "longest": "Найдовші",
       "difficulty": "Найвища складність"
     },
-    "count_few": "{{shown}} із {{count}} звітів",
-    "count_many": "{{shown}} із {{count}} звітів",
     "noneText": "Кожен агент, який працює над частиною тікета, наприкінці пише такий звіт."
   },
   "stageHistory": {

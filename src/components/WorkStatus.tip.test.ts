@@ -123,7 +123,7 @@ describe('WorkLine’s tooltip for each state', () => {
 
   it('carries the line alone where it has no why and no detail: Waiting on you and Your turn', () => {
     expect(
-      said(html({ stage: { key: 'blocked', kind: 'blocked', since: at('12:00') }, waitingOnHuman: true })),
+      said(html({ stage: { key: 'active', kind: 'active', since: at('12:00') }, waitingOnHuman: true })),
     ).toBe('Waiting on you')
     expect(said(html({ stage: { key: 'review', kind: 'review', since: at('12:00') } }))).toBe(
       'Your turn · waiting 30 min',

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
-import { Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react'
+import { Check, ChevronDown, FunnelX, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -9,6 +9,7 @@ import { Actor } from '#/components/Actor'
 import { ChipTabs } from '#/components/Chips'
 import { DatePicker } from '#/components/DatePicker'
 import { LoadFailed } from '#/components/LoadProblem'
+import { FilterCount } from '#/components/FilterCount'
 import { DelayedLoading } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { Empty, NothingFound } from '#/components/Empty'
@@ -310,7 +311,7 @@ function Roadmap() {
           listClassName="max-w-full max-sm:flex-wrap max-sm:group-data-horizontal/tabs:h-auto"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
         <FilterPanel
           buttonRef={filterButton}
           choice={choice}
@@ -327,45 +328,45 @@ function Roadmap() {
           onReset={reset}
         />
         <RoadmapSearch key={searchEpoch} q={q} onSearch={search} />
-      </div>
-      {filtering && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          {/* Counted from the tickets, so only once they have arrived: a failed request says so below, not 0 of 0. */}
-          {data && !error && (
-            <span role="status" className="mr-1 text-muted-foreground tabular-nums">
-              {tr('roadmap.filters.showing', { count: all.length, shown: shown.length, total: all.length })}
-            </span>
-          )}
-          {chips.map((c) => (
-            <span
-              key={c.field}
-              className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border bg-muted/50 py-0.5 pr-0.5 pl-2.5 text-xs max-sm:min-h-11 max-sm:pl-3"
-            >
-              <span className="min-w-0 break-words">
-                {c.name}: {c.value}
-              </span>
-              <Tip content={c.remove}>
-                <Button
-                  ref={(el: HTMLButtonElement | null) => {
-                    if (el) chipButtons.current.set(c.field, el)
-                    else chipButtons.current.delete(c.field)
-                  }}
-                  variant="ghost"
-                  size="icon-xs"
-                  className="shrink-0 max-sm:size-11"
-                  aria-label={c.remove}
-                  onClick={notRepeated(() => removeField(c.field))}
-                >
-                  <X />
-                </Button>
-              </Tip>
-            </span>
-          ))}
+        {/* Counted from the tickets, so only once they have arrived: a failed request says so below, not 0. */}
+        {filtering && data && !error && <FilterCount count={shown.length} />}
+        {/* With nothing found, the box in place of the tickets offers it. */}
+        {filtering && !(data && !error && kept.length === 0) && (
           <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={notRepeated(reset)}>
-            {tr('common.resetFilters')}
+            <FunnelX data-icon="inline-start" /> {tr('common.resetFilters')}
           </Button>
-        </div>
-      )}
+        )}
+        {/* A line of their own under the filters; on a phone they go on beside Reset. */}
+        {chips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-sm max-sm:contents sm:basis-full">
+            {chips.map((c) => (
+              <span
+                key={c.field}
+                className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border bg-muted/50 py-0.5 pr-0.5 pl-2.5 text-xs max-sm:min-h-11 max-sm:pl-3"
+              >
+                <span className="min-w-0 break-words">
+                  {c.name}: {c.value}
+                </span>
+                <Tip content={c.remove}>
+                  <Button
+                    ref={(el: HTMLButtonElement | null) => {
+                      if (el) chipButtons.current.set(c.field, el)
+                      else chipButtons.current.delete(c.field)
+                    }}
+                    variant="ghost"
+                    size="icon-xs"
+                    className="shrink-0 max-sm:size-11"
+                    aria-label={c.remove}
+                    onClick={notRepeated(() => removeField(c.field))}
+                  >
+                    <X />
+                  </Button>
+                </Tip>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
       <ScopeErrors head={head} />
       {/* A refetch that fails keeps the rows it had: the error is a line above them, and the rows stay. */}
       {error && data && (

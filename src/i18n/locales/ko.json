@@ -7,7 +7,8 @@
     "delete": "삭제",
     "resetToDefault": "기본값으로 되돌리기",
     "resetFilters": "필터 초기화",
-    "fillFirst": "먼저 입력해 주세요: {{fields}}"
+    "fillFirst": "먼저 입력해 주세요: {{fields}}",
+    "tooLong": "너무 길어요: 최대 {{max}}자인데 {{length}}자예요."
   },
   "loading": {
     "ticket": "티켓 불러오는 중…",
@@ -71,12 +72,7 @@
     "justNow": "방금",
     "minutesAgo": "{{count}}분 전",
     "hoursAgo": "{{count}}시간 전",
-    "daysAgo": "{{count}}일 전",
-    "minutesAgoLong_other": "{{count}}분 전",
-    "hoursAgoLong_other": "{{count}}시간 전",
-    "yesterday": "어제",
-    "daysAgoLong_other": "{{count}}일 전",
-    "weeksAgoLong_other": "{{count}}주 전"
+    "daysAgo": "{{count}}일 전"
   },
   "settings": {
     "title": "설정",
@@ -2466,8 +2462,7 @@
       "searchPeople": "담당자 검색",
       "searchRepos": "저장소 검색",
       "noOptions": "일치 항목 없음",
-      "removeFilter": "필터 제거: {{field}} {{value}}",
-      "showing_other": "{{total}}개 중 {{shown}}개 표시 중"
+      "removeFilter": "필터 제거: {{field}} {{value}}"
     },
     "empty": {
       "all": "진행 중이거나 차단되었거나 리뷰 중인 티켓이 없어요.",
@@ -2654,7 +2649,6 @@
     "allTasks": "전체 작업 {{done}}/{{total}}",
     "filterStage": "단계",
     "filterTags": "태그",
-    "showing": "{{total}}개 중 {{shown}}개 표시",
     "activity": "활동",
     "feed": "피드",
     "mainTip": "당신용: 당신의 게시물과 그 아래 답글, 결정, 질문",
@@ -3037,7 +3031,6 @@
     "back": "보고서로 돌아가기",
     "none": "아직 실행 보고서가 없어요.",
     "noMatch": "이 필터에 맞는 보고서가 없어요.",
-    "count_other": "보고서 {{count}}개 중 {{shown}}개",
     "filter": {
       "agent": "에이전트",
       "round": "라운드",

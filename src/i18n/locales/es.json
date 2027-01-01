@@ -7,7 +7,8 @@
     "delete": "Eliminar",
     "resetToDefault": "Restablecer",
     "resetFilters": "Restablecer filtros",
-    "fillFirst": "Rellena primero: {{fields}}"
+    "fillFirst": "Rellena primero: {{fields}}",
+    "tooLong": "Demasiado largo: como máximo {{max}} caracteres, y tiene {{length}}."
   },
   "loading": {
     "ticket": "Cargando ticket…",
@@ -71,16 +72,7 @@
     "justNow": "ahora mismo",
     "minutesAgo": "hace {{count}} min",
     "hoursAgo": "hace {{count}} h",
-    "daysAgo": "hace {{count}} d",
-    "minutesAgoLong_one": "hace {{count}} minuto",
-    "minutesAgoLong_other": "hace {{count}} minutos",
-    "hoursAgoLong_one": "hace {{count}} hora",
-    "hoursAgoLong_other": "hace {{count}} horas",
-    "yesterday": "ayer",
-    "daysAgoLong_one": "hace {{count}} día",
-    "daysAgoLong_other": "hace {{count}} días",
-    "weeksAgoLong_one": "hace {{count}} semana",
-    "weeksAgoLong_other": "hace {{count}} semanas"
+    "daysAgo": "hace {{count}} d"
   },
   "settings": {
     "title": "Ajustes",
@@ -2533,9 +2525,7 @@
       "searchPeople": "Buscar asignados",
       "searchRepos": "Buscar repositorios",
       "noOptions": "Sin coincidencias",
-      "removeFilter": "Quitar filtro: {{field}} {{value}}",
-      "showing_one": "Mostrando {{shown}} de {{total}} ticket",
-      "showing_other": "Mostrando {{shown}} de {{total}} tickets"
+      "removeFilter": "Quitar filtro: {{field}} {{value}}"
     },
     "empty": {
       "all": "Ningún ticket está en curso, bloqueado o en revisión.",
@@ -2726,7 +2716,6 @@
     "allTasks": "todas las tareas {{done}}/{{total}}",
     "filterStage": "Etapa",
     "filterTags": "Etiquetas",
-    "showing": "mostrando {{shown}} de {{total}}",
     "activity": "Actividad",
     "feed": "Actividad del ticket",
     "mainTip": "Para ti: tus publicaciones con sus respuestas, decisiones y preguntas",
@@ -3119,8 +3108,6 @@
     "back": "Volver a los informes",
     "none": "Aún no hay informes de ejecución.",
     "noMatch": "Ningún informe coincide con estos filtros.",
-    "count_one": "{{shown}} de {{count}} informe",
-    "count_other": "{{shown}} de {{count}} informes",
     "filter": {
       "agent": "Agente",
       "round": "Ronda",

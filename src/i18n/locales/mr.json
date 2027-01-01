@@ -7,7 +7,8 @@
     "delete": "हटवा",
     "resetToDefault": "डिफॉल्टवर आणा",
     "resetFilters": "फिल्टर रीसेट करा",
-    "fillFirst": "आधी भरा: {{fields}}"
+    "fillFirst": "आधी भरा: {{fields}}",
+    "tooLong": "खूप लांब: जास्तीत जास्त {{max}} अक्षरे, यात {{length}} आहेत."
   },
   "loading": {
     "ticket": "ticket लोड होत आहे…",
@@ -71,16 +72,7 @@
     "justNow": "आत्ताच",
     "minutesAgo": "{{count}} मि. पूर्वी",
     "hoursAgo": "{{count}} तास पूर्वी",
-    "daysAgo": "{{count}} दिवसापूर्वी",
-    "minutesAgoLong_one": "{{count}} मिनिटापूर्वी",
-    "minutesAgoLong_other": "{{count}} मिनिटांपूर्वी",
-    "hoursAgoLong_one": "{{count}} तासापूर्वी",
-    "hoursAgoLong_other": "{{count}} तासांपूर्वी",
-    "yesterday": "काल",
-    "daysAgoLong_one": "{{count}} दिवसापूर्वी",
-    "daysAgoLong_other": "{{count}} दिवसांपूर्वी",
-    "weeksAgoLong_one": "{{count}} आठवड्यापूर्वी",
-    "weeksAgoLong_other": "{{count}} आठवड्यांपूर्वी"
+    "daysAgo": "{{count}} दिवसापूर्वी"
   },
   "settings": {
     "title": "सेटिंग्ज",
@@ -2533,9 +2525,7 @@
       "searchPeople": "नियुक्त व्यक्ती शोधा",
       "searchRepos": "रिपॉझिटरी शोधा",
       "noOptions": "जुळणारे नाही",
-      "removeFilter": "फिल्टर काढा: {{field}} {{value}}",
-      "showing_one": "{{total}} पैकी {{shown}} ticket दाखवत आहे",
-      "showing_other": "{{total}} पैकी {{shown}} ticket दाखवत आहे"
+      "removeFilter": "फिल्टर काढा: {{field}} {{value}}"
     },
     "empty": {
       "all": "कोणताही ticket सुरू, अडकलेला किंवा रिव्ह्यूमध्ये नाही.",
@@ -2726,7 +2716,6 @@
     "allTasks": "सर्व टास्क {{done}}/{{total}}",
     "filterStage": "टप्पा",
     "filterTags": "टॅग",
-    "showing": "{{total}} पैकी {{shown}} दाखवत आहे",
     "activity": "अॅक्टिव्हिटी",
     "feed": "फीड",
     "mainTip": "तुमच्यासाठी: तुमच्या पोस्ट आणि त्याखालील उत्तरे, निर्णय आणि प्रश्न",
@@ -3119,8 +3108,6 @@
     "back": "अहवालांकडे परत",
     "none": "अजून रन अहवाल नाहीत.",
     "noMatch": "या फिल्टरशी जुळणारा अहवाल नाही.",
-    "count_one": "{{count}} अहवालापैकी {{shown}}",
-    "count_other": "{{count}} अहवालांपैकी {{shown}}",
     "filter": {
       "agent": "एजंट",
       "round": "फेरी",

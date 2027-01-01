@@ -45,7 +45,7 @@ const timeline = (more: Partial<WorkTimelineLike> = {}): WorkTimelineLike => ({
 
 /** One timeline per state of the table, each the smallest read that gives that state. */
 const FIXTURES: Record<(typeof WORK_LINE_STATES)[number], WorkTimelineLike> = {
-  waiting: timeline({ stage: { key: 'blocked', kind: 'blocked', since: at('12:00') }, waitingOnHuman: true }),
+  waiting: timeline({ stage: { key: 'active', kind: 'active', since: at('12:00') }, waitingOnHuman: true }),
   'your-turn': timeline({ stage: { key: 'review', kind: 'review', since: at('12:00') } }),
   lost: timeline({ liveness: liveness({ state: 'lost', since: at('11:44') }) }),
   'no-word': timeline({

@@ -375,7 +375,7 @@ test('the instructions of a project deleted since this browser kept them are not
   await page.waitForLoadState('networkidle')
   await ok(human.delete(`/api/projects/${gone.id}`))
   await page.goto(`/projects/${gone.id}/instructions`)
-  await expect(page.getByText('project not found')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'This project does not exist' })).toBeVisible()
   await expect(page.getByText('Rules of old.')).toHaveCount(0)
 })
 

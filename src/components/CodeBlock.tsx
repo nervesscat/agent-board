@@ -17,7 +17,12 @@ export function CodeBlock({ className, ...props }: ComponentPropsWithoutRef<'pre
   const { copied, copy } = useCopied()
   return (
     <div className="group/code relative">
-      <pre ref={block} {...props} className={cn('pointer-coarse:pr-12', className)} />
+      {/* On a touch screen a long line passes under the button, which shows that it goes on: no fade beside it. */}
+      <pre
+        ref={block}
+        {...props}
+        className={cn('edge-fade pointer-coarse:mask-none! pointer-coarse:pr-12', className)}
+      />
       <Tip content={copied ? t('connect.copied') : t('connect.copy')}>
         {/* In the block's own colours, whatever the look, and solid: the end of a long line passes under it. Not a
             Button, which each look draws in its page's colours. */}

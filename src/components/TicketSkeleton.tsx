@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import { Loading, LoadingBar, SkeletonCard, SkeletonText } from '#/components/Loading'
+import { Loading, LoadingBar, SkeletonCard } from '#/components/Loading'
 import { type Layout, type LayoutId, shownIn } from '#/lib/layout'
 
 /** Lines of text the real card of each section roughly has, so the page does not jump when it lands. */
@@ -45,11 +45,9 @@ export function TicketSkeleton({ layout, loading }: { layout: Layout; loading: b
         </div>
       )}
       {side.length > 0 && (
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-6 lg:space-y-4">
           {side.map((s) => (
-            <SkeletonCard key={s} className="p-3">
-              <SkeletonText lines={LINES[s] ?? 3} />
-            </SkeletonCard>
+            <SkeletonCard key={s} lines={LINES[s] ?? 3} />
           ))}
         </div>
       )}

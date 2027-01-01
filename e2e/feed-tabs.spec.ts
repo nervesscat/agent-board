@@ -111,8 +111,9 @@ test('the summary sits on top of Main with its history, and stands in with the l
   await expect(history).toHaveAttribute('aria-expanded', 'false')
   const cardBox = (await card.boundingBox())!
   const toggleBox = (await history.boundingBox())!
-  expect(toggleBox.y - cardBox.y).toBeLessThan(12)
-  expect(cardBox.x + cardBox.width - (toggleBox.x + toggleBox.width)).toBeLessThan(12)
+  // Within the card's own padding (16) from its corner.
+  expect(toggleBox.y - cardBox.y).toBeLessThan(16)
+  expect(cardBox.x + cardBox.width - (toggleBox.x + toggleBox.width)).toBeLessThan(16)
   await expectTooltip(history, 'History (2)')
   await history.focus()
   await expect(tooltip(page)).toHaveText('History (2)')

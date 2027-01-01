@@ -7,7 +7,8 @@
     "delete": "Hapus",
     "resetToDefault": "Kembalikan ke bawaan",
     "resetFilters": "Atur ulang filter",
-    "fillFirst": "Isi dulu: {{fields}}"
+    "fillFirst": "Isi dulu: {{fields}}",
+    "tooLong": "Terlalu panjang: paling banyak {{max}} karakter, ini {{length}}."
   },
   "loading": {
     "ticket": "Memuat tiket…",
@@ -71,12 +72,7 @@
     "justNow": "baru saja",
     "minutesAgo": "{{count}} mnt lalu",
     "hoursAgo": "{{count}} j lalu",
-    "daysAgo": "{{count}} h lalu",
-    "minutesAgoLong_other": "{{count}} menit lalu",
-    "hoursAgoLong_other": "{{count}} jam lalu",
-    "yesterday": "kemarin",
-    "daysAgoLong_other": "{{count}} hari lalu",
-    "weeksAgoLong_other": "{{count}} minggu lalu"
+    "daysAgo": "{{count}} h lalu"
   },
   "settings": {
     "title": "Pengaturan",
@@ -2466,8 +2462,7 @@
       "searchPeople": "Cari penerima tugas",
       "searchRepos": "Cari repositori",
       "noOptions": "Tidak ada yang cocok",
-      "removeFilter": "Hapus filter: {{field}} {{value}}",
-      "showing_other": "Menampilkan {{shown}} dari {{total}} tiket"
+      "removeFilter": "Hapus filter: {{field}} {{value}}"
     },
     "empty": {
       "all": "Tidak ada tiket yang dikerjakan, terblokir, atau dalam tinjauan.",
@@ -2654,7 +2649,6 @@
     "allTasks": "semua tugas {{done}}/{{total}}",
     "filterStage": "Tahap",
     "filterTags": "Tag",
-    "showing": "menampilkan {{shown}} dari {{total}}",
     "activity": "Aktivitas",
     "feed": "Umpan",
     "mainTip": "Untuk Anda: kiriman Anda beserta balasannya, keputusan, dan pertanyaan",
@@ -3037,7 +3031,6 @@
     "back": "Kembali ke laporan",
     "none": "Belum ada laporan eksekusi.",
     "noMatch": "Tidak ada laporan yang cocok dengan filter ini.",
-    "count_other": "{{shown}} dari {{count}} laporan",
     "filter": {
       "agent": "Agen",
       "round": "Putaran",

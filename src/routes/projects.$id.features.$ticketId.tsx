@@ -19,6 +19,7 @@ import {
   ExternalLink,
   Flag,
   FlagOff,
+  FunnelX,
   GitBranch,
   Hand,
   History,
@@ -70,6 +71,7 @@ import { Attachments } from '#/components/Attachments'
 import { CHART_ROOM, DecisionChart } from '#/components/DecisionChart'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Empty, NothingFound } from '#/components/Empty'
+import { FilterCount } from '#/components/FilterCount'
 import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
 import { NeedsField, NeedsStatus, toastRefusal } from '#/components/Needs'
@@ -139,7 +141,7 @@ import {
   type UpdateRow,
 } from '#/lib/api'
 import { useDraft } from '#/lib/draft'
-import { ago, agoLong, shortSha, stamp } from '#/lib/format'
+import { ago, shortSha, stamp } from '#/lib/format'
 import { FocusBack } from '#/lib/inlineForm'
 import { useChosenInSight } from '#/lib/inSight'
 import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
@@ -656,7 +658,7 @@ const TicketView = memo(function TicketView({
         <RunsCard t={t} git={git} onChange={invalidate} />
       ) : gitSide && runs.loading ? (
         <DelayedLoading label={tr('loading.runs')}>
-          <SkeletonCard className="p-3" lines={2} />
+          <SkeletonCard lines={2} />
         </DelayedLoading>
       ) : null,
     'ticket.resume': resume.shown ? <ResumeCard t={t} onChange={invalidate} /> : null,
@@ -739,16 +741,6 @@ const TicketView = memo(function TicketView({
               </span>
             </Tip>
           )}
-          {t.archivedAt && !t.parentId && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={archive.isPending}
-              onClick={() => archive.mutate('restore')}
-            >
-              <ArchiveRestore /> {tr('ticketBoard.restore')}
-            </Button>
-          )}
           <NeedsStatus t={t} />
           {asked[0] && (
             <Tip content={<Markdown inline>{asked[0].body}</Markdown>}>
@@ -817,6 +809,17 @@ const TicketView = memo(function TicketView({
                     <Archive /> {tr('ticketBoard.archive')}
                   </Button>
                 </Tip>
+              )}
+              {/* In the place of Archive, which it takes back. */}
+              {t.archivedAt && !t.parentId && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={archive.isPending}
+                  onClick={() => archive.mutate('restore')}
+                >
+                  <ArchiveRestore /> {tr('ticketBoard.restore')}
+                </Button>
               )}
               {/* A PR's ticket cannot be deleted: it is archived instead. */}
               {!t.prId && (
@@ -1193,7 +1196,7 @@ function SideColumn({ children }: { children: ReactNode }) {
         data-ticket-column="side"
         data-more-above={more.above}
         data-more-below={more.below}
-        className="min-w-0 space-y-4 lg:max-h-[calc(100dvh-var(--ticket-header,4rem)-1.5rem)] lg:overflow-y-auto lg:p-1 lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden"
+        className="min-w-0 space-y-6 lg:space-y-4 lg:max-h-[calc(100dvh-var(--ticket-header,4rem)-1.5rem)] lg:overflow-y-auto lg:p-1 lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden"
       >
         {children}
       </aside>
@@ -1832,7 +1835,7 @@ function Details({
   useEffect(() => setBranch(t.branch), [t.branch])
   useEffect(() => setBaseBranch(t.baseBranch), [t.baseBranch])
   return (
-    <section className="space-y-3 rounded-lg border p-3" aria-label={tr('ticketPage.details')}>
+    <section className="space-y-3 rounded-lg border p-4" aria-label={tr('ticketPage.details')}>
       <div className="space-y-1">
         <Label htmlFor="assignee" className="text-xs text-muted-foreground">
           {tr('ticketPage.assignee')}
@@ -2740,11 +2743,14 @@ function Lanes({
               />
             )}
             {filtering && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                {tr('ticketPage.showing', { shown: lanes.length, total: t.lanes.length })}
-                <Button variant="ghost" size="xs" onClick={() => onFilter(NO_FILTER)}>
-                  {tr('common.resetFilters')}
-                </Button>
+              <div className="flex items-center gap-2">
+                <FilterCount count={lanes.length} />
+                {/* With nothing found, the box in place of the lanes offers it. */}
+                {lanes.length > 0 && (
+                  <Button variant="ghost" size="sm" onClick={() => onFilter(NO_FILTER)}>
+                    <FunnelX data-icon="inline-start" /> {tr('common.resetFilters')}
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -3285,7 +3291,7 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
     <article
       id={s.fallback ? undefined : `post-${s.postId}`}
       aria-label={tr('ticketPage.summary')}
-      className="relative mb-4 scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border border-primary/30 bg-primary/5 p-3"
+      className="relative mb-4 scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border border-primary/30 bg-primary/5 p-4"
     >
       {/* pr-9 keeps the header's line clear of the history button, floating in the card's top-right. */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pr-9 text-xs text-muted-foreground">
@@ -3311,7 +3317,7 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="absolute top-2 right-2 text-muted-foreground"
+              className="absolute top-3 right-3 text-muted-foreground"
               aria-expanded={history}
               aria-label={tr('ticketPage.history', { count: s.versions - 1 })}
               onClick={() => {
@@ -3488,7 +3494,7 @@ function TimelineRow({
           suppressHydrationWarning
           className="pt-3 pb-3 text-xs whitespace-nowrap text-muted-foreground [writing-mode:vertical-rl]"
         >
-          {agoLong(at)}
+          {ago(at)}
         </time>
       </Tip>
       <div className="relative">
@@ -3985,7 +3991,7 @@ function BranchPanel({ t, git, gitFailed }: { t: TicketFull; git?: TicketGit; gi
           .map((r) => (
             <section
               key={r.repo.id}
-              className="space-y-1.5 rounded-lg border p-3"
+              className="space-y-1.5 rounded-lg border p-4"
               aria-label={tr('ticketPage.branchIn', { name: r.repo.name })}
             >
               <h2 className="flex items-center gap-1.5 text-sm font-medium">
@@ -4009,7 +4015,7 @@ function BranchPanel({ t, git, gitFailed }: { t: TicketFull; git?: TicketGit; gi
       </>
     )
   return (
-    <section className="space-y-1.5 rounded-lg border p-3" aria-label={tr('ticketPage.branch')}>
+    <section className="space-y-1.5 rounded-lg border p-4" aria-label={tr('ticketPage.branch')}>
       <h2 className="text-sm font-medium">{tr('ticketPage.branch')}</h2>
       {t.branch && (
         <BranchState
@@ -4058,7 +4064,7 @@ function WorkspacesPanel({
   const primary = t.repos.find((r) => r.primary)?.repoId
   const own = (repoId: number | null) => t.repos.find((r) => r.repoId === (repoId ?? primary))?.branch
   return (
-    <section className="rounded-lg border p-3" aria-label={tr('ticketPage.workspaces')}>
+    <section className="rounded-lg border p-4" aria-label={tr('ticketPage.workspaces')}>
       <div className="mb-1.5 flex items-center gap-0.5">
         <h2 className="text-sm font-medium">{tr('ticketPage.workspaces')}</h2>
         <InfoTip

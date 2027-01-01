@@ -7,7 +7,8 @@
     "delete": "मिटाएँ",
     "resetToDefault": "डिफ़ॉल्ट पर लौटाएँ",
     "resetFilters": "फ़िल्टर रीसेट करें",
-    "fillFirst": "पहले भरें: {{fields}}"
+    "fillFirst": "पहले भरें: {{fields}}",
+    "tooLong": "बहुत लंबा: अधिकतम {{max}} अक्षर, इसमें {{length}} हैं।"
   },
   "loading": {
     "ticket": "ticket लोड हो रहा है…",
@@ -71,16 +72,7 @@
     "justNow": "अभी-अभी",
     "minutesAgo": "{{count}} मिनट पहले",
     "hoursAgo": "{{count}} घंटे पहले",
-    "daysAgo": "{{count}} दिन पहले",
-    "minutesAgoLong_one": "{{count}} मिनट पहले",
-    "minutesAgoLong_other": "{{count}} मिनट पहले",
-    "hoursAgoLong_one": "{{count}} घंटा पहले",
-    "hoursAgoLong_other": "{{count}} घंटे पहले",
-    "yesterday": "कल",
-    "daysAgoLong_one": "{{count}} दिन पहले",
-    "daysAgoLong_other": "{{count}} दिन पहले",
-    "weeksAgoLong_one": "{{count}} सप्ताह पहले",
-    "weeksAgoLong_other": "{{count}} सप्ताह पहले"
+    "daysAgo": "{{count}} दिन पहले"
   },
   "settings": {
     "title": "सेटिंग्स",
@@ -2533,9 +2525,7 @@
       "searchPeople": "असाइनी खोजें",
       "searchRepos": "रिपॉज़िटरी खोजें",
       "noOptions": "कोई मिलान नहीं",
-      "removeFilter": "फ़िल्टर हटाएँ: {{field}} {{value}}",
-      "showing_one": "{{total}} में से {{shown}} ticket दिखाया जा रहा है",
-      "showing_other": "{{total}} में से {{shown}} ticket दिखाए जा रहे हैं"
+      "removeFilter": "फ़िल्टर हटाएँ: {{field}} {{value}}"
     },
     "empty": {
       "all": "कोई ticket जारी, अटका या रिव्यू में नहीं है।",
@@ -2726,7 +2716,6 @@
     "allTasks": "सभी टास्क {{done}}/{{total}}",
     "filterStage": "चरण",
     "filterTags": "टैग",
-    "showing": "{{total}} में से {{shown}} दिख रहे",
     "activity": "गतिविधि",
     "feed": "फ़ीड",
     "mainTip": "आपके लिए: आपके पोस्ट और उनके नीचे जवाब, फ़ैसले और सवाल",
@@ -3119,8 +3108,6 @@
     "back": "रिपोर्ट पर वापस",
     "none": "अभी कोई रन रिपोर्ट नहीं।",
     "noMatch": "इन फ़िल्टर से कोई रिपोर्ट नहीं मिलती।",
-    "count_one": "{{count}} रिपोर्ट में से {{shown}}",
-    "count_other": "{{count}} रिपोर्ट में से {{shown}}",
     "filter": {
       "agent": "एजेंट",
       "round": "राउंड",

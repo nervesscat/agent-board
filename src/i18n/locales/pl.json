@@ -7,7 +7,8 @@
     "delete": "Usuń",
     "resetToDefault": "Przywróć domyślne",
     "resetFilters": "Resetuj filtry",
-    "fillFirst": "Najpierw wypełnij: {{fields}}"
+    "fillFirst": "Najpierw wypełnij: {{fields}}",
+    "tooLong": "Za długie: najwyżej {{max}} znaków, a jest {{length}}."
   },
   "loading": {
     "ticket": "Wczytywanie: zgłoszenie…",
@@ -71,24 +72,7 @@
     "justNow": "przed chwilą",
     "minutesAgo": "{{count}} min temu",
     "hoursAgo": "{{count}} godz. temu",
-    "daysAgo": "{{count}} d. temu",
-    "minutesAgoLong_one": "{{count}} minutę temu",
-    "minutesAgoLong_other": "{{count}} minuty temu",
-    "hoursAgoLong_one": "{{count}} godzinę temu",
-    "hoursAgoLong_other": "{{count}} godziny temu",
-    "yesterday": "wczoraj",
-    "daysAgoLong_one": "{{count}} dzień temu",
-    "daysAgoLong_other": "{{count}} dnia temu",
-    "weeksAgoLong_one": "{{count}} tydzień temu",
-    "weeksAgoLong_other": "{{count}} tygodnia temu",
-    "minutesAgoLong_few": "{{count}} minuty temu",
-    "minutesAgoLong_many": "{{count}} minut temu",
-    "hoursAgoLong_few": "{{count}} godziny temu",
-    "hoursAgoLong_many": "{{count}} godzin temu",
-    "daysAgoLong_few": "{{count}} dni temu",
-    "daysAgoLong_many": "{{count}} dni temu",
-    "weeksAgoLong_few": "{{count}} tygodnie temu",
-    "weeksAgoLong_many": "{{count}} tygodni temu"
+    "daysAgo": "{{count}} d. temu"
   },
   "settings": {
     "title": "Ustawienia",
@@ -2667,11 +2651,7 @@
       "searchPeople": "Szukaj osób",
       "searchRepos": "Szukaj repozytoriów",
       "noOptions": "Brak dopasowań",
-      "removeFilter": "Usuń filtr: {{field}} {{value}}",
-      "showing_one": "Pokazano {{shown}} z {{total}} zgłoszenia",
-      "showing_few": "Pokazano {{shown}} z {{total}} zgłoszeń",
-      "showing_many": "Pokazano {{shown}} z {{total}} zgłoszeń",
-      "showing_other": "Pokazano {{shown}} z {{total}} zgłoszeń"
+      "removeFilter": "Usuń filtr: {{field}} {{value}}"
     },
     "empty": {
       "all": "Żadne zgłoszenie nie jest w toku, zablokowane ani w recenzji.",
@@ -2866,7 +2846,6 @@
     "allTasks": "wszystkie zadania {{done}}/{{total}}",
     "filterStage": "Etap",
     "filterTags": "Tagi",
-    "showing": "pokazano {{shown}} z {{total}}",
     "activity": "Aktywność",
     "feed": "Strumień",
     "mainTip": "Dla ciebie: twoje wpisy z odpowiedziami pod nimi, decyzje i pytania",
@@ -3283,8 +3262,6 @@
     "back": "Wróć do raportów",
     "none": "Brak raportów uruchomień.",
     "noMatch": "Żaden raport nie pasuje do tych filtrów.",
-    "count_one": "{{shown}} z {{count}} raportu",
-    "count_other": "{{shown}} z {{count}} raportu",
     "filter": {
       "agent": "Agent",
       "round": "Runda",
@@ -3320,8 +3297,6 @@
       "longest": "Najdłuższe",
       "difficulty": "Najwyższa trudność"
     },
-    "count_few": "{{shown}} z {{count}} raportów",
-    "count_many": "{{shown}} z {{count}} raportów",
     "noneText": "Każdy agent, który pracuje nad częścią zgłoszenia, pisze na koniec jeden."
   },
   "stageHistory": {

@@ -7,7 +7,8 @@
     "delete": "తొలగించు",
     "resetToDefault": "డిఫాల్ట్‌కు రీసెట్",
     "resetFilters": "ఫిల్టర్లను రీసెట్ చేయి",
-    "fillFirst": "ముందు పూరించండి: {{fields}}"
+    "fillFirst": "ముందు పూరించండి: {{fields}}",
+    "tooLong": "చాలా పొడవు: గరిష్టంగా {{max}} అక్షరాలు, ఇందులో {{length}} ఉన్నాయి."
   },
   "loading": {
     "ticket": "ticket లోడ్ అవుతోంది…",
@@ -71,16 +72,7 @@
     "justNow": "ఇప్పుడే",
     "minutesAgo": "{{count}} నిమి. క్రితం",
     "hoursAgo": "{{count}} గం. క్రితం",
-    "daysAgo": "{{count}} రో. క్రితం",
-    "minutesAgoLong_one": "{{count}} నిమిషం క్రితం",
-    "minutesAgoLong_other": "{{count}} నిమిషాల క్రితం",
-    "hoursAgoLong_one": "{{count}} గంట క్రితం",
-    "hoursAgoLong_other": "{{count}} గంటల క్రితం",
-    "yesterday": "నిన్న",
-    "daysAgoLong_one": "{{count}} రోజు క్రితం",
-    "daysAgoLong_other": "{{count}} రోజుల క్రితం",
-    "weeksAgoLong_one": "{{count}} వారం క్రితం",
-    "weeksAgoLong_other": "{{count}} వారాల క్రితం"
+    "daysAgo": "{{count}} రో. క్రితం"
   },
   "settings": {
     "title": "సెట్టింగ్‌లు",
@@ -2533,9 +2525,7 @@
       "searchPeople": "కేటాయించిన వారిని వెతుకు",
       "searchRepos": "రిపోజిటరీలను వెతుకు",
       "noOptions": "సరిపోలికలు లేవు",
-      "removeFilter": "ఫిల్టర్ తొలగించు: {{field}} {{value}}",
-      "showing_one": "{{total}}లో {{shown}} ticket చూపిస్తోంది",
-      "showing_other": "{{total}}లో {{shown}} tickets చూపిస్తోంది"
+      "removeFilter": "ఫిల్టర్ తొలగించు: {{field}} {{value}}"
     },
     "empty": {
       "all": "ఏ ticket జరుగుతూ, బ్లాక్‌లో లేదా రివ్యూలో లేదు.",
@@ -2726,7 +2716,6 @@
     "allTasks": "అన్ని టాస్క్‌లు {{done}}/{{total}}",
     "filterStage": "దశ",
     "filterTags": "ట్యాగ్‌లు",
-    "showing": "{{total}}లో {{shown}} చూపుతోంది",
     "activity": "కార్యకలాపం",
     "feed": "ఫీడ్",
     "mainTip": "మీ కోసం: మీ పోస్ట్‌లు వాటి కింద జవాబులతో, నిర్ణయాలు, ప్రశ్నలు",
@@ -3119,8 +3108,6 @@
     "back": "నివేదికలకు తిరిగి వెళ్లు",
     "none": "ఇంకా రన్ నివేదికలు లేవు.",
     "noMatch": "ఈ ఫిల్టర్‌లకు సరిపోయే నివేదిక లేదు.",
-    "count_one": "{{count}} నివేదికలో {{shown}}",
-    "count_other": "{{count}} నివేదికలలో {{shown}}",
     "filter": {
       "agent": "ఏజెంట్",
       "round": "రౌండ్",

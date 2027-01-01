@@ -7,7 +7,8 @@
     "delete": "Xóa",
     "resetToDefault": "Về mặc định",
     "resetFilters": "Đặt lại bộ lọc",
-    "fillFirst": "Điền trước: {{fields}}"
+    "fillFirst": "Điền trước: {{fields}}",
+    "tooLong": "Quá dài: tối đa {{max}} ký tự, văn bản này có {{length}}."
   },
   "loading": {
     "ticket": "Đang tải ticket…",
@@ -71,12 +72,7 @@
     "justNow": "vừa xong",
     "minutesAgo": "{{count}} phút trước",
     "hoursAgo": "{{count}} giờ trước",
-    "daysAgo": "{{count}} ngày trước",
-    "minutesAgoLong_other": "{{count}} phút trước",
-    "hoursAgoLong_other": "{{count}} giờ trước",
-    "yesterday": "hôm qua",
-    "daysAgoLong_other": "{{count}} ngày trước",
-    "weeksAgoLong_other": "{{count}} tuần trước"
+    "daysAgo": "{{count}} ngày trước"
   },
   "settings": {
     "title": "Cài đặt",
@@ -2466,8 +2462,7 @@
       "searchPeople": "Tìm người được giao",
       "searchRepos": "Tìm repo",
       "noOptions": "Không có kết quả",
-      "removeFilter": "Bỏ bộ lọc: {{field}} {{value}}",
-      "showing_other": "Đang hiện {{shown}} trên {{total}} ticket"
+      "removeFilter": "Bỏ bộ lọc: {{field}} {{value}}"
     },
     "empty": {
       "all": "Không có ticket nào đang làm, bị chặn hoặc đang review.",
@@ -2654,7 +2649,6 @@
     "allTasks": "mọi tác vụ {{done}}/{{total}}",
     "filterStage": "Cột",
     "filterTags": "Tag",
-    "showing": "hiện {{shown}} trên {{total}}",
     "activity": "Hoạt động",
     "feed": "Dòng tin",
     "mainTip": "Cho bạn: các bài đăng của bạn kèm phản hồi bên dưới, quyết định và câu hỏi",
@@ -3037,7 +3031,6 @@
     "back": "Quay lại báo cáo",
     "none": "Chưa có báo cáo lượt chạy.",
     "noMatch": "Không có báo cáo nào khớp các bộ lọc này.",
-    "count_other": "{{shown}} trên {{count}} báo cáo",
     "filter": {
       "agent": "Agent",
       "round": "Vòng",

@@ -393,6 +393,15 @@ const Quiet = ({ children }: { children: ReactNode }) => (
 )
 
 /** One line of a section: an icon, what it is (usually a link), and the details under it. */
+/** A row's link, over the whole of it: a tap beside the words opens it too. */
+const WHOLE_ROW = 'after:absolute after:inset-0'
+/** What else a row holds that is pressed, or has a tooltip, stands above that link. */
+const OVER_ROW = [
+  '[&_:is(button,[data-slot=tooltip-trigger])]:relative [&_:is(button,[data-slot=tooltip-trigger])]:z-1',
+  '[&_a:not([data-whole-row])]:relative [&_a:not([data-whole-row])]:z-1',
+]
+
+/** A row opens where its title leads, wherever it is pressed: a title that is a link is over the whole row. */
 function Row({
   icon,
   title,
@@ -405,18 +414,33 @@ function Row({
   side?: ReactNode
 }) {
   return (
-    <li className="flex min-w-0 items-start gap-2.5">
-      {icon && <span className="mt-0.5 shrink-0 text-muted-foreground [&>svg]:size-4">{icon}</span>}
+    <li className="relative flex min-w-0 items-start gap-2.5">
+      {icon && (
+        <span className={cn('mt-0.5 shrink-0 text-muted-foreground [&>svg]:size-4', OVER_ROW)}>{icon}</span>
+      )}
       <div className="min-w-0 flex-1">
         {/* A title may be one long word: an address, a path. */}
-        <div className="text-sm leading-snug wrap-anywhere">{title}</div>
+        <div
+          className={cn(
+            'text-sm leading-snug wrap-anywhere',
+            '[&>a]:after:absolute [&>a]:after:inset-0',
+            OVER_ROW[0],
+          )}
+        >
+          {title}
+        </div>
         {meta && (
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+          <div
+            className={cn(
+              'mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground',
+              OVER_ROW,
+            )}
+          >
             {meta}
           </div>
         )}
       </div>
-      {side && <div className="flex shrink-0 items-center gap-1.5">{side}</div>}
+      {side && <div className={cn('flex shrink-0 items-center gap-1.5', OVER_ROW)}>{side}</div>}
     </li>
   )
 }
@@ -429,19 +453,23 @@ function TicketLink({
   title,
   hash,
   onClick,
+  wholeRow = false,
 }: {
   p: ProjectSummary
   id: number
   title: string
   hash?: string
   onClick?: () => void
+  /** Under the title, yet what its row opens (WHOLE_ROW). */
+  wholeRow?: boolean
 }) {
   return (
     <Link
       to="/projects/$id/features/$ticketId"
       params={{ id: String(p.project.id), ticketId: String(id) }}
       hash={hash}
-      className="hover:underline"
+      data-whole-row={wholeRow || undefined}
+      className={cn('hover:underline', wholeRow && WHOLE_ROW)}
       onClick={onClick}
     >
       <span className="text-muted-foreground">#{id}</span> {title}
@@ -774,6 +802,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                       id={task.ticketId}
                       title={task.ticketTitle}
                       hash={`task-${task.taskId}`}
+                      wholeRow
                       onClick={() => dismiss(needKeys.blockedTask(task))}
                     />
                   </span>
@@ -794,7 +823,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     to="/projects/$id/instructions"
                     params={{ id: pid }}
                     hash="instructions-history"
-                    className="hover:underline"
+                    className={cn('hover:underline', WHOLE_ROW)}
                     onClick={() => dismiss(needKeys.instructionChange(c))}
                   >
                     {tr('overview.needsYou.instructionsChanged')}
@@ -851,7 +880,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   <Link
                     to="/projects/$id/workflow"
                     params={{ id: pid }}
-                    className="hover:underline"
+                    className={cn('hover:underline', WHOLE_ROW)}
                     onClick={() => dismiss(needKeys.workflowChange(c))}
                   >
                     {tr(

@@ -7,7 +7,8 @@
     "delete": "Supprimer",
     "resetToDefault": "Rétablir par défaut",
     "resetFilters": "Réinitialiser les filtres",
-    "fillFirst": "À remplir d'abord : {{fields}}"
+    "fillFirst": "À remplir d'abord : {{fields}}",
+    "tooLong": "Trop long : {{max}} caractères au maximum, le texte en a {{length}}."
   },
   "loading": {
     "ticket": "Chargement du ticket…",
@@ -71,16 +72,7 @@
     "justNow": "à l’instant",
     "minutesAgo": "il y a {{count}} min",
     "hoursAgo": "il y a {{count}} h",
-    "daysAgo": "il y a {{count}} j",
-    "minutesAgoLong_one": "il y a {{count}} minute",
-    "minutesAgoLong_other": "il y a {{count}} minutes",
-    "hoursAgoLong_one": "il y a {{count}} heure",
-    "hoursAgoLong_other": "il y a {{count}} heures",
-    "yesterday": "hier",
-    "daysAgoLong_one": "il y a {{count}} jour",
-    "daysAgoLong_other": "il y a {{count}} jours",
-    "weeksAgoLong_one": "il y a {{count}} semaine",
-    "weeksAgoLong_other": "il y a {{count}} semaines"
+    "daysAgo": "il y a {{count}} j"
   },
   "settings": {
     "title": "Paramètres",
@@ -2533,9 +2525,7 @@
       "searchPeople": "Rechercher des assignés",
       "searchRepos": "Rechercher des dépôts",
       "noOptions": "Aucun résultat",
-      "removeFilter": "Retirer le filtre : {{field}} {{value}}",
-      "showing_one": "{{shown}} ticket sur {{total}} affiché",
-      "showing_other": "{{shown}} tickets sur {{total}} affichés"
+      "removeFilter": "Retirer le filtre : {{field}} {{value}}"
     },
     "empty": {
       "all": "Aucun ticket n’est en cours, bloqué ou en revue.",
@@ -2727,7 +2717,6 @@
     "allTasks": "toutes les tâches {{done}}/{{total}}",
     "filterStage": "Étape",
     "filterTags": "Tags",
-    "showing": "{{shown}} affichés sur {{total}}",
     "activity": "Activité",
     "feed": "Flux",
     "mainTip": "Pour vous : vos publications avec les réponses dessous, décisions et questions",
@@ -3120,8 +3109,6 @@
     "back": "Retour aux rapports",
     "none": "Aucun rapport d’exécution pour l’instant.",
     "noMatch": "Aucun rapport ne correspond à ces filtres.",
-    "count_one": "{{shown}} sur {{count}} rapport",
-    "count_other": "{{shown}} sur {{count}} rapports",
     "filter": {
       "agent": "Agent",
       "round": "Tour",

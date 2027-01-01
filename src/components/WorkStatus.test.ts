@@ -216,7 +216,14 @@ describe('WorkLine', () => {
 
     it('is not there at all where it would draw nothing: no empty stop for the keyboard', () => {
       expect(
-        html(createElement(WorkLine, { timeline: blocked, now: NOW, variant: 'words', told: true })),
+        html(
+          createElement(WorkLine, {
+            timeline: timeline({ waitingOnHuman: true }),
+            now: NOW,
+            variant: 'words',
+            told: true,
+          }),
+        ),
       ).toBe('')
     })
 

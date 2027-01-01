@@ -573,7 +573,7 @@ function log(e: Pick<RunState, 'ticketId' | 'workspaceId' | 'runName'>, actor: s
     projectId: ticket.projectId,
     actor,
     kind: 'workspace',
-    text: `${escapeMarkdown(text)} of workspace ${ws?.name ? escapeMarkdown(ws.name) : e.workspaceId} on #${ticket.id} (run ${escapeMarkdown(e.runName)})`,
+    text: `${escapeMarkdown(text)} of workspace ${ws?.name ? escapeMarkdown(ws.name) : e.workspaceId} on #${ticket.id} ${escapeMarkdown(ticket.title)} (run ${escapeMarkdown(e.runName)})`,
     refType: 'ticket',
     refId: ticket.id,
   })

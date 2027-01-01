@@ -2408,7 +2408,10 @@ export function toggleBlock(editor: Editor, style: BlockStyle) {
   const { from, to, empty } = editor.state.selection
   if (empty) {
     editor.chain().focus().setTextSelection(from).run()
-    caretToggle(style)(editor.chain().focus()).run()
+    // An item's own line cannot be wrapped where it is, so the editor's toggle does nothing: it leaves the list first,
+    // as it does when it is selected.
+    if (style === 'quote' && !editor.can().toggleBlockquote()) quoteLine(editor)
+    else caretToggle(style)(editor.chain().focus()).run()
     return
   }
   const { doc } = editor.state
@@ -2424,6 +2427,23 @@ export function toggleBlock(editor: Editor, style: BlockStyle) {
     .focus()
     .command(({ tr }) => {
       applyBlockStyle(tr, style, active)
+      return true
+    })
+    .run()
+}
+
+/** Quotes the line the caret is in, as if all of it was selected. The caret keeps its place in the text. */
+function quoteLine(editor: Editor) {
+  editor
+    .chain()
+    .focus()
+    .command(({ tr }) => {
+      const { $from } = tr.selection
+      const caret = $from.pos
+      const mark = tr.mapping.maps.length
+      tr.setSelection(TextSelection.create(tr.doc, $from.start(), $from.end()))
+      applyBlockStyle(tr, 'quote', false)
+      tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.slice(mark).map(caret))))
       return true
     })
     .run()

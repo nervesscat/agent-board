@@ -7,7 +7,8 @@
     "delete": "Delete",
     "resetToDefault": "Reset to default",
     "resetFilters": "Reset filters",
-    "fillFirst": "Fill in first: {{fields}}"
+    "fillFirst": "Fill in first: {{fields}}",
+    "tooLong": "Too long: at most {{max}} characters, this has {{length}}."
   },
   "loading": {
     "ticket": "Loading ticket…",
@@ -71,16 +72,7 @@
     "justNow": "just now",
     "minutesAgo": "{{count}} min ago",
     "hoursAgo": "{{count}} h ago",
-    "daysAgo": "{{count}} d ago",
-    "minutesAgoLong_one": "{{count}} minute ago",
-    "minutesAgoLong_other": "{{count}} minutes ago",
-    "hoursAgoLong_one": "{{count}} hour ago",
-    "hoursAgoLong_other": "{{count}} hours ago",
-    "yesterday": "yesterday",
-    "daysAgoLong_one": "{{count}} day ago",
-    "daysAgoLong_other": "{{count}} days ago",
-    "weeksAgoLong_one": "{{count}} week ago",
-    "weeksAgoLong_other": "{{count}} weeks ago"
+    "daysAgo": "{{count}} d ago"
   },
   "settings": {
     "title": "Settings",
@@ -2533,9 +2525,7 @@
       "searchPeople": "Search assignees",
       "searchRepos": "Search repositories",
       "noOptions": "No matches",
-      "removeFilter": "Remove filter: {{field}} {{value}}",
-      "showing_one": "Showing {{shown}} of {{total}} ticket",
-      "showing_other": "Showing {{shown}} of {{total}} tickets"
+      "removeFilter": "Remove filter: {{field}} {{value}}"
     },
     "empty": {
       "all": "No ticket is in progress, blocked or in review.",
@@ -2726,7 +2716,6 @@
     "allTasks": "all tasks {{done}}/{{total}}",
     "filterStage": "Stage",
     "filterTags": "Tags",
-    "showing": "showing {{shown}} of {{total}}",
     "activity": "Activity",
     "feed": "Feed",
     "mainTip": "For you: your posts with the replies under them, decisions and questions",
@@ -3119,8 +3108,6 @@
     "back": "Back to reports",
     "none": "No run reports yet.",
     "noMatch": "No reports match these filters.",
-    "count_one": "{{shown}} of {{count}} report",
-    "count_other": "{{shown}} of {{count}} reports",
     "filter": {
       "agent": "Agent",
       "round": "Round",

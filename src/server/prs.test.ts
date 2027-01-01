@@ -1214,13 +1214,14 @@ describe('PR tickets', () => {
     })
   })
 
-  it("titles it with its number and the PR's title, cut to 80 characters", async () => {
+  it("titles it with its number and the PR's whole title, and says where one is too long for a ticket", async () => {
     const { projectId } = await queueProject('pr-tickets-title')
-    found = [ghPr(5, { title: 'x'.repeat(120) })]
+    found = [ghPr(5, { title: 'x'.repeat(120) }), ghPr(6, { title: 'y'.repeat(250) })]
     await prs.refreshPrs(projectId)
-    const title = (await storedPr(projectId, 5)).ticket!.title
-    expect(title).toHaveLength(80)
-    expect(title.startsWith('PR #5: xxx')).toBe(true)
+    expect((await storedPr(projectId, 5)).ticket!.title).toBe(`PR #5: ${'x'.repeat(120)}`)
+    const cut = (await storedPr(projectId, 6)).ticket!.title
+    expect(cut).toHaveLength(200)
+    expect(cut).toMatch(/^PR #6: y+…$/)
   })
 
   it('gives no ticket to a PR a feature ticket names, by number or by branch, but opens one for a PR a feature names by another number', async () => {

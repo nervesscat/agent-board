@@ -216,6 +216,30 @@ test('a project alert shows in its own project only', async ({ page, project, hu
   await expect(panelOf(page)).toContainText('No notifications')
 })
 
+test('a switch of a kind turns before the board has answered, and goes back when it refuses', async ({
+  page,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}/settings`)
+  const switches = page.getByRole('region', { name: 'Notifications' }).getByRole('switch')
+  await expect(switches.first()).toBeChecked()
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => (answer = resolve))
+  await page.route('**/alert-mutes/**', async (route) => {
+    await held
+    await route.fulfill({ status: 409, contentType: 'application/json', body: '{"error":"not now"}' })
+  })
+  await switches.first().click()
+  await expect(switches.first()).not.toBeChecked()
+  // The others can be pressed meanwhile.
+  await switches.nth(1).click()
+  await expect(switches.nth(1)).not.toBeChecked()
+  answer()
+  await expect(page.getByText('not now').first()).toBeVisible()
+  await expect(switches.first()).toBeChecked()
+  await expect(switches.nth(1)).toBeChecked()
+})
+
 test('muting a kind from the panel hides it here, and the project settings switch brings it back', async ({
   page,
   project,

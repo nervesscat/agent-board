@@ -7,7 +7,8 @@
     "delete": "削除",
     "resetToDefault": "既定に戻す",
     "resetFilters": "フィルターをリセット",
-    "fillFirst": "先に入力してください: {{fields}}"
+    "fillFirst": "先に入力してください: {{fields}}",
+    "tooLong": "長すぎます：最大{{max}}文字のところ、{{length}}文字あります。"
   },
   "loading": {
     "ticket": "チケットを読み込み中…",
@@ -71,12 +72,7 @@
     "justNow": "たった今",
     "minutesAgo": "{{count}}分前",
     "hoursAgo": "{{count}}時間前",
-    "daysAgo": "{{count}}日前",
-    "minutesAgoLong_other": "{{count}}分前",
-    "hoursAgoLong_other": "{{count}}時間前",
-    "yesterday": "昨日",
-    "daysAgoLong_other": "{{count}}日前",
-    "weeksAgoLong_other": "{{count}}週間前"
+    "daysAgo": "{{count}}日前"
   },
   "settings": {
     "title": "設定",
@@ -2466,8 +2462,7 @@
       "searchPeople": "担当者を検索",
       "searchRepos": "リポジトリを検索",
       "noOptions": "一致なし",
-      "removeFilter": "フィルターを削除: {{field}} {{value}}",
-      "showing_other": "{{total}}件中 {{shown}}件を表示"
+      "removeFilter": "フィルターを削除: {{field}} {{value}}"
     },
     "empty": {
       "all": "進行中、ブロック中、レビュー中のチケットはありません。",
@@ -2654,7 +2649,6 @@
     "allTasks": "全タスク {{done}}/{{total}}",
     "filterStage": "ステージ",
     "filterTags": "タグ",
-    "showing": "{{total}}件中{{shown}}件を表示",
     "activity": "アクティビティ",
     "feed": "フィード",
     "mainTip": "あなた向け: あなたの投稿と、その下の返信、判断、質問",
@@ -3037,7 +3031,6 @@
     "back": "レポートに戻る",
     "none": "実行レポートはまだありません。",
     "noMatch": "この条件に合うレポートはありません。",
-    "count_other": "{{count}}件中{{shown}}件のレポート",
     "filter": {
       "agent": "エージェント",
       "round": "ラウンド",

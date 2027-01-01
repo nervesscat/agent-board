@@ -7,7 +7,8 @@
     "delete": "Elimina",
     "resetToDefault": "Ripristina predefinito",
     "resetFilters": "Azzera i filtri",
-    "fillFirst": "Compila prima: {{fields}}"
+    "fillFirst": "Compila prima: {{fields}}",
+    "tooLong": "Troppo lungo: al massimo {{max}} caratteri, questo ne ha {{length}}."
   },
   "loading": {
     "ticket": "Caricamento di ticket…",
@@ -71,16 +72,7 @@
     "justNow": "adesso",
     "minutesAgo": "{{count}} min fa",
     "hoursAgo": "{{count}} h fa",
-    "daysAgo": "{{count}} g fa",
-    "minutesAgoLong_one": "{{count}} minuto fa",
-    "minutesAgoLong_other": "{{count}} minuti fa",
-    "hoursAgoLong_one": "{{count}} ora fa",
-    "hoursAgoLong_other": "{{count}} ore fa",
-    "yesterday": "ieri",
-    "daysAgoLong_one": "{{count}} giorno fa",
-    "daysAgoLong_other": "{{count}} giorni fa",
-    "weeksAgoLong_one": "{{count}} settimana fa",
-    "weeksAgoLong_other": "{{count}} settimane fa"
+    "daysAgo": "{{count}} g fa"
   },
   "settings": {
     "title": "Impostazioni",
@@ -2533,9 +2525,7 @@
       "searchPeople": "Cerca assegnatari",
       "searchRepos": "Cerca repository",
       "noOptions": "Nessuna corrispondenza",
-      "removeFilter": "Rimuovi filtro: {{field}} {{value}}",
-      "showing_one": "Mostrato {{shown}} di {{total}} ticket",
-      "showing_other": "Mostrati {{shown}} di {{total}} ticket"
+      "removeFilter": "Rimuovi filtro: {{field}} {{value}}"
     },
     "empty": {
       "all": "Nessun ticket è in corso, bloccato o in revisione.",
@@ -2726,7 +2716,6 @@
     "allTasks": "tutte le attività {{done}}/{{total}}",
     "filterStage": "Colonna",
     "filterTags": "Tag",
-    "showing": "mostrate {{shown}} di {{total}}",
     "activity": "Attività recente",
     "feed": "Feed",
     "mainTip": "Per te: i tuoi post con le risposte sotto, decisioni e domande",
@@ -3119,8 +3108,6 @@
     "back": "Torna ai report",
     "none": "Ancora nessun report delle esecuzioni.",
     "noMatch": "Nessun report corrisponde a questi filtri.",
-    "count_one": "{{shown}} di {{count}} report",
-    "count_other": "{{shown}} di {{count}} report",
     "filter": {
       "agent": "Agente",
       "round": "Round",

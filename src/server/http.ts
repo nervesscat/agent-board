@@ -6,6 +6,8 @@ export class HttpError extends Error {
     message: string,
     /** Tells the UI which refusal it is, when it can offer a way past it. */
     public code?: string,
+    /** A text over its limit, so that the UI can say it in the reader's words: how long it is, and the most it may be. */
+    public tooLong?: { length: number; max: number },
   ) {
     super(message)
   }
@@ -32,8 +34,16 @@ export async function readJson<T extends z.ZodType>(request: Request, schema: T)
     throw new HttpError(400, `body must be JSON: ${reason}${hint}`)
   }
   const parsed = schema.safeParse(raw)
-  if (!parsed.success) throw new HttpError(400, z.prettifyError(parsed.error))
+  if (!parsed.success)
+    throw new HttpError(400, z.prettifyError(parsed.error), undefined, tooLongIn(raw, parsed.error.issues))
   return parsed.data
+}
+
+/** The first thing wrong with a body, when it is a text over its limit. */
+function tooLongIn(body: unknown, [issue]: z.core.$ZodIssue[]) {
+  if (issue?.code !== 'too_big' || issue.origin !== 'string') return undefined
+  const text = issue.path.reduce<unknown>((at, key) => (at as Record<PropertyKey, unknown>)?.[key], body)
+  return typeof text === 'string' ? { length: text.length, max: Number(issue.maximum) } : undefined
 }
 
 export function intParam(value: string, name = 'id'): number {
@@ -50,7 +60,11 @@ export function api<TCtx extends { request: Request }>(fn: (ctx: TCtx) => Promis
     } catch (err) {
       if (err instanceof HttpError)
         return Response.json(
-          { error: err.message, ...(err.code ? { code: err.code } : {}) },
+          {
+            error: err.message,
+            ...(err.code && { code: err.code }),
+            ...(err.tooLong && { tooLong: err.tooLong }),
+          },
           { status: err.status },
         )
       console.error(`${ctx.request.method} ${new URL(ctx.request.url).pathname} failed:`, err)

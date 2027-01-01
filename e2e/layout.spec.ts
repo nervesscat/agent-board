@@ -154,6 +154,17 @@ test('the human hides a page and reorders the menu from the keyboard; both persi
   await page.goto(`/projects/${project.id}/daily`)
   await expect(page.getByRole('heading', { level: 1, name: 'Daily' })).toBeVisible()
   await expect(menu(page)).toHaveText(MENU.filter((n) => n !== 'Gallery' && n !== 'Daily'))
+  // On a phone the picker names the page shown, not the first of its list, so that one can be picked.
+  const wide = page.viewportSize()!
+  await page.setViewportSize({ width: 390, height: 844 })
+  const picker = page.getByRole('combobox', { name: 'Project page' })
+  await expect(picker).toContainText('Daily')
+  await picker.click()
+  await expect(page.getByRole('option', { name: 'Daily' })).toHaveCount(0)
+  await page.getByRole('option', { name: 'Overview' }).click()
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}$`))
+  await expect(picker).toContainText('Overview')
+  await page.setViewportSize(wide)
 
   // Reset to default: the defaults stored as none, everywhere at once.
   await page.goto(`/projects/${project.id}/settings`)

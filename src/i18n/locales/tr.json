@@ -7,7 +7,8 @@
     "delete": "Sil",
     "resetToDefault": "Varsayılana dön",
     "resetFilters": "Filtreleri sıfırla",
-    "fillFirst": "Önce doldur: {{fields}}"
+    "fillFirst": "Önce doldur: {{fields}}",
+    "tooLong": "Çok uzun: en fazla {{max}} karakter, bunda {{length}} var."
   },
   "loading": {
     "ticket": "ticket yükleniyor…",
@@ -71,16 +72,7 @@
     "justNow": "az önce",
     "minutesAgo": "{{count}} dk önce",
     "hoursAgo": "{{count}} sa önce",
-    "daysAgo": "{{count}} g önce",
-    "minutesAgoLong_one": "{{count}} dakika önce",
-    "minutesAgoLong_other": "{{count}} dakika önce",
-    "hoursAgoLong_one": "{{count}} saat önce",
-    "hoursAgoLong_other": "{{count}} saat önce",
-    "yesterday": "dün",
-    "daysAgoLong_one": "{{count}} gün önce",
-    "daysAgoLong_other": "{{count}} gün önce",
-    "weeksAgoLong_one": "{{count}} hafta önce",
-    "weeksAgoLong_other": "{{count}} hafta önce"
+    "daysAgo": "{{count}} g önce"
   },
   "settings": {
     "title": "Ayarlar",
@@ -2533,9 +2525,7 @@
       "searchPeople": "Atananlarda ara",
       "searchRepos": "Repolarda ara",
       "noOptions": "Eşleşme yok",
-      "removeFilter": "Filtreyi kaldır: {{field}} {{value}}",
-      "showing_one": "{{total}} ticket'tan {{shown}} tanesi gösteriliyor",
-      "showing_other": "{{total}} ticket'tan {{shown}} tanesi gösteriliyor"
+      "removeFilter": "Filtreyi kaldır: {{field}} {{value}}"
     },
     "empty": {
       "all": "Sürmekte, engelli ya da incelemede ticket yok.",
@@ -2726,7 +2716,6 @@
     "allTasks": "tüm görevler {{done}}/{{total}}",
     "filterStage": "Aşama",
     "filterTags": "Etiketler",
-    "showing": "{{total}} içinden {{shown}} gösteriliyor",
     "activity": "Etkinlik",
     "feed": "Akış",
     "mainTip": "Senin için: gönderilerin ve altındaki yanıtlar, kararlar ve sorular",
@@ -3119,8 +3108,6 @@
     "back": "Raporlara dön",
     "none": "Henüz çalıştırma raporu yok.",
     "noMatch": "Bu filtrelere uyan rapor yok.",
-    "count_one": "{{count}} rapordan {{shown}}",
-    "count_other": "{{count}} rapordan {{shown}}",
     "filter": {
       "agent": "Ajan",
       "round": "Tur",

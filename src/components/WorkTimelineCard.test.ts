@@ -87,6 +87,12 @@ describe('sentence', () => {
     expect(plainText(sentence(move, (key) => key, shared.t))).toBe('moved to *Ready*')
   })
 
+  it('says "PR" once where the note is the number of the pull request', async () => {
+    const { shared } = await import('#/i18n')
+    const opened = { at: at('12:00'), kind: 'pr', note: 'PR #205' } as never
+    expect(sentence(opened, (key) => key, shared.t)).toBe('opened the PR: #205')
+  })
+
   it('reads a phase name and an agent name in the story as written', async () => {
     const { shared } = await import('#/i18n')
     const { plainText } = await import('#/lib/markdownPlain')

@@ -159,7 +159,7 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
   const primary = repos.find((r) => r.primary)?.repoId
   const added = (repoId: number) => t.workspaces.some((w) => (w.repoId ?? primary) === repoId)
   return (
-    <section className="rounded-lg border p-3" aria-label={tr('runsSettings.title')}>
+    <section className="rounded-lg border p-4" aria-label={tr('runsSettings.title')}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-medium">{tr('runsSettings.title')}</h2>
         {/* Each while there is something for it to do. */}

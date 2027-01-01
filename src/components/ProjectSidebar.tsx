@@ -178,9 +178,12 @@ export function ProjectShell({ id, children }: { id: string; children: ReactNode
   // The item of the page shown. Home shows what the Overview shows. A hidden page (a link opened it) has none.
   const page = pathname === '/' ? 'nav.overview' : moduleOf(pathname)?.page
   const marked = pages.find((p) => p === page)
-  // The phone-sized picker always shows one.
-  const current = marked ?? pages[0]
-  const pageItems = Object.fromEntries(pages.map((page) => [page, layoutLabel(page, t, lead)]))
+  // The phone-sized picker always names the page shown, also one that is not in its list: named for the first
+  // of them, it would say "Overview" over another page, and picking Overview there would do nothing.
+  const current = page ?? pages[0]
+  const pageItems = Object.fromEntries(
+    [...pages, ...(current ? [current] : [])].map((p) => [p, layoutLabel(p, t, lead)]),
+  )
   const ToggleIcon = TOGGLE_ICON[mode]
   // The one toggle, inside the sidebar (its first row), so it goes where the sidebar goes: hidden with it, back
   // with it when the pointer comes near.

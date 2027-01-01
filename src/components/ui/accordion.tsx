@@ -1,5 +1,5 @@
 import { Accordion as AccordionPrimitive } from '@base-ui/react/accordion'
-import { ChevronDownIcon } from 'lucide-react'
+import { ChevronRightIcon } from 'lucide-react'
 import { cn } from 'cn'
 
 function Accordion({ className, ...props }: AccordionPrimitive.Root.Props) {
@@ -33,22 +33,34 @@ function AccordionTrigger({ className, children, ...props }: AccordionPrimitive.
         )}
         {...props}
       >
-        {children}
-        <ChevronDownIcon
+        {/* The arrow before the words, as in every other fold (FoldSummary). */}
+        <ChevronRightIcon
           data-slot="accordion-trigger-icon"
           aria-hidden
-          className="pointer-events-none ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-aria-expanded/accordion-trigger:rotate-180 motion-reduce:transition-none"
+          className="pointer-events-none size-4 shrink-0 text-muted-foreground transition-transform group-aria-expanded/accordion-trigger:rotate-90 motion-reduce:transition-none"
         />
+        {children}
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>
   )
 }
 
-function AccordionContent({ className, children, ...props }: AccordionPrimitive.Panel.Props) {
+function AccordionContent({
+  className,
+  children,
+  instant,
+  ...props
+}: AccordionPrimitive.Panel.Props & {
+  /** Opens and closes without unfolding. */
+  instant?: boolean
+}) {
   return (
     <AccordionPrimitive.Panel
       data-slot="accordion-content"
-      className="h-(--accordion-panel-height) overflow-hidden text-sm transition-[height] duration-base ease-enter data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none"
+      className={cn(
+        'h-(--accordion-panel-height) overflow-hidden text-sm transition-[height] duration-base ease-enter data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none',
+        instant && 'transition-none data-starting-style:h-(--accordion-panel-height)',
+      )}
       {...props}
     >
       <div className={cn('pb-2.5', className)}>{children}</div>

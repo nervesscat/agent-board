@@ -45,6 +45,7 @@ import {
   type AlertContext,
   type AlertType,
 } from './registry'
+import { span, when } from './times'
 
 /**
  * The alerts about this machine and how the board is reached (ideas 4, 5, 10 to 13, 21 to 23, 32 and
@@ -144,17 +145,6 @@ export const edges: MachineEdges = {
 // --- helpers ---
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-
-/** A moment in the words a card uses: `2026-11-21 11:48 UTC`. */
-const when = (at: string | number) => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`
-
-/** How long, in the words a card uses. */
-function span(ms: number): string {
-  const minutes = Math.max(1, Math.round(ms / MINUTE_MS))
-  if (minutes < 60) return plural(minutes, 'minute')
-  const hours = Math.round(minutes / 60)
-  return hours < 48 ? plural(hours, 'hour') : plural(Math.round(hours / 24), 'day')
-}
 
 const gigabytes = (bytes: number) => `${(bytes / GB).toFixed(1)} GB`
 const percent = (fraction: number) => `${Math.round(fraction * 100)}%`
@@ -320,7 +310,7 @@ function agentLoginAlerts(ctx: AlertContext): AlertCandidate[] {
       details: failed.map((f) => `${escapeMarkdown(f.project.name)}: ${escapeMarkdown(f.error.message)}`),
       buttons: [
         checkAgain,
-        { id: 'reports', label: 'Open Reports', kind: 'link', href: `/projects/${first.id}/daily` },
+        { id: 'reports', label: 'Open Daily', kind: 'link', href: `/projects/${first.id}/daily` },
       ],
     })
   }
@@ -765,7 +755,7 @@ function newDeviceAlerts(ctx: AlertContext): AlertCandidate[] {
       subject: `passkey:${p.id}`,
       severity: 'warning' as const,
       title: `New sign-in from ${p.name}`,
-      body: `On ${escapeMarkdown(p.rpId)}, at ${when(p.createdAt)}. If it was not you, sign it out and remove its passkey in Devices.`,
+      body: `On ${escapeMarkdown(p.rpId)}, ${when(p.createdAt)}. If it was not you, sign it out and remove its passkey in Devices.`,
       buttons: [
         { id: 'sign-out', label: 'Sign out this device', kind: 'action' as const, primary: true },
         { id: 'devices', label: 'Open Devices', kind: 'link' as const, href: '/settings#devices' },

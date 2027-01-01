@@ -373,10 +373,11 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
         .click()
       await expect(inUse(page)).toHaveText('1 of 3 in use')
 
-      // 0 is refused: a toast, and the limit stays.
+      // 0 cannot be saved, with the button or with Enter: the line beside it says what can, and the limit stays.
       await limit.fill('0')
-      await page.getByRole('button', { name: 'Save', exact: true }).click()
-      await expect(page.locator('[data-sonner-toast][data-type="error"]')).toBeVisible()
+      await expect(page.getByText('A whole number from 1 to 32.')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+      await limit.press('Enter')
       expect(await ok<{ previewLimit: number }>(human.get('/api/settings'))).toMatchObject({
         previewLimit: 3,
       })
@@ -448,9 +449,9 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
       await expect(page.getByLabel('Preview limit', { exact: true })).toHaveValue('4')
       // Out of range there too.
       await page.goto('/settings')
-      await page.getByLabel('Preview limit', { exact: true }).fill('33')
-      await save(page, page.getByLabel('Preview limit', { exact: true })).click()
-      await expect(page.locator('[data-sonner-toast][data-type="error"]')).toBeVisible()
+      await limit.fill('33')
+      await expect(page.getByText('A whole number from 1 to 32.')).toBeVisible()
+      await expect(save(page, limit)).toBeDisabled()
       expect(await ok<{ previewLimit: number }>(human.get('/api/settings'))).toMatchObject({
         previewLimit: 4,
       })

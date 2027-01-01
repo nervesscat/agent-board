@@ -111,6 +111,43 @@ test('a line about a ticket opens it, and Back returns to the hour left open', a
   ).toBeVisible()
 })
 
+test('Back from a ticket lands where the reader was among the open hours, not further up', async ({
+  page,
+  project,
+  api,
+}) => {
+  const { id } = await api.ticket({ title: 'Say what happened' })
+  inDatabase((db) => {
+    const add = db.prepare(
+      'insert into activity (project_id, actor, kind, text, "createdAt") values (?, ?, ?, ?, ?)',
+    )
+    const first = new Date(`${localDate()}T00:00:00`).toISOString()
+    for (let i = 0; i < 80; i++) add.run(project.id, 'claude', 'comment', `wrote line ${i}`, first)
+  })
+  await page.goto(`/projects/${project.id}/daily`)
+  await activityOf(page).getByRole('button', { name: 'Open all' }).click()
+  const line = activityOf(page).getByRole('link', { name: `created ticket #${id} Say what happened` })
+  await line.scrollIntoViewIfNeeded()
+  await expect(activityOf(page).getByRole('button', { name: 'Close all' })).toBeVisible()
+  // The hours have unfolded: the page stays as tall as it is.
+  let tall = 0
+  await expect
+    .poll(async () => {
+      const before = tall
+      tall = await page.evaluate(() => document.documentElement.scrollHeight)
+      return tall === before
+    })
+    .toBe(true)
+  await line.scrollIntoViewIfNeeded()
+  const at = await page.evaluate(() => Math.round(scrollY))
+  expect(at).toBeGreaterThan(500)
+  await line.click()
+  await expect(page).toHaveURL(new RegExp(`/features/${id}`))
+  await page.goBack()
+  await expect(line).toBeVisible()
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(at)
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 

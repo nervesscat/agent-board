@@ -1,3 +1,4 @@
+import { notifyManager } from '@tanstack/react-query'
 import { createRouter, defaultStringifySearch } from '@tanstack/react-router'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 
@@ -17,6 +18,9 @@ export function getRouter() {
   const language = initialLanguage()
   const i18n = typeof window === 'undefined' ? createI18n(language) : shared
   if (typeof window !== 'undefined' && i18n.language !== language) void showLanguage(i18n, language)
+  // A change on its way is on the page before the next event, not a moment after it: a button that sends is off by
+  // then, so a second press that comes at once (a worn mouse, a slow machine) does not send the same thing again.
+  if (typeof window !== 'undefined') notifyManager.setScheduler(queueMicrotask)
   const queryClient = new ScopedQueryClient({
     defaultOptions: {
       queries: {

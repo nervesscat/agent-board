@@ -1157,7 +1157,8 @@ test('screenshots of the filter set, the stale tag and Reset in light and dark, 
   await page.emulateMedia({ colorScheme: 'light' })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`${featuresOf(project.id)}?view=list&tag=Retired&state=waiting`)
-  await expect(page.getByRole('button', { name: 'Reset filters' })).toBeVisible()
+  // The bar's: with nothing found, the List's own box offers it too.
+  await expect(page.getByRole('button', { name: 'Reset filters' }).first()).toBeVisible()
   await page.screenshot({ path: `${dir}/ac14-features-390.png` })
 
   // The sidebar's link restores the stored tag on arrival.

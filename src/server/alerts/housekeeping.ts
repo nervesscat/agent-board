@@ -19,6 +19,7 @@ import type {
   AlertContext,
   AlertType,
 } from './registry'
+import { clock } from './times'
 
 /**
  * The housekeeping alerts: what the board keeps asking the human to tidy or write. Cleanup ready (14),
@@ -107,7 +108,7 @@ export function checkReportDue(ctx: AlertContext): AlertCandidate[] {
       title: `${capital(reportOf(due.cadence, due.period, ctx.now()))} is ${missing ? 'missing' : 'due soon'}`,
       body: missing ? `It was due at ${clock(due.dueAt)}.` : `It is due at ${clock(due.dueAt)}.`,
       buttons: [
-        { id: 'open', label: 'Open Reports', kind: 'link', href: `/projects/${projectId}/daily` },
+        { id: 'open', label: 'Open Daily', kind: 'link', href: `/projects/${projectId}/daily` },
         { id: 'settings', label: 'Report settings', kind: 'link', href: reportSettingsHref(projectId) },
       ],
     },
@@ -118,11 +119,6 @@ export function checkReportDue(ctx: AlertContext): AlertCandidate[] {
 const reportSettingsHref = (projectId: number) => `/projects/${projectId}/daily?focus=report`
 
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1)
-
-const clock = (iso: string) => {
-  const d = new Date(iso)
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
 
 // 35: report generation failed ----------------------------------------------------------------------
 
@@ -137,7 +133,6 @@ export function checkReportFailed(ctx: AlertContext): AlertCandidate[] {
   const { enabled, cadence } = readReportSettings(projectId)
   // standingFailure said so already.
   if (!enabled) return []
-  const daily = `/projects/${projectId}/daily`
   return [
     {
       subject: error.period,
@@ -145,9 +140,8 @@ export function checkReportFailed(ctx: AlertContext): AlertCandidate[] {
       title: `${capital(reportOf(cadence, error.period, ctx.now()))} could not be generated`,
       body: escapeMarkdown(error.message),
       buttons: [
-        { id: 'retry', label: 'Try again', kind: 'action', primary: true },
-        { id: 'write', label: 'Write it by hand', kind: 'link', href: daily },
-        { id: 'open', label: 'Open Reports', kind: 'link', href: daily },
+        { id: 'retry', label: 'Retry', kind: 'action', primary: true },
+        { id: 'write', label: 'Write it by hand', kind: 'link', href: `/projects/${projectId}/daily` },
         { id: 'settings', label: 'Report settings', kind: 'link', href: reportSettingsHref(projectId) },
       ],
     },

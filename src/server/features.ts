@@ -2286,7 +2286,7 @@ export function addWorkspace(
     projectId: ticket.projectId,
     actor,
     kind: 'workspace',
-    text: `opened workspace ${escapeMarkdown(row.name)}${row.branch ? ` on ${escapeMarkdown(row.branch)}` : ''} for #${ticketId}${preview ? `, preview at ${escapeMarkdown(preview)}` : ''}`,
+    text: `opened workspace ${escapeMarkdown(row.name)}${row.branch && row.branch !== row.name ? ` on ${escapeMarkdown(row.branch)}` : ''} for #${ticketId} ${escapeMarkdown(ticket.title)}${preview ? `, preview at ${escapeMarkdown(preview)}` : ''}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -2358,7 +2358,7 @@ export function deleteWorkspace(id: number, actor: string) {
     projectId: ticket.projectId,
     actor,
     kind: 'workspace',
-    text: `closed workspace ${escapeMarkdown(ws.name)} on #${ticket.id}`,
+    text: `closed workspace ${escapeMarkdown(ws.name)} on #${ticket.id} ${escapeMarkdown(ticket.title)}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -2565,6 +2565,8 @@ export function postUpdate(
     return inserted
   })
   touch(ticketId)
+  // A decision says itself what was asked (postDecision): one act is one line of the day.
+  if (opts.decision) return row
   const on = `#${ticketId} ${escapeMarkdown(ticket.title)}${via ? ` (via ${escapeMarkdown(via)})` : ''}`
   logActivity({
     projectId: ticket.projectId,
@@ -3037,6 +3039,8 @@ export function addComment(
     tab?: FeedTab
   },
   actor: string,
+  /** Off for a reply that is part of an act with a line of its own (settleDecision). */
+  { logged = true }: { logged?: boolean } = {},
 ): schema.Comment | schema.Update {
   assertThreadParent(input.parentType)
   // On a ticket, a comment is a post (not progress); with replyTo, a reply under that post, in its tab.
@@ -3082,15 +3086,29 @@ export function addComment(
     attachTo(input.attachmentIds ?? [], { commentId: inserted.id })
     return inserted
   })
-  logActivity({
-    projectId,
-    actor: author,
-    kind: 'comment',
-    text: `commented on ${input.parentType} #${input.parentId}${via ? ` (via ${escapeMarkdown(via)})` : ''}: ${gist(input.body)}`,
-    refType: input.parentType,
-    refId: input.parentId,
-  })
+  const { on, ...ref } = threadPlace(input.parentType, input.parentId)
+  const did = input.parentType === 'update' ? 'replied' : 'commented'
+  if (logged)
+    logActivity({
+      projectId,
+      actor: author,
+      kind: 'comment',
+      text: `${did} on ${on}${via ? ` (via ${escapeMarkdown(via)})` : ''}: ${gist(input.body)}`,
+      ...ref,
+    })
   return row
+}
+
+/** A thread as a line of the day names it: a reply by its ticket and a review's comment by its PR, never by a post's own id. */
+function threadPlace(parentType: schema.CommentParent, parentId: number) {
+  if (parentType === 'update') {
+    const ticket = getTicket(getPost(parentId).ticketId)
+    const on = `#${ticket.id} ${escapeMarkdown(ticket.title)}`
+    return { on, refType: 'ticket', refId: ticket.id }
+  }
+  const review = db.select().from(schema.reviewResults).where(eq(schema.reviewResults.id, parentId)).get()
+  const on = `the review of PR #${review?.prNumber ?? parentId}`
+  return { on, refType: parentType as string, refId: parentId }
 }
 
 /** Files go with the ticket's instructions, alongside what is written there. */
@@ -3220,7 +3238,7 @@ function postDecision(
     kind: 'ticket',
     text:
       extra.did ??
-      `asked for a decision on #${ticketId} ${escapeMarkdown(ticket.title)}: ${gist(input.body, 80)}`,
+      `asked for a decision on #${ticketId} ${escapeMarkdown(ticket.title)}${post.via ? ` (via ${escapeMarkdown(post.via)})` : ''}: ${gist(input.body)}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -3268,7 +3286,7 @@ export function decide(
   // A repo request's card (one an agent posted before it added repos itself) answered Add adds the repo, every time it is (`opts.origin`: answerOrigin).
   const repo = row.repoRequest && option === 0 ? repoRequested(row, actor, opts.origin) : null
   const words = `${changed ? 'Changed the decision to' : 'Decided'}: **${escapeMarkdown(picked.label)}**${note.trim() ? `\n\n${note.trim()}` : ''}${archiveWords(archive)}${repoWords(repo)}`
-  settleDecision(row, actor, words, `decided "${escapeMarkdown(picked.label)}"`)
+  settleDecision(row, actor, words, `decided "${escapeMarkdown(picked.label)}"`, note)
   // The agent that asked has ended its turn: the board continues the work (resume.ts).
   resumeAfterAnswer(row, words, changed)
   // An agent waiting for this answer (wait_for_answer) gets it now: the resume above saw it registered.
@@ -3338,6 +3356,7 @@ export function relayDecision(
     actor,
     `Decided in chat: **${escapeMarkdown(picked.label)}**\n\n${words}${archiveWords(archive)}${repoWords(repo)}`,
     `relayed the decision "${escapeMarkdown(picked.label)}"`,
+    words,
   )
   // The session that asked has the answer in chat: its saved session (resume.ts) no longer reads as stopped.
   settleCaptured(row.id, ANSWERED_CHAT, true)
@@ -3425,10 +3444,16 @@ export function relaySendBack(
  * What answering a decision does once its row is set, for the human's answer and a relayed one alike:
  * the reply under the card (`reply`, by `actor`), a blocked ticket back to the project's first active
  * stage once no decision on it is left open, the touch, and the activity line (`did` is what was done,
- * with the option's label).
+ * with the option's label, `said` the note that came with it).
  */
-function settleDecision(post: { id: number; ticketId: number }, actor: string, reply: string, did: string) {
-  addComment({ parentType: 'update', parentId: post.id, body: reply }, actor)
+function settleDecision(
+  post: { id: number; ticketId: number },
+  actor: string,
+  reply: string,
+  did: string,
+  said: string,
+) {
+  addComment({ parentType: 'update', parentId: post.id, body: reply }, actor, { logged: false })
   const ticket = getTicket(post.ticketId)
   backFromBlocked(ticket)
   touch(ticket.id)
@@ -3436,7 +3461,7 @@ function settleDecision(post: { id: number; ticketId: number }, actor: string, r
     projectId: ticket.projectId,
     actor,
     kind: 'ticket',
-    text: `${did} on #${ticket.id} ${escapeMarkdown(ticket.title)}`,
+    text: `${did} on #${ticket.id} ${escapeMarkdown(ticket.title)}${said.trim() ? `: ${gist(said)}` : ''}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -3614,14 +3639,8 @@ export function editComment(id: number, body: string, actor: string, opts: { hum
     .where(eq(schema.comments.id, id))
     .returning()
     .get()!
-  logActivity({
-    projectId,
-    actor,
-    kind: 'comment',
-    text: `edited a reply on ${row.parentType} #${row.parentId}`,
-    refType: row.parentType,
-    refId: row.parentId,
-  })
+  const { on, ...ref } = threadPlace(row.parentType, row.parentId)
+  logActivity({ projectId, actor, kind: 'comment', text: `edited a reply on ${on}`, ...ref })
   return row
 }
 
@@ -3648,13 +3667,13 @@ export async function deleteComment(id: number, actor: string, opts: { human?: b
       .map((r) => r.id)
   }
   db.delete(schema.comments).where(inArray(schema.comments.id, gone)).run()
+  const { on, ...ref } = threadPlace(c.parentType, c.parentId)
   logActivity({
     projectId,
     actor,
     kind: 'comment',
-    text: `deleted a reply by ${escapeMarkdown(c.author)} on ${c.parentType} #${c.parentId}: ${gist(c.body, 60)}`,
-    refType: c.parentType,
-    refId: c.parentId,
+    text: `deleted a reply by ${escapeMarkdown(c.author)} on ${on}: ${gist(c.body, 60)}`,
+    ...ref,
   })
 }
 

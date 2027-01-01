@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { shared } from '#/i18n'
 
-import { ago, agoLong, clock, clockOn, fileSize, formatNumber, sinceClock, stamp } from './format'
+import { ago, clock, clockOn, fileSize, formatNumber, sinceClock, stamp } from './format'
 
 const NOW = new Date('2026-11-21T12:00:00Z')
 const before = (ms: number) => new Date(NOW.getTime() - ms).toISOString()
@@ -31,13 +31,6 @@ describe('times, dates and numbers follow the language', () => {
     expect(ago(before(2 * HOUR))).toBe('2 h ago')
     expect(ago(before(3 * DAY))).toBe('3 d ago')
     expect(ago(null)).toBe('—')
-    expect(agoLong(before(MIN))).toBe('1 minute ago')
-    expect(agoLong(before(56 * MIN))).toBe('56 minutes ago')
-    expect(agoLong(before(HOUR))).toBe('1 hour ago')
-    expect(agoLong(before(5 * HOUR))).toBe('5 hours ago')
-    expect(agoLong(before(DAY))).toBe('yesterday')
-    expect(agoLong(before(3 * DAY))).toBe('3 days ago')
-    expect(agoLong(before(14 * DAY))).toBe('2 weeks ago')
   })
 
   it('writes them in Spanish, with the plural of each count', async () => {
@@ -46,13 +39,6 @@ describe('times, dates and numbers follow the language', () => {
     expect(ago(before(5 * MIN))).toBe('hace 5 min')
     expect(ago(before(2 * HOUR))).toBe('hace 2 h')
     expect(ago(before(3 * DAY))).toBe('hace 3 d')
-    expect(agoLong(before(MIN))).toBe('hace 1 minuto')
-    expect(agoLong(before(56 * MIN))).toBe('hace 56 minutos')
-    expect(agoLong(before(HOUR))).toBe('hace 1 hora')
-    expect(agoLong(before(5 * HOUR))).toBe('hace 5 horas')
-    expect(agoLong(before(DAY))).toBe('ayer')
-    expect(agoLong(before(3 * DAY))).toBe('hace 3 días')
-    expect(agoLong(before(7 * 8 * DAY))).toBe('hace 8 semanas')
   })
 
   it("writes dates in the language's own order and words", async () => {

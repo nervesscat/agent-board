@@ -7,7 +7,8 @@
     "delete": "Удалить",
     "resetToDefault": "По умолчанию",
     "resetFilters": "Сбросить фильтры",
-    "fillFirst": "Сначала заполните: {{fields}}"
+    "fillFirst": "Сначала заполните: {{fields}}",
+    "tooLong": "Слишком длинно: не больше {{max}} символов, а здесь {{length}}."
   },
   "loading": {
     "ticket": "Загрузка: тикет…",
@@ -71,24 +72,7 @@
     "justNow": "только что",
     "minutesAgo": "{{count}} мин назад",
     "hoursAgo": "{{count}} ч назад",
-    "daysAgo": "{{count}} д назад",
-    "minutesAgoLong_one": "{{count}} минуту назад",
-    "minutesAgoLong_other": "{{count}} минуты назад",
-    "hoursAgoLong_one": "{{count}} час назад",
-    "hoursAgoLong_other": "{{count}} часа назад",
-    "yesterday": "вчера",
-    "daysAgoLong_one": "{{count}} день назад",
-    "daysAgoLong_other": "{{count}} дня назад",
-    "weeksAgoLong_one": "{{count}} неделю назад",
-    "weeksAgoLong_other": "{{count}} недели назад",
-    "minutesAgoLong_few": "{{count}} минуты назад",
-    "minutesAgoLong_many": "{{count}} минут назад",
-    "hoursAgoLong_few": "{{count}} часа назад",
-    "hoursAgoLong_many": "{{count}} часов назад",
-    "daysAgoLong_few": "{{count}} дня назад",
-    "daysAgoLong_many": "{{count}} дней назад",
-    "weeksAgoLong_few": "{{count}} недели назад",
-    "weeksAgoLong_many": "{{count}} недель назад"
+    "daysAgo": "{{count}} д назад"
   },
   "settings": {
     "title": "Настройки",
@@ -2667,11 +2651,7 @@
       "searchPeople": "Поиск исполнителей",
       "searchRepos": "Поиск репозиториев",
       "noOptions": "Нет совпадений",
-      "removeFilter": "Убрать фильтр: {{field}} {{value}}",
-      "showing_one": "Показано {{shown}} из {{total}} тикета",
-      "showing_few": "Показано {{shown}} из {{total}} тикетов",
-      "showing_many": "Показано {{shown}} из {{total}} тикетов",
-      "showing_other": "Показано {{shown}} из {{total}} тикетов"
+      "removeFilter": "Убрать фильтр: {{field}} {{value}}"
     },
     "empty": {
       "all": "Нет тикетов в работе, заблокированных или на ревью.",
@@ -2866,7 +2846,6 @@
     "allTasks": "все задачи {{done}}/{{total}}",
     "filterStage": "Этап",
     "filterTags": "Теги",
-    "showing": "показано {{shown}} из {{total}}",
     "activity": "Активность",
     "feed": "Лента",
     "mainTip": "Для вас: ваши записи с ответами под ними, решения и вопросы",
@@ -3283,8 +3262,6 @@
     "back": "Назад к отчётам",
     "none": "Отчётов о запусках пока нет.",
     "noMatch": "Нет отчётов под эти фильтры.",
-    "count_one": "{{shown}} из {{count}} отчёта",
-    "count_other": "{{shown}} из {{count}} отчёта",
     "filter": {
       "agent": "Агент",
       "round": "Раунд",
@@ -3320,8 +3297,6 @@
       "longest": "Сначала длинные",
       "difficulty": "Наибольшая сложность"
     },
-    "count_few": "{{shown}} из {{count}} отчётов",
-    "count_many": "{{shown}} из {{count}} отчётов",
     "noneText": "Каждый агент, который работает над частью тикета, в конце пишет такой отчёт."
   },
   "stageHistory": {

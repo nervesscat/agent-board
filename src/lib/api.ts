@@ -21,6 +21,7 @@ import { shared } from '#/i18n'
 import type { Language } from '#/i18n/languages'
 import type { AnnotationDoc } from '#/lib/annotations'
 import { annotationsOf } from '#/lib/annotations'
+import { formatNumber } from '#/lib/format'
 import type { ReportStatus } from '#/lib/reports'
 import type { PushedToday } from '#/server/pushedToday'
 import type { ReportDue } from '#/server/reportDue'
@@ -241,8 +242,11 @@ async function request<T>(url: string, init: RequestInit): Promise<T> {
     // The board's own refusals are JSON.
     if (data === null && GATEWAY.includes(res.status)) throw new NoAnswerError()
     if (res.status === 401) window.location.reload()
-    const message =
-      data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
+    // A text over its limit is said in the reader's language; agents read the schema's own words.
+    const long = (data as { tooLong?: { length: number; max: number } } | null)?.tooLong
+    const message = long
+      ? shared.t('common.tooLong', { length: formatNumber(long.length), max: formatNumber(long.max) })
+      : data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
         ? data.error
         : `${res.status} ${res.statusText}`
     const code =

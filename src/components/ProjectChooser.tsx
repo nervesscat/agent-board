@@ -91,7 +91,8 @@ export function ProjectChooser({
       ? t('projectSwitcher.all')
       : picked.length
         ? picked[0]!.name
-        : scope === null
+        : // Nothing picked, or a project that is not there (any more) once the list is read.
+          scope === null || (projects && opening === undefined)
           ? t('projectSwitcher.select')
           : opening
   const more = settled && !everything && picked.length > 1 ? picked.length - 1 : 0

@@ -342,7 +342,7 @@ function AgentRow({
             onClick={() => setOpen(!open)}
             className="inline-flex max-w-full items-center gap-1 rounded-sm text-left font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <span className="min-w-0 wrap-anywhere">{agent.name}</span>
+            {/* The arrow before the words, as in every other fold (FoldSummary). */}
             <ChevronRight
               className={cn(
                 'size-4 shrink-0 text-muted-foreground transition-transform',
@@ -350,6 +350,7 @@ function AgentRow({
               )}
               aria-hidden
             />
+            <span className="min-w-0 wrap-anywhere">{agent.name}</span>
           </button>
           {!!reserved?.length && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
@@ -423,7 +424,7 @@ function AgentTexts({ agent }: { agent: ProjectAgent }) {
     report: { text: agent.reportTemplate, empty: t('projectAgents.nothingYet') },
   }
   return (
-    <div className="pt-3 pb-1.5 sm:pl-11">
+    <div className="pt-3 pb-1.5 sm:pl-13">
       <ChipTabs
         value={tab}
         onChange={setTab}

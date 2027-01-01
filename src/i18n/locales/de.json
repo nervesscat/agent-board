@@ -7,7 +7,8 @@
     "delete": "Löschen",
     "resetToDefault": "Auf Standard zurücksetzen",
     "resetFilters": "Filter zurücksetzen",
-    "fillFirst": "Zuerst ausfüllen: {{fields}}"
+    "fillFirst": "Zuerst ausfüllen: {{fields}}",
+    "tooLong": "Zu lang: höchstens {{max}} Zeichen, das sind {{length}}."
   },
   "loading": {
     "ticket": "Lade Ticket…",
@@ -71,16 +72,7 @@
     "justNow": "gerade eben",
     "minutesAgo": "vor {{count}} Min.",
     "hoursAgo": "vor {{count}} Std.",
-    "daysAgo": "vor {{count}} T.",
-    "minutesAgoLong_one": "vor {{count}} Minute",
-    "minutesAgoLong_other": "vor {{count}} Minuten",
-    "hoursAgoLong_one": "vor {{count}} Stunde",
-    "hoursAgoLong_other": "vor {{count}} Stunden",
-    "yesterday": "gestern",
-    "daysAgoLong_one": "vor {{count}} Tag",
-    "daysAgoLong_other": "vor {{count}} Tagen",
-    "weeksAgoLong_one": "vor {{count}} Woche",
-    "weeksAgoLong_other": "vor {{count}} Wochen"
+    "daysAgo": "vor {{count}} T."
   },
   "settings": {
     "title": "Einstellungen",
@@ -2533,9 +2525,7 @@
       "searchPeople": "Bearbeiter suchen",
       "searchRepos": "Repositorys suchen",
       "noOptions": "Keine Treffer",
-      "removeFilter": "Filter entfernen: {{field}} {{value}}",
-      "showing_one": "{{shown}} von {{total}} Ticket wird angezeigt",
-      "showing_other": "{{shown}} von {{total}} Tickets werden angezeigt"
+      "removeFilter": "Filter entfernen: {{field}} {{value}}"
     },
     "empty": {
       "all": "Kein Ticket ist in Arbeit, blockiert oder im Review.",
@@ -2726,7 +2716,6 @@
     "allTasks": "alle Aufgaben {{done}}/{{total}}",
     "filterStage": "Stufe",
     "filterTags": "Tags",
-    "showing": "zeige {{shown}} von {{total}}",
     "activity": "Aktivität",
     "feed": "Feed",
     "mainTip": "Für dich: deine Beiträge mit den Antworten darunter, Entscheidungen und Fragen",
@@ -3119,8 +3108,6 @@
     "back": "Zurück zu den Berichten",
     "none": "Noch keine Run-Berichte.",
     "noMatch": "Kein Bericht passt zu diesen Filtern.",
-    "count_one": "{{shown}} von {{count}} Bericht",
-    "count_other": "{{shown}} von {{count}} Berichten",
     "filter": {
       "agent": "Agent",
       "round": "Runde",

@@ -7,7 +7,8 @@
     "delete": "删除",
     "resetToDefault": "恢复默认",
     "resetFilters": "重置筛选",
-    "fillFirst": "请先填写：{{fields}}"
+    "fillFirst": "请先填写：{{fields}}",
+    "tooLong": "太长了：最多{{max}}个字符，现在有{{length}}个。"
   },
   "loading": {
     "ticket": "正在加载ticket…",
@@ -71,12 +72,7 @@
     "justNow": "刚刚",
     "minutesAgo": "{{count}}分钟前",
     "hoursAgo": "{{count}}小时前",
-    "daysAgo": "{{count}}天前",
-    "minutesAgoLong_other": "{{count}}分钟前",
-    "hoursAgoLong_other": "{{count}}小时前",
-    "yesterday": "昨天",
-    "daysAgoLong_other": "{{count}}天前",
-    "weeksAgoLong_other": "{{count}}周前"
+    "daysAgo": "{{count}}天前"
   },
   "settings": {
     "title": "设置",
@@ -2466,8 +2462,7 @@
       "searchPeople": "搜索负责人",
       "searchRepos": "搜索仓库",
       "noOptions": "没有匹配项",
-      "removeFilter": "移除筛选：{{field}} {{value}}",
-      "showing_other": "显示 {{total}} 个中的 {{shown}} 个 ticket"
+      "removeFilter": "移除筛选：{{field}} {{value}}"
     },
     "empty": {
       "all": "没有 ticket 处于进行中、已阻塞或评审中。",
@@ -2654,7 +2649,6 @@
     "allTasks": "全部任务{{done}}/{{total}}",
     "filterStage": "阶段",
     "filterTags": "标签",
-    "showing": "显示{{shown}}/{{total}}",
     "activity": "活动",
     "feed": "动态流",
     "mainTip": "给你的：你的动态及其下的回复、决定和问题",
@@ -3037,7 +3031,6 @@
     "back": "返回报告",
     "none": "还没有运行报告。",
     "noMatch": "没有符合这些筛选条件的报告。",
-    "count_other": "{{count}}份报告中的{{shown}}份",
     "filter": {
       "agent": "智能体",
       "round": "轮次",

@@ -7,7 +7,8 @@
     "delete": "মুছুন",
     "resetToDefault": "ডিফল্টে ফেরান",
     "resetFilters": "ফিল্টার পুনরায় সেট করুন",
-    "fillFirst": "আগে পূরণ করুন: {{fields}}"
+    "fillFirst": "আগে পূরণ করুন: {{fields}}",
+    "tooLong": "খুব দীর্ঘ: সর্বোচ্চ {{max}}টি অক্ষর, এতে আছে {{length}}টি।"
   },
   "loading": {
     "ticket": "ticket লোড হচ্ছে…",
@@ -71,16 +72,7 @@
     "justNow": "এইমাত্র",
     "minutesAgo": "{{count}} মিনিট আগে",
     "hoursAgo": "{{count}} ঘণ্টা আগে",
-    "daysAgo": "{{count}} দিন আগে",
-    "minutesAgoLong_one": "{{count}} মিনিট আগে",
-    "minutesAgoLong_other": "{{count}} মিনিট আগে",
-    "hoursAgoLong_one": "{{count}} ঘণ্টা আগে",
-    "hoursAgoLong_other": "{{count}} ঘণ্টা আগে",
-    "yesterday": "গতকাল",
-    "daysAgoLong_one": "{{count}} দিন আগে",
-    "daysAgoLong_other": "{{count}} দিন আগে",
-    "weeksAgoLong_one": "{{count}} সপ্তাহ আগে",
-    "weeksAgoLong_other": "{{count}} সপ্তাহ আগে"
+    "daysAgo": "{{count}} দিন আগে"
   },
   "settings": {
     "title": "সেটিংস",
@@ -2533,9 +2525,7 @@
       "searchPeople": "দায়িত্বপ্রাপ্তদের খুঁজুন",
       "searchRepos": "রিপোজিটরি খুঁজুন",
       "noOptions": "কোনো মিল নেই",
-      "removeFilter": "ফিল্টার সরান: {{field}} {{value}}",
-      "showing_one": "{{total}}টির মধ্যে {{shown}}টি ticket দেখানো হচ্ছে",
-      "showing_other": "{{total}}টির মধ্যে {{shown}}টি ticket দেখানো হচ্ছে"
+      "removeFilter": "ফিল্টার সরান: {{field}} {{value}}"
     },
     "empty": {
       "all": "কোনো ticket চলছে না, আটকে নেই বা রিভিউতে নেই।",
@@ -2726,7 +2716,6 @@
     "allTasks": "সব কাজ {{done}}/{{total}}",
     "filterStage": "ধাপ",
     "filterTags": "ট্যাগ",
-    "showing": "{{total}}-এর {{shown}}টি দেখানো হচ্ছে",
     "activity": "কার্যকলাপ",
     "feed": "ফিড",
     "mainTip": "আপনার জন্য: আপনার পোস্ট ও তার নিচের উত্তর, সিদ্ধান্ত ও প্রশ্ন",
@@ -3119,8 +3108,6 @@
     "back": "রিপোর্টে ফিরুন",
     "none": "এখনও কোনো রান রিপোর্ট নেই।",
     "noMatch": "এই ফিল্টারে কোনো রিপোর্ট মেলেনি।",
-    "count_one": "{{count}}টি রিপোর্টের {{shown}}টি",
-    "count_other": "{{count}}টি রিপোর্টের {{shown}}টি",
     "filter": {
       "agent": "এজেন্ট",
       "round": "রাউন্ড",
