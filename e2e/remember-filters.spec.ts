@@ -432,7 +432,7 @@ test('a PR queue stage picked on one project does not show on another project re
   await expect(page.getByRole('tab', { name: /^Pending/ })).toHaveAttribute('aria-selected', 'true')
 })
 
-const stateTrigger = (page: Page) => page.getByRole('button', { name: /^State/ })
+const stateTrigger = (page: Page) => page.getByRole('button', { name: /^(All states|Waiting on you)/ })
 const stateBoxes = (page: Page) => page.locator('[data-slot="popover-content"]').getByRole('checkbox')
 
 /** Opens the State filter and ticks its first state (waiting), then closes it. */

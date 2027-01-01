@@ -91,8 +91,9 @@ test("a PR's ticket page has no stage navigation: it is in no feature column", a
   const pr = seedPr(project, 'Not in a column')
   const { ticket } = await refreshedRow(human, project, pr)
   const feature = await api.ticket({ title: 'A feature in To do', status: 'todo' })
+  await api.ticket({ title: 'Another one in To do', status: 'todo' })
 
-  // The control: a feature ticket's page counts it in its column.
+  // The control: a feature ticket's page counts it in its column, beside another one.
   await page.goto(`/projects/${project.id}/features/${feature.id}`)
   await expect(page.getByText(/\d+ of \d+ in To do/)).toBeVisible()
 
