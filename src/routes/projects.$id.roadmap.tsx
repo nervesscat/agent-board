@@ -551,7 +551,11 @@ function FilterPanel({
                 options={stageOptions}
               />
             ) : (
-              stageOptions.map(({ key, ...o }) => <Option key={key} {...o} />)
+              <Options>
+                {stageOptions.map(({ key, ...o }) => (
+                  <Option key={key} {...o} />
+                ))}
+              </Options>
             )}
           </FieldBlock>
           <FieldBlock label={tr('roadmap.filters.tag')}>
@@ -599,15 +603,17 @@ function FilterPanel({
             </OrderKept>
           </FieldBlock>
           <FieldBlock label={tr('roadmap.filters.complexity')}>
-            {COMPLEXITIES.map((c: Complexity) => (
-              <Option
-                key={c}
-                label={tr(`complexity.label.${c}`)}
-                checked={choice.complexity.includes(c)}
-                count={tally(complexityCount, c)}
-                onChange={(on) => onChange({ complexity: toggle(choice.complexity, c, on) })}
-              />
-            ))}
+            <Options>
+              {COMPLEXITIES.map((c: Complexity) => (
+                <Option
+                  key={c}
+                  label={tr(`complexity.label.${c}`)}
+                  checked={choice.complexity.includes(c)}
+                  count={tally(complexityCount, c)}
+                  onChange={(on) => onChange({ complexity: toggle(choice.complexity, c, on) })}
+                />
+              ))}
+            </Options>
           </FieldBlock>
           {repos.length >= 2 && (
             <FieldBlock label={tr('roadmap.filters.repo')}>
@@ -619,15 +625,17 @@ function FilterPanel({
                   options={repoOptions}
                 />
               ) : (
-                repoOptions.map((o) => (
-                  <Option
-                    key={o.key}
-                    label={o.label}
-                    checked={o.checked}
-                    count={o.count}
-                    onChange={o.onChange}
-                  />
-                ))
+                <Options>
+                  {repoOptions.map((o) => (
+                    <Option
+                      key={o.key}
+                      label={o.label}
+                      checked={o.checked}
+                      count={o.count}
+                      onChange={o.onChange}
+                    />
+                  ))}
+                </Options>
               )}
             </FieldBlock>
           )}
@@ -712,6 +720,9 @@ function FieldBlock({ label, children }: { label: string; children: React.ReactN
     </fieldset>
   )
 }
+
+/** The checkboxes of a field with few: as far apart as in a list that scrolls, their counts in its column. */
+const Options = ({ children }: { children: React.ReactNode }) => <div className="pr-1">{children}</div>
 
 /** One checkbox of a field, with the count of the tickets it leaves. */
 function Option({
