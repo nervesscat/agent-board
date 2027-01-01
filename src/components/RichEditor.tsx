@@ -31,10 +31,10 @@ import { Table, TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
 import { closeHistory } from '@tiptap/pm/history'
-import { Fragment, type Node, type ResolvedPos, Slice } from '@tiptap/pm/model'
+import { DOMParser, Fragment, type Node, type ResolvedPos, type Schema, Slice } from '@tiptap/pm/model'
 import { AllSelection, Plugin, TextSelection, type Transaction } from '@tiptap/pm/state'
 import { findWrapping, liftTarget } from '@tiptap/pm/transform'
-import { type EditorView } from '@tiptap/pm/view'
+import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import {
@@ -570,6 +570,58 @@ const Paragraph = EditorNode.create({
   },
   addKeyboardShortcuts() {
     return { 'Mod-Alt-0': () => this.editor.commands.setNode(this.name) }
+  },
+})
+
+/**
+ * A line end inside a paragraph, as agents write who wrap their lines, is a space once the text is read. The editor keeps
+ * it in the text, so that only what was edited changes, and draws it as that space (`soft-break` in styles.css): with the
+ * line broken there, a wrapped text stood ragged while it was edited.
+ */
+function softBreaks(doc: Node): DecorationSet {
+  const found: Decoration[] = []
+  doc.descendants((node, pos, parent) => {
+    if (!node.isText || parent?.type.spec.code) return
+    for (let i = node.text!.indexOf('\n'); i >= 0; i = node.text!.indexOf('\n', i + 1))
+      found.push(Decoration.inline(pos + i, pos + i + 1, { class: 'soft-break' }))
+  })
+  return DecorationSet.create(doc, found)
+}
+/**
+ * After a key press the editor reads the paragraph back from the page, and its parser takes each line end in it for a
+ * break somebody put there: one letter typed in a wrapped text broke all its lines for good. What is read from the
+ * editor itself (a paragraph typed in, a piece of it copied) keeps its line ends as they are; a paste from elsewhere is
+ * read as before.
+ */
+class OwnTextParser extends DOMParser {
+  parse(...[dom, options]: Parameters<DOMParser['parse']>) {
+    return super.parse(dom, asItIs(options))
+  }
+  parseSlice(...[dom, options]: Parameters<DOMParser['parseSlice']>) {
+    return super.parseSlice(dom, asItIs(options))
+  }
+}
+const asItIs = (options: Parameters<DOMParser['parse']>[1]): typeof options =>
+  options?.preserveWhitespace === true ? { ...options, preserveWhitespace: 'full' } : options
+const ownTextParser = (schema: Schema) => new OwnTextParser(schema, DOMParser.fromSchema(schema).rules)
+
+const SoftBreaks = Extension.create({
+  name: 'softBreaks',
+  addProseMirrorPlugins() {
+    return [
+      new Plugin<DecorationSet>({
+        state: {
+          init: (_, { doc }) => softBreaks(doc),
+          apply: (tr, drawn) => (tr.docChanged ? softBreaks(tr.doc) : drawn),
+        },
+        props: {
+          decorations(state) {
+            return this.getState(state)
+          },
+          domParser: ownTextParser(this.editor.schema),
+        },
+      }),
+    ]
   },
 })
 
@@ -1724,6 +1776,7 @@ export function richExtensions(placeholder = '') {
     BlocksUnderText,
     TagAsText,
     HtmlAsText,
+    SoftBreaks,
     Placeholder.configure({ placeholder }),
   ]
 }

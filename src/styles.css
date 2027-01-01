@@ -473,6 +473,10 @@ html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
   pointer-events: none;
   color: var(--muted-foreground);
 }
+/* A line end inside a paragraph reads as a space (SoftBreaks in RichEditor.tsx). */
+.tiptap .soft-break {
+  white-space: normal;
+}
 /* A checklist as it will read: the box where the post has it, the words on the line of the other lists. */
 .tiptap ul[data-type='taskList'] {
   list-style: none;
