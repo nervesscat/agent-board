@@ -1074,7 +1074,8 @@ function Box({
           onClick={() => onSelect(box.id, true)}
           className={cn(
             FACE,
-            'rounded-[inherit] outline-none hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring',
+            // Outside the card's own border, which is as thick on the first box and would hide it.
+            'rounded-[inherit] hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
           )}
         >
           {face}
