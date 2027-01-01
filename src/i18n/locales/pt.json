@@ -2200,7 +2200,7 @@
     "list": "Lista",
     "archived": "Arquivados",
     "noMatch": "Nenhum ticket corresponde a “{{query}}”.",
-    "state": "Estado",
+    "allStates": "Todos os estados",
     "clearState": "Limpar o filtro de estado",
     "allTags": "Todas as tags",
     "filterByTag": "Filtrar por tag",

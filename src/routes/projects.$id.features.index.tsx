@@ -694,6 +694,8 @@ function StateFilter({
   const { t } = useTranslation()
   const toggle = (s: WorkLineState, on: boolean) =>
     onChange(WORK_LINE_STATES.filter((x) => (x === s ? on : value.includes(x))))
+  // What it is narrowed to, as the Tags one beside it says: the first state, and how many more.
+  const chosen = value[0] && WORK_STATE_ICON[value[0]]
   return (
     <div className="flex items-center gap-1">
       <Popover onOpenChange={onOpen}>
@@ -703,9 +705,15 @@ function StateFilter({
           data-size="sm"
           className={cn(comboboxTriggerClass, 'min-w-0', value.length === 0 && 'text-muted-foreground')}
         >
-          <CircleDot className="text-muted-foreground" />
-          {t('ticketList.state')}
-          {value.length > 0 && <span className="tabular-nums text-muted-foreground">{value.length}</span>}
+          {chosen ? (
+            <chosen.Icon aria-hidden className={chosen.tone} />
+          ) : (
+            <CircleDot className="text-muted-foreground" />
+          )}
+          {value[0] ? workStateName(value[0], t) : t('ticketList.allStates')}
+          {value.length > 1 && (
+            <span className="tabular-nums text-muted-foreground">+{value.length - 1}</span>
+          )}
           <ChevronDown className="pointer-events-none size-4 text-muted-foreground" />
         </PopoverTrigger>
         <PopoverContent align="end" className="w-56 gap-0.5 p-1">

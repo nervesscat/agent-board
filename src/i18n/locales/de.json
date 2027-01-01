@@ -2200,7 +2200,7 @@
     "list": "Liste",
     "archived": "Archiviert",
     "noMatch": "Keine Tickets passen zu „{{query}}“.",
-    "state": "Status",
+    "allStates": "Alle Status",
     "clearState": "Statusfilter zurücksetzen",
     "allTags": "Alle Tags",
     "filterByTag": "Nach Tag filtern",

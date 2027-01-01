@@ -84,7 +84,7 @@ test('the number beside a state is what picking it leaves, on the List with the 
     ['list', '2'],
   ] as const) {
     await page.goto(`/projects/${project.id}/features?view=${view}`)
-    await page.getByRole('button', { name: 'State' }).click()
+    await page.getByRole('button', { name: 'All states' }).click()
     const option = page.locator('label').filter({ hasText: 'Nothing open' })
     await expect(option).toHaveText(`Nothing open${left}`)
     await option.click()

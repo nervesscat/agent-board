@@ -2140,7 +2140,7 @@
     "list": "列表",
     "archived": "已归档",
     "noMatch": "没有符合“{{query}}”的 ticket。",
-    "state": "状态",
+    "allStates": "所有状态",
     "clearState": "清除状态筛选",
     "allTags": "所有标签",
     "filterByTag": "按标签筛选",
