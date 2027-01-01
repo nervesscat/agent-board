@@ -27,6 +27,7 @@ import { dropDownload, fileUrl } from '#/lib/pictures'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { cn } from '#/lib/utils'
 import { useWindow } from '#/lib/windows'
+import { scrollByKey } from '#/lib/scrollKeys'
 
 /**
  * Anything on the page marked with `data-gallery-src` opens in a full-screen viewer on click, and the
@@ -201,7 +202,11 @@ export function Gallery() {
             if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('video')) return
             if (e.key === 'ArrowLeft' && many) step(-1)
             else if (e.key === 'ArrowRight' && many) step(1)
-            else if (!zoomKeys.current?.(e.key)) return
+            else if (
+              !zoomKeys.current?.(e.key) &&
+              !scrollByKey(popup.current?.querySelector<HTMLElement>('[data-viewer-text]') ?? null, e)
+            )
+              return
             e.preventDefault()
           }}
           className="motion-backdrop fixed inset-0 z-50 flex flex-col text-white outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
@@ -762,7 +767,11 @@ function TextViewer({ item, onReady }: { item: GalleryItem; onReady: () => void 
     ) : null
   const cut = text.length > TEXT_LIMIT
   const plain = (
-    <pre className="h-full w-full max-w-5xl overflow-auto rounded-md bg-neutral-900 p-4 font-mono text-[13px] leading-relaxed break-words whitespace-pre-wrap text-neutral-100 ring-1 ring-white/10 select-text">
+    <pre
+      data-viewer-text=""
+      tabIndex={0}
+      className="h-full w-full max-w-5xl overflow-auto rounded-md bg-neutral-900 p-4 font-mono text-[13px] leading-relaxed break-words whitespace-pre-wrap text-neutral-100 ring-1 ring-white/10 outline-none select-text focus-visible:ring-2 focus-visible:ring-white/70"
+    >
       {cut ? text.slice(0, TEXT_LIMIT) : text || t('files.viewer.empty')}
       {cut && (
         <span className="mt-4 block text-white/50">

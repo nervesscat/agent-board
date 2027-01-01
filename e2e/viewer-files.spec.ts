@@ -56,3 +56,44 @@ test('the viewer draws a Markdown file as text and a CSV as a table, plays a sou
   await page.keyboard.press('ArrowRight')
   await expect(viewer.getByText('# not a heading')).toBeVisible()
 })
+
+test('a long text in the viewer scrolls by key as it opens, and the arrows still go to the next file from it', async ({
+  page,
+  api,
+  human,
+}) => {
+  const t = await api.ticket({ title: 'A long log' })
+  const attachmentIds: number[] = []
+  for (const [name, mimeType, text] of [
+    ['run.log', 'text/plain', Array.from({ length: 200 }, (_, i) => `line ${i}`).join('\n')],
+    ['notes.md', 'text/markdown', '# Release\n'],
+  ] as const)
+    attachmentIds.push(
+      (
+        await ok<{ id: number }>(
+          human.post('/api/uploads', { multipart: { file: { name, mimeType, buffer: Buffer.from(text) } } }),
+        )
+      ).id,
+    )
+  await ok(human.post(`/api/tickets/${t.id}/updates`, { data: { body: 'The files', attachmentIds } }))
+  await page.goto(`/projects/${t.projectId}/features/${t.id}`)
+  await page.getByText('run.log').click()
+  const text = page.getByRole('dialog').locator('pre')
+  const top = () => text.evaluate((el) => el.scrollTop)
+  await expect(text).toContainText('line 199')
+
+  await page.keyboard.press('PageDown')
+  await expect.poll(top).toBeGreaterThan(200)
+  await page.keyboard.press('Home')
+  await expect.poll(top).toBe(0)
+  await page.keyboard.press('End')
+  await expect
+    .poll(() => text.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+    .toBeLessThan(2)
+
+  await text.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('heading', { name: 'Release' })).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
+  await expect(text).toContainText('line 199')
+})
