@@ -61,6 +61,7 @@ import { Actor, useActorKinds } from '#/components/Actor'
 import { AnnotateImage, useAnnotations } from '#/components/AnnotateImage'
 import { ComplexitySelect } from '#/components/Complexity'
 import { WorkflowSelect, useWorkflowChoices } from '#/components/WorkflowSelect'
+import { EditableText } from '#/components/EditableText'
 import { RichEditor, SAVE_BAR, SAVE_BAR_ROOM } from '#/components/RichEditor'
 import { AssigneeSelect } from '#/components/AssigneeSelect'
 import { BranchSelect } from '#/components/BranchSelect'
@@ -144,6 +145,7 @@ import { useDraft } from '#/lib/draft'
 import { ago, shortSha, stamp } from '#/lib/format'
 import { FocusBack } from '#/lib/inlineForm'
 import { useChosenInSight } from '#/lib/inSight'
+import { useSelecting } from '#/lib/selecting'
 import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
 import {
   laneStageOrder,
@@ -1207,7 +1209,7 @@ function SideColumn({ children }: { children: ReactNode }) {
         data-ticket-column="side"
         data-more-above={more.above}
         data-more-below={more.below}
-        className="min-w-0 space-y-6 lg:space-y-4 lg:max-h-[calc(100dvh-var(--ticket-header,4rem)-1.5rem)] lg:overflow-y-auto lg:p-1 lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden"
+        className="min-w-0 space-y-6 lg:[--editor-top:0px] lg:space-y-4 lg:max-h-[calc(100dvh-var(--ticket-header,4rem)-1.5rem)] lg:overflow-y-auto lg:p-1 lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden"
       >
         {children}
       </aside>
@@ -1323,6 +1325,7 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
   // The title the field was opened with: a title an agent changed meanwhile is not an edit of this field.
   const [opened, setOpened] = useState(t.title)
   const titleRef = useRef<HTMLSpanElement>(null)
+  const { onPointerDownCapture, selecting } = useSelecting()
   // Enter or Escape closes the field from the keyboard: the focus goes back to the title, not the page.
   const returnFocus = useRef(false)
   // A Space pressed on the title, so that its keyup opens the field.
@@ -1376,7 +1379,17 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
           ref={titleRef}
           role="button"
           tabIndex={0}
-          onClick={open}
+          onPointerDownCapture={onPointerDownCapture}
+          // Its words can be selected to copy them. Chromium selects nothing by a drag in an inline element that takes
+          // the focus and stands after other words of its line, so it takes none while the mouse is down.
+          onPointerDown={({ currentTarget: title, pointerType }) => {
+            if (pointerType !== 'mouse') return
+            title.removeAttribute('tabindex')
+            const back = () => title.setAttribute('tabindex', '0')
+            window.addEventListener('pointerup', back, { once: true })
+            window.addEventListener('pointercancel', back, { once: true })
+          }}
+          onClick={(e) => !selecting(e.currentTarget) && open()}
           onKeyDown={(e) => {
             if (e.key === ' ') {
               e.preventDefault()
@@ -1501,7 +1514,8 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
   const { t: tr } = useTranslation()
   const [expanded, setExpanded] = useEntryFlag(`instructions.${t.id}`)
   // An agent may rewrite the instructions while a person has them open: src/lib/sharedText.ts.
-  const { editing, text: body, setText: setBody, from, edit: open, close, dirty } = useSharedText(t.body)
+  const shared = useSharedText(t.body)
+  const { editing, text: body, setText: setBody, from, edit: open, editAt, startAt, close, dirty } = shared
   // The batches on their way, queued or in flight: the attach button reads "attaching…" until the
   // last one has landed.
   const [attaching, setAttaching] = useState(0)
@@ -1614,6 +1628,7 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
               onCancel={cancel}
               autoFocus
               minHeight="min-h-40"
+              startAt={startAt}
               caretRoom={SAVE_BAR_ROOM}
               label={tr('ticketPage.instructions')}
               placeholder={tr('ticketPage.instructionsPlaceholder')}
@@ -1632,24 +1647,11 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
         </div>
       ) : t.body ? (
         <>
-          {/* Clicking the text edits it; a link inside still opens. */}
-          <Tip content={tr('instructions.clickToEdit')}>
-            <div
-              role="button"
-              tabIndex={0}
-              className="cursor-text rounded-md hover:bg-muted/30"
-              onClick={(e) => {
-                if (!(e.target as HTMLElement).closest('a, img')) open()
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') open()
-              }}
-            >
-              <div className={cn(!expanded && 'max-md:max-h-64 max-md:overflow-hidden')}>
-                <Markdown>{t.body}</Markdown>
-              </div>
+          <EditableText tip={tr('instructions.clickToEdit')} onEdit={editAt}>
+            <div className={cn(!expanded && 'max-md:max-h-64 max-md:overflow-hidden')}>
+              <Markdown>{t.body}</Markdown>
             </div>
-          </Tip>
+          </EditableText>
           {t.body.length > 600 && (
             <ShowMore open={expanded} onToggle={() => setExpanded(!expanded)} className="mt-2 md:hidden" />
           )}

@@ -390,6 +390,11 @@ div[data-toy] {
   pointer-events: none;
 }
 
+/* The marble says it: the bar for a page on its way would be a second one. */
+[data-toy] [data-slot='coming-page'] > * {
+  display: none;
+}
+
 /* Done: the message comes with a glad green piece. */
 [data-toy] [data-sonner-toast][data-type='success'] [data-icon] svg {
   visibility: hidden;

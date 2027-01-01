@@ -52,6 +52,9 @@ test('inline code renders as a tinted chip without backticks; a code block keeps
   expect(code.after).toMatch(NO_CONTENT)
   expect(code.background).toBe('rgba(0, 0, 0, 0)')
   expect(code.padding).toBe('0px')
+  // As large as the chip: small prose does not shrink it twice.
+  const size = (el: Element) => getComputedStyle(el).fontSize
+  expect(await block.evaluate(size)).toBe(await inline.evaluate(size))
 
   // The editor shows inline code the same way.
   await instructions.getByRole('button', { name: 'Edit' }).click()
@@ -306,4 +309,35 @@ test('a short table still fills its column as before', async ({ page, api }) => 
   }))
   expect(m.scroll).toBe(m.box)
   expect(Math.abs(m.table - m.box)).toBeLessThanOrEqual(1)
+})
+
+test('a table in the editor stands as it does in the text, and a wide one scrolls in its own box on a phone', async ({
+  page,
+  api,
+}) => {
+  const row = (...cells: string[]) => `| ${cells.join(' | ')} |`
+  const body = [
+    row('File', 'Why it changed', 'Who asked', 'Since'),
+    row('---', '---', '---', '---'),
+    row('src/features/checkout/cart.ts', 'It keeps the cart for 30 days', 'the owner', 'December'),
+  ].join('\n')
+  const t = await api.ticket({ title: 'A table to edit', body })
+  await page.goto(`/projects/${t.projectId}/features/${t.id}`)
+  const instructions = page.getByRole('region', { name: 'Instructions' })
+  const height = async () => (await instructions.getByRole('table').boundingBox())!.height
+  await expect(instructions.getByRole('table')).toBeVisible()
+  const read = await height()
+  await instructions.getByRole('button', { name: 'Edit' }).click()
+  const editor = instructions.getByRole('textbox', { name: 'Instructions' })
+  await expect(editor).toBeVisible()
+  expect(Math.abs((await height()) - read)).toBeLessThanOrEqual(1)
+  const lefts = (cell: string) =>
+    editor.locator(`${cell} p`).evaluateAll((cells) => cells.map((c) => c.getBoundingClientRect().left))
+  expect(await lefts('th')).toEqual(await lefts('td'))
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect
+    .poll(() => editor.locator('.tableWrapper').evaluate((box) => box.scrollWidth > box.clientWidth))
+    .toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })

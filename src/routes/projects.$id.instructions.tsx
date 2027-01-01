@@ -13,6 +13,7 @@ import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { PAGE_TITLE } from '#/components/PageTitle'
+import { EditableText } from '#/components/EditableText'
 import { RichEditor, SAVE_BAR, SAVE_BAR_ROOM } from '#/components/RichEditor'
 import { SaveState } from '#/components/SaveState'
 import { TitleTip } from '#/components/TitleTip'
@@ -102,7 +103,8 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
   const { t } = useTranslation()
   const qc = useQueryClient()
   // An orchestrator may rewrite them while a person has them open: src/lib/sharedText.ts.
-  const { editing, text: body, setText: setBody, from, edit: open, close, dirty } = useSharedText(saved)
+  const shared = useSharedText(saved)
+  const { editing, text: body, setText: setBody, from, edit: open, editAt, startAt, close, dirty } = shared
   const { cancel, question } = useDiscardChanges(dirty, close, {
     why: t('instructions.discardDescription'),
   })
@@ -148,6 +150,7 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
             onCancel={cancel}
             autoFocus
             minHeight="min-h-64"
+            startAt={startAt}
             caretRoom={SAVE_BAR_ROOM}
             label={t('instructions.sectionLabel')}
             placeholder={t('instructions.placeholder')}
@@ -166,22 +169,9 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
           </div>
         </div>
       ) : saved ? (
-        // Clicking the text edits it; a link inside still opens.
-        <Tip content={t('instructions.clickToEdit')}>
-          <div
-            role="button"
-            tabIndex={0}
-            className="cursor-text rounded-md border p-4 hover:bg-muted/30"
-            onClick={(e) => {
-              if (!(e.target as HTMLElement).closest('a, img')) open()
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') open()
-            }}
-          >
-            <Markdown>{saved}</Markdown>
-          </div>
-        </Tip>
+        <EditableText tip={t('instructions.clickToEdit')} onEdit={editAt} className="border p-4">
+          <Markdown>{saved}</Markdown>
+        </EditableText>
       ) : (
         <Empty onClick={open}>{t('instructions.empty')}</Empty>
       )}

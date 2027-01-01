@@ -46,6 +46,14 @@ export function FocusBack() {
  */
 export function useInlineForm(cancel: () => void) {
   useFocusBack()
+  // Opened at the bottom of the screen or of a window's list, its Save is in sight too. One longer than that stays.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const form = document.activeElement?.closest('form')
+      if (form && form.offsetHeight < window.innerHeight / 2) form.scrollIntoView({ block: 'nearest' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
   return (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== 'Escape' || event.defaultPrevented || composing(event)) return
     // A list the form has open is outside it in the page: Escape closes that one alone.

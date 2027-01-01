@@ -31,10 +31,10 @@ import { Table, TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
 import { closeHistory } from '@tiptap/pm/history'
-import { Fragment, type Node, type ResolvedPos, Slice } from '@tiptap/pm/model'
+import { DOMParser, Fragment, type Node, type ResolvedPos, type Schema, Slice } from '@tiptap/pm/model'
 import { AllSelection, Plugin, TextSelection, type Transaction } from '@tiptap/pm/state'
 import { findWrapping, liftTarget } from '@tiptap/pm/transform'
-import { type EditorView } from '@tiptap/pm/view'
+import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import {
@@ -71,6 +71,7 @@ import {
   withoutIndent,
 } from '#/lib/markdownLines'
 import { editorLanguage, hasFormatting, kindOfPaste, withAddresses, withWordLists } from '#/lib/pasted'
+import { findPlace, type TextPlace } from '#/lib/textPlace'
 import { cn } from '#/lib/utils'
 
 /**
@@ -570,6 +571,58 @@ const Paragraph = EditorNode.create({
   },
   addKeyboardShortcuts() {
     return { 'Mod-Alt-0': () => this.editor.commands.setNode(this.name) }
+  },
+})
+
+/**
+ * A line end inside a paragraph, as agents write who wrap their lines, is a space once the text is read. The editor keeps
+ * it in the text, so that only what was edited changes, and draws it as that space (`soft-break` in styles.css): with the
+ * line broken there, a wrapped text stood ragged while it was edited.
+ */
+function softBreaks(doc: Node): DecorationSet {
+  const found: Decoration[] = []
+  doc.descendants((node, pos, parent) => {
+    if (!node.isText || parent?.type.spec.code) return
+    for (let i = node.text!.indexOf('\n'); i >= 0; i = node.text!.indexOf('\n', i + 1))
+      found.push(Decoration.inline(pos + i, pos + i + 1, { class: 'soft-break' }))
+  })
+  return DecorationSet.create(doc, found)
+}
+/**
+ * After a key press the editor reads the paragraph back from the page, and its parser takes each line end in it for a
+ * break somebody put there: one letter typed in a wrapped text broke all its lines for good. What is read from the
+ * editor itself (a paragraph typed in, a piece of it copied) keeps its line ends as they are; a paste from elsewhere is
+ * read as before.
+ */
+class OwnTextParser extends DOMParser {
+  parse(...[dom, options]: Parameters<DOMParser['parse']>) {
+    return super.parse(dom, asItIs(options))
+  }
+  parseSlice(...[dom, options]: Parameters<DOMParser['parseSlice']>) {
+    return super.parseSlice(dom, asItIs(options))
+  }
+}
+const asItIs = (options: Parameters<DOMParser['parse']>[1]): typeof options =>
+  options?.preserveWhitespace === true ? { ...options, preserveWhitespace: 'full' } : options
+const ownTextParser = (schema: Schema) => new OwnTextParser(schema, DOMParser.fromSchema(schema).rules)
+
+const SoftBreaks = Extension.create({
+  name: 'softBreaks',
+  addProseMirrorPlugins() {
+    return [
+      new Plugin<DecorationSet>({
+        state: {
+          init: (_, { doc }) => softBreaks(doc),
+          apply: (tr, drawn) => (tr.docChanged ? softBreaks(tr.doc) : drawn),
+        },
+        props: {
+          decorations(state) {
+            return this.getState(state)
+          },
+          domParser: ownTextParser(this.editor.schema),
+        },
+      }),
+    ]
   },
 })
 
@@ -1724,6 +1777,7 @@ export function richExtensions(placeholder = '') {
     BlocksUnderText,
     TagAsText,
     HtmlAsText,
+    SoftBreaks,
     Placeholder.configure({ placeholder }),
   ]
 }
@@ -1738,16 +1792,60 @@ const writtenBy = (editor: Editor) => (editor.isEmpty ? '' : tidy(editor.getMark
  */
 // Its sides cover the ring the editor has while it is typed in.
 export const SAVE_BAR =
-  'sticky bottom-0 z-10 -mx-1 flex items-center justify-end gap-2 bg-[var(--surface,var(--background))] px-1 py-2'
-export const SAVE_BAR_ROOM = { top: 160, bottom: 60 }
+  'sticky bottom-0 z-10 -mx-1 flex items-center justify-end gap-2 pinned-surface px-1 py-2'
+export const SAVE_BAR_ROOM = { bottom: 60 }
+
+/**
+ * The formatting buttons stay in sight while a long text is written: under what is pinned at the top of the page (the
+ * top bar, a ticket's header), or under the heading of a window, which says so with `--editor-top`. The lines
+ * pass under them, so they are drawn closed, in the colours of the frame (`pinned-surface`).
+ */
+const FRAME =
+  'bg-[var(--surface)] dark:bg-linear-to-b dark:from-(--surface-tint) dark:to-(--surface-tint) dark:[--surface-tint:color-mix(in_oklab,var(--input)_30%,transparent)]'
+const PINNED =
+  'pinned-surface sticky top-[var(--editor-top,var(--ticket-header,var(--top-bar)))] z-[5] rounded-t-[inherit]'
+
+/** Room between the caret and what is pinned over the text, in pixels: a line, as a caret where a line wraps counts as on
+ * the next one and may be drawn on the one above. */
+const CARET_GAP = 32
+
+const MOVES_CARET = /^(Arrow|Home|End|Page)/
+
+/** How far down the pinned formatting buttons reach, from the top of what scrolls the text. */
+function pinnedRoom(frame: HTMLElement | null): number {
+  const bar = frame?.querySelector<HTMLElement>(':scope > [role=toolbar]')
+  return bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + CARET_GAP : 0
+}
+
+/**
+ * Where an opened editor begins. At the word that was clicked, which stays where it was on the screen. Else at the end,
+ * to write on, as long as the end is in sight; in a longer text at the first line that is, so the page never leaves what
+ * was being read.
+ */
+function begin(editor: Editor, frame: HTMLElement | null, place: TextPlace | null) {
+  const { view } = editor
+  const found = place && findPlace(view.dom, place)
+  const top = pinnedRoom(frame)
+  const box = view.dom.getBoundingClientRect()
+  let pos = view.state.doc.content.size
+  if (found) pos = view.posAtDOM(found.node, found.offset)
+  else if (box.bottom > window.innerHeight)
+    pos = box.top >= top ? 0 : (view.posAtCoords({ left: box.left + 16, top: top + 4 })?.pos ?? 0)
+  const { doc, tr } = view.state
+  view.dispatch(tr.setSelection(TextSelection.near(doc.resolve(pos), found || pos === 0 ? 1 : -1)))
+  // The editor's own focus, which leaves the page where it is.
+  view.focus()
+  if (found && place) window.scrollBy(0, view.coordsAtPos(pos).top - place.y + LINE_MIDDLE)
+}
+/** A click falls in the middle of a line, a caret is measured from its top. */
+const LINE_MIDDLE = 10
 
 /**
  * Rich text in, markdown out: what agents write and read stays markdown, people get formatting
  * buttons instead of syntax. Tables, task lists, code and images round-trip. Files pasted or dropped
  * go to `onFiles` (the caller attaches them) instead of into the text. With `onAttach` the toolbar starts
  * with an attach button that calls it (the caller opens its file picker; `attaching` while it works);
- * forms that keep their attach in a row of their own leave it out. Ctrl/⌘+Enter calls `onSubmit`, Esc
- * `onCancel`.
+ * forms without files leave it out. Ctrl/⌘+Enter calls `onSubmit`, Esc `onCancel`.
  */
 export function RichEditor({
   value,
@@ -1763,6 +1861,7 @@ export function RichEditor({
   label,
   className,
   caretRoom,
+  startAt = null,
 }: {
   value: string
   onChange: (markdown: string) => void
@@ -1783,9 +1882,11 @@ export function RichEditor({
    * Pixels to keep between the caret and the top and the bottom of what scrolls the text, for a
    * heading or a footer pinned over them. The editor scrolls the caret itself after Enter, Backspace,
    * paste or undo, and goes by this, not by CSS `scroll-padding` (which the browser keeps when it
-   * moves the caret, so set both). Left out, it scrolls only once the caret is out of the box.
+   * moves the caret, so set both). The pinned formatting buttons are always kept clear; `top` is for more than that.
    */
-  caretRoom?: { top: number; bottom: number }
+  caretRoom?: { top?: number; bottom: number }
+  /** Where in the text it was clicked to be edited (`EditableText`): the caret starts there. With `autoFocus`. */
+  startAt?: TextPlace | null
 }) {
   const { t } = useTranslation()
   // The latest callbacks, for handlers the editor captured when it was created.
@@ -1796,6 +1897,19 @@ export function RichEditor({
   // text, so a page never hears of a change nobody made ("* one" written as "- one").
   const given = useRef<{ text: string; written: string | null }>({ text: value, written: null })
 
+  const frame = useRef<HTMLDivElement>(null)
+  // Whether the last key moved the caret.
+  const byKey = useRef(false)
+  // Read as the caret is scrolled to: what is pinned over the text grows and shrinks with the window.
+  const room = (side: number) => ({
+    get top() {
+      return Math.max(caretRoom?.top ?? 0, pinnedRoom(frame.current))
+    },
+    bottom: caretRoom?.bottom ?? 5,
+    left: side,
+    right: side,
+  })
+
   const editor = useEditor({
     extensions: richExtensions(placeholder),
     content: value,
@@ -1804,12 +1918,10 @@ export function RichEditor({
     enablePasteRules: false,
     // The server render has no editor; it appears once the page is live.
     immediatelyRender: false,
-    autofocus: autoFocus ? 'end' : false,
-    // The options are applied again on every render, so a room that changes (a heading measured once
-    // drawn, or resized) reaches the editor. Scrolls when the caret is closer than the room, to the room.
+    // Scrolls when the caret is closer than the room, to the room.
     editorProps: {
-      scrollThreshold: caretRoom && { ...caretRoom, left: 0, right: 0 },
-      scrollMargin: caretRoom && { ...caretRoom, left: 5, right: 5 },
+      scrollThreshold: room(0),
+      scrollMargin: room(5),
       attributes: {
         role: 'textbox',
         'aria-multiline': 'true',
@@ -1845,11 +1957,28 @@ export function RichEditor({
           takeText(view, event.clipboardData)
         )
       },
+      handleDOMEvents: {
+        keydown: (_view, event) => {
+          byKey.current = MOVES_CARET.test(event.key)
+          return false
+        },
+        mousedown: () => {
+          byKey.current = false
+          return false
+        },
+      },
       transformPastedHTML: withWordLists,
       handleDrop: (_view, event) => takeFiles(event, (event as DragEvent).dataTransfer?.files),
     },
     onCreate: ({ editor }) => {
       given.current.written = writtenBy(editor)
+    },
+    // The browser scrolls to a caret that a key moved, and knows nothing of what is pinned over the text.
+    onSelectionUpdate: ({ editor }) => {
+      if (!byKey.current) return
+      requestAnimationFrame(() => {
+        if (!editor.isDestroyed) editor.view.dispatch(editor.view.state.tr.scrollIntoView())
+      })
     },
     onUpdate: ({ editor }) => {
       const written = writtenBy(editor)
@@ -1936,12 +2065,27 @@ export function RichEditor({
     given.current = { text: value, written: writtenBy(editor) }
   }, [editor, value])
 
+  // Once, as the editor is drawn: where it starts is a matter of how it was opened.
+  const start = useRef({ autoFocus, startAt })
+  useEffect(() => {
+    if (!editor) return
+    const { autoFocus: focus, startAt: place } = start.current
+    if (!focus) return
+    // After the elements around it are drawn: the buttons pinned over the text take their room.
+    const frameId = requestAnimationFrame(() => {
+      if (!editor.isDestroyed) begin(editor, frame.current, place)
+    })
+    return () => cancelAnimationFrame(frameId)
+  }, [editor])
+
   // The text comes before the toolbar in the page, so Tab reaches the text first and the buttons after
   // it, attach first (Shift+Tab the reverse); `flex-col-reverse` still draws the toolbar above the text.
   return (
     <div
+      ref={frame}
       className={cn(
-        'flex flex-col-reverse rounded-md border border-input bg-transparent focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30',
+        'flex flex-col-reverse rounded-md border border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50',
+        FRAME,
         className,
       )}
     >
@@ -2470,7 +2614,7 @@ function caretToggle(style: BlockStyle): (chain: ChainedCommands) => ChainedComm
 
 const toolClass = (on: boolean) =>
   cn(
-    'rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:px-1.5 pointer-coarse:py-2.5',
+    'rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:flex pointer-coarse:max-w-10 pointer-coarse:flex-1 pointer-coarse:justify-center pointer-coarse:px-0 pointer-coarse:py-2.5',
     on && 'bg-muted text-foreground',
   )
 
@@ -2554,7 +2698,10 @@ function Toolbar({
       role="toolbar"
       aria-label={t('editor.formatting')}
       // On a touch screen the buttons fill the bar: as large as they can be with all of them on one line of a phone.
-      className="flex flex-wrap gap-0.5 border-b px-1.5 py-1 pointer-coarse:gap-0 pointer-coarse:py-0"
+      className={cn(
+        'flex flex-wrap gap-0.5 border-b px-1.5 py-1 pointer-coarse:flex-nowrap pointer-coarse:gap-0 pointer-coarse:py-0',
+        PINNED,
+      )}
     >
       {onAttach && (
         <Tip content={attachLabel}>

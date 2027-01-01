@@ -131,13 +131,15 @@ export function planPieces(input: PlanInput): { pieces: Piece[]; pinned: number 
 
 /** A collapsed block's width in pixels, and the short gap's, on a track wide enough for them. */
 export const CHIP_PX = 72
+/** A block named by a phrase ("Waiting to start") is wider than one named by its stage ("Blocked"). */
+export const PHRASE_PX: Partial<Record<PieceKind, number>> = { start: 116, human: 104, merge: 104 }
 export const GAP_PX = 18
 /** The share of the track the fixed blocks and gaps may take together; on a narrow track they shrink to it. */
 const FIXED_SHARE = 0.5
 
 /**
  * The pieces with their length set for a track `width` px wide: each collapsed block and gap is a fixed
- * number of pixels (CHIP_PX and GAP_PX, shrunk together when they would take more than half the track),
+ * number of pixels (CHIP_PX or PHRASE_PX, and GAP_PX, shrunk together when they would take more than half the track),
  * and the rest of the width is the real time at one scale. `start` and `end` are the axis's real ends.
  * `slackMs` is the empty axis to add after them when there is no real time to fill the rest.
  */
@@ -147,7 +149,8 @@ export function fitPieces(
   end: number,
   width: number,
 ): { pieces: Piece[]; slackMs: number } {
-  const px = (p: Piece) => (p.kind === 'gap' ? GAP_PX : p.kind === 'tail' ? 0 : CHIP_PX)
+  const px = (p: Piece) =>
+    p.kind === 'gap' ? GAP_PX : p.kind === 'tail' ? 0 : (PHRASE_PX[p.kind] ?? CHIP_PX)
   const fixed = pieces.reduce((n, p) => n + px(p), 0)
   if (!fixed || width <= 0) return { pieces, slackMs: 0 }
   const shrink = Math.min(1, (FIXED_SHARE * width) / fixed)

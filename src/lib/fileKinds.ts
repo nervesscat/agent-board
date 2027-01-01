@@ -95,19 +95,29 @@ export const isVideo = (f: FileLike) =>
   f.mime.startsWith('video/') && !(f.mime === 'video/mp2t' && TEXT_EXTENSIONS.includes(extension(f.name)))
 
 /** How the lightbox shows a file: `file` is a Download panel. */
-export function viewKind(f: FileLike): 'image' | 'video' | 'pdf' | 'text' | 'file' {
+export function viewKind(f: FileLike): 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'file' {
   if (f.mime.startsWith('image/')) return 'image'
   if (isVideo(f)) return 'video'
+  if (f.mime.startsWith('audio/')) return 'audio'
   if (f.mime === 'application/pdf') return 'pdf'
   if (isText(f)) return 'text'
   return 'file'
+}
+
+/** How a text file is drawn: as the text or the table its source stands for, or plain, as it is. */
+export function textKind({ mime, name }: FileLike): 'markdown' | 'csv' | 'tsv' | 'plain' {
+  const ends = extension(name)
+  if (ends === 'md' || ends === 'markdown' || mime.startsWith('text/markdown')) return 'markdown'
+  if (ends === 'tsv' || mime.startsWith('text/tab-separated-values')) return 'tsv'
+  if (ends === 'csv' || mime.startsWith('text/csv')) return 'csv'
+  return 'plain'
 }
 
 /** Which of the gallery's filters a file falls under. */
 export function fileKind(f: FileLike): FileKind {
   const view = viewKind(f)
   if (view === 'text') return 'docs'
-  if (view !== 'file') return view
+  if (view !== 'file' && view !== 'audio') return view
   if (DOCUMENT_MIMES.some((p) => f.mime.startsWith(p)) || DOCUMENT_EXTENSIONS.includes(extension(f.name)))
     return 'docs'
   return 'other'

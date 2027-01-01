@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { FolderGit2, Plus } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -322,7 +322,14 @@ export function NewTicket({
           inert={create.isPending}
           onKeyDownCapture={submitKey}
           className="max-h-[calc(100dvh-2rem)] space-y-4 overflow-y-auto p-4"
-          style={{ scrollPaddingTop: caretRoom.top, scrollPaddingBottom: caretRoom.bottom }}
+          style={
+            {
+              scrollPaddingTop: caretRoom.top,
+              scrollPaddingBottom: caretRoom.bottom,
+              // The editor's buttons stay right under the heading, which is pinned into the form's padding.
+              '--editor-top': `${headHeight - 16}px`,
+            } as CSSProperties
+          }
           onSubmit={(e) => {
             e.preventDefault()
             if (!files.uploading && ready && !tagsOver) create.mutate()

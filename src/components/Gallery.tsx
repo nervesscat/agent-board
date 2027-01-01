@@ -1,6 +1,7 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { useRouterState } from '@tanstack/react-router'
 import {
+  AudioLines,
   ChevronLeftIcon,
   MinusIcon,
   PlusIcon,
@@ -16,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { CopyImageButton } from '#/components/CopyImage'
 import { Loading, LoadingBar, SkeletonText } from '#/components/Loading'
 import { LoadProblem, SLOW_LOAD_MS } from '#/components/LoadProblem'
+import { TextFile } from '#/components/TextFile'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { useNeighbours, useViewerPicture } from '#/components/ViewerPicture'
@@ -23,6 +25,7 @@ import { viewKind } from '#/lib/fileKinds'
 import { formatNumber } from '#/lib/format'
 import { dropDownload, fileUrl } from '#/lib/pictures'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
+import { cn } from '#/lib/utils'
 import { useWindow } from '#/lib/windows'
 
 /**
@@ -333,20 +336,46 @@ function Viewer({
   zoomKeys: RefObject<ZoomKeys | null>
   onReady: (src: string) => void
 }) {
-  const { t } = useTranslation()
   const kind = viewKind(item)
   const here = useCallback(() => onReady(item.src), [onReady, item.src])
-  useEffect(() => {
-    if (kind === 'file') here()
-  }, [kind, here])
   if (kind === 'image') return <ZoomableImage item={item} zoomKeys={zoomKeys} onReady={here} />
   if (kind === 'video') return <VideoViewer item={item} onReady={here} />
   if (kind === 'text') return <TextViewer item={item} onReady={here} />
   if (kind === 'pdf') return <PdfViewer item={item} onReady={here} />
+  if (kind === 'audio') return <AudioViewer item={item} onReady={here} />
+  return <NoPreview item={item} onReady={here} />
+}
+
+const PANEL =
+  'flex max-w-full flex-col items-center gap-3 rounded-lg bg-white/5 px-10 py-8 text-center ring-1 ring-white/10'
+
+/** A sound, played here. One the browser cannot play is offered to download. */
+function AudioViewer({ item, onReady }: { item: GalleryItem; onReady: () => void }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return <NoPreview item={item} onReady={onReady} />
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg bg-white/5 px-10 py-8 text-center ring-1 ring-white/10">
+    <div className={cn(PANEL, 'px-4 sm:px-10')}>
+      <AudioLines className="size-10 text-white/60" />
+      <div className="font-medium wrap-anywhere">{item.name}</div>
+      <audio
+        src={fileUrl(item.src)}
+        controls
+        autoPlay
+        onLoadedMetadata={onReady}
+        onError={() => setFailed(true)}
+        className="w-96 max-w-full"
+      />
+    </div>
+  )
+}
+
+function NoPreview({ item, onReady }: { item: GalleryItem; onReady: () => void }) {
+  const { t } = useTranslation()
+  useEffect(onReady, [onReady])
+  return (
+    <div className={PANEL}>
       <FileIcon className="size-10 text-white/60" />
-      <div className="font-medium">{item.name}</div>
+      <div className="font-medium wrap-anywhere">{item.name}</div>
       <div className="text-sm text-white/60">{t('files.viewer.noPreview')}</div>
       <a href={fileUrl(item.src)} download={item.name} className="text-sm underline underline-offset-4">
         {t('files.viewer.download')}
@@ -732,7 +761,7 @@ function TextViewer({ item, onReady }: { item: GalleryItem; onReady: () => void 
       </>
     ) : null
   const cut = text.length > TEXT_LIMIT
-  return (
+  const plain = (
     <pre className="h-full w-full max-w-5xl overflow-auto rounded-md bg-neutral-900 p-4 font-mono text-[13px] leading-relaxed break-words whitespace-pre-wrap text-neutral-100 ring-1 ring-white/10 select-text">
       {cut ? text.slice(0, TEXT_LIMIT) : text || t('files.viewer.empty')}
       {cut && (
@@ -742,4 +771,5 @@ function TextViewer({ item, onReady }: { item: GalleryItem; onReady: () => void 
       )}
     </pre>
   )
+  return <TextFile name={item.name} mime={item.mime} text={text} plain={plain} />
 }

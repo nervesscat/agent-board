@@ -489,16 +489,16 @@
   }
 
   /* ---- The board ------------------------------------------------------------------------------------ */
-  & .cursor-grab.border.bg-card {
+  & :is([data-card] > a, .cursor-grab).border.bg-card {
     box-shadow: var(--px) var(--px) 0 0 var(--px-shadow);
   }
-  & .cursor-grab.border.bg-card:hover {
+  & :is([data-card] > a, .cursor-grab).border.bg-card:hover {
     border-color: var(--px-line);
     box-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 0 var(--px-shadow);
   }
 
   /* A card picked up: lifted off the column, edged in the player colour, not ghosted. */
-  & .cursor-grab.border.bg-card.opacity-40 {
+  & :is([data-card] > a, .cursor-grab).border.bg-card.opacity-40 {
     opacity: 1;
     border-color: var(--px-p-ink);
     translate: calc(var(--px) * -1) calc(var(--px) * -1);

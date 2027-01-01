@@ -4,7 +4,6 @@ import {
   ArrowRightToLine,
   ArrowDown,
   ArrowUp,
-  EyeOff,
   GripVertical,
   LayoutDashboard,
   Lock,
@@ -463,7 +462,6 @@ function Tile({
         >
           {name}
         </span>
-        {item.hidden && <EyeOff aria-hidden className="size-3 shrink-0" />}
         {locked && (
           <Tip content={locked}>
             <span className="inline-flex shrink-0">

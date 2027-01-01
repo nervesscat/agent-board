@@ -19,6 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '#/components/u
 import { Input } from '#/components/ui/input'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
+import { cn } from '#/lib/utils'
 import { errorMessage, get, patch, post, type ProjectNote, type ProjectSummary } from '#/lib/api'
 import { type Listing, itemsOf } from '#/lib/combined'
 import { useInlineForm } from '#/lib/inlineForm'
@@ -72,6 +73,8 @@ export function Notes({
     setWriting((now) => ({ ...now, [note]: fields }))
   const stop = (note: string | number) =>
     setWriting((now) => Object.fromEntries(Object.entries(now).filter(([id]) => id !== String(note))))
+  // What was just written stays on the card, also past the few it shows: else it seems not to have been kept.
+  const [added, setAdded] = useState<number[]>([])
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: scope ? notesKey(scope) : key,
     queryFn: () => get<Listing<ProjectNote>>(`/api/projects/${scope ?? projectId}/notes`),
@@ -86,8 +89,9 @@ export function Notes({
     mutationFn: (input: { label: string; body: string }) =>
       post<ProjectNote>(`/api/projects/${projectId}/notes`, input),
     // The form goes once the list has what it held.
-    onSuccess: async () => {
+    onSuccess: async (note) => {
       await changed()
+      setAdded((ids) => [...ids, note.id])
       stop(NEW)
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -123,7 +127,7 @@ export function Notes({
 
   const adding = writing[NEW] !== undefined
   if (onlyFilled && !notes.length && !adding && !error) return null
-  const shown = notes.filter((note, i) => i < SHOWN || writing[note.id])
+  const shown = notes.filter((note, i) => i < SHOWN || writing[note.id] || added.includes(note.id))
   // One form per note: the dialog's while it is open, else the card's.
   const row = (note: ProjectNote, inDialog: boolean) => (
     <NoteRow
@@ -256,9 +260,7 @@ function NoteRow({
           {pinned(note) && <Pin className="size-3 shrink-0 text-muted-foreground" />}
           <span className="break-words">{note.label}</span>
         </div>
-        <p className="break-words text-sm text-muted-foreground">
-          <Markdown inline>{note.body}</Markdown>
-        </p>
+        <NoteBody>{note.body}</NoteBody>
       </div>
       <div className="flex shrink-0 items-center">
         <Tip content={pinned(note) ? t('notes.unpinTip') : t('notes.pinTip')}>
@@ -299,6 +301,34 @@ function NoteRow({
         </Tip>
       </div>
     </li>
+  )
+}
+
+/** The start of a line of a list, as it is typed. */
+const POINT = /^\s*(?:[-*+]|(\d{1,3}[.)]))\s+/
+
+/** What a block of code stands between: its lines are lines like the others here. */
+const FENCE = /^\s*(```|~~~)/
+
+/** A note's text, line by line as it was typed: a note holds steps and commands as often as a sentence. */
+function NoteBody({ children }: { children: string }) {
+  return (
+    <div className="text-sm break-words text-muted-foreground">
+      {children
+        .split('\n')
+        .filter((line) => !FENCE.test(line))
+        .map((line, i) => {
+          const point = POINT.exec(line)
+          return (
+            <p key={i} className={cn(!line.trim() && 'h-2', point && 'flex gap-1.5')}>
+              {point && <span className="shrink-0">{point[1] ?? '•'}</span>}
+              <span className="min-w-0">
+                <Markdown inline>{point ? line.slice(point[0].length) : line}</Markdown>
+              </span>
+            </p>
+          )
+        })}
+    </div>
   )
 }
 

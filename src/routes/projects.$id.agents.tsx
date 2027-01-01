@@ -35,7 +35,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { TabsContent } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
-import { RichEditor } from '#/components/RichEditor'
+import { RichEditor, SAVE_BAR, SAVE_BAR_ROOM } from '#/components/RichEditor'
 import { ProjectsPage } from '#/components/ProjectsPage'
 import { CODE_FIELD } from '#/lib/codeField'
 import { AGENT_NAME, agentNameOf } from '#/lib/agents'
@@ -592,6 +592,7 @@ function AgentForm({
           value={instructions}
           onChange={setInstructions}
           minHeight="min-h-40"
+          caretRoom={SAVE_BAR_ROOM}
           label={t('projectAgents.instructions')}
           placeholder={t('projectAgents.instructionsPlaceholder')}
         />
@@ -608,6 +609,7 @@ function AgentForm({
           value={delegation}
           onChange={setDelegation}
           minHeight="min-h-28"
+          caretRoom={SAVE_BAR_ROOM}
           label={t('projectAgents.delegate')}
           placeholder={t('projectAgents.delegatePlaceholder')}
         />
@@ -645,7 +647,7 @@ function AgentForm({
           />
         )}
       </div>
-      <div className="flex justify-end gap-2">
+      <div className={SAVE_BAR}>
         <Button type="button" variant="ghost" size="sm" onClick={cancel}>
           {t('common.cancel')}
         </Button>

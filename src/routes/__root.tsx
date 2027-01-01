@@ -23,6 +23,7 @@ import { Gallery } from '#/components/Gallery'
 import { GettingStartedEntry, GettingStartedMenuItem } from '#/components/GettingStarted'
 import { HostToolsBanner } from '#/components/HostToolsBanner'
 import { NotFound } from '#/components/NotFound'
+import { PageOnItsWay } from '#/components/Loading'
 import { NotificationCenter } from '#/components/NotificationCenter'
 import { PageError } from '#/components/PageError'
 import { PageTitle } from '#/components/PageTitle'
@@ -214,6 +215,7 @@ const Board = memo(function Board() {
           </div>
           <PagesMenu />
         </nav>
+        <PageOnItsWay />
       </header>
       <HostToolsBanner />
       <ReportDueBanner />

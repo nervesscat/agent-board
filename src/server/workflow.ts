@@ -250,6 +250,10 @@ const unknownWorkflow = (field: string, w: ProjectWorkflow) =>
 const labelOf = (w: ProjectWorkflow, id: string) =>
   isWorkflowPreset(id) ? WORKFLOW_PRESET_DEFS[id].label : (w.customs.find((c) => c.id === id)?.name ?? id)
 
+/** What a workflow of the project is called. */
+export const workflowLabel = (projectId: number, id: string): string =>
+  labelOf(projectWorkflow(projectId), id)
+
 /** One workflow of the project resolved with its tweaks, for a ticket of `complexity` (null: the workflow as such). */
 export function resolveFor(projectId: number, id: string, complexity: Complexity | null = null) {
   const w = projectWorkflow(projectId)

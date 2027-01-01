@@ -3,6 +3,7 @@ import { FolderKanban } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { HostToolFix } from '#/components/HostToolFix'
+import { hostToolError } from '#/lib/hostToolText'
 import { InfoTip } from '#/components/InfoTip'
 import type { CombinedHead } from '#/lib/api'
 import { cn } from '#/lib/utils'
@@ -48,7 +49,9 @@ export function ScopeErrors({ head }: { head: Pick<CombinedHead, 'errors'> | und
     <ul role="alert" className="space-y-0.5 text-sm break-words text-destructive">
       {head.errors.map((e) => (
         <li key={e.projectId}>
-          <HostToolFix>{t('scope.failed', { project: e.project, error: e.error })}</HostToolFix>
+          <HostToolFix>
+            {t('scope.failed', { project: e.project, error: hostToolError(e.error, t) ?? e.error })}
+          </HostToolFix>
         </li>
       ))}
     </ul>

@@ -93,7 +93,7 @@ import { chartView, guardMerge } from './decisionCharts'
 import { ANSWERED_CHAT, captureSession, resumeAfterAnswer, resumeAfterMove, settleCaptured } from './resume'
 import { BOARD_MOVE, noteBoardEvent, noteStageMove, ticketTimeline } from './workTimeline'
 import { isSendBack, recordSendBack, sendBacksOf } from './stageHistory'
-import { assertWorkflowId } from './workflow'
+import { assertWorkflowId, workflowLabel } from './workflow'
 import { assertMayChangeWorkflow, recordWorkflowWrite, snapshotOf } from './workflowHistory'
 import type { Changer } from './instructionsHistory'
 
@@ -1044,13 +1044,15 @@ export function updateTicket(
       relayedBy: opts.relayedBack?.relayedBy,
       relayedText: opts.relayedBack?.relayedText,
     })
-  if (workflowBefore !== null && opts.who)
+  const workflowLogged =
+    workflowBefore !== null &&
+    !!opts.who &&
     recordWorkflowWrite(
       { projectId: before.projectId, ticketId: id },
       workflowBefore,
       opts.who,
       `set the workflow of ticket ${id} to ${row.workflowPreset ?? "the project's"}`,
-    )
+    ) !== null
   if (row.prNumber !== null && row.prNumber !== before.prNumber)
     noteBoardEvent(id, 'pr', { note: `PR #${row.prNumber}` })
   const changes: string[] = []
@@ -1111,14 +1113,22 @@ export function updateTicket(
     })
   if (patch.title && patch.title !== before.title) changes.push('renamed')
   if (patch.body !== undefined && patch.body !== before.body) changes.push('edited the instructions')
-  logActivity({
-    projectId: row.projectId,
-    actor,
-    kind: 'ticket',
-    text: `updated ticket #${id} ${escapeMarkdown(row.title)}${changes.length ? ` (${changes.join(', ')})` : ''}`,
-    refType: 'ticket',
-    refId: id,
-  })
+  if (patch.complexity !== undefined && patch.complexity !== before.complexity)
+    changes.push(`complexity → ${escapeMarkdown(patch.complexity)}`)
+  if (row.workflowPreset !== before.workflowPreset && !workflowLogged)
+    changes.push(
+      `workflow → ${row.workflowPreset ? escapeMarkdown(workflowLabel(row.projectId, row.workflowPreset)) : "the project's"}`,
+    )
+  // What changed nothing has no line.
+  if (changes.length)
+    logActivity({
+      projectId: row.projectId,
+      actor,
+      kind: 'ticket',
+      text: `updated ticket #${id} ${escapeMarkdown(row.title)} (${changes.join(', ')})`,
+      refType: 'ticket',
+      refId: id,
+    })
   if (
     !row.prId &&
     (patch.prNumber !== undefined || patch.branch !== undefined || patch.repoId !== undefined || repos)
