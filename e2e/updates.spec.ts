@@ -513,13 +513,15 @@ const stateRead = (page: Page) => expect(page.getByRole('link', { name: 'Update 
  * page's clock: setTimeout, and performance.now for the guard. A test installs the clock before it loads the page
  * (`page.clock.install()`), and pauses it once the card is on the page, so the hold runs exactly as far as the test
  * runs it (`page.clock.runFor`), not on the machine's time, which a loaded runner stretches past any wait.
- * Paused, the clock fires no timers at all, so nothing waits on one: the page's own queries (TanStack Query
- * schedules its updates with setTimeout) must have been drawn before the pause, which the visible card shows.
+ * Paused, the clock fires no timers at all, so nothing waits on one: the page's own queries must have been
+ * drawn before the pause, which the visible card shows.
  */
 async function pauseClock(page: Page) {
-  // The fake clock runs with the system's time, so ten seconds past it is ahead of the page's time whenever this is
-  // called; the jump fires only what is already due, and the card has no timer yet.
-  await page.clock.pauseAt(Date.now() + 10_000)
+  // The fake clock runs with the system's time, so ten seconds past it is ahead of the page's time the first time this
+  // is called. Called again on a fast machine, the page's time may be past that already: a second past its own, then.
+  // The jump fires only what is already due, and the card has no timer yet.
+  const own = await page.evaluate(() => Date.now())
+  await page.clock.pauseAt(Math.max(Date.now() + 10_000, own + 1_000))
 }
 
 /** A picture the artwork route can answer, one per theme. */
