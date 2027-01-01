@@ -25,7 +25,8 @@ import { onServerClock } from '#/lib/workStatus'
  * project's live work (no agent reports anything for it); a ticket in Done, Approved or Cancelled has
  * none. Each is a link to its ticket and says in words what its pose says: a typing pet works, one with
  * a raised paw and a "?" waits, a sleeping one has gone quiet. A grid on a wide screen, as many
- * columns as fit the card and wrapping onto more rows; on a phone one under another, each with its
+ * columns as fit the card and wrapping onto more rows, and fewer pets than that share its whole width, so that a
+ * ticket's name is not cut beside an empty half; on a phone one under another, each with its
  * ticket line beside it. Refreshed every 30 seconds, like the cards around
  * it, and light enough for many: the motion is CSS alone.
  */
@@ -82,7 +83,7 @@ export function AgentsAtWork({
         ) : (
           <ul
             data-testid="agents-list"
-            className="flex flex-col gap-1 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] sm:gap-x-2 sm:gap-y-1"
+            className="flex flex-col gap-1 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] sm:gap-x-2 sm:gap-y-1"
           >
             {pets.map((pet, i) => (
               <li key={pet.key} className={cn('min-w-0', pet.size === 'small' && 'max-sm:ml-6')}>
