@@ -361,14 +361,17 @@ export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId
 
 /**
  * The preview limit, board-wide: how many previews the board builds or runs at once. Out of range or
- * not a whole number, the board refuses it and the toast says why.
+ * not a whole number, the line beside it says what it takes, as beside the other numbers of Settings.
  */
 export function PreviewLimitEditor({ id, limit, help }: { id: string; limit: number; help?: ReactNode }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [value, setValue] = useState(String(limit))
+  const wanted = Number(value)
+  const valid = Number.isInteger(wanted) && wanted >= PREVIEW_LIMIT.min && wanted <= PREVIEW_LIMIT.max
+  const dirty = valid && value !== String(limit)
   const save = useMutation({
-    mutationFn: () => patch<Settings>('/api/settings', { previewLimit: Number(value) }),
+    mutationFn: () => patch<Settings>('/api/settings', { previewLimit: wanted }),
     onSuccess: (s) => {
       qc.setQueryData(['settings'], s)
       void qc.invalidateQueries({ queryKey: ['previews'] })
@@ -378,13 +381,12 @@ export function PreviewLimitEditor({ id, limit, help }: { id: string; limit: num
   })
   useUnsaved(t('previewLimit.label'), value !== String(limit) && !save.isPending)
   return (
-    // The board checks the value: what it refuses comes up as a toast, not a browser bubble.
     <form
       noValidate
-      className="flex items-center gap-2"
+      className="flex flex-wrap items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault()
-        save.mutate()
+        if (dirty && !save.isPending) save.mutate()
       }}
     >
       <span className="flex items-center gap-1.5">
@@ -403,12 +405,16 @@ export function PreviewLimitEditor({ id, limit, help }: { id: string; limit: num
         max={PREVIEW_LIMIT.max}
         step={1}
         value={value}
+        aria-invalid={!valid}
         onChange={(e) => setValue(e.target.value)}
         className="w-20"
       />
-      <Button type="submit" size="sm" disabled={save.isPending || value === String(limit)}>
+      <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
         {save.isPending ? t('previewLimit.saving') : t('connect.save')}
       </Button>
+      <span className="text-xs text-muted-foreground" aria-live="polite">
+        {!valid && t('projectSettings.stall.invalid', PREVIEW_LIMIT)}
+      </span>
     </form>
   )
 }
