@@ -2282,7 +2282,7 @@ export function addWorkspace(
     projectId: ticket.projectId,
     actor,
     kind: 'workspace',
-    text: `opened workspace ${escapeMarkdown(row.name)}${row.branch ? ` on ${escapeMarkdown(row.branch)}` : ''} for #${ticketId}${preview ? `, preview at ${escapeMarkdown(preview)}` : ''}`,
+    text: `opened workspace ${escapeMarkdown(row.name)}${row.branch && row.branch !== row.name ? ` on ${escapeMarkdown(row.branch)}` : ''} for #${ticketId} ${escapeMarkdown(ticket.title)}${preview ? `, preview at ${escapeMarkdown(preview)}` : ''}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -2354,7 +2354,7 @@ export function deleteWorkspace(id: number, actor: string) {
     projectId: ticket.projectId,
     actor,
     kind: 'workspace',
-    text: `closed workspace ${escapeMarkdown(ws.name)} on #${ticket.id}`,
+    text: `closed workspace ${escapeMarkdown(ws.name)} on #${ticket.id} ${escapeMarkdown(ticket.title)}`,
     refType: 'ticket',
     refId: ticket.id,
   })
