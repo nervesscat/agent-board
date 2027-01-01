@@ -2,7 +2,7 @@ import { RowProjectName } from '#/components/Scope'
 import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
-import { AlarmClock, Bell, BellOff, CircleAlert, Info, TriangleAlert, X } from 'lucide-react'
+import { AlarmClock, Bell, BellOff, CircleAlert, ExternalLink, Info, TriangleAlert, X } from 'lucide-react'
 import { type MouseEventHandler, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -37,6 +37,7 @@ import { longDuration } from '#/lib/durations'
 import { ago } from '#/lib/format'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { type Listing, itemsOf } from '#/lib/combined'
+import { named } from '#/lib/named'
 import { usePending } from '#/lib/pending'
 import { parseScope, projectsIn } from '#/lib/scope'
 import { RowProject, useCurrentScope, useProjects } from '#/lib/project'
@@ -447,27 +448,28 @@ function useWatchedProject() {
   return id ?? remembered
 }
 
-function CardTitle({ card }: { card: { title: string; href: string | null } }) {
-  if (!card.href)
-    return <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{card.title}</span>
+const CardTitle = ({ title }: { title: string }) => (
+  <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{title}</span>
+)
+
+/** What a card is about, behind a button as on the board's own notifications: a link in its title shows only under the pointer. */
+function CardLink({ card }: { card: { title: string; href: string | null } }) {
+  const { t } = useTranslation()
+  const once = useRepeatGuard()
+  if (!card.href) return null
+  const label = /\/features\/\d+/.test(card.href) ? t('prQueue.openTicket') : t('runsCard.open')
+  const link = {
+    'aria-label': named(label, card.title),
+    className: cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'self-start'),
+  }
   // A board path stays inside the board's router; an absolute URL opens outside it.
-  if (card.href.startsWith('/'))
-    return (
-      <Link
-        to={card.href as never}
-        className="min-w-0 flex-1 text-sm font-medium wrap-anywhere hover:underline"
-      >
-        {card.title}
-      </Link>
-    )
-  return (
-    <a
-      href={card.href}
-      target="_blank"
-      rel="noreferrer"
-      className="min-w-0 flex-1 text-sm font-medium wrap-anywhere hover:underline"
-    >
-      {card.title}
+  return card.href.startsWith('/') ? (
+    <Link to={card.href as never} {...link}>
+      {label}
+    </Link>
+  ) : (
+    <a href={card.href} target="_blank" rel="noreferrer" onClick={once()} {...link}>
+      {label} <ExternalLink />
     </a>
   )
 }
@@ -524,16 +526,7 @@ function JobCard({
       <RowProjectName name={project} />
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
-        {job.href ? (
-          <Link
-            to={job.href as never}
-            className="min-w-0 flex-1 text-sm font-medium wrap-anywhere hover:underline"
-          >
-            {job.title}
-          </Link>
-        ) : (
-          <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{job.title}</span>
-        )}
+        <CardTitle title={job.title} />
         <Dismiss label={job.title} onDismiss={onDismiss} />
       </div>
       {/* Done says it all; a job that failed still shows how far it got. */}
@@ -584,6 +577,7 @@ function JobCard({
           {t('notifications.retryKept')}
         </Button>
       )}
+      <CardLink card={job} />
     </li>
   )
 }
@@ -610,7 +604,7 @@ function TrackedCardView({
       <RowProjectName name={project} />
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
-        <CardTitle card={card} />
+        <CardTitle title={card.title} />
         <Dismiss label={card.title} onDismiss={onDismiss} />
       </div>
       <p className="text-xs break-words text-muted-foreground">
@@ -663,6 +657,7 @@ function TrackedCardView({
           )}
         </p>
       )}
+      <CardLink card={card} />
     </li>
   )
 }
@@ -689,7 +684,7 @@ function NoticeCardView({
       <RowProjectName name={project} />
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
-        <CardTitle card={card} />
+        <CardTitle title={card.title} />
         <Dismiss label={card.title} onDismiss={onDismiss} />
       </div>
       <p className="text-xs break-words text-muted-foreground">
@@ -700,6 +695,7 @@ function NoticeCardView({
           className="align-middle"
         />
       </p>
+      <CardLink card={card} />
     </li>
   )
 }
