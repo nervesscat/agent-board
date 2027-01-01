@@ -2592,6 +2592,8 @@ function StepNav({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [shown, navigate, projectId, prev, next, search, state])
+  // Alone in its stage, there is nowhere to step to: the row is the sections' alone.
+  if (!prev && !next) return null
   const step = (to: Step, dir: 'prev' | 'next') => {
     const icon = dir === 'prev' ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />
     return to ? (
