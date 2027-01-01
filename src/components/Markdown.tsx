@@ -261,7 +261,7 @@ function componentsFor(
           className={
             Tag === 'span'
               ? 'inline-block max-w-full overflow-x-auto align-top'
-              : 'max-w-full overflow-x-auto'
+              : 'edge-fade my-6 max-w-full overflow-x-auto'
           }
         >
           <table {...props} className={tableClass} />

@@ -345,8 +345,8 @@ html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
   }
 }
 /*
- * .edge-fade: the same fade alone, for a row of tabs or a table that may be wider than the page: without it a
- * row cut between two tabs looks complete. The 1ms is stretched over the whole scroll: left out, the build
+ * .edge-fade: the same fade alone, for a row of tabs, a table or a block of code that may be wider than the page:
+ * without it a row cut between two tabs looks complete. The 1ms is stretched over the whole scroll: left out, the build
  * writes 0s, which is a finished animation, and the wrong side fades.
  */
 @supports (animation-timeline: scroll()) {
@@ -433,6 +433,7 @@ html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
 .prose :where([data-md-table-scroll] > table) {
   width: max-content;
   min-width: 100%;
+  margin-block: 0; /* the box has the room around it, which joins its neighbours' */
 }
 .prose :where([data-md-table-scroll] > table) :where(th, td) {
   max-width: 40ch;
