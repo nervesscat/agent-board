@@ -13,12 +13,17 @@ const KEPT_WHOLE = 24
  * it is inline, so it is read and copied as one word.
  */
 export function WholePath({ path }: { path: string }) {
-  return path.split(/(?<=[/\\])/).map((part, i) => (
-    <Fragment key={i}>
-      <span className={part.length <= KEPT_WHOLE ? 'whitespace-nowrap' : undefined}>{part}</span>
-      <wbr />
-    </Fragment>
-  ))
+  return (
+    // One element: a tooltip sets its children side by side.
+    <span className="min-w-0">
+      {path.split(/(?<=[/\\])/).map((part, i) => (
+        <Fragment key={i}>
+          <span className={part.length <= KEPT_WHOLE ? 'whitespace-nowrap' : undefined}>{part}</span>
+          <wbr />
+        </Fragment>
+      ))}
+    </span>
+  )
 }
 
 type Path = Omit<ComponentProps<'span'>, 'children' | 'dir'> & { path: string }
