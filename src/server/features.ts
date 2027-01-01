@@ -2526,6 +2526,8 @@ export function postUpdate(
     tab?: FeedTab
     decision?: boolean
     summary?: { change: string; first: boolean }
+    /** False when the caller logs the act itself: one act is one line of the day. */
+    logged?: boolean
   } = {},
 ) {
   const ticket = getTicket(ticketId)
@@ -2564,7 +2566,7 @@ export function postUpdate(
   })
   touch(ticketId)
   // A decision says itself what was asked (postDecision): one act is one line of the day.
-  if (opts.decision) return row
+  if (opts.decision || opts.logged === false) return row
   const on = `#${ticketId} ${escapeMarkdown(ticket.title)}${via ? ` (via ${escapeMarkdown(via)})` : ''}`
   logActivity({
     projectId: ticket.projectId,
