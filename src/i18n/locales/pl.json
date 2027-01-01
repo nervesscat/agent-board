@@ -7,7 +7,8 @@
     "delete": "Usuń",
     "resetToDefault": "Przywróć domyślne",
     "resetFilters": "Resetuj filtry",
-    "fillFirst": "Najpierw wypełnij: {{fields}}"
+    "fillFirst": "Najpierw wypełnij: {{fields}}",
+    "tooLong": "Za długie: najwyżej {{max}} znaków, a jest {{length}}."
   },
   "loading": {
     "ticket": "Wczytywanie: zgłoszenie…",

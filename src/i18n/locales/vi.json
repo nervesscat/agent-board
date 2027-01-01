@@ -7,7 +7,8 @@
     "delete": "Xóa",
     "resetToDefault": "Về mặc định",
     "resetFilters": "Đặt lại bộ lọc",
-    "fillFirst": "Điền trước: {{fields}}"
+    "fillFirst": "Điền trước: {{fields}}",
+    "tooLong": "Quá dài: tối đa {{max}} ký tự, văn bản này có {{length}}."
   },
   "loading": {
     "ticket": "Đang tải ticket…",

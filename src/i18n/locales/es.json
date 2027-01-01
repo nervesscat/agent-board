@@ -7,7 +7,8 @@
     "delete": "Eliminar",
     "resetToDefault": "Restablecer",
     "resetFilters": "Restablecer filtros",
-    "fillFirst": "Rellena primero: {{fields}}"
+    "fillFirst": "Rellena primero: {{fields}}",
+    "tooLong": "Demasiado largo: como máximo {{max}} caracteres, y tiene {{length}}."
   },
   "loading": {
     "ticket": "Cargando ticket…",

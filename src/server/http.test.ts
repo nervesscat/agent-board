@@ -22,6 +22,15 @@ const parseError = (text: string) => {
 }
 
 describe('readJson', () => {
+  it('says of a text over its limit how long it is, beside the words of the schema', async () => {
+    const schema = z.object({ tags: z.array(z.string().max(3)).max(2), at: z.number().max(5) })
+    const long = await refusal(raw('{"tags":["a","abcde"],"at":1}'), schema)
+    expect(long.tooLong).toEqual({ length: 5, max: 3 })
+    expect(long.message).toContain('<=3 characters')
+    expect((await refusal(raw('{"tags":["a","b","c"],"at":1}'), schema)).tooLong).toBeUndefined()
+    expect((await refusal(raw('{"tags":[],"at":9}'), schema)).tooLong).toBeUndefined()
+  })
+
   it('decodes \\\\ escapes to one backslash each', async () => {
     // String.raw keeps the bytes as written: two backslashes per separator, as valid JSON has them.
     const body = String.raw`{"repoPath":"C:\\code\\python\\x"}`

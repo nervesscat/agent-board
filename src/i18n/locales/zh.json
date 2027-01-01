@@ -7,7 +7,8 @@
     "delete": "删除",
     "resetToDefault": "恢复默认",
     "resetFilters": "重置筛选",
-    "fillFirst": "请先填写：{{fields}}"
+    "fillFirst": "请先填写：{{fields}}",
+    "tooLong": "太长了：最多{{max}}个字符，现在有{{length}}个。"
   },
   "loading": {
     "ticket": "正在加载ticket…",

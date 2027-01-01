@@ -7,7 +7,8 @@
     "delete": "Hapus",
     "resetToDefault": "Kembalikan ke bawaan",
     "resetFilters": "Atur ulang filter",
-    "fillFirst": "Isi dulu: {{fields}}"
+    "fillFirst": "Isi dulu: {{fields}}",
+    "tooLong": "Terlalu panjang: paling banyak {{max}} karakter, ini {{length}}."
   },
   "loading": {
     "ticket": "Memuat tiket…",

@@ -7,7 +7,8 @@
     "delete": "मिटाएँ",
     "resetToDefault": "डिफ़ॉल्ट पर लौटाएँ",
     "resetFilters": "फ़िल्टर रीसेट करें",
-    "fillFirst": "पहले भरें: {{fields}}"
+    "fillFirst": "पहले भरें: {{fields}}",
+    "tooLong": "बहुत लंबा: अधिकतम {{max}} अक्षर, इसमें {{length}} हैं।"
   },
   "loading": {
     "ticket": "ticket लोड हो रहा है…",

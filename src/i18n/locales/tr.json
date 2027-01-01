@@ -7,7 +7,8 @@
     "delete": "Sil",
     "resetToDefault": "Varsayılana dön",
     "resetFilters": "Filtreleri sıfırla",
-    "fillFirst": "Önce doldur: {{fields}}"
+    "fillFirst": "Önce doldur: {{fields}}",
+    "tooLong": "Çok uzun: en fazla {{max}} karakter, bunda {{length}} var."
   },
   "loading": {
     "ticket": "ticket yükleniyor…",

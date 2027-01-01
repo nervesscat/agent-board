@@ -7,7 +7,8 @@
     "delete": "తొలగించు",
     "resetToDefault": "డిఫాల్ట్‌కు రీసెట్",
     "resetFilters": "ఫిల్టర్లను రీసెట్ చేయి",
-    "fillFirst": "ముందు పూరించండి: {{fields}}"
+    "fillFirst": "ముందు పూరించండి: {{fields}}",
+    "tooLong": "చాలా పొడవు: గరిష్టంగా {{max}} అక్షరాలు, ఇందులో {{length}} ఉన్నాయి."
   },
   "loading": {
     "ticket": "ticket లోడ్ అవుతోంది…",

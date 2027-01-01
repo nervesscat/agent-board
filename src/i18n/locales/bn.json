@@ -7,7 +7,8 @@
     "delete": "মুছুন",
     "resetToDefault": "ডিফল্টে ফেরান",
     "resetFilters": "ফিল্টার পুনরায় সেট করুন",
-    "fillFirst": "আগে পূরণ করুন: {{fields}}"
+    "fillFirst": "আগে পূরণ করুন: {{fields}}",
+    "tooLong": "খুব দীর্ঘ: সর্বোচ্চ {{max}}টি অক্ষর, এতে আছে {{length}}টি।"
   },
   "loading": {
     "ticket": "ticket লোড হচ্ছে…",

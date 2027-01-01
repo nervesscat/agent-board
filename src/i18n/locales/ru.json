@@ -7,7 +7,8 @@
     "delete": "Удалить",
     "resetToDefault": "По умолчанию",
     "resetFilters": "Сбросить фильтры",
-    "fillFirst": "Сначала заполните: {{fields}}"
+    "fillFirst": "Сначала заполните: {{fields}}",
+    "tooLong": "Слишком длинно: не больше {{max}} символов, а здесь {{length}}."
   },
   "loading": {
     "ticket": "Загрузка: тикет…",
