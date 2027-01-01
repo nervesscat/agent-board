@@ -29,6 +29,7 @@ import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '#/components/ui/dialog'
 import { Tip } from '#/components/ui/tooltip'
+import { nameParts } from '#/lib/actorName'
 import { ApiError, errorMessage, post, put, type TicketFull } from '#/lib/api'
 import {
   CHART_HASH,
@@ -351,7 +352,10 @@ export function DecisionChart({
                 {tr(closed ? 'decisionChart.aboutClosed' : 'decisionChart.about', { boxes: MAX_BOXES })}
                 {drawn && (
                   <span className="mt-1 block">
-                    {tr('decisionChart.changedBy', { name: chart.updatedBy, when: ago(chart.updatedAt) })}
+                    {tr('decisionChart.changedBy', {
+                      name: nameParts(chart.updatedBy).leaf,
+                      when: ago(chart.updatedAt),
+                    })}
                   </span>
                 )}
               </>
@@ -397,7 +401,7 @@ export function DecisionChart({
                 <ul className="mx-auto mb-5 w-full max-w-2xl space-y-1 px-6 text-center text-xs text-muted-foreground">
                   {chart.removed.map((r) => (
                     <li key={`${r.version}:${r.title}`} className="wrap-anywhere">
-                      {tr('decisionChart.removedBy', { name: r.by })} <del>{r.title}</del>
+                      {tr('decisionChart.removedBy', { name: nameParts(r.by).leaf })} <del>{r.title}</del>
                     </li>
                   ))}
                 </ul>
@@ -1017,8 +1021,8 @@ function Box({
   const said =
     mark &&
     (mark.was
-      ? t('decisionChart.markWas', { name: mark.by, title: mark.was })
-      : t('decisionChart.markBy', { name: mark.by }))
+      ? t('decisionChart.markWas', { name: nameParts(mark.by).leaf, title: mark.was })
+      : t('decisionChart.markBy', { name: nameParts(mark.by).leaf }))
   const face = (
     <>
       {Icon && <Icon className="size-4 shrink-0" aria-hidden />}
@@ -1053,7 +1057,7 @@ function Box({
             unsaved &&
             (unsaved.now === null
               ? t('decisionChart.notSaved')
-              : t('decisionChart.renamed', { name: unsaved.by, title: unsaved.now }))
+              : t('decisionChart.renamed', { name: nameParts(unsaved.by).leaf, title: unsaved.now }))
           }
           onDone={(title, how, from) => {
             back.current = how !== 'blur'

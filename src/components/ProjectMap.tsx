@@ -13,6 +13,7 @@ import { SaveState } from '#/components/SaveState'
 import { TitleTip } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
+import { nameParts } from '#/lib/actorName'
 import { errorMessage, put } from '#/lib/api'
 import { ago } from '#/lib/format'
 import { FocusBack } from '#/lib/inlineForm'
@@ -120,7 +121,7 @@ function Map({ projectId, map }: { projectId: string; map: ProjectMapView }) {
             </div>
           </Tip>
           <p className="text-xs text-muted-foreground">
-            {t('decisionChart.changedBy', { name: map.updatedBy, when: ago(map.updatedAt) })}
+            {t('decisionChart.changedBy', { name: nameParts(map.updatedBy).leaf, when: ago(map.updatedAt) })}
           </p>
         </>
       ) : (
