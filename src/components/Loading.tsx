@@ -1,3 +1,4 @@
+import { useRouterState } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -87,6 +88,34 @@ export function LoadingBar({ className }: { className?: string }) {
   return (
     <div aria-hidden className={cn('h-0.5 w-full overflow-hidden rounded-full bg-muted', className)}>
       <div className="h-full w-1/3 rounded-full bg-primary/70 motion-loading-bar motion-safe:animate-pulse" />
+    </div>
+  )
+}
+
+/**
+ * The next page is on its way: on a slow connection its code takes a moment, and the page that was pressed stays
+ * where it is until then. The bar along the top bar's lower edge says that the press was taken. A look may show a
+ * load its own way (the marble of the default one) and hide the bar.
+ */
+export function PageOnItsWay() {
+  const { t } = useTranslation()
+  const coming = useRouterState({
+    select: (s) =>
+      s.isLoading && s.resolvedLocation !== undefined && s.location.pathname !== s.resolvedLocation.pathname,
+  })
+  return useDelayedFlag(coming) ? <ComingPage label={t('loading.page')} /> : null
+}
+
+function ComingPage({ label }: { label: string }) {
+  useLoadingMark()
+  return (
+    <div
+      role="status"
+      aria-label={label}
+      data-slot="coming-page"
+      className="pointer-events-none absolute inset-x-0 -bottom-0.5"
+    >
+      <LoadingBar className="rounded-none" />
     </div>
   )
 }

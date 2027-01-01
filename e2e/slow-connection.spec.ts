@@ -732,3 +732,26 @@ test.describe('on a phone', () => {
     expect(box.x + box.width).toBeLessThanOrEqual(390)
   })
 })
+
+test('a page whose code is still on its way says at once that the press was taken', async ({
+  page,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}`)
+  await page.waitForLoadState('networkidle')
+  const line = await page.context().newCDPSession(page)
+  await line.send('Network.enable')
+  await line.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 2_500,
+    downloadThroughput: -1,
+    uploadThroughput: -1,
+  })
+  const coming = page.locator('[data-slot="coming-page"]')
+  await expect(coming).toHaveCount(0)
+  await page.getByRole('link', { name: 'Roadmap', exact: true }).click()
+  await expect(coming).toHaveCount(1)
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Roadmap' })).toBeVisible({ timeout: 20_000 })
+  await expect(coming).toHaveCount(0)
+})
