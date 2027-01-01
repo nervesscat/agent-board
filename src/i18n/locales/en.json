@@ -2864,7 +2864,7 @@
     "deleteDescription": "If the project follows it, it goes back to {{standard}}. Tickets that name it follow the project's. This cannot be undone.",
     "deleteWorkflow": "Delete workflow",
     "addStep": "Add a step",
-    "allIn": "All steps are already in"
+    "allIn": "All steps are in"
   },
   "workflowGraph": {
     "label": "{{label}} workflow for a {{complexity}} ticket",
