@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
 import { useDiscardChanges } from '#/components/DiscardChanges'
+import { EditableText } from '#/components/EditableText'
 import { Empty } from '#/components/Empty'
 import { LoadFailed } from '#/components/LoadProblem'
 import { Markdown } from '#/components/Markdown'
@@ -41,7 +42,7 @@ function Map({ projectId, map }: { projectId: string; map: ProjectMapView }) {
   const qc = useQueryClient()
   const { queryKey } = mapQuery(projectId)
   const saved = map.body
-  const { editing, text, setText, from, edit, close, dirty } = useSharedText(saved)
+  const { editing, text, setText, from, edit, editAt, startAt, close, dirty } = useSharedText(saved)
   const { cancel, question } = useDiscardChanges(dirty, close, { why: t('projectMap.discard') })
   const save = useMutation({
     mutationFn: (body: string) =>
@@ -85,6 +86,7 @@ function Map({ projectId, map }: { projectId: string; map: ProjectMapView }) {
             onCancel={cancel}
             autoFocus
             minHeight="min-h-32"
+            startAt={startAt}
             caretRoom={SAVE_BAR_ROOM}
             label={t('projectMap.title')}
             placeholder={t('projectMap.placeholder')}
@@ -104,22 +106,9 @@ function Map({ projectId, map }: { projectId: string; map: ProjectMapView }) {
         </div>
       ) : saved ? (
         <>
-          {/* As the instructions above it: clicking the text edits it; a link inside still opens. */}
-          <Tip content={t('instructions.clickToEdit')}>
-            <div
-              role="button"
-              tabIndex={0}
-              className="cursor-text rounded-md border p-4 hover:bg-muted/30"
-              onClick={(e) => {
-                if (!(e.target as HTMLElement).closest('a, img')) edit()
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') edit()
-              }}
-            >
-              <Markdown>{saved}</Markdown>
-            </div>
-          </Tip>
+          <EditableText tip={t('instructions.clickToEdit')} onEdit={editAt} className="border p-4">
+            <Markdown>{saved}</Markdown>
+          </EditableText>
           <p className="text-xs text-muted-foreground">
             {t('decisionChart.changedBy', { name: nameParts(map.updatedBy).leaf, when: ago(map.updatedAt) })}
           </p>
