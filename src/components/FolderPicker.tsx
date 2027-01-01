@@ -259,7 +259,7 @@ export function FolderPicker({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         ref={dialogRef}
-        className="max-sm:inset-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:overflow-y-auto sm:max-w-xl focus-visible:outline-solid focus-visible:outline-2 max-sm:outline-offset-[-2px] focus-visible:outline-ring"
+        className="max-sm:inset-0 max-sm:flex max-sm:h-dvh max-sm:flex-col max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:overflow-y-auto sm:max-w-xl focus-visible:outline-solid focus-visible:outline-2 max-sm:outline-offset-[-2px] focus-visible:outline-ring"
         // The picker takes the focus itself on open: not the filter, whose field would raise a phone's keyboard,
         // nor Up or Home, whose tooltips would open with it. Tab from there reaches Up, then the rest.
         initialFocus={() => dialogRef.current}
@@ -407,7 +407,8 @@ export function FolderPicker({
         <ul
           ref={listRef}
           onKeyDown={onListKey}
-          className={`h-72 overflow-y-auto rounded-md border p-1 ${isFetching ? 'opacity-60' : ''}`}
+          // On a phone the window is the whole screen, and the list takes what the rest leaves.
+          className={`h-72 overflow-y-auto max-sm:h-auto max-sm:min-h-48 max-sm:flex-1 rounded-md border p-1 ${isFetching ? 'opacity-60' : ''}`}
           aria-label={t('folderPicker.folders')}
         >
           {isPending && !error && (
@@ -516,8 +517,8 @@ export function FolderPicker({
             </div>
           )}
         </div>
-        <DialogFooter className="items-center">
-          <span className="mr-auto text-xs text-muted-foreground">
+        <DialogFooter className="max-sm:flex-col sm:items-center">
+          <span className="mr-auto text-xs text-muted-foreground empty:hidden">
             {mode === 'checkout' &&
               listing &&
               (listing.isRepo ? t('folderPicker.isRepo') : t('folderPicker.notRepo'))}

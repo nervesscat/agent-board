@@ -29,7 +29,7 @@ export function PathInput({
         // The browser goes back to the start as the field is left: after that.
         requestAnimationFrame(showEnd)
       }}
-      className={cn('min-w-0 font-mono text-clip', className)}
+      className={cn('min-w-0 font-mono not-placeholder-shown:text-clip', className)}
       {...props}
     />
   )
