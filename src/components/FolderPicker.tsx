@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading } from '#/components/Loading'
+import { PathInput } from '#/components/PathInput'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '#/components/ui/dialog'
@@ -344,13 +345,13 @@ export function FolderPicker({
               <Home />
             </Button>
           </Tip>
-          <Input
+          <PathInput
             value={typed}
             onChange={(e) => {
               humanTyped.current = true
               setTyped(e.target.value)
             }}
-            className="h-7 min-w-0 flex-1 font-mono text-xs"
+            className="h-7 flex-1 text-xs"
             aria-label={t('folderPicker.path')}
           />
         </form>

@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { BrowseButton } from '#/components/FolderPicker'
+import { PathInput } from '#/components/PathInput'
 import { CopyPath, PathText } from '#/components/PathText'
 import { SubmitButton } from '#/components/SubmitButton'
 import { TrashIcon } from '#/components/TrashIcon'
@@ -235,12 +236,11 @@ function FolderForm({
         <div className="space-y-2">
           <Label htmlFor="folder-path">{t('projectSettings.folders.path')}</Label>
           <div className="flex gap-2">
-            <Input
+            <PathInput
               id="folder-path"
               value={folderPath}
               onChange={(e) => setFolderPath(e.target.value)}
               placeholder={t('projectSettings.folders.pathPlaceholder')}
-              className="min-w-0 font-mono"
               required
             />
             <BrowseButton
