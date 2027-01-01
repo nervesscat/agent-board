@@ -274,6 +274,25 @@ test('an image tile copies the image to the clipboard from its own button, and n
   await expect(page.getByRole('dialog').locator(`img[src="${image.url}?size=screen"]`)).toBeVisible()
 })
 
+test('a file attached meanwhile shows in a gallery left open, and the times go on', async ({
+  page,
+  project,
+  api,
+  agent,
+}) => {
+  const t = await api.ticket({ title: 'Files as they come', status: 'in_progress' })
+  const first = await upload(agent, 'first.csv', Buffer.from('a\n'), 'text/csv')
+  await postWith(agent, t.id, [first.id])
+  await page.clock.install()
+  await gallery(page, project.id)
+  await expect(tile(page, 'first.csv')).toContainText('just now')
+  const second = await upload(agent, 'second.csv', Buffer.from('b\n'), 'text/csv')
+  await postWith(agent, t.id, [second.id])
+  await page.clock.fastForward('05:00')
+  await expect(tile(page, 'second.csv')).toBeVisible()
+  await expect(tile(page, 'first.csv')).toContainText('5 min ago')
+})
+
 test('a file on a post says its size as the Gallery does, a tiny one and a large one too', async ({
   page,
   project,

@@ -18,6 +18,7 @@ import { annotationNotes } from '#/lib/annotations'
 import { ago, fileSize, stamp } from '#/lib/format'
 import { named } from '#/lib/named'
 import { fileUrl } from '#/lib/pictures'
+import { useNow } from '#/lib/useNow'
 
 /**
  * The project's files as a grid of tiles. A click on a tile opens the file in the lightbox
@@ -35,6 +36,8 @@ export function FileGrid({
   /** The project's name, where the files are of several. */
   nameOf?: (projectId: number) => string | undefined
 }) {
+  // "20 min ago" goes on in a page left open, with no new file too.
+  useNow(60_000)
   return (
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {files.map((f) => (
