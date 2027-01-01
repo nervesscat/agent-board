@@ -30,6 +30,44 @@ test('a note row shows its body as plain text: no emphasis marks, no link syntax
   await expect(row).not.toContainText('](')
 })
 
+test('a note of several lines is read line by line, as it was typed', async ({ page, project, human }) => {
+  await ok(
+    human.post(`/api/projects/${project.id}/notes`, {
+      data: { label: 'Order', body: 'Ask for:\n- the key\n2. the secret\n\nThen tell Ana.' },
+    }),
+  )
+  await page.goto(`/projects/${project.id}`)
+  const row = notes(page).getByRole('listitem').filter({ hasText: 'Order' })
+  await expect(row.getByText('Then tell Ana.')).toBeVisible()
+  expect((await row.innerText()).split('\n').filter((line) => line.trim())).toEqual([
+    'Order',
+    'Ask for:',
+    '•',
+    'the key',
+    '2.',
+    'the secret',
+    'Then tell Ana.',
+  ])
+})
+
+test('a note just added stays on the card past the few it shows, and its form opens in sight', async ({
+  page,
+  project,
+  human,
+}) => {
+  for (const label of ['One', 'Two', 'Three', 'Four'])
+    await ok(human.post(`/api/projects/${project.id}/notes`, { data: { label, body: 'Kept.' } }))
+  await page.goto(`/projects/${project.id}`)
+  const card = notes(page)
+  await card.getByRole('button', { name: 'Add note' }).click()
+  await expect(card.getByRole('button', { name: 'Save' })).toBeInViewport({ ratio: 1 })
+  await card.getByRole('textbox', { name: 'Note label' }).fill('Five')
+  await card.getByRole('textbox', { name: 'Note body' }).fill('Just written.')
+  await card.getByRole('button', { name: 'Save' }).click()
+  await expect(card.getByRole('listitem').filter({ hasText: 'Just written.' })).toBeVisible()
+  await expect(card.getByRole('button', { name: 'Manage all (5)' })).toBeVisible()
+})
+
 test('the human adds, edits and deletes a note on the Overview, and the empty state explains it', async ({
   page,
   project,

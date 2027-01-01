@@ -566,7 +566,9 @@ function PrCard({
           )}
         </div>
       </div>
-      {pr.hold && pr.holdNote && <p className="mt-1 text-sm">{pr.holdNote}</p>}
+      {pr.hold && pr.holdNote && (
+        <p className="mt-1 text-sm break-words whitespace-pre-line">{pr.holdNote}</p>
+      )}
       <Dialog open={holdOpen} onOpenChange={setHoldOpen}>
         <DialogContent>
           <DialogHeader>
