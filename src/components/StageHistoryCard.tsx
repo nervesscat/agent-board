@@ -70,6 +70,8 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
       </SelectContent>
     </Select>
   )
+  // A date and an hour of one digit under those of two: what follows them stays in one column.
+  const width = Math.max(0, ...[...t.stageHistory, ...unmatched].map((e) => stamp(e.at).length))
   return (
     <section className="mt-6 rounded-lg border p-4" aria-label={tr('stageHistory.title')}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -106,7 +108,10 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
               const back = sendBackOf.get(e.id)
               return (
                 <li key={e.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
+                  <span
+                    className="shrink-0 font-mono text-muted-foreground tabular-nums"
+                    style={{ minWidth: `${width}ch` }}
+                  >
                     <time dateTime={e.at}>{stamp(e.at)}</time>
                   </span>
                   <span className="min-w-0 break-words">
@@ -127,7 +132,10 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
             })}
             {unmatched.map((b) => (
               <li key={`b${b.id}`} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
+                <span
+                  className="shrink-0 font-mono text-muted-foreground tabular-nums"
+                  style={{ minWidth: `${width}ch` }}
+                >
                   <time dateTime={b.at}>{stamp(b.at)}</time>
                 </span>
                 <span className="min-w-0 break-words">

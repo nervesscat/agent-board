@@ -2584,7 +2584,6 @@
       "pushed": "надіслано",
       "openedPr": "відкрив PR{{note}}",
       "merged": "злито",
-      "preview": "прев’ю {{note}}",
       "somethingElse": "щось інше",
       "lockNote": "блокування ({{note}})",
       "lock": "блокування",

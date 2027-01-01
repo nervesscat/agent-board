@@ -2395,7 +2395,6 @@
       "pushed": "đã push",
       "openedPr": "đã mở PR{{note}}",
       "merged": "đã merge",
-      "preview": "preview {{note}}",
       "somethingElse": "việc khác",
       "lockNote": "khóa ({{note}})",
       "lock": "khóa",

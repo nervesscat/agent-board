@@ -2584,7 +2584,6 @@
       "pushed": "wypchnięto",
       "openedPr": "otworzył PR{{note}}",
       "merged": "scalono",
-      "preview": "podgląd {{note}}",
       "somethingElse": "coś innego",
       "lockNote": "blokada ({{note}})",
       "lock": "blokada",

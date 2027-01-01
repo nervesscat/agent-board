@@ -2458,7 +2458,6 @@
       "pushed": "push করেছে",
       "openedPr": "PR খুলেছে{{note}}",
       "merged": "merge করেছে",
-      "preview": "preview {{note}}",
       "somethingElse": "অন্য কিছু",
       "lockNote": "তালা ({{note}})",
       "lock": "তালা",

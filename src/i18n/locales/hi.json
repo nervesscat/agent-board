@@ -2458,7 +2458,6 @@
       "pushed": "push हुआ",
       "openedPr": "PR खोला{{note}}",
       "merged": "merge हुआ",
-      "preview": "preview {{note}}",
       "somethingElse": "कुछ और",
       "lockNote": "लॉक ({{note}})",
       "lock": "लॉक",

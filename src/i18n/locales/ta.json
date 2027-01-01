@@ -2458,7 +2458,6 @@
       "pushed": "push செய்யப்பட்டது",
       "openedPr": "PR திறந்தது{{note}}",
       "merged": "merge ஆனது",
-      "preview": "preview {{note}}",
       "somethingElse": "வேறொன்று",
       "lockNote": "பூட்டு ({{note}})",
       "lock": "பூட்டு",

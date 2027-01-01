@@ -2395,7 +2395,6 @@
       "pushed": "プッシュ",
       "openedPr": "PRを作成{{note}}",
       "merged": "マージ",
-      "preview": "プレビュー {{note}}",
       "somethingElse": "その他",
       "lockNote": "ロック({{note}})",
       "lock": "ロック",

@@ -2395,7 +2395,6 @@
       "pushed": "di-push",
       "openedPr": "membuka PR{{note}}",
       "merged": "di-merge",
-      "preview": "preview {{note}}",
       "somethingElse": "hal lain",
       "lockNote": "kunci ({{note}})",
       "lock": "kunci",

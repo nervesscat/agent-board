@@ -2458,7 +2458,6 @@
       "pushed": "పుష్ చేసింది",
       "openedPr": "PR తెరిచింది{{note}}",
       "merged": "merge చేసింది",
-      "preview": "preview {{note}}",
       "somethingElse": "మరేదో",
       "lockNote": "లాక్ ({{note}})",
       "lock": "లాక్",

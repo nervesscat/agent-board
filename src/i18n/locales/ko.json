@@ -2395,7 +2395,6 @@
       "pushed": "푸시함",
       "openedPr": "PR 열림{{note}}",
       "merged": "병합됨",
-      "preview": "미리보기 {{note}}",
       "somethingElse": "기타",
       "lockNote": "잠금({{note}})",
       "lock": "잠금",

@@ -2458,7 +2458,6 @@
       "pushed": "push edildi",
       "openedPr": "PR açıldı{{note}}",
       "merged": "merge edildi",
-      "preview": "preview {{note}}",
       "somethingElse": "başka bir şey",
       "lockNote": "kilit ({{note}})",
       "lock": "kilit",

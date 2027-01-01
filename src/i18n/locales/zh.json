@@ -2395,7 +2395,6 @@
       "pushed": "已推送",
       "openedPr": "打开了 PR{{note}}",
       "merged": "已合并",
-      "preview": "preview {{note}}",
       "somethingElse": "其他事件",
       "lockNote": "锁（{{note}}）",
       "lock": "锁",

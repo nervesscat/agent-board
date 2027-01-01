@@ -2458,7 +2458,6 @@
       "pushed": "enviado",
       "openedPr": "abriu o PR{{note}}",
       "merged": "mesclado",
-      "preview": "preview {{note}}",
       "somethingElse": "outra coisa",
       "lockNote": "o lock ({{note}})",
       "lock": "o lock",

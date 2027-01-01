@@ -2458,7 +2458,6 @@
       "pushed": "subió commits",
       "openedPr": "abrió el PR{{note}}",
       "merged": "fusionó",
-      "preview": "preview {{note}}",
       "somethingElse": "otra cosa",
       "lockNote": "el lock ({{note}})",
       "lock": "el lock",
