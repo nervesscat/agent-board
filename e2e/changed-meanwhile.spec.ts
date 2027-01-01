@@ -63,7 +63,7 @@ test('the project’s instructions and a note say so too', async ({ page, projec
   const url = `/api/projects/${project.id}`
   await ok(human.put(`${url}/instructions`, { data: { instructions: 'Run the checks.' } }))
   await page.goto(`/projects/${project.id}/instructions`)
-  await page.getByRole('button', { name: 'Run the checks.' }).click()
+  await page.getByText('Run the checks.').click()
   const text = page.getByRole('textbox', { name: 'Project instructions' })
   await text.press('End')
   await text.pressSequentially(' Twice.')

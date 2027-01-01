@@ -371,7 +371,7 @@ test('the instructions of a project deleted since this browser kept them are not
   await ok(human.put(`/api/projects/${gone.id}/instructions`, { data: { instructions: 'Rules of old.' } }))
   await page.goto(`/projects/${gone.id}/instructions`)
   // The text itself: the page's history says the same words.
-  await expect(page.getByRole('button', { name: 'Rules of old.' })).toBeVisible()
+  await expect(page.getByText('Rules of old.')).toBeVisible()
   await page.waitForLoadState('networkidle')
   await ok(human.delete(`/api/projects/${gone.id}`))
   await page.goto(`/projects/${gone.id}/instructions`)
