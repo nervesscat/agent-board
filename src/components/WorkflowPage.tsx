@@ -14,7 +14,7 @@ import {
   copyChoices,
 } from '#/components/WorkflowCustom'
 import { LoadFailed } from '#/components/LoadProblem'
-import { DelayedLoading } from '#/components/Loading'
+import { DelayedLoading, SkeletonCard } from '#/components/Loading'
 import { PAGE_TITLE } from '#/components/PageTitle'
 import { ComplexityPicker, PresetSwitcher } from '#/components/WorkflowPresets'
 import { TagMap } from '#/components/WorkflowTags'
@@ -34,7 +34,6 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
-import { Skeleton } from '#/components/ui/skeleton'
 import { del, errorMessage, get, patch, post, put, type WorkflowOverview } from '#/lib/api'
 import { composing } from '#/lib/composing'
 import type { Complexity } from '#/lib/constants'
@@ -502,10 +501,10 @@ function WorkflowSkeleton() {
       <DelayedLoading label={t('loading.page')} className="space-y-6">
         <div aria-hidden className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-24" />
+            <SkeletonCard key={i} lines={2} />
           ))}
         </div>
-        <Skeleton className="h-96" />
+        <SkeletonCard lines={8} className="h-96" />
       </DelayedLoading>
     </div>
   )

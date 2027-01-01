@@ -5,13 +5,12 @@ import { useTranslation } from 'react-i18next'
 
 import { Empty } from '#/components/Empty'
 import { LoadFailed } from '#/components/LoadProblem'
-import { DelayedLoading } from '#/components/Loading'
+import { DelayedLoading, SkeletonCard } from '#/components/Loading'
 import { PAGE_TITLE } from '#/components/PageTitle'
 import { WholePath } from '#/components/PathText'
 import { RepoDialog } from '#/components/RepoDialog'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
-import { Skeleton } from '#/components/ui/skeleton'
 import { ProjectsPage } from '#/components/ProjectsPage'
 import { isCombined } from '#/lib/combined'
 import type { Repo } from '#/lib/api'
@@ -48,7 +47,7 @@ function Repositories() {
         <DelayedLoading label={t('loading.repositories')}>
           <div aria-hidden className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-28" />
+              <SkeletonCard key={i} lines={2} />
             ))}
           </div>
         </DelayedLoading>

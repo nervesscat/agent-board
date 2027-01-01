@@ -648,7 +648,10 @@ function BoardLoading({ view }: { view: ScopeView }) {
             </div>
             <div className="space-y-2">
               {Array.from({ length: 6 }, (_, j) => (
-                <Skeleton key={j} className="h-20 w-full" />
+                <div key={j} className="h-20 space-y-2 rounded-md border bg-card p-2.5">
+                  <Skeleton className="h-4 w-4/5" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
               ))}
             </div>
           </div>
