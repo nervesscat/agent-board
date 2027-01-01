@@ -275,6 +275,12 @@ export function revealElement(id: string, client: QueryClient, then?: (el: HTMLE
   })
 }
 
+/** Brings the element to the top of the page, unmarked, and keeps it there while what is above it settles. */
+export function bringUp(el: HTMLElement, client: QueryClient) {
+  el.scrollIntoView({ block: 'start' })
+  pin(el, client)
+}
+
 /** How long nothing loads or changes before an anchor that is not drawn is given up on. */
 const SETTLE_MS = 500
 /** The longest an anchor is waited for. */

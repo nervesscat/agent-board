@@ -173,6 +173,7 @@ import { useProjectFrame } from '#/lib/projectFrame'
 import {
   type Anchor,
   anchorId,
+  bringUp,
   cameBack,
   leftBefore,
   parseAnchor,
@@ -545,15 +546,11 @@ const TicketView = memo(function TicketView({
   const parts = useMemo(() => (layout ? downThePage(layout) : []), [layout])
   const up = useParts(drawn ? parts.length : 0, FIRST_CARDS)
   const isUp = (part: AreaId<'ticket.main'> | AreaId<'ticket.side'>) => parts.indexOf(part) < up
+  const whole = drawn && layout !== undefined && up === parts.length
+  // A section's tab pressed while the cards were still going up: the page lands there once they are all up.
+  const pressed = useRef<PressedTab | null>(null)
   // First on the page in each of its states, so that how the reader got here is noted before it is drawn.
-  const landing = (
-    <Landing
-      id={id}
-      ticketId={ticketId}
-      anchor={anchor}
-      whole={drawn && layout !== undefined && up === parts.length}
-    />
-  )
+  const landing = <Landing id={id} ticketId={ticketId} anchor={anchor} whole={whole} pressed={pressed} />
   // Before a move, the window still shows the ticket being left: its scroll is kept for it.
   const router = useRouter()
   useEffect(
@@ -858,7 +855,9 @@ const TicketView = memo(function TicketView({
             past the page's edge, however long the stage's name is and whatever it breaks on. */}
         {(main.length > 0 || !t.prId) && (
           <div className="-mt-1 flex min-h-7 w-full items-center gap-2 text-xs">
-            {tabs.length > 0 && <TicketSectionNav key={t.id} items={tabs} />}
+            {tabs.length > 0 && (
+              <TicketSectionNav key={t.id} ticketId={ticketId} items={tabs} whole={whole} pressed={pressed} />
+            )}
             <div className="ml-auto flex min-w-0 items-center gap-2">
               {!t.prId && parent && <LaneNav projectId={id} lanes={parent.lanes} id={t.id} filter={filter} />}
               {!t.prId && !t.parentId && board && (
@@ -941,6 +940,9 @@ function downThePage(layout: Layout) {
     .filter((part) => part !== undefined)
 }
 
+/** A section's tab pressed on a ticket, and where the page stood then. */
+type PressedTab = { ticketId: string; key: string; y: number }
+
 /**
  * Where the reader lands on the ticket: its anchor brought into view, or the place it was left at. A part of its
  * own, drawing nothing, so that being put away or shown again concerns it alone and not the cards around it.
@@ -950,13 +952,16 @@ function Landing({
   ticketId,
   anchor,
   whole,
+  pressed,
 }: {
   id: string
   ticketId: string
   anchor: Anchor | null
   /** The ticket is drawn, to its last card: what is above and under the place is there. */
   whole: boolean
+  pressed: RefObject<PressedTab | null>
 }) {
+  const client = useQueryClient()
   const shown = useContext(Shown)
   // Once this ticket is drawn, and shown: another may still be on the page while this one loads. The page is the
   // ticket in its project: a redirect to the ticket's own project is another page, and the anchor is brought into
@@ -967,8 +972,14 @@ function Landing({
   // at: the router's own restoring comes before the page is drawn. The reader turning the wheel, touching or
   // typing takes the page back.
   useEffect(() => {
+    if (!shown || !whole) return
+    // A tab pressed meanwhile comes first, unless the reader has scrolled on since.
+    const press = pressed.current
+    pressed.current = null
+    const section = press?.ticketId === ticketId && document.getElementById(press.key)
+    if (press && section && Math.abs(window.scrollY - press.y) < 1) return bringUp(section, client)
     const at = cameBack() ? leftBefore()?.scrollY : leftAt.get(ticketId)
-    if (!shown || !whole || at === undefined || window.location.hash) return
+    if (at === undefined || window.location.hash) return
     let frame = 0
     let tries = 0
     const step = () => {
@@ -985,7 +996,7 @@ function Landing({
       window.addEventListener(e, stop, { passive: true })
     frame = requestAnimationFrame(step)
     return stop
-  }, [shown, whole, ticketId])
+  }, [shown, whole, ticketId, client, pressed])
   return null
 }
 
@@ -3109,7 +3120,19 @@ const SPY_SETTLE_MS = 1200
  * that section's tab, back up too, and the page's end selects its last section. So the strip says
  * where the page is, not only where it was last tapped.
  */
-function TicketSectionNav({ items }: { items: readonly { key: string; label: string }[] }) {
+function TicketSectionNav({
+  ticketId,
+  items,
+  whole,
+  pressed,
+}: {
+  ticketId: string
+  items: readonly { key: string; label: string }[]
+  /** The ticket is drawn, to its last card. */
+  whole: boolean
+  /** Where a press made before that is left, for the page to land on it. */
+  pressed: RefObject<PressedTab | null>
+}) {
   const { t: tr } = useTranslation()
   const [active, setActive] = useState(items[0]?.key ?? '')
   const root = useRef<HTMLDivElement | null>(null)
@@ -3172,9 +3195,10 @@ function TicketSectionNav({ items }: { items: readonly { key: string; label: str
     }
     window.addEventListener('scroll', onScroll, { passive: true, capture: true })
     window.addEventListener('resize', schedule)
-    // Sections grow as their cards load (a feed, a lane list), which moves the ones after them with no
-    // scroll at all.
+    // Cards grow as they load (a feed, a lane list, the instructions, which have no tab), which moves the ones after
+    // them with no scroll at all: the page gets longer.
     const resized = new ResizeObserver(schedule)
+    resized.observe(document.body)
     for (const key of keys) {
       const section = document.getElementById(key)
       if (section) resized.observe(section)
@@ -3194,11 +3218,18 @@ function TicketSectionNav({ items }: { items: readonly { key: string; label: str
       // would never read again.
       clicked.current = null
     }
-  }, [order])
+    // Again once the last card is up: until then a section may not have been there to be watched.
+  }, [order, whole])
 
   const go = (key: string) => {
     setActive(key)
     clicked.current = key
+    // Until the last card is up the section may be missing, or the page too short to bring it up: its tab stays the
+    // chosen one and the page lands on it then (Landing).
+    if (!whole) {
+      pressed.current = { ticketId, key, y: window.scrollY }
+      return
+    }
     settleWhenScrolled.current()
     document.getElementById(key)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
