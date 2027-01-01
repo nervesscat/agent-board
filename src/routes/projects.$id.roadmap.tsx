@@ -330,7 +330,8 @@ function Roadmap() {
         <RoadmapSearch key={searchEpoch} q={q} onSearch={search} />
         {/* Counted from the tickets, so only once they have arrived: a failed request says so below, not 0. */}
         {filtering && data && !error && <FilterCount count={shown.length} />}
-        {filtering && (
+        {/* With nothing found, the box in place of the tickets offers it. */}
+        {filtering && !(data && !error && kept.length === 0) && (
           <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={notRepeated(reset)}>
             <FunnelX data-icon="inline-start" /> {tr('common.resetFilters')}
           </Button>

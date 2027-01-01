@@ -430,6 +430,14 @@ function Features() {
   const empty = filtered
     ? t('ticketBoard.noneMatch')
     : t('ticketBoard.empty', { button: t('newTicket.newTicket') })
+  // With nothing found, the box in the place of the rows offers the way back: Reset filters, or, where a search is all
+  // that narrows, Clear search. The Board keeps its columns, and has no box.
+  const narrowed = view !== 'archived' && Boolean(tag || chosen.length)
+  const boxResets =
+    listed.length === 0 &&
+    (searching
+      ? !narrowed && found.data !== undefined && !found.isPlaceholderData
+      : view === 'list' && narrowed && !unread && !(laneWide ? everyTicket.isLoading : isLoading))
   const emptyList = filtered ? (
     <NothingFound action={t('common.resetFilters')} onAction={resetFilters}>
       {empty}
@@ -457,7 +465,7 @@ function Features() {
             {view !== 'archived' && <TagFilter projectId={id} value={tag} onChange={filterTag} />}
             {/* The rows on screen, whatever narrows them; none while a search is still loading. */}
             {filtered && !(searching && found.data === undefined) && <FilterCount count={listed.length} />}
-            {filtered && (
+            {filtered && !boxResets && (
               <Tip content={t('ticketList.resetFiltersTip')}>
                 {/* An icon beside the filters: with its words, one filter took the header past its one line. A
                     phone, where the header wraps and nothing hovers, says them. */}
