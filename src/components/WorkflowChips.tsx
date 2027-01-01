@@ -43,7 +43,7 @@ export function Chip({
     <span
       tabIndex={tip ? 0 : undefined}
       className={cn(
-        'inline-flex max-w-full shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] leading-none font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [&>svg]:size-3 [&>svg]:shrink-0',
+        'inline-flex max-w-full shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] leading-none font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring [&>svg]:size-3 [&>svg]:shrink-0',
         TONES[tone],
         className,
       )}

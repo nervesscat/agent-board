@@ -433,7 +433,7 @@ function SkillsItem({
                         setOpened((n) => n + 1)
                         setDiffOf(f.path)
                       }}
-                      className="flex w-full gap-2 rounded-sm text-left outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                      className="flex w-full gap-2 rounded-sm text-left outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span className="w-16 shrink-0">{t(`skills.fileStatus.${f.status}`)}</span>
                       <span className="min-w-0 wrap-anywhere underline-offset-2 hover:underline">

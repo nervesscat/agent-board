@@ -340,7 +340,7 @@ function AgentRow({
             type="button"
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="inline-flex max-w-full items-center gap-1 rounded-sm text-left font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="inline-flex max-w-full items-center gap-1 rounded-sm text-left font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {/* The arrow before the words, as in every other fold (FoldSummary). */}
             <ChevronRight
@@ -616,7 +616,7 @@ function AgentForm({
             type="button"
             aria-expanded={templateOpen}
             onClick={() => setTemplateOpen(!templateOpen)}
-            className="inline-flex items-center gap-1 rounded-sm text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="inline-flex items-center gap-1 rounded-sm text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {/* The arrow before the words, as in every other fold (FoldSummary). */}
             <ChevronRight

@@ -80,7 +80,7 @@ export function KindPicker({
                   value={kind}
                   checked={lead === kind}
                   onChange={() => onPrincipalChange(kind)}
-                  className="size-4 accent-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="size-4 accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 />
                 {t(`kinds.label.${kind}`)}
               </label>

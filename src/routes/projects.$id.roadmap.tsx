@@ -652,7 +652,7 @@ function FilterPanel({
                     value={u}
                     checked={choice.updated === u}
                     onChange={() => onChange({ updated: u, ...(u === 'custom' ? {} : { from: '', to: '' }) })}
-                    className="size-4 accent-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="size-4 accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   />
                   {tr(UPDATED_KEY[u])}
                 </label>
@@ -851,7 +851,7 @@ function RoadmapSearch({ q, onSearch }: { q: string; onSearch: (q: string) => vo
             type="button"
             aria-label={t('roadmap.filters.clearSearch')}
             onClick={notRepeated(clear)}
-            className="absolute top-1/2 right-0.5 flex size-8 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-sm:size-11"
+            className="absolute top-1/2 right-0.5 flex size-8 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:size-11"
           >
             <X className="size-4" />
           </button>

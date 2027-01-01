@@ -126,7 +126,7 @@ export function LookPicker() {
                       setDraft('')
                       pickColour(hex)
                     }}
-                    className={`size-6 rounded-full border shadow-xs forced-color-adjust-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${primary === hex ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : ''}`}
+                    className={`size-6 rounded-full border shadow-xs forced-color-adjust-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${primary === hex ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : ''}`}
                     style={{ backgroundColor: hex }}
                   />
                 </Tip>
@@ -233,7 +233,7 @@ function LookCard({
         aria-label={label}
         data-look={slug ?? PLAIN}
         onClick={onPick}
-        className={`flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-2 text-left text-card-foreground transition-colors hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${selected ? 'border-primary ring-2 ring-primary' : ''}`}
+        className={`flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-2 text-left text-card-foreground transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${selected ? 'border-primary ring-2 ring-primary' : ''}`}
       >
         <Miniature slug={slug} dark={dark} />
         <span className="flex min-w-0 items-center gap-2">

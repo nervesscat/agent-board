@@ -627,7 +627,7 @@ function ConfirmDelete({
         <ul
           aria-label={tr('cleanup.toDelete')}
           tabIndex={0}
-          className="max-h-[50vh] min-w-0 divide-y overflow-y-auto rounded-md border px-3 py-2.5 text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="max-h-[50vh] min-w-0 divide-y overflow-y-auto rounded-md border px-3 py-2.5 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           {offers.map((o) => (
             <Row key={o.key} ticket={o.row.ticket} projectId={o.row.ticket.projectId} view={view}>

@@ -68,7 +68,7 @@ export function PresetSwitcher({
                 data-preset={p.id}
                 onClick={() => onView(p.id)}
                 className={cn(
-                  'flex min-w-0 flex-col items-start gap-1.5 rounded-lg border bg-card p-3 text-left transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50',
+                  'flex min-w-0 flex-col items-start gap-1.5 rounded-lg border bg-card p-3 text-left transition-colors outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring',
                   p.id === viewed && 'border-primary bg-primary/5 ring-1 ring-primary',
                 )}
               >

@@ -33,7 +33,7 @@ export function CodeBlock({ className, ...props }: ComponentPropsWithoutRef<'pre
             // The line end after the last line is the block's, not the code's.
             void copy((block.current?.textContent ?? '').replace(/\n$/, ''))
           }}
-          className="absolute top-1 right-1 inline-flex size-8 items-center justify-center rounded-md border border-[color-mix(in_oklab,var(--tw-prose-pre-code)_30%,transparent)] bg-(--tw-prose-pre-bg) text-(--tw-prose-pre-code) outline-none transition-opacity motion-press hover:bg-[color-mix(in_oklab,var(--tw-prose-pre-bg),var(--tw-prose-pre-code)_20%)] focus-visible:ring-3 focus-visible:ring-ring/50 pointer-fine:size-7 pointer-fine:opacity-0 pointer-fine:group-hover/code:opacity-100 pointer-fine:focus-visible:opacity-100"
+          className="absolute top-1 right-1 inline-flex size-8 items-center justify-center rounded-md border border-[color-mix(in_oklab,var(--tw-prose-pre-code)_30%,transparent)] bg-(--tw-prose-pre-bg) text-(--tw-prose-pre-code) outline-none transition-opacity motion-press hover:bg-[color-mix(in_oklab,var(--tw-prose-pre-bg),var(--tw-prose-pre-code)_20%)] focus-visible:ring-2 focus-visible:ring-ring pointer-fine:size-7 pointer-fine:opacity-0 pointer-fine:group-hover/code:opacity-100 pointer-fine:focus-visible:opacity-100"
         >
           {copied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
         </button>

@@ -229,7 +229,7 @@ function CloseButton({ onClose }: { onClose: () => void }) {
       aria-label={t('common.close')}
       data-close
       onClick={onClose}
-      className="-mt-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:absolute max-sm:top-2 max-sm:right-2"
+      className="-mt-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:absolute max-sm:top-2 max-sm:right-2"
     >
       <X className="size-4" aria-hidden />
     </button>
@@ -304,7 +304,7 @@ function TeamPicker({
 }
 
 const MOVE_BUTTON =
-  'inline-flex h-8 items-center gap-1.5 rounded-lg border bg-background px-2.5 text-sm font-medium outline-none select-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-background'
+  'inline-flex h-8 items-center gap-1.5 rounded-lg border bg-background px-2.5 text-sm font-medium outline-none select-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-background'
 
 /** What only a step has: its effort, its switch and its place in the order. */
 function StepSettings({

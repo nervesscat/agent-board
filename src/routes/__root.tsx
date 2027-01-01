@@ -250,7 +250,7 @@ function SkipLink() {
   return (
     <button
       type="button"
-      className="sr-only rounded-lg bg-primary text-sm font-medium text-primary-foreground outline-none focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:px-2.5 focus-visible:py-1.5 focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="sr-only rounded-lg bg-primary text-sm font-medium text-primary-foreground outline-none focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:px-2.5 focus-visible:py-1.5 focus-visible:ring-2 focus-visible:ring-ring"
       onClick={() => {
         const heading = document.querySelector<HTMLElement>('main h1') ?? document.querySelector('main')
         if (heading) focusOnce(heading)

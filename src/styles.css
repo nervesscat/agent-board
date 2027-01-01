@@ -174,7 +174,8 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    /* The whole colour: at half of it the browser's thin line was too faint to follow on a card. */
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;
