@@ -379,7 +379,10 @@ function WaitingLong({ projectId, saved }: { projectId: string; saved: number })
           <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
             {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
           </Button>
-          <span className="text-xs text-muted-foreground" aria-live="polite">
+          <span
+            className={`text-xs ${valid ? 'text-muted-foreground' : 'text-destructive'}`}
+            aria-live="polite"
+          >
             {valid
               ? dirty && t('projectSettings.unsaved')
               : t('projectSettings.stall.invalid', {
@@ -452,7 +455,10 @@ function StallMinutes({ projectId, saved }: { projectId: string; saved: number }
           <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
             {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
           </Button>
-          <span className="text-xs text-muted-foreground" aria-live="polite">
+          <span
+            className={`text-xs ${valid ? 'text-muted-foreground' : 'text-destructive'}`}
+            aria-live="polite"
+          >
             {valid
               ? dirty && t('projectSettings.unsaved')
               : t('projectSettings.stall.invalid', { min: STALL_MINUTES.min, max: STALL_MINUTES.max })}

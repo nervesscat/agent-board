@@ -80,31 +80,6 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
         about={t('resumeSettings.about')}
         className={SECTION_TITLE}
       />
-      <div
-        className="flex flex-wrap items-center gap-2"
-        role="group"
-        aria-label={t('resumeSettings.presets')}
-      >
-        {RESUME_PRESETS.map((preset) => {
-          const found = tools?.find((tool) => tool.id === preset.id)?.found
-          return (
-            <Button
-              key={preset.id}
-              type="button"
-              variant={command.trim() === preset.command ? 'secondary' : 'outline'}
-              size="sm"
-              onClick={() => setCommand(preset.command)}
-            >
-              {preset.name}
-              {found === false && (
-                <Badge variant="outline" className="ml-1">
-                  {t('resumeSettings.notFound')}
-                </Badge>
-              )}
-            </Button>
-          )
-        })}
-      </div>
       <form
         className="space-y-3"
         noValidate
@@ -131,6 +106,35 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
             aria-invalid={!!problem}
             onChange={(e) => setCommand(e.target.value)}
           />
+          {/* Under the field they fill, by name: above it they read as the same choice as the templates below. */}
+          <div
+            className="flex flex-wrap items-center gap-2"
+            role="group"
+            aria-labelledby="resume-presets-name"
+          >
+            <span id="resume-presets-name" className="text-xs text-muted-foreground">
+              {t('resumeSettings.presets')}
+            </span>
+            {RESUME_PRESETS.map((preset) => {
+              const found = tools?.find((tool) => tool.id === preset.id)?.found
+              return (
+                <Button
+                  key={preset.id}
+                  type="button"
+                  variant={command.trim() === preset.command ? 'secondary' : 'outline'}
+                  size="sm"
+                  onClick={() => setCommand(preset.command)}
+                >
+                  {preset.name}
+                  {found === false && (
+                    <Badge variant="outline" className="ml-1">
+                      {t('resumeSettings.notFound')}
+                    </Badge>
+                  )}
+                </Button>
+              )
+            })}
+          </div>
         </div>
         <div className="space-y-2">
           <Label htmlFor="resume-timeout">{t('resumeSettings.timeout')}</Label>
@@ -150,7 +154,10 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
             <Button type="submit" size="sm" disabled={!dirty || !!problem || !timeoutOk || save.isPending}>
               {save.isPending ? t('resumeSettings.saving') : t('resumeSettings.save')}
             </Button>
-            <span className="text-xs text-muted-foreground" aria-live="polite">
+            <span
+              className={`text-xs ${problem || !timeoutOk ? 'text-destructive' : 'text-muted-foreground'}`}
+              aria-live="polite"
+            >
               {problem ??
                 (!timeoutOk
                   ? t('resumeSettings.timeoutProblem', { min: RESUME_TIMEOUT.min, max: RESUME_TIMEOUT.max })
