@@ -185,7 +185,7 @@ function Previews() {
           projectId={id}
           inUse={data.inUse}
           limit={data.limit}
-          anyRunning={previews.some((p) => p.running)}
+          anyToStop={previews.some((p) => previewActive(p.managed) || (p.running && !p.linkStop))}
           onChange={() => void refetch()}
         />
       )}
@@ -330,13 +330,14 @@ function PreviewsBar({
   projectId,
   inUse,
   limit,
-  anyRunning,
+  anyToStop,
   onChange,
 }: {
   projectId: string
   inUse: number
   limit: number
-  anyRunning: boolean
+  /** Whether one of them runs that the board may stop: a link's server often is not one. */
+  anyToStop: boolean
   onChange: () => void
 }) {
   const { t } = useTranslation()
@@ -357,7 +358,7 @@ function PreviewsBar({
         <span className="font-medium">{t('previews.bar', { inUse, limit })}</span>
       </Tip>
       <PreviewLimitEditor key={limit} id="previews-limit" limit={limit} />
-      {anyRunning && (
+      {anyToStop && (
         <AlertDialog open={confirm} onOpenChange={setConfirm}>
           <AlertDialogTrigger
             render={
@@ -416,28 +417,31 @@ function PreviewItem({
         : undefined
   return (
     <li className="min-w-0 space-y-1.5 rounded-lg border p-3 text-sm">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <Link
-          to="/projects/$id/features/$ticketId"
-          params={{ id: String(p.projectId), ticketId: String(t.id) }}
-          className="min-w-0 font-medium wrap-anywhere hover:underline"
-        >
-          {t.parentId && <Layers className="mr-1 inline size-3 align-[-1px] text-muted-foreground" />}
-          <span className="text-muted-foreground">#{t.id}</span> {t.title}
-        </Link>
-        <span
-          className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] leading-none font-medium ${stage ? stageBadge(stage) : 'bg-muted'}`}
-        >
-          {stage?.name ?? t.status}
-        </span>
-        <RowProjectName name={project} />
+      {/* The state keeps the row's corner: a title that wraps leaves it where it is in every other row. */}
+      <div className="flex min-w-0 items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <Link
+            to="/projects/$id/features/$ticketId"
+            params={{ id: String(p.projectId), ticketId: String(t.id) }}
+            className="min-w-0 font-medium wrap-anywhere hover:underline"
+          >
+            {t.parentId && <Layers className="mr-1 inline size-3 align-[-1px] text-muted-foreground" />}
+            <span className="text-muted-foreground">#{t.id}</span> {t.title}
+          </Link>
+          <span
+            className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] leading-none font-medium ${stage ? stageBadge(stage) : 'bg-muted'}`}
+          >
+            {stage?.name ?? t.status}
+          </span>
+          <RowProjectName name={project} />
+        </div>
         <PreviewBadge
           url={p.url}
           check={p.check}
           unchecked={tr('previews.uncheckedLink')}
           about={about}
           dot
-          className="ml-auto"
+          className="-my-0.5"
         />
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">

@@ -527,7 +527,8 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
       await expect(
         state(stopped.getByRole('listitem').filter({ hasText: 'Started by an agent' }), 'Not running'),
       ).toBeVisible()
-      // The one it could not stop still runs.
+      // The one it could not stop still runs, and there is nothing left for Stop all.
+      await expect(page.getByRole('button', { name: 'Stop all' })).toHaveCount(0)
       await expect(running.getByRole('listitem')).toHaveCount(1)
       await expect(running.getByRole('listitem')).toContainText('Not from its worktree')
       expect(await listens(Number(new URL(stranger.url).port))).toBe(true)
@@ -716,8 +717,9 @@ test('the Stage filter starts on In review, offers every stage in board order wi
     await expect(group(page, 'Not running').getByRole('listitem')).toContainText('Waiting for review')
     await expect(group(page, 'Not running').getByRole('heading')).toHaveText('Not running 1')
     await expect(group(page, 'Running')).toHaveCount(0)
-    // The usage bar and Stop all are the project's: a preview runs, if not in this stage.
-    await expect(page.getByRole('button', { name: 'Stop all' })).toBeVisible()
+    // The usage bar is the project's. What runs is a link the board may not stop: Stop all would stop nothing.
+    await expect(page.getByLabel('Preview limit')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Stop all' })).toHaveCount(0)
 
     // Every stage of the project, in board order, each with its previews; All stages with all of them.
     await stageFilter(page).click()
