@@ -1,17 +1,23 @@
-import type { ComponentProps } from 'react'
+import { type ComponentProps, Fragment } from 'react'
 import { cn } from 'cn'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '#/components/CopyButton'
 import { Tip } from '#/components/ui/tooltip'
 
-/** A whole path on as many lines as it takes, each ending after a slash: a name is broken
- * only where it is wider than the line itself. */
+/** As long as a folder's name may be to stay on one line: the narrowest place a whole path stands in holds it. */
+const KEPT_WHOLE = 24
+
+/**
+ * A whole path on as many lines as it takes, each ending after a slash: a name is broken only where it is long. All of
+ * it is inline, so it is read and copied as one word.
+ */
 export function WholePath({ path }: { path: string }) {
   return path.split(/(?<=[/\\])/).map((part, i) => (
-    <span key={i} className="inline-block max-w-full">
-      {part}
-    </span>
+    <Fragment key={i}>
+      <span className={part.length <= KEPT_WHOLE ? 'whitespace-nowrap' : undefined}>{part}</span>
+      <wbr />
+    </Fragment>
   ))
 }
 
