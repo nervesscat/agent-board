@@ -21,7 +21,7 @@ test.describe('bug and crash reports in Settings', () => {
     const sw = page.getByRole('switch', { name: SWITCH })
     await expect(sw).toBeDisabled()
     await expect(sw).not.toBeChecked()
-    await expect(page.getByRole('alert').filter({ hasText: 'REPORTS_URL' })).toBeVisible()
+    await expect(page.getByText('this board has no REPORTS_URL')).toBeVisible()
   })
 
   test('Preview shows the exact body with nothing sent', async ({ page }) => {

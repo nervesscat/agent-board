@@ -23,7 +23,6 @@ import { Label } from '#/components/ui/label'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Switch } from '#/components/ui/switch'
 import { Textarea } from '#/components/ui/textarea'
-import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, post } from '#/lib/api'
 import { isRemoteDesktop } from '#/lib/desktopMode'
 import { submitKey } from '#/lib/submitKey'
@@ -109,31 +108,16 @@ export function ReportsSettings() {
         </span>
       </div>
       {!s.configured && (
-        <p role="alert" className="text-sm text-destructive">
-          {t('settings.board.reports.notConfigured')}
-        </p>
+        // Why the switch is off: nothing went wrong, so it is not in red.
+        <p className="text-sm text-muted-foreground">{t('settings.board.reports.notConfigured')}</p>
       )}
-      <div className="flex items-center gap-2">
-        <Tip content={t('settings.board.reports.preview')}>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={t('settings.board.reports.preview')}
-            onClick={() => setPreviewOpen(true)}
-          >
-            <Eye />
-          </Button>
-        </Tip>
-        <Tip content={t('settings.board.reports.report')}>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={t('settings.board.reports.report')}
-            onClick={() => setBugOpen(true)}
-          >
-            <Bug />
-          </Button>
-        </Tip>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" onClick={() => setPreviewOpen(true)}>
+          <Eye /> {t('settings.board.reports.preview')}
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setBugOpen(true)}>
+          <Bug /> {t('settings.board.reports.report')}
+        </Button>
       </div>
       <PreviewDialog open={previewOpen} onOpenChange={setPreviewOpen} />
       <ReportBugDialog open={bugOpen} onOpenChange={setBugOpen} configured={s.configured} />
