@@ -110,3 +110,9 @@ it('runs KEY_ENTRIES before any stylesheet in the dev head, and still links the 
   expect(css.headers.get('content-type')).toMatch(/text\/css/)
   expect(await css.text()).toMatch(/\.bg-background\b/)
 })
+
+it('sends Home without the menu of a project while the board has none', () => {
+  // Its pages would stand there until the browser has read the list of projects, and then go.
+  expect(html).toContain('Home')
+  expect(html).not.toContain('Ongoing features')
+})

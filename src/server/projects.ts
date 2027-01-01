@@ -112,6 +112,10 @@ function withPhases<
   }
 }
 
+/** Whether the board has a project at all. */
+export const hasProject = () =>
+  db.select({ id: schema.projects.id }).from(schema.projects).limit(1).get() !== undefined
+
 /** Projects with their repos and what they hold, for the top-bar menu and agents' `list_projects`. */
 export function listProjects(agent = false) {
   const repos = listRepos()

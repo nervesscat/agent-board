@@ -64,3 +64,14 @@ export function useProjectFrame(project: Parameters<typeof frameOf>[0]): Project
 
 /** The name the page's project had as the page opened; undefined on a page that is in none. */
 export const useOpeningName = (): string | undefined => useOpening()?.name
+
+/**
+ * Whether the board has a project, for Home's first paint: one with none has no pages, and its menu would stand there
+ * until the browser has read the list, then go. True when it is not known.
+ */
+export const anyProject = createIsomorphicFn()
+  .server(async (_client: QueryClient): Promise<boolean> => {
+    const { hasProject } = await import('#/server/projects')
+    return hasProject()
+  })
+  .client((client: QueryClient): boolean => client.getQueryData<ProjectRow[]>(['projects'])?.length !== 0)
