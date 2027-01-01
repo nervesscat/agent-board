@@ -2865,7 +2865,7 @@
     "deleteDescription": "Folgt das Projekt ihm, geht es zurück zu {{standard}}. Tickets, die ihn nennen, folgen dem des Projekts. Das lässt sich nicht rückgängig machen.",
     "deleteWorkflow": "Workflow löschen",
     "addStep": "Schritt hinzufügen",
-    "allIn": "Alle Arten sind schon drin"
+    "allIn": "Alle Schritte sind schon drin"
   },
   "workflowGraph": {
     "label": "Workflow {{label}} für ein Ticket mit Komplexität {{complexity}}",

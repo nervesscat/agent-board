@@ -2792,7 +2792,7 @@
     "deleteDescription": "プロジェクトが従っている場合は{{standard}}に戻ります。これを指定したチケットはプロジェクトのものに従います。元に戻せません。",
     "deleteWorkflow": "ワークフローを削除",
     "addStep": "ステップを追加",
-    "allIn": "すべての種類が追加済みです"
+    "allIn": "すべてのステップが追加済みです"
   },
   "workflowGraph": {
     "label": "複雑度「{{complexity}}」のチケットの{{label}}ワークフロー",

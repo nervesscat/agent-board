@@ -2792,7 +2792,7 @@
     "deleteDescription": "Jika proyek mengikutinya, proyek kembali ke {{standard}}. Tiket yang memilihnya mengikuti milik proyek. Ini tidak bisa dibatalkan.",
     "deleteWorkflow": "Hapus alur kerja",
     "addStep": "Tambah langkah",
-    "allIn": "Semua jenis sudah ada"
+    "allIn": "Semua langkah sudah ada"
   },
   "workflowGraph": {
     "label": "Alur kerja {{label}} untuk tiket {{complexity}}",

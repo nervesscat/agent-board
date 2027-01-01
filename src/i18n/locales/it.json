@@ -2865,7 +2865,7 @@
     "deleteDescription": "Se il progetto lo segue, torna a {{standard}}. I ticket che lo indicano seguono quello del progetto. Non si può annullare.",
     "deleteWorkflow": "Elimina workflow",
     "addStep": "Aggiungi un passo",
-    "allIn": "Ci sono già tutti"
+    "allIn": "Ci sono già tutti i passi"
   },
   "workflowGraph": {
     "label": "Workflow {{label}} per un ticket di complessità {{complexity}}",

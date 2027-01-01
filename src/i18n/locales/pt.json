@@ -2865,7 +2865,7 @@
     "deleteDescription": "Se o projeto o segue, volta para {{standard}}. Os tickets que o indicam seguem o do projeto. Isso não pode ser desfeito.",
     "deleteWorkflow": "Excluir workflow",
     "addStep": "Adicionar uma etapa",
-    "allIn": "Todas as etapas já estão"
+    "allIn": "Todas as etapas já estão adicionadas"
   },
   "workflowGraph": {
     "label": "Workflow {{label}} para um ticket de complexidade {{complexity}}",
