@@ -270,10 +270,10 @@ test('a node shows its number, agent, effort, lock and what the human changed; a
   await expect(node(page, 'ci')).toContainText('Off')
   await expect(node(page, 'ci')).toHaveAttribute('data-skipped', 'true')
   await expect(node(page, 'ci')).toHaveAccessibleName(/\boff\b/)
-  await expect(node(page, 'ci').getByText('changed', { exact: true })).toBeVisible()
-  await expect(node(page, 'build').getByText('changed', { exact: true })).toBeVisible()
+  await expect(node(page, 'ci').getByText('Changed', { exact: true })).toBeVisible()
+  await expect(node(page, 'build').getByText('Changed', { exact: true })).toBeVisible()
   await expect(node(page, 'build')).toContainText('High')
-  await expect(node(page, 'gate').getByText('changed', { exact: true })).toHaveCount(0)
+  await expect(node(page, 'gate').getByText('Changed', { exact: true })).toHaveCount(0)
 })
 
 test('Review opens into its round: the phases in order, verify and the hunts side by side between a fork and a join (C2)', async ({
@@ -711,8 +711,8 @@ test("a step's effort is chosen from Auto, Low, Medium and High in its panel, an
   await saved(page)
   await expect(effort).toContainText('High')
   await expect(node(page, 'build')).toContainText('High')
-  await expect(node(page, 'build').getByText('changed', { exact: true })).toBeVisible()
-  await expect(side.getByText('changed', { exact: true })).toBeVisible()
+  await expect(node(page, 'build').getByText('Changed', { exact: true })).toBeVisible()
+  await expect(side.getByText('Changed', { exact: true })).toBeVisible()
   expect((await presetOf(human, project.id, 'standard')).tweaks).toEqual({
     steps: { build: { effort: 'high' } },
   })
@@ -762,7 +762,7 @@ test('a Team agent is picked for a step in its panel, shown on the node, saved, 
   await expect(node(page, 'build')).toContainText('acme-dev')
   await expect(node(page, 'build')).not.toContainText('builder')
   await expect(node(page, 'build')).toHaveAccessibleName(/agent acme-dev/)
-  await expect(node(page, 'build').getByText('changed', { exact: true })).toBeVisible()
+  await expect(node(page, 'build').getByText('Changed', { exact: true })).toBeVisible()
   const kept = await presetOf(human, project.id, 'standard')
   expect(kept.tweaks).toEqual({ agents: { build: 'acme-dev' } })
   expect(kept.steps.find((s) => s.id === 'build')!.teamAgent).toMatchObject({
@@ -1005,7 +1005,7 @@ test('the order is changed with Move up and Move down in the panel, refused wher
   await page.reload()
   await expect(page.locator('[data-graph]')).toBeVisible()
   expect(await labels(page)).toEqual(expected)
-  await expect(node(page, 'preview').getByText('changed', { exact: true })).toBeVisible()
+  await expect(node(page, 'preview').getByText('Changed', { exact: true })).toBeVisible()
 
   // Build cannot go above Spec; Read and claim and Hand-off keep the ends.
   await select(page, 'build')
@@ -1120,7 +1120,7 @@ test('a refused save leaves every control on what the board holds, and the round
   await page.getByRole('option', { name: 'High', exact: true }).click()
   await expect(toast.first()).toBeVisible()
   await expect(effort).toContainText('Auto: medium')
-  await expect(node(page, 'build').getByText('changed', { exact: true })).toHaveCount(0)
+  await expect(node(page, 'build').getByText('Changed', { exact: true })).toHaveCount(0)
 
   const agent = panel(page).getByRole('combobox', { name: 'Team agent' })
   await agent.click()
@@ -1417,29 +1417,29 @@ test("Reset this workflow clears only the viewed preset's changes, after a confi
   const presets = page.getByRole('group', { name: 'Workflow presets' })
   const card = (name: string) => presets.getByRole('button', { name: new RegExp(`^${name}`) })
   // A tweaked preset says so on its card, and each changed step carries a mark.
-  await expect(card('Standard')).toContainText('Tweaked')
-  await expect(card('Light')).toContainText('Tweaked')
-  await expect(card('Thorough')).not.toContainText('Tweaked')
-  await expect(card('Maximum')).not.toContainText('Tweaked')
-  await expect(node(page, 'ci').getByText('changed', { exact: true })).toBeVisible()
-  await expect(node(page, 'build').getByText('changed', { exact: true })).toHaveCount(0)
+  await expect(card('Standard')).toContainText('Changed')
+  await expect(card('Light')).toContainText('Changed')
+  await expect(card('Thorough')).not.toContainText('Changed')
+  await expect(card('Maximum')).not.toContainText('Changed')
+  await expect(node(page, 'ci').getByText('Changed', { exact: true })).toBeVisible()
+  await expect(node(page, 'build').getByText('Changed', { exact: true })).toHaveCount(0)
 
   // Cancelling the confirmation changes nothing.
   await page.getByRole('button', { name: 'Reset this workflow' }).click()
   const dialog = page.getByRole('alertdialog')
   await expect(dialog).toContainText('Reset the Standard workflow?')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
-  await expect(card('Standard')).toContainText('Tweaked')
+  await expect(card('Standard')).toContainText('Changed')
 
   await page.getByRole('button', { name: 'Reset this workflow' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Reset' }).click()
-  await expect(card('Standard')).not.toContainText('Tweaked')
-  await expect(node(page, 'ci').getByText('changed', { exact: true })).toHaveCount(0)
+  await expect(card('Standard')).not.toContainText('Changed')
+  await expect(node(page, 'ci').getByText('Changed', { exact: true })).toHaveCount(0)
   await expect(node(page, 'ci')).not.toHaveAttribute('data-skipped')
   // With nothing changed there is nothing to reset.
   await expect(page.getByRole('button', { name: 'Reset this workflow' })).toHaveCount(0)
   // The other preset keeps its change.
-  await expect(card('Light')).toContainText('Tweaked')
+  await expect(card('Light')).toContainText('Changed')
   expect((await presetOf(human, project.id, 'standard')).tweaked).toBe(false)
   expect((await presetOf(human, project.id, 'light')).tweaks).toEqual({ rounds: { mid: 3 } })
   await card('Light').click()

@@ -2775,7 +2775,6 @@
     "agentMissing": "エージェントなし",
     "missingTip": "チームに{{picked}}がもういないため、デフォルトのエージェントがこのステップを実行します。",
     "locked": "固定",
-    "lockedAboveLow": "低より上で固定",
     "skippedOnLow": "低ではスキップ",
     "changed": "変更あり",
     "changedTip": "プリセットからの変更: {{what}}"
@@ -2857,7 +2856,7 @@
   "workflowPresets": {
     "group": "ワークフローのプリセット",
     "active": "使用中",
-    "tweaked": "調整済み",
+    "tweaked": "変更あり",
     "complexity": "複雑度",
     "stats_other": "{{count}}ステップ · レビューラウンド {{rounds}}",
     "light": {

@@ -2848,9 +2848,8 @@
     "agentMissing": "falta el agente",
     "missingTip": "El equipo ya no tiene {{picked}}: el agente predeterminado ejecuta este paso.",
     "locked": "Fijo",
-    "lockedAboveLow": "Fijo por encima de baja",
     "skippedOnLow": "Se omite en baja",
-    "changed": "cambiado",
+    "changed": "Modificado",
     "changedTip": "Cambiado respecto al preset: {{what}}"
   },
   "workflowCustom": {

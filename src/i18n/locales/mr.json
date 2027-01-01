@@ -2848,7 +2848,6 @@
     "agentMissing": "एजंट नाही",
     "missingTip": "टीममध्ये आता {{picked}} नाही: ही पायरी डीफॉल्ट एजंट चालवतो.",
     "locked": "लॉक",
-    "lockedAboveLow": "कमीच्या वर लॉक",
     "skippedOnLow": "कमी वर वगळले",
     "changed": "बदलले",
     "changedTip": "प्रीसेटपासून बदलले: {{what}}"

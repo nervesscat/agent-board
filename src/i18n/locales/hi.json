@@ -2848,9 +2848,8 @@
     "agentMissing": "एजेंट नहीं मिला",
     "missingTip": "टीम में अब {{picked}} नहीं है: यह चरण डिफ़ॉल्ट एजेंट चलाता है।",
     "locked": "लॉक",
-    "lockedAboveLow": "कम से ऊपर लॉक",
     "skippedOnLow": "कम पर छोड़ा जाता है",
-    "changed": "बदला",
+    "changed": "बदला हुआ",
     "changedTip": "प्रीसेट से बदला गया: {{what}}"
   },
   "workflowCustom": {

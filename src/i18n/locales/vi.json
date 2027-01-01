@@ -2775,9 +2775,8 @@
     "agentMissing": "thiếu agent",
     "missingTip": "Đội không còn {{picked}}: agent mặc định chạy bước này.",
     "locked": "Cố định",
-    "lockedAboveLow": "Cố định từ mức vừa",
     "skippedOnLow": "Bỏ qua ở mức thấp",
-    "changed": "đã đổi",
+    "changed": "Đã đổi",
     "changedTip": "Khác với preset: {{what}}"
   },
   "workflowCustom": {
@@ -2857,7 +2856,7 @@
   "workflowPresets": {
     "group": "Preset quy trình",
     "active": "Đang dùng",
-    "tweaked": "Đã chỉnh",
+    "tweaked": "Đã đổi",
     "complexity": "Độ phức tạp",
     "stats_other": "{{count}} bước · vòng review {{rounds}}",
     "light": {

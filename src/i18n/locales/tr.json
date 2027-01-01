@@ -2848,9 +2848,8 @@
     "agentMissing": "ajan yok",
     "missingTip": "Takımda artık {{picked}} yok: bu adımı varsayılan ajan çalıştırıyor.",
     "locked": "Kilitli",
-    "lockedAboveLow": "Düşükten yukarıda kilitli",
     "skippedOnLow": "Düşükte atlanır",
-    "changed": "değişti",
+    "changed": "Değiştirildi",
     "changedTip": "Hazır ayardan değişti: {{what}}"
   },
   "workflowCustom": {
@@ -2932,7 +2931,7 @@
   "workflowPresets": {
     "group": "Hazır iş akışları",
     "active": "Etkin",
-    "tweaked": "Değiştirilmiş",
+    "tweaked": "Değiştirildi",
     "complexity": "Karmaşıklık",
     "stats_one": "{{count}} adım · inceleme turları {{rounds}}",
     "stats_other": "{{count}} adım · inceleme turları {{rounds}}",

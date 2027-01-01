@@ -2848,7 +2848,6 @@
     "agentMissing": "এজেন্ট নেই",
     "missingTip": "দলে আর {{picked}} নেই: ডিফল্ট এজেন্ট এই ধাপ চালায়।",
     "locked": "লক করা",
-    "lockedAboveLow": "কমের উপরে লক করা",
     "skippedOnLow": "কমে বাদ",
     "changed": "বদলানো",
     "changedTip": "প্রিসেট থেকে বদলানো: {{what}}"

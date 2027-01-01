@@ -2775,7 +2775,6 @@
     "agentMissing": "智能体缺失",
     "missingTip": "团队中已没有 {{picked}}：由默认智能体运行此步骤。",
     "locked": "已锁定",
-    "lockedAboveLow": "低以上已锁定",
     "skippedOnLow": "低时跳过",
     "changed": "已更改",
     "changedTip": "与预设不同：{{what}}"
@@ -2857,7 +2856,7 @@
   "workflowPresets": {
     "group": "工作流预设",
     "active": "使用中",
-    "tweaked": "已调整",
+    "tweaked": "已更改",
     "complexity": "复杂度",
     "stats_other": "{{count}}步 · 评审轮数 {{rounds}}",
     "light": {

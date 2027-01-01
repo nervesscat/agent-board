@@ -2994,9 +2994,8 @@
     "agentMissing": "агента немає",
     "missingTip": "У команді більше немає {{picked}}: цей крок виконує типовий агент.",
     "locked": "Зафіксовано",
-    "lockedAboveLow": "Зафіксовано вище за низьку",
     "skippedOnLow": "Пропускається на низькій",
-    "changed": "змінено",
+    "changed": "Змінено",
     "changedTip": "Змінено відносно пресета: {{what}}"
   },
   "workflowCustom": {

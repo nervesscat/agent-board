@@ -83,7 +83,7 @@ export function PresetSwitcher({
                     </Chip>
                   )}
                   {p.tweaked && (
-                    <Chip tone="lock" icon={<Pencil aria-hidden />}>
+                    <Chip tone="edited" icon={<Pencil aria-hidden />}>
                       {t('workflowPresets.tweaked')}
                     </Chip>
                   )}

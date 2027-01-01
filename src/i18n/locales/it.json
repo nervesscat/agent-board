@@ -2848,9 +2848,8 @@
     "agentMissing": "agente mancante",
     "missingTip": "Il Team non ha più {{picked}}: questo passo lo esegue l'agente predefinito.",
     "locked": "Bloccato",
-    "lockedAboveLow": "Bloccato sopra bassa",
     "skippedOnLow": "Saltato su bassa",
-    "changed": "modificato",
+    "changed": "Modificato",
     "changedTip": "Modificato rispetto al preset: {{what}}"
   },
   "workflowCustom": {

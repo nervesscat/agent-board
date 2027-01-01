@@ -2775,7 +2775,6 @@
     "agentMissing": "에이전트 없음",
     "missingTip": "팀에 {{picked}}이(가) 더는 없어요. 기본 에이전트가 이 단계를 실행해요.",
     "locked": "잠김",
-    "lockedAboveLow": "낮음 초과에서 잠김",
     "skippedOnLow": "낮음에서는 건너뜀",
     "changed": "변경됨",
     "changedTip": "프리셋에서 변경됨: {{what}}"
@@ -2857,7 +2856,7 @@
   "workflowPresets": {
     "group": "워크플로 프리셋",
     "active": "사용 중",
-    "tweaked": "조정됨",
+    "tweaked": "변경됨",
     "complexity": "복잡도",
     "stats_other": "{{count}}단계 · 리뷰 라운드 {{rounds}}",
     "light": {

@@ -2848,9 +2848,8 @@
     "agentMissing": "agente ausente",
     "missingTip": "O Time não tem mais {{picked}}: o agente padrão executa esta etapa.",
     "locked": "Fixo",
-    "lockedAboveLow": "Fixo acima de baixa",
     "skippedOnLow": "Ignorado em baixa",
-    "changed": "alterado",
+    "changed": "Alterado",
     "changedTip": "Alterado em relação ao preset: {{what}}"
   },
   "workflowCustom": {
@@ -2932,7 +2931,7 @@
   "workflowPresets": {
     "group": "Presets de workflow",
     "active": "Ativo",
-    "tweaked": "Ajustado",
+    "tweaked": "Alterado",
     "complexity": "Complexidade",
     "stats_one": "{{count}} passo · rodadas de revisão {{rounds}}",
     "stats_other": "{{count}} passos · rodadas de revisão {{rounds}}",

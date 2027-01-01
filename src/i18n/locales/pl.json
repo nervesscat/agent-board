@@ -2994,9 +2994,8 @@
     "agentMissing": "brak agenta",
     "missingTip": "W zespole nie ma już {{picked}}: ten krok wykonuje agent domyślny.",
     "locked": "Zablokowane",
-    "lockedAboveLow": "Zablokowane powyżej niskiej",
     "skippedOnLow": "Pomijane przy niskiej",
-    "changed": "zmienione",
+    "changed": "Zmienione",
     "changedTip": "Zmienione względem presetu: {{what}}"
   },
   "workflowCustom": {

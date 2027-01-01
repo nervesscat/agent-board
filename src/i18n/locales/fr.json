@@ -2849,9 +2849,8 @@
     "agentMissing": "agent absent",
     "missingTip": "L’équipe n’a plus {{picked}} : l’agent par défaut exécute cette étape.",
     "locked": "Verrouillée",
-    "lockedAboveLow": "Verrouillée au-dessus de faible",
     "skippedOnLow": "Ignorée en faible",
-    "changed": "modifiée",
+    "changed": "Modifiée",
     "changedTip": "Modifiée par rapport au préréglage : {{what}}"
   },
   "workflowCustom": {
@@ -2933,7 +2932,7 @@
   "workflowPresets": {
     "group": "Préréglages de workflow",
     "active": "Actif",
-    "tweaked": "Ajusté",
+    "tweaked": "Modifié",
     "complexity": "Complexité",
     "stats_one": "{{count}} étape · tours de revue {{rounds}}",
     "stats_other": "{{count}} étapes · tours de revue {{rounds}}",

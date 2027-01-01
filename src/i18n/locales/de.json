@@ -2848,9 +2848,8 @@
     "agentMissing": "Agent fehlt",
     "missingTip": "Im Team gibt es {{picked}} nicht mehr: der Standard-Agent führt diesen Schritt aus.",
     "locked": "Fest",
-    "lockedAboveLow": "Fest über Niedrig",
     "skippedOnLow": "Bei Niedrig übersprungen",
-    "changed": "geändert",
+    "changed": "Geändert",
     "changedTip": "Gegenüber dem Preset geändert: {{what}}"
   },
   "workflowCustom": {
@@ -2932,7 +2931,7 @@
   "workflowPresets": {
     "group": "Workflow-Presets",
     "active": "Aktiv",
-    "tweaked": "Angepasst",
+    "tweaked": "Geändert",
     "complexity": "Komplexität",
     "stats_one": "{{count}} Schritt · Review-Runden {{rounds}}",
     "stats_other": "{{count}} Schritte · Review-Runden {{rounds}}",

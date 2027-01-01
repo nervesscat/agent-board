@@ -2775,9 +2775,8 @@
     "agentMissing": "agen tidak ada",
     "missingTip": "Tim tidak lagi punya {{picked}}: agen bawaan menjalankan langkah ini.",
     "locked": "Terkunci",
-    "lockedAboveLow": "Terkunci di atas low",
     "skippedOnLow": "Dilewati pada low",
-    "changed": "diubah",
+    "changed": "Diubah",
     "changedTip": "Diubah dari preset: {{what}}"
   },
   "workflowCustom": {

@@ -2994,9 +2994,8 @@
     "agentMissing": "агента нет",
     "missingTip": "В команде больше нет {{picked}}: шаг выполняет агент по умолчанию.",
     "locked": "Обязателен",
-    "lockedAboveLow": "Обязателен выше низкой",
     "skippedOnLow": "Пропускается на низкой",
-    "changed": "изменено",
+    "changed": "Изменено",
     "changedTip": "Изменено относительно пресета: {{what}}"
   },
   "workflowCustom": {

@@ -2848,9 +2848,8 @@
     "agentMissing": "agent missing",
     "missingTip": "The Team has no {{picked}} any more: the default agent runs this step.",
     "locked": "Locked",
-    "lockedAboveLow": "Locked above low",
     "skippedOnLow": "Skipped on low",
-    "changed": "changed",
+    "changed": "Changed",
     "changedTip": "Changed from the preset: {{what}}"
   },
   "workflowCustom": {
@@ -2932,7 +2931,7 @@
   "workflowPresets": {
     "group": "Workflow presets",
     "active": "Active",
-    "tweaked": "Tweaked",
+    "tweaked": "Changed",
     "complexity": "Complexity",
     "stats_one": "{{count}} step · review rounds {{rounds}}",
     "stats_other": "{{count}} steps · review rounds {{rounds}}",
