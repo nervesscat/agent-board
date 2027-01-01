@@ -22,6 +22,7 @@ import type { Language } from '#/i18n/languages'
 import type { AnnotationDoc } from '#/lib/annotations'
 import { annotationsOf } from '#/lib/annotations'
 import { formatNumber } from '#/lib/format'
+import { hostToolError } from '#/lib/hostToolText'
 import type { ReportStatus } from '#/lib/reports'
 import type { PushedToday } from '#/server/pushedToday'
 import type { ReportDue } from '#/server/reportDue'
@@ -304,7 +305,7 @@ export async function uploadAll(files: File[]): Promise<number[]> {
 }
 
 export function errorMessage(err: unknown, fallback = 'something went wrong'): string {
-  if (err instanceof Error && err.message) return err.message
+  if (err instanceof Error && err.message) return hostToolError(err.message) ?? err.message
   return fallback
 }
 

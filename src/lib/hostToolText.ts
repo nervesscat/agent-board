@@ -17,10 +17,30 @@ export function hostToolText(tool: HostTool, t: TFunction): { problem: string; b
   }
 }
 
+/**
+ * An error that is a missing tool ("gh is not signed in: run gh auth login …"), in the same words as the banner over the
+ * page; null for any other error.
+ */
+export function hostToolError(message: string, t: TFunction = shared.t): string | null {
+  for (let at = message.indexOf(': '); at >= 0; at = message.indexOf(': ', at + 1)) {
+    const problem = message.slice(0, at)
+    const fix = message.slice(at + 2)
+    if (isProblem(problem)) return `${problemText(problem, t)}: ${fixText(fix, t)}`
+  }
+  return null
+}
+
 const NOT_FOUND = /^(git|gh|node|pnpm) was not found on the board's PATH$/
 const CLAUDE_NOT_FOUND = /^claude was not found: CLAUDE_BIN is (.*)$/
 const TOO_OLD = /^(gh(?: \S+)?) is too old for this check: it does not know --active$/
 const NO_CONFIG_WHERE = /^gh cannot find its config: no (.+), so it looked for (.+)$/
+
+const NO_CONFIG = 'gh cannot find its config: no HOME or GH_CONFIG_DIR'
+const SIGNED_OUT = 'gh is not signed in'
+const isProblem = (text: string) =>
+  text === NO_CONFIG ||
+  text === SIGNED_OUT ||
+  [NOT_FOUND, TOO_OLD, NO_CONFIG_WHERE].some((known) => known.test(text))
 
 function problemText(problem: string, t: TFunction): string {
   let m: RegExpExecArray | null
@@ -29,9 +49,8 @@ function problemText(problem: string, t: TFunction): string {
   if ((m = TOO_OLD.exec(problem))) return t('hostTools.text.problem.tooOld', { gh: m[1] })
   if ((m = NO_CONFIG_WHERE.exec(problem)))
     return t('hostTools.text.problem.noConfigWhere', { needs: m[1], file: m[2] })
-  if (problem === 'gh cannot find its config: no HOME or GH_CONFIG_DIR')
-    return t('hostTools.text.problem.noConfig')
-  if (problem === 'gh is not signed in') return t('hostTools.text.problem.signedOut')
+  if (problem === NO_CONFIG) return t('hostTools.text.problem.noConfig')
+  if (problem === SIGNED_OUT) return t('hostTools.text.problem.signedOut')
   return problem
 }
 
