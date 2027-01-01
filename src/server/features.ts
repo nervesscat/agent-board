@@ -1875,7 +1875,9 @@ export function requestArchive(
     `Archive ${ids.map((id) => `#${id}`).join(', ')}?`,
     '',
     ...tickets.map(
-      (t) => `- #${t.id} ${escapeMarkdown(t.title)} (${escapeMarkdown(stageOf(stages, t.status).name)})`,
+      // Each opens beside the card: what to answer depends on what they are.
+      (t) =>
+        `- [#${t.id} ${escapeMarkdown(t.title)}](/projects/${projectId}/features/${t.id}) (${escapeMarkdown(stageOf(stages, t.status).name)})`,
     ),
     '',
     'Archive takes them off the board, their lanes with them; any of them can be restored from the Archived tab.',

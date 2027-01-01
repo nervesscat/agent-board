@@ -13,7 +13,7 @@ import { FoldSummary } from '#/components/FoldSummary'
 import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
 import { asShown } from '#/lib/markdownPlain'
-import { dropDownload, pictureUrl } from '#/lib/pictures'
+import { dropDownload, pageUrl, pictureUrl } from '#/lib/pictures'
 import { type AgentFace, useProjectAgents } from '#/lib/project'
 import { useEntryChoice } from '#/lib/remembered'
 
@@ -231,7 +231,13 @@ function componentsFor(
         </HashAnchor>
       )
     return (
-      <a {...props} className={linkClass} target="_blank" rel="noreferrer">
+      <a
+        {...props}
+        href={props.href && pageUrl(props.href)}
+        className={linkClass}
+        target="_blank"
+        rel="noreferrer"
+      >
         {label}
       </a>
     )

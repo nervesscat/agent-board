@@ -125,8 +125,8 @@ describe('asking to archive', () => {
       decision: [{ label: 'Archive' }, { label: 'Keep' }],
     })
     expect(card.body.split('\n')[0]).toBe(`Archive #${a.id}, #${b.id}?`)
-    expect(card.body).toContain(`#${a.id} shipped (Done)`)
-    expect(card.body).toContain(`#${b.id} dropped (Cancelled)`)
+    expect(card.body).toContain(`[#${a.id} shipped](/projects/${pid}/features/${a.id}) (Done)`)
+    expect(card.body).toContain(`[#${b.id} dropped](/projects/${pid}/features/${b.id}) (Cancelled)`)
     // The card does not block: a finished ticket stays where it is.
     expect(features.getTicket(a.id).status).toBe('done')
     expect(features.getTicket(b.id).status).toBe('cancelled')
