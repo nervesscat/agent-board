@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { FoldSummary } from '#/components/FoldSummary'
 import { InfoTip } from '#/components/InfoTip'
+import { LogTail } from '#/components/LogTail'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, post, type TicketFull, type TicketResume, type TicketResumeRow } from '#/lib/api'
@@ -88,12 +89,7 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
     showStart && startNote,
   ].filter(Boolean)
   const log = row && row.tail.length > 0 && (
-    <pre
-      className="max-h-48 overflow-auto rounded-md bg-muted p-2 font-mono text-[11px] leading-snug"
-      aria-label={tr('resumeCard.log')}
-    >
-      {row.tail.join('\n')}
-    </pre>
+    <LogTail key={row.id} lines={row.tail} label={tr('resumeCard.log')} />
   )
   return (
     <section className="space-y-2 rounded-lg border p-4" aria-label={tr('resumeCard.title')}>

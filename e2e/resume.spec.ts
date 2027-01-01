@@ -192,7 +192,9 @@ test('a resume that fails shows Failed on the ticket, with Retry starting a new 
 }) => {
   await ok(
     human.patch(`/api/projects/${project.id}`, {
-      data: { resumeCommand: `"${process.execPath}" -e "console.log('about to fail');process.exit(1)"` },
+      data: {
+        resumeCommand: `"${process.execPath}" -e "for(let i=0;i<25;i++)console.log('line '+i);console.log('about to fail');process.exit(1)"`,
+      },
     }),
   )
   const t = await askedTicket(api, human, agent)
@@ -202,9 +204,18 @@ test('a resume that fails shows Failed on the ticket, with Retry starting a new 
 
   const card = resumeCard(page)
   await expect(card).toContainText('Failed')
-  // Its log is open: it says why.
+  // Its log is open: it says why, and its last line is in sight.
   await expect(card.getByLabel('Log')).toBeVisible()
   await expect(card.getByLabel('Log')).toContainText('about to fail')
+  await expect
+    .poll(() =>
+      card
+        .getByLabel('Log')
+        .evaluate(
+          (el) => el.scrollHeight > el.clientHeight && el.scrollHeight - el.scrollTop - el.clientHeight < 2,
+        ),
+    )
+    .toBe(true)
   await expect.poll(async () => (await api.getTicket(t.id)).status).toBe('blocked')
   const retry = card.getByRole('button', { name: 'Retry' })
   await expect(retry).toBeVisible()

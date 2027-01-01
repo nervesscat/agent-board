@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import type { TFunction } from 'i18next'
 
 import { InfoTip } from '#/components/InfoTip'
+import { LogTail } from '#/components/LogTail'
 import { openPreview } from '#/components/PreviewWindow'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -345,9 +346,10 @@ export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId
           )}
         </div>
         {m.tail.length > 0 && (
-          <pre className="max-h-40 overflow-auto rounded bg-muted p-2 font-mono text-[11px] whitespace-pre-wrap">
-            {m.tail.join('\n')}
-          </pre>
+          <LogTail
+            lines={m.tail}
+            label={t(m.tailLog === 'server' ? 'runsCard.runLog' : 'runsCard.buildLog')}
+          />
         )}
       </div>
     )
@@ -412,7 +414,7 @@ export function PreviewLimitEditor({ id, limit, help }: { id: string; limit: num
       <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
         {save.isPending ? t('previewLimit.saving') : t('connect.save')}
       </Button>
-      <span className="text-xs text-muted-foreground" aria-live="polite">
+      <span className="text-xs text-destructive" aria-live="polite">
         {!valid && t('projectSettings.stall.invalid', PREVIEW_LIMIT)}
       </span>
     </form>

@@ -14,6 +14,7 @@ import {
   RunAction,
 } from '#/components/Preview'
 import { InfoTip } from '#/components/InfoTip'
+import { LogTail } from '#/components/LogTail'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
@@ -509,12 +510,7 @@ function RunRow({
       )}
       {/* The log's last lines where they are what there is to see: why it failed, and what a job is doing. */}
       {s && s.tail.length > 0 && (s.status === 'failed' || run.type !== 'preview') && (
-        <pre
-          className="max-h-40 overflow-auto rounded bg-muted p-2 font-mono text-[11px] whitespace-pre-wrap"
-          aria-label={t('runsCard.logAria', { name: run.name })}
-        >
-          {s.tail.join('\n')}
-        </pre>
+        <LogTail lines={s.tail} label={t('runsCard.logAria', { name: run.name })} />
       )}
     </li>
   )
