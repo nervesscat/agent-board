@@ -15,6 +15,7 @@ import { buttonVariants } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import type { GalleryFile } from '#/lib/api'
 import { annotationNotes } from '#/lib/annotations'
+import { isPicture } from '#/lib/fileKinds'
 import { ago, fileSize, stamp } from '#/lib/format'
 import { named } from '#/lib/named'
 import { fileUrl } from '#/lib/pictures'
@@ -80,7 +81,7 @@ function FileTile({ file: f, project }: { file: GalleryFile; project: string | u
         >
           <Thumb file={f} picture={picture} />
         </a>
-        {f.kind === 'image' && (
+        {isPicture(f) && (
           <>
             <CopyImageButton src={f.url} mime={f.mime} name={f.name} className={COPY_IMAGE_OVERLAY} />
             <PictureRetry picture={picture} />
@@ -136,7 +137,7 @@ function FileTile({ file: f, project }: { file: GalleryFile; project: string | u
 const START = 'size-full object-cover object-left-top'
 
 function Thumb({ file: f, picture }: { file: GalleryFile; picture: PictureState }) {
-  if (f.kind === 'image') return <ImageWithPlaceholder picture={picture} alt={f.name} className={START} />
+  if (isPicture(f)) return <ImageWithPlaceholder picture={picture} alt={f.name} className={START} />
   if (f.kind === 'video')
     return (
       <>
@@ -148,7 +149,7 @@ function Thumb({ file: f, picture }: { file: GalleryFile; picture: PictureState 
         </span>
       </>
     )
-  const Icon = f.kind === 'other' ? FileIcon : FileText
+  const Icon = f.kind === 'docs' ? FileText : FileIcon
   const extension = f.name.includes('.') ? f.name.split('.').pop()!.toUpperCase() : ''
   return (
     <span className="flex size-full flex-col items-center justify-center gap-1 text-muted-foreground">

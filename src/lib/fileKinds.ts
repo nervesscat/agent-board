@@ -94,9 +94,16 @@ const isText = ({ mime, name }: FileLike) =>
 export const isVideo = (f: FileLike) =>
   f.mime.startsWith('video/') && !(f.mime === 'video/mp2t' && TEXT_EXTENSIONS.includes(extension(f.name)))
 
+/** The picture types no browser but Safari draws: a phone's HEIC, a scanner's TIFF, a camera's or a design program's own. */
+const UNDRAWN = /^image\/(hei[cf]|tiff|vnd\.(?!microsoft\.icon)|x-(adobe|canon|nikon|sony|photoshop))/
+
+/** A picture the page can show; any other is a file with its name, to open elsewhere. */
+export const isPicture = ({ mime }: Pick<FileLike, 'mime'>) =>
+  mime.startsWith('image/') && !UNDRAWN.test(mime)
+
 /** How the lightbox shows a file: `file` is a Download panel. */
 export function viewKind(f: FileLike): 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'file' {
-  if (f.mime.startsWith('image/')) return 'image'
+  if (isPicture(f)) return 'image'
   if (isVideo(f)) return 'video'
   if (f.mime.startsWith('audio/')) return 'audio'
   if (f.mime === 'application/pdf') return 'pdf'
@@ -115,6 +122,7 @@ export function textKind({ mime, name }: FileLike): 'markdown' | 'csv' | 'tsv' |
 
 /** Which of the gallery's filters a file falls under. */
 export function fileKind(f: FileLike): FileKind {
+  if (f.mime.startsWith('image/')) return 'image'
   const view = viewKind(f)
   if (view === 'text') return 'docs'
   if (view !== 'file' && view !== 'audio') return view

@@ -98,3 +98,39 @@ test('a long text in the viewer scrolls by key as it opens, and the arrows still
   await page.keyboard.press('ArrowLeft')
   await expect(text).toContainText('line 199')
 })
+
+test('a picture the browser cannot draw is a file with its name, and an SVG without a size can be seen', async ({
+  page,
+  api,
+  human,
+}) => {
+  const t = await api.ticket({ title: 'Files from elsewhere' })
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><rect width="200" height="100"/></svg>'
+  const attachmentIds: number[] = []
+  for (const file of [
+    { name: 'photo.heic', mimeType: 'image/heic', buffer: Buffer.from('ftypheic') },
+    { name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) },
+    {
+      name: 'preise.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('Artikel;Preis\nGr\u00fcner Tee;8,50 \u0080\n', 'latin1'),
+    },
+  ])
+    attachmentIds.push((await ok<{ id: number }>(human.post('/api/uploads', { multipart: { file } }))).id)
+  await ok(human.post(`/api/tickets/${t.id}/updates`, { data: { body: 'The files', attachmentIds } }))
+  await page.goto(`/projects/${t.projectId}/features/${t.id}`)
+  await expect
+    .poll(async () => (await page.getByRole('img', { name: 'logo.svg' }).boundingBox())?.width ?? 0)
+    .toBeGreaterThan(150)
+
+  await page.getByText('photo.heic').click()
+  const viewer = page.getByRole('dialog')
+  await expect(viewer.getByText('No preview for this file type.')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(viewer).toHaveCount(0)
+
+  // A table as a spreadsheet on Windows saves it.
+  await page.getByText('preise.csv').click()
+  await expect(viewer.getByRole('cell')).toHaveText(['Gr\u00fcner Tee', '8,50 \u20ac'])
+})

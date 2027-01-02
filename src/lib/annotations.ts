@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { isPicture } from '#/lib/fileKinds'
+
 /**
  * What the annotation canvas drew on a picture, stored beside the flattened PNG it uploaded: the
  * attachment's own file is the picture as it reads, this document is what it means. Every coordinate
@@ -98,7 +100,7 @@ export function annotationNotes(doc: AnnotationDoc | null | undefined): string[]
  * it reliably; video, PDF and text are attached as they are.
  */
 export function annotatable(file: File) {
-  return file.type.startsWith('image/') && file.type !== 'image/svg+xml'
+  return isPicture({ mime: file.type }) && file.type !== 'image/svg+xml'
 }
 
 /** What was drawn on a file the canvas flattened, kept until the file is uploaded with it. */
