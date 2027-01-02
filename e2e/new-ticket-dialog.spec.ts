@@ -633,3 +633,28 @@ test('a project with no software kind takes a ticket without a repository', asyn
     expect(await ok<TicketRow[]>(human.get(`/api/projects/${id}/tickets`))).toHaveLength(1)
   })
 })
+
+test.describe('refused, on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('the message leaves Create free to be pressed again', async ({ page, project }) => {
+    await page.goto(`/projects/${project.id}/features?view=list`)
+    let refuse = true
+    await page.route(`**/api/projects/${project.id}/tickets`, (route) =>
+      refuse && route.request().method() === 'POST'
+        ? route.fulfill({ status: 500, json: { error: 'the disk is full' } })
+        : route.continue(),
+    )
+    await page.getByRole('button', { name: 'New ticket' }).click()
+    const dialog = page.getByRole('dialog', { name: 'New ticket' })
+    await dialog.getByRole('textbox', { name: 'Title' }).fill('Show the price per cup')
+    await dialog.getByRole('button', { name: 'Create' }).click()
+    const message = page.locator('[data-sonner-toast]', { hasText: 'the disk is full' })
+    await expect(message).toBeVisible()
+    const create = (await dialog.getByRole('button', { name: 'Create' }).boundingBox())!
+    await expect.poll(async () => (await message.boundingBox())!.y).toBeLessThan(create.y / 2)
+    refuse = false
+    await dialog.getByRole('button', { name: 'Create' }).click({ timeout: 2_000 })
+    await expect(dialog).toBeHidden()
+  })
+})
