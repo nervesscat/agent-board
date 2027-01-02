@@ -3094,7 +3094,8 @@
     "pendingStopped": "stopped with session saved: {{id}}",
     "template": "Template: {{name}}",
     "off": "Off in this project: <settings>turn it on</settings>.",
-    "about": "The board can start the agent again once you answer."
+    "about": "The board can start the agent again once you answer.",
+    "noAssignee": "No assignee yet: there is no agent to start again"
   },
   "runReportsWindow": {
     "reports": "Reports",

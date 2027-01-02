@@ -3094,7 +3094,8 @@
     "pendingStopped": "angehalten, Sitzung gespeichert: {{id}}",
     "template": "Vorlage: {{name}}",
     "off": "In diesem Projekt ist das aus: <settings>einschalten</settings>.",
-    "about": "Das Board kann den Agenten wieder starten, sobald du antwortest."
+    "about": "Das Board kann den Agenten wieder starten, sobald du antwortest.",
+    "noAssignee": "Noch niemand zugewiesen: Kein Agent, der neu starten kann"
   },
   "runReportsWindow": {
     "reports": "Berichte",

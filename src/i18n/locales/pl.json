@@ -3248,7 +3248,8 @@
     "pendingStopped": "zatrzymano, sesja zapisana: {{id}}",
     "template": "Szablon: {{name}}",
     "off": "W tym projekcie jest to wyłączone: <settings>włącz</settings>.",
-    "about": "Tablica może ponownie uruchomić agenta, gdy odpowiesz."
+    "about": "Tablica może ponownie uruchomić agenta, gdy odpowiesz.",
+    "noAssignee": "Jeszcze nieprzypisane: nie ma agenta do ponownego uruchomienia"
   },
   "runReportsWindow": {
     "reports": "Raporty",

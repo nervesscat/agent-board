@@ -3017,7 +3017,8 @@
     "pendingStopped": "berhenti, sesi disimpan: {{id}}",
     "template": "Templat: {{name}}",
     "off": "Di proyek ini fitur itu mati: <settings>nyalakan</settings>.",
-    "about": "Papan bisa menjalankan agen lagi setelah Anda menjawab."
+    "about": "Papan bisa menjalankan agen lagi setelah Anda menjawab.",
+    "noAssignee": "Belum ada penanggung jawab: tidak ada agen untuk dijalankan lagi"
   },
   "runReportsWindow": {
     "reports": "Laporan",

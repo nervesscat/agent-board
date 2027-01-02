@@ -318,3 +318,32 @@ test("an answer resumes the stored Claude session: the stand-in claude gets --re
   )
   expect(resumed.current).toMatchObject({ session: sessionId, reason: `resumed session ${sessionId}` })
 })
+
+test('Resume is off while nobody holds the ticket, and an archived ticket has no such button', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  await ok(
+    human.patch(`/api/projects/${project.id}`, {
+      data: { resumeCommand: `"${process.execPath}" -e "process.exit(0)"` },
+    }),
+  )
+  const t = await api.ticket({ title: 'Nobody has it' })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const button = resumeCard(page).getByRole('button', { name: 'Resume', exact: true })
+  await expect(button).toBeDisabled()
+  await button.locator('xpath=..').hover()
+  await expect(page.getByText('No assignee yet: there is no agent to start again')).toBeVisible()
+
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { assignee: 'claude' } }))
+  await page.reload()
+  await expect(button).toBeEnabled()
+
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { status: 'done' } }))
+  await ok(human.post(`/api/tickets/${t.id}/archive`, { data: {} }))
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Restore' })).toBeVisible()
+  await expect(resumeCard(page)).toHaveCount(0)
+})

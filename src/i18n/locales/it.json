@@ -3094,7 +3094,8 @@
     "pendingStopped": "fermato, sessione salvata: {{id}}",
     "template": "Modello: {{name}}",
     "off": "In questo progetto è disattivato: <settings>attivalo</settings>.",
-    "about": "La bacheca può riavviare l'agente appena rispondi."
+    "about": "La bacheca può riavviare l'agente appena rispondi.",
+    "noAssignee": "Ancora non assegnato: nessun agente da riavviare"
   },
   "runReportsWindow": {
     "reports": "Report",

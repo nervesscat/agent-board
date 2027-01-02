@@ -3017,7 +3017,8 @@
     "pendingStopped": "停止、セッションを保存: {{id}}",
     "template": "テンプレート: {{name}}",
     "off": "このプロジェクトではオフです。<settings>オンにする</settings>",
-    "about": "回答すると、ボードがエージェントを再開できます。"
+    "about": "回答すると、ボードがエージェントを再開できます。",
+    "noAssignee": "担当者が未設定のため、再開するエージェントがいません"
   },
   "runReportsWindow": {
     "reports": "レポート",

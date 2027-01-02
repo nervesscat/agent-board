@@ -3017,7 +3017,8 @@
     "pendingStopped": "중지됨, 세션 저장: {{id}}",
     "template": "템플릿: {{name}}",
     "off": "이 프로젝트에서는 꺼져 있어요. <settings>켜기</settings>",
-    "about": "답하면 보드가 에이전트를 다시 시작할 수 있어요."
+    "about": "답하면 보드가 에이전트를 다시 시작할 수 있어요.",
+    "noAssignee": "아직 담당자가 없어서 다시 시작할 에이전트가 없어요"
   },
   "runReportsWindow": {
     "reports": "보고서",

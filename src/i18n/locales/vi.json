@@ -3017,7 +3017,8 @@
     "pendingStopped": "đã dừng, phiên đã lưu: {{id}}",
     "template": "Mẫu: {{name}}",
     "off": "Dự án này đang tắt tính năng đó: <settings>bật</settings>.",
-    "about": "Board có thể khởi động lại agent khi bạn trả lời."
+    "about": "Board có thể khởi động lại agent khi bạn trả lời.",
+    "noAssignee": "Chưa giao cho ai: không có agent nào để khởi động lại"
   },
   "runReportsWindow": {
     "reports": "Báo cáo",

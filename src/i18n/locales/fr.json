@@ -3095,7 +3095,8 @@
     "pendingStopped": "arrêté, session enregistrée : {{id}}",
     "template": "Gabarit : {{name}}",
     "off": "C’est désactivé dans ce projet : <settings>l’activer</settings>.",
-    "about": "Le tableau peut relancer l’agent dès que vous répondez."
+    "about": "Le tableau peut relancer l’agent dès que vous répondez.",
+    "noAssignee": "Pas encore assigné : aucun agent à relancer"
   },
   "runReportsWindow": {
     "reports": "Rapports",

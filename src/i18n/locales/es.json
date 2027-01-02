@@ -3094,7 +3094,8 @@
     "pendingStopped": "detenido con la sesión guardada: {{id}}",
     "template": "Plantilla: {{name}}",
     "off": "En este proyecto está desactivado: <settings>actívalo</settings>.",
-    "about": "El tablero puede volver a arrancar al agente cuando respondes."
+    "about": "El tablero puede volver a arrancar al agente cuando respondes.",
+    "noAssignee": "Aún sin asignar: no hay agente que volver a iniciar"
   },
   "runReportsWindow": {
     "reports": "Informes",

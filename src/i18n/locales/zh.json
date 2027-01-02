@@ -3017,7 +3017,8 @@
     "pendingStopped": "已停止，会话已保存：{{id}}",
     "template": "模板：{{name}}",
     "off": "此项目中该功能已关闭：<settings>开启</settings>。",
-    "about": "你回答后，看板可以重新启动智能体。"
+    "about": "你回答后，看板可以重新启动智能体。",
+    "noAssignee": "尚未指派：没有可重新启动的智能体"
   },
   "runReportsWindow": {
     "reports": "报告",

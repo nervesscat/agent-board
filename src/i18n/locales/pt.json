@@ -3094,7 +3094,8 @@
     "pendingStopped": "parado, sessão salva: {{id}}",
     "template": "Predefinição: {{name}}",
     "off": "Neste projeto isso está desativado: <settings>ative</settings>.",
-    "about": "O quadro pode reiniciar o agente assim que você responder."
+    "about": "O quadro pode reiniciar o agente assim que você responder.",
+    "noAssignee": "Ainda sem responsável: não há agente para iniciar de novo"
   },
   "runReportsWindow": {
     "reports": "Relatórios",
