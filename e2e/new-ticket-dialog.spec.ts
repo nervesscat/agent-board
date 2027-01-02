@@ -159,7 +159,9 @@ async function expectBackspaceJoinUnderHeadingInSight(page: Page, dialog: Locato
       { message: `the caret is at the start of line ${n + 1}` },
     )
     .toEqual({ text: `Line ${n + 1} of the instructions`, offset: 0, collapsed: true })
-  await lines.nth(n).evaluate((next) => {
+  await lines.nth(n).evaluate(async (next) => {
+    // The editor brings the caret into sight in the frame after the key: the form is moved once that is done.
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
     const form = next.closest('form')!
     const head = form.querySelector('[data-slot="dialog-header"]')!
     form.scrollTop += next.getBoundingClientRect().top - head.getBoundingClientRect().bottom - 20
