@@ -1332,7 +1332,8 @@
       "empty": "(empty file)",
       "cut": "Showing the first {{limit}} characters. Download the file for the rest."
     },
-    "dropOnPage": "Let go to attach it to your post"
+    "dropOnPage": "Let go to attach it to your post",
+    "notHere": "Files cannot be added to this text"
   },
   "annotate": {
     "cannotDraw": "this browser cannot draw the picture",

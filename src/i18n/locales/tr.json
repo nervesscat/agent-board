@@ -1332,7 +1332,8 @@
       "empty": "(boş dosya)",
       "cut": "İlk {{limit}} karakter gösteriliyor. Gerisi için dosyayı indir."
     },
-    "dropOnPage": "Gönderine eklemek için bırak"
+    "dropOnPage": "Gönderine eklemek için bırak",
+    "notHere": "Bu metne dosya eklenemez"
   },
   "annotate": {
     "cannotDraw": "bu tarayıcı görseli çizemiyor",

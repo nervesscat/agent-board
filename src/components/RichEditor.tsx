@@ -53,6 +53,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 
@@ -1993,7 +1994,13 @@ export function RichEditor({
 
   function takeFiles(event: Event, list: FileList | null | undefined) {
     const files = Array.from(list ?? [])
-    if (!files.length || !handlers.current.onFiles) return false
+    if (!files.length) return false
+    if (!handlers.current.onFiles) {
+      // Said for a paste, which would do nothing at all. A file dragged here has the pointer's "no" already.
+      if (event.type !== 'paste') return false
+      toast.error(t('files.notHere'))
+      return true
+    }
     // Taken here: a drop zone around the editor must not add them a second time.
     event.preventDefault()
     event.stopPropagation()

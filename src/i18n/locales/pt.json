@@ -1332,7 +1332,8 @@
       "empty": "(arquivo vazio)",
       "cut": "Mostrando os primeiros {{limit}} caracteres. Baixe o arquivo para ver o resto."
     },
-    "dropOnPage": "Solte para anexar à sua publicação"
+    "dropOnPage": "Solte para anexar à sua publicação",
+    "notHere": "Não é possível adicionar arquivos a este texto"
   },
   "annotate": {
     "cannotDraw": "este navegador não consegue desenhar a imagem",

@@ -1332,7 +1332,8 @@
       "empty": "(archivo vacío)",
       "cut": "Se muestran los primeros {{limit}} caracteres. Descarga el archivo para ver el resto."
     },
-    "dropOnPage": "Suelta para adjuntarlo a tu publicación"
+    "dropOnPage": "Suelta para adjuntarlo a tu publicación",
+    "notHere": "No se pueden añadir archivos a este texto"
   },
   "annotate": {
     "cannotDraw": "este navegador no puede dibujar la imagen",

@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 
+import { png } from './files'
 import { expect, ok, test } from './fixtures'
 
 const LONG = Array.from(
@@ -139,3 +140,25 @@ for (const size of [
     await expect(editor).toBeFocused()
     await expect.poll(async () => (await caret(page)).words).toBe('Short.|')
   })
+
+test('a picture pasted into a text that takes none is answered, and the words typed stay', async ({
+  page,
+  api,
+  human,
+}) => {
+  const project = await api.project()
+  await ok(human.patch(`/api/projects/${project.id}`, { data: { instructions: 'Read the ticket.' } }))
+  await page.goto(`/projects/${project.id}/instructions`)
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  const text = page.getByRole('textbox', { name: 'Instructions' })
+  await text.click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.type(' Look here:')
+  await text.evaluate((el, bytes) => {
+    const clipboardData = new DataTransfer()
+    clipboardData.items.add(new File([new Uint8Array(bytes)], 'shot.png', { type: 'image/png' }))
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+  }, [...png()])
+  await expect(page.getByText('Files cannot be added to this text')).toHaveCount(1)
+  await expect(text).toHaveText('Read the ticket. Look here:')
+})

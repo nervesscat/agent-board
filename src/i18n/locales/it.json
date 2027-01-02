@@ -1332,7 +1332,8 @@
       "empty": "(file vuoto)",
       "cut": "Vengono mostrati i primi {{limit}} caratteri. Scarica il file per il resto."
     },
-    "dropOnPage": "Rilascia per allegarlo al tuo post"
+    "dropOnPage": "Rilascia per allegarlo al tuo post",
+    "notHere": "Non si possono aggiungere file a questo testo"
   },
   "annotate": {
     "cannotDraw": "questo browser non può disegnare l'immagine",

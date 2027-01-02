@@ -1332,7 +1332,8 @@
       "empty": "(leere Datei)",
       "cut": "Die ersten {{limit}} Zeichen werden gezeigt. Lade die Datei herunter für den Rest."
     },
-    "dropOnPage": "Loslassen, um es an deinen Beitrag anzuhängen"
+    "dropOnPage": "Loslassen, um es an deinen Beitrag anzuhängen",
+    "notHere": "Diesem Text lassen sich keine Dateien anhängen"
   },
   "annotate": {
     "cannotDraw": "dieser Browser kann das Bild nicht zeichnen",

@@ -1332,7 +1332,8 @@
       "empty": "(fichier vide)",
       "cut": "Affichage des {{limit}} premiers caractères. Téléchargez le fichier pour le reste."
     },
-    "dropOnPage": "Relâchez pour le joindre à votre publication"
+    "dropOnPage": "Relâchez pour le joindre à votre publication",
+    "notHere": "Impossible d’ajouter des fichiers à ce texte"
   },
   "annotate": {
     "cannotDraw": "ce navigateur ne peut pas dessiner l’image",

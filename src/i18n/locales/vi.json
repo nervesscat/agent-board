@@ -1293,7 +1293,8 @@
       "empty": "(tệp trống)",
       "cut": "Đang hiện {{limit}} ký tự đầu. Hãy tải tệp xuống để xem phần còn lại."
     },
-    "dropOnPage": "Thả ra để đính kèm vào bài đăng của bạn"
+    "dropOnPage": "Thả ra để đính kèm vào bài đăng của bạn",
+    "notHere": "Không thể thêm tệp vào văn bản này"
   },
   "annotate": {
     "cannotDraw": "trình duyệt này không vẽ được ảnh",
