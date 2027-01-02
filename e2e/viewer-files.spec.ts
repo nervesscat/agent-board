@@ -34,7 +34,7 @@ test('the viewer draws a Markdown file as text and a CSV as a table, plays a sou
     },
     { name: 'teas.csv', mimeType: 'text/csv', buffer: Buffer.from('name,price\n"Sencha, green",8.50\n') },
     { name: 'tone.wav', mimeType: 'audio/wav', buffer: silence() },
-    { name: 'run.log', mimeType: 'text/plain', buffer: Buffer.from('# not a heading\n') },
+    { name: 'run.log', mimeType: 'text/plain', buffer: Buffer.from('\u001b[32m# not a heading\u001b[39m\n') },
   ])
     attachmentIds.push((await ok<{ id: number }>(human.post('/api/uploads', { multipart: { file } }))).id)
   await ok(human.post(`/api/tickets/${t.id}/updates`, { data: { body: 'The files', attachmentIds } }))
@@ -54,7 +54,8 @@ test('the viewer draws a Markdown file as text and a CSV as a table, plays a sou
   await expect.poll(() => sound.evaluate((el: HTMLAudioElement) => el.readyState)).toBeGreaterThan(0)
 
   await page.keyboard.press('ArrowRight')
-  await expect(viewer.getByText('# not a heading')).toBeVisible()
+  // As a terminal showed it: its colour codes are no words of the log.
+  await expect(viewer.getByText('# not a heading', { exact: true })).toBeVisible()
 })
 
 test('a long text in the viewer scrolls by key as it opens, and the arrows still go to the next file from it', async ({

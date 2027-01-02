@@ -28,6 +28,7 @@ import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { cn } from '#/lib/utils'
 import { useWindow } from '#/lib/windows'
 import { scrollByKey } from '#/lib/scrollKeys'
+import { withoutTerminalCodes } from '#/lib/terminalCodes'
 
 /**
  * Anything on the page marked with `data-gallery-src` opens in a full-screen viewer on click, and the
@@ -436,7 +437,10 @@ function VideoViewer({ item, onReady }: { item: GalleryItem; onReady: () => void
   return (
     <>
       {load.loading && (
-        <Loading label={t('loading.file')} className={`absolute inset-4 max-sm:bottom-20 sm:inset-x-16 ${DARK}`}>
+        <Loading
+          label={t('loading.file')}
+          className={`absolute inset-4 max-sm:bottom-20 sm:inset-x-16 ${DARK}`}
+        >
           <Skeleton className="mx-auto h-full w-full max-w-5xl" />
         </Loading>
       )}
@@ -453,7 +457,9 @@ function VideoViewer({ item, onReady }: { item: GalleryItem; onReady: () => void
         onError={load.fail}
         className="relative max-h-full max-w-full"
       />
-      {load.slow && <LoadProblem slow className={`absolute bottom-20 max-sm:bottom-24 ${OVER}`} onRetry={load.retry} />}
+      {load.slow && (
+        <LoadProblem slow className={`absolute bottom-20 max-sm:bottom-24 ${OVER}`} onRetry={load.retry} />
+      )}
     </>
   )
 }
@@ -478,7 +484,9 @@ function PdfViewer({ item, onReady }: { item: GalleryItem; onReady: () => void }
           <LoadingBar className={`mx-auto max-w-5xl ${DARK_BAR}`} />
         </Loading>
       )}
-      {load.slow && <LoadProblem slow className={`absolute bottom-8 max-sm:bottom-24 ${OVER}`} onRetry={load.retry} />}
+      {load.slow && (
+        <LoadProblem slow className={`absolute bottom-8 max-sm:bottom-24 ${OVER}`} onRetry={load.retry} />
+      )}
     </>
   )
 }
@@ -744,7 +752,7 @@ function TextViewer({ item, onReady }: { item: GalleryItem; onReady: () => void 
         return r.text()
       })
       .then((loaded) => {
-        setText(loaded)
+        setText(withoutTerminalCodes(loaded))
         onReady()
       })
       .catch(() => !ctrl.signal.aborted && setFailed(true))
@@ -767,7 +775,9 @@ function TextViewer({ item, onReady }: { item: GalleryItem; onReady: () => void 
         >
           <SkeletonText lines={10} />
         </Loading>
-        {stuck && <LoadProblem slow className={`absolute bottom-8 max-sm:bottom-24 ${OVER}`} onRetry={retry} />}
+        {stuck && (
+          <LoadProblem slow className={`absolute bottom-8 max-sm:bottom-24 ${OVER}`} onRetry={retry} />
+        )}
       </>
     ) : null
   const cut = text.length > TEXT_LIMIT

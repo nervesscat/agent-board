@@ -26,6 +26,7 @@ import { addressFor } from './boardAddress'
 import { logsDir } from './config'
 import { resolveTool } from './hostTools'
 import { HttpError, notFound } from './http'
+import { logLines } from './logText'
 import { listRepos, ticketRepo } from './repos'
 import { worktreeEnv } from './runs'
 import { lookupSession, savedSessionAge } from './resumeSession'
@@ -216,7 +217,7 @@ export function resumeLogTail(row: Pick<schema.TicketResume, 'logPath'>, lines =
       const take = Math.min(size, 16_384)
       const buf = Buffer.alloc(take)
       fs.readSync(fd, buf, 0, take, size - take)
-      return buf.toString('utf8').split(/\r?\n/).filter(Boolean).slice(-lines)
+      return logLines(buf.toString('utf8')).slice(-lines)
     } finally {
       fs.closeSync(fd)
     }

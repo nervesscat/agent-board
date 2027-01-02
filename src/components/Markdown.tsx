@@ -16,6 +16,7 @@ import { asShown } from '#/lib/markdownPlain'
 import { dropDownload, pageUrl, pictureUrl } from '#/lib/pictures'
 import { type AgentFace, useProjectAgents } from '#/lib/project'
 import { useEntryChoice } from '#/lib/remembered'
+import { withoutTerminalCodes } from '#/lib/terminalCodes'
 
 const MENTION = '#agent:'
 
@@ -374,7 +375,7 @@ function MarkdownContent({
     () => componentsFor(t, inline, links, agents, footnotes),
     [t, inline, links, agents, footnotes],
   )
-  const text = useMemo(() => linkMentions(children, agents), [children, agents])
+  const text = useMemo(() => linkMentions(withoutTerminalCodes(children), agents), [children, agents])
 
   const Wrapper = inline ? 'span' : 'div'
   return (
