@@ -108,7 +108,7 @@ test.describe('in German', () => {
   test.use({ locale: 'de-DE' })
   const germanPath = (page: Page) => page.getByRole('navigation', { name: 'Pfad' })
 
-  for (const width of [360, 390, 640, 768, 1024, 1280])
+  for (const width of [320, 360, 390, 640, 768, 1024, 1280])
     test(`long names are cut off at ${width} px, and the top bar keeps its one line`, async ({
       page,
       api,

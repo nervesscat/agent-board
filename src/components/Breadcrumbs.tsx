@@ -1,5 +1,13 @@
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, type LinkProps, useParams, useRouter, useRouterState, useSearch } from '@tanstack/react-router'
+import {
+  CatchBoundary,
+  Link,
+  type LinkProps,
+  useParams,
+  useRouter,
+  useRouterState,
+  useSearch,
+} from '@tanstack/react-router'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { type ReactNode, useRef, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -254,6 +262,16 @@ function BackLink({ way, named, className }: { way: WayBack; named: string; clas
  * page the reader came from, or else up to the page above.
  */
 export function Breadcrumbs() {
+  const at = useDrawnPath()
+  return (
+    // It reads what the pages read: an answer that breaks one of them leaves the bar around it standing.
+    <CatchBoundary getResetKey={() => at} errorComponent={() => null}>
+      <PathAndWayBack />
+    </CatchBoundary>
+  )
+}
+
+function PathAndWayBack() {
   const { t } = useTranslation()
   const path = usePath()
   const way = useWayBack()

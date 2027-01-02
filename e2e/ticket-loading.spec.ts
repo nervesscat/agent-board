@@ -22,7 +22,8 @@ test('stepping to a ticket that loads slowly shows a skeleton, not the previous 
 
   await expect(page).toHaveURL(new RegExp(`/features/${second.id}$`))
   await expect(page.getByRole('status', { name: 'Loading ticket…' })).toBeVisible()
-  await expect(page.getByText('Alpha loading ticket')).toHaveCount(0)
+  // The top bar names it, as the way back: the page shows nothing of it.
+  await expect(page.getByRole('main').getByText('Alpha loading ticket')).toHaveCount(0)
 
   await expect(page.getByRole('heading', { name: /Bravo loading ticket/ })).toBeVisible()
   await expect(page.getByRole('status', { name: 'Loading ticket…' })).toHaveCount(0)

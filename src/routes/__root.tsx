@@ -177,7 +177,7 @@ const Board = memo(function Board() {
       <header className="sticky top-0 z-20 border-b bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
         {/* gap-2 under sm: at 360 px the lockup, the test mode badge, the switcher, the search button
             and the Pages menu fit only with the tighter gap. The page's path takes what the gaps can give. */}
-        <nav className="group/bar mx-auto flex h-12 max-w-7xl items-center gap-2 px-4 text-sm sm:gap-5 sm:has-[[data-bar-path]]:gap-3">
+        <nav className="group/bar mx-auto flex h-12 max-w-7xl items-center gap-2 px-4 text-sm max-[359px]:has-[[data-bar-path]]:gap-1 sm:gap-5 sm:has-[[data-bar-path]]:gap-3">
           <Tip content={t('shell.home')}>
             <Link to="/" state={NEW_START} className="flex shrink-0 items-center gap-2">
               <CrossBoardMark className="size-[22px] shrink-0" />
@@ -276,8 +276,13 @@ function AuthOffBadge() {
   if (!hydrated || !me?.authOff) return null
   return (
     <Tip content={t('shell.authOffTip', { env: me.boardEnv, actor: me.actor })}>
-      <Badge data-bar-badge="" variant="destructive" className="shrink-0 uppercase">
-        {me.boardEnv === 'test' ? t('shell.testMode') : t('shell.authOff')}
+      {/* On a phone it gives way to the page's path, with its words in the tooltip. */}
+      <Badge
+        data-bar-badge=""
+        variant="destructive"
+        className="uppercase max-sm:group-has-[[data-bar-path]]/bar:min-w-8 max-sm:group-has-[[data-bar-path]]/bar:shrink"
+      >
+        <span className="truncate">{me.boardEnv === 'test' ? t('shell.testMode') : t('shell.authOff')}</span>
       </Badge>
     </Tip>
   )

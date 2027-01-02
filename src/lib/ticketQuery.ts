@@ -61,9 +61,9 @@ export function knownTicket(
   return undefined
 }
 
-/** The same for a component: it follows the board's list, which may come in before the ticket does. */
+/** The same for a component: it follows the board's list, which may come in before the ticket does. '' for no ticket. */
 export function useKnownTicket(projectId: string, ticketId: string): KnownTicket | undefined {
   const client = useQueryClient()
   useQuery({ ...ticketsQuery(projectId, 'root'), enabled: false })
-  return knownTicket(client, projectId, ticketId)
+  return ticketId ? knownTicket(client, projectId, ticketId) : undefined
 }
