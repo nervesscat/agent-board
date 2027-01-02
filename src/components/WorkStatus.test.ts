@@ -100,7 +100,12 @@ describe('WorkLine', () => {
     const out = html(
       createElement(WorkLine, {
         timeline: timeline({
-          liveness: liveness({ state: 'stalled', lastSignalAt: at('11:43'), spans: [] }),
+          liveness: liveness({
+            state: 'stalled',
+            lastSignalAt: at('11:43'),
+            lastWordAt: at('11:43'),
+            spans: [],
+          }),
           stalled: { since: at('11:43'), minutes: 47, lastAgent: 'claude', lastBy: '', lastFrom: 'event' },
           progressAt: at('10:00'),
         }),
@@ -175,7 +180,7 @@ describe('WorkLine', () => {
   describe('in words, where a person has to act', () => {
     const lost = timeline({ liveness: liveness({ state: 'lost', since: at('11:44') }) })
     const stalled = timeline({
-      liveness: liveness({ state: 'stalled', lastSignalAt: at('11:43'), spans: [] }),
+      liveness: liveness({ state: 'stalled', lastSignalAt: at('11:43'), lastWordAt: at('11:43'), spans: [] }),
       stalled: { since: at('11:43'), minutes: 47, lastAgent: 'claude', lastBy: '', lastFrom: 'event' },
     })
     const blocked = timeline({ stage: { key: 'blocked', kind: 'blocked', since: at('10:00') } })
@@ -267,7 +272,9 @@ describe('WorkLine', () => {
 
 describe('the time beside a state’s icon', () => {
   const states = {
-    'no-word': timeline({ liveness: liveness({ state: 'stalled', lastSignalAt: at('04:30'), spans: [] }) }),
+    'no-word': timeline({
+      liveness: liveness({ state: 'stalled', lastSignalAt: at('04:30'), lastWordAt: at('04:30'), spans: [] }),
+    }),
     'your-turn': timeline({ stage: { key: 'review', kind: 'review', since: '2026-10-18T12:30:00.000Z' } }),
     lost: timeline({ liveness: liveness({ state: 'lost', since: at('11:40') }) }),
     quiet: timeline({ progressAt: '2026-10-17T12:00:00.000Z', liveness: liveness({ spans: [] }) }),

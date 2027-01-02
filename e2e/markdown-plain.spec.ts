@@ -270,6 +270,8 @@ test('Needs you renders a decision, a wait, a reply and a blocked reason as mark
     'https://example.com',
   )
   await expectRendered(thread, 'Done see the log')
+  // The whole row opens its ticket, but not where the words have a link of their own.
+  await thread.getByRole('link', { name: 'the log', exact: true }).click({ trial: true })
 
   const task = needsYou.getByRole('listitem').filter({ hasText: `#${blocked.id} Blocked on a key` })
   await expect(task.locator('strong')).toHaveText('Paste')
@@ -278,6 +280,7 @@ test('Needs you renders a decision, a wait, a reply and a blocked reason as mark
     'https://example.com',
   )
   await expectRendered(task, 'Paste the key')
+  await task.getByRole('link', { name: 'key', exact: true }).click({ trial: true })
 })
 
 test('a roadmap step renders its blocked reason as markdown, in the step and its tooltip', async ({

@@ -357,7 +357,7 @@ function PreviewsBar({
       <Tip content={t('previews.barTip')}>
         <span className="font-medium">{t('previews.bar', { inUse, limit })}</span>
       </Tip>
-      <PreviewLimitEditor key={limit} id="previews-limit" limit={limit} />
+      <PreviewLimitEditor id="previews-limit" limit={limit} />
       {anyToStop && (
         <AlertDialog open={confirm} onOpenChange={setConfirm}>
           <AlertDialogTrigger

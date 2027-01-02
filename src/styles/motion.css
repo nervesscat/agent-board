@@ -497,6 +497,14 @@
     height var(--motion-base) var(--motion-ease-exit);
 }
 
+/* While the scheme or the look of the page changes (atOnce in src/lib/look.ts) no colour fades by itself. */
+:root[data-switching],
+:root[data-switching] *,
+:root[data-switching] *::before,
+:root[data-switching] *::after {
+  transition: none !important;
+}
+
 /*
  * Reduced motion: a real variant, in every look. The same tokens change, so nothing translates, scales,
  * springs or staggers, and what appears takes a short fade. The declarations are `!important` inside the

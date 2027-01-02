@@ -20,6 +20,15 @@ import { cn } from '#/lib/utils'
 import { useServerOffset } from '#/lib/useNow'
 import { onServerClock } from '#/lib/workStatus'
 
+/** Key and fetch of who is at work, in one project or several (as a request writes them). */
+export const liveWorkQuery = (scope: string | number) => ({
+  queryKey: ['live-work', scope] as const,
+  queryFn: () =>
+    get<LiveWorkPayload | Combined<LiveWorkPayload & { projectId: number }>>(
+      `/api/projects/${scope}/live-work`,
+    ),
+})
+
 /**
  * The Overview's Agents at work: tiny pixel-art pets, one per agent on a ticket right now, from the
  * project's live work (no agent reports anything for it); a ticket in Done, Approved or Cancelled has
@@ -44,11 +53,7 @@ export function AgentsAtWork({
   const projectId = p.project.id
   const scope = useContext(BlocksOf)
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['live-work', scope ?? projectId],
-    queryFn: () =>
-      get<LiveWorkPayload | Combined<LiveWorkPayload & { projectId: number }>>(
-        `/api/projects/${scope ?? projectId}/live-work`,
-      ),
+    ...liveWorkQuery(scope ?? projectId),
     select: (answer) =>
       'items' in answer ? answer.items.find((own) => own.projectId === projectId) : answer,
     refetchInterval: 30_000,

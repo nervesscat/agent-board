@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { DatePicker } from '#/components/DatePicker'
 import { PAGE_TITLE } from '#/components/PageTitle'
 import { ActivityLog } from '#/components/daily/ActivityLog'
-import { PushedTodayBadge } from '#/components/daily/PushedToday'
+import { PushedTodayBadge, PushedTodayLoading } from '#/components/daily/PushedToday'
 import { ReportCalendar } from '#/components/daily/ReportCalendar'
 import { ReportCard } from '#/components/daily/ReportCard'
 import { ReportSettingsPanel } from '#/components/daily/ReportSettingsPanel'
@@ -64,8 +64,10 @@ export function DailyView({
         <div className="flex basis-full flex-wrap items-center gap-2 empty:hidden">
           {/* Nothing is ever pushed from a project with no code. What was pushed is counted for today alone: beside
               another day it would read as that day's. */}
-          {project && hasGitSide(project.kinds) && date === today && (
-            <PushedTodayBadge projectId={projectId} />
+          {date !== today ? null : !project ? (
+            <PushedTodayLoading />
+          ) : (
+            hasGitSide(project.kinds) && <PushedTodayBadge projectId={projectId} />
           )}
           <ShiftClock projectId={projectId} />
           <BoardTime />

@@ -105,6 +105,8 @@ export type Band = {
   /** The board's events (push, preview, ...) that fall inside the period: not drawn on the rail, listed with it. */
   marks: TimelineMark[]
 }
+/** What the rail draws at one place: the board's events there, oldest first, and their centre in px. */
+export type RailMark = { marks: TimelineMark[]; x: number }
 /** A break in the axis: where a piece of time was skipped, as a share of the axis. */
 export type AxisBreak = { key: string; left: number }
 export type Chart = {
@@ -619,4 +621,47 @@ export function buildChart(
         : null,
     summary: summarize(t, rows, axis, tr),
   }
+}
+
+/** A marker on the rail is this wide, in px. */
+const MARK_PX = 16
+
+/**
+ * The rail's markers for a track `width` px wide, none over a chip or over another. One that would lie on the edge of
+ * a period's chip stands beside it, on the side its time is on; without room there it is listed with the period. Those
+ * that would lie over each other are one marker. A merge is always drawn.
+ */
+export function railMarks(
+  { marks, bands }: Pick<Chart, 'marks' | 'bands'>,
+  width: number,
+): { rail: RailMark[]; listed: Map<string, TimelineMark[]> } {
+  const half = MARK_PX / 2
+  const chips = bands.map((b) => {
+    const left = b.seg.left * width
+    return { band: b, left, right: left + Math.max(6, b.seg.width * width) }
+  })
+  const chipAt = (x: number) => chips.find((c) => x > c.left - half + 1 && x < c.right + half - 1)
+  const listed = new Map<string, TimelineMark[]>()
+  const placed: { mark: TimelineMark; x: number }[] = []
+  for (const { mark, left } of marks) {
+    let x = Math.max(half, Math.min(left * width, width - half))
+    const chip = chipAt(x)
+    if (chip) {
+      const beside = Date.parse(mark.at) <= chip.band.start ? chip.left - half : chip.right + half
+      if (beside >= half && beside <= width - half && !chipAt(beside)) x = beside
+      else if (mark.kind !== 'merge') {
+        listed.set(chip.band.key, [...(listed.get(chip.band.key) ?? []), mark])
+        continue
+      }
+    }
+    placed.push({ mark, x })
+  }
+  const rail: RailMark[] = []
+  for (const { mark, x } of placed.sort((a, b) => a.x - b.x)) {
+    const last = rail.at(-1)
+    if (last && x - last.x < MARK_PX) last.marks.push(mark)
+    else rail.push({ marks: [mark], x })
+  }
+  for (const r of rail) r.marks.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+  return { rail, listed }
 }

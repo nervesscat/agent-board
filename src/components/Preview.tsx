@@ -315,17 +315,24 @@ export function PreviewLog({
 /** What the board's own preview of the workspace is doing while it builds, and why it failed or stopped. Running says so itself. */
 export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId: number }) {
   const { t } = useTranslation()
+  const log = m.step === 'server' ? 'server' : 'build'
   if (m.status === 'running') return null
   if (m.status === 'building' || m.status === 'starting')
     return (
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Loader2 className="size-3 animate-spin" />
-        {buildingWords(m.step, t)} ·{' '}
-        <PreviewLog
-          workspaceId={workspaceId}
-          name={m.step === 'server' ? 'server' : 'build'}
-          label={t(m.step === 'server' ? 'runsCard.runLog' : 'runsCard.buildLog')}
-        />
+        {buildingWords(m.step, t)}
+        {m.written.includes(log) && (
+          <>
+            {' '}
+            ·{' '}
+            <PreviewLog
+              workspaceId={workspaceId}
+              name={log}
+              label={t(log === 'server' ? 'runsCard.runLog' : 'runsCard.buildLog')}
+            />
+          </>
+        )}
       </div>
     )
   if (m.status === 'failed')
@@ -369,6 +376,12 @@ export function PreviewLimitEditor({ id, limit, help }: { id: string; limit: num
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [value, setValue] = useState(String(limit))
+  // Saved here or changed elsewhere, the field follows; a number still being typed stays.
+  const [from, setFrom] = useState(limit)
+  if (from !== limit) {
+    setFrom(limit)
+    if (value === String(from)) setValue(String(limit))
+  }
   const wanted = Number(value)
   const valid = Number.isInteger(wanted) && wanted >= PREVIEW_LIMIT.min && wanted <= PREVIEW_LIMIT.max
   const dirty = valid && value !== String(limit)

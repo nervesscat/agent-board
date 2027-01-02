@@ -739,7 +739,7 @@ const TicketView = memo(function TicketView({
           )}
           <NeedsStatus t={t} />
           {asked[0] && (
-            <Tip content={<Markdown inline>{asked[0].body}</Markdown>}>
+            <Tip interactive content={<Markdown inline>{asked[0].body}</Markdown>}>
               <Link
                 to="/projects/$id/features/$ticketId"
                 params={{ id, ticketId }}
@@ -2224,6 +2224,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
               tag.mutate({ id: task.id, blocked: true, reason: reason.trim() })
             }}
           >
+            <FocusBack />
             <Input
               autoFocus
               value={reason}
@@ -2316,6 +2317,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                       setSubtext('')
                     }}
                   >
+                    <FocusBack />
                     <Input
                       autoFocus
                       value={subtext}
@@ -3166,7 +3168,8 @@ function TicketSectionNav({
     // Read once per frame at most, and never written to the DOM.
     const read = () => {
       frame = 0
-      if (keys.length === 0) return
+      // A card that grows on the way there (its text, a picture) says nothing about where the page is going.
+      if (keys.length === 0 || clicked.current !== null) return
       const line = (el.closest('header')?.getBoundingClientRect().bottom ?? 0) + SPY_LINE
       let at = keys[0]!
       for (const key of keys) {

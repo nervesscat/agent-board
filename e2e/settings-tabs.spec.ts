@@ -406,3 +406,29 @@ test('a link to a section lands on it when a section above it gets its content l
   await page.waitForTimeout(500)
   expect(await top()).toBeGreaterThan(200)
 })
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('the settings keep their place while the list of them over the page comes', async ({
+    page,
+    project,
+  }) => {
+    await page.addInitScript(() => {
+      const tops = new Set<number>()
+      Object.assign(window, { tops })
+      const look = () => {
+        const tabs = document.querySelector('main [role="tablist"]')
+        const first = document.querySelector('main [role="tabpanel"] h2')
+        if (tabs && first)
+          tops.add(Math.round(first.getBoundingClientRect().top - tabs.getBoundingClientRect().top))
+        requestAnimationFrame(look)
+      }
+      look()
+    })
+    await page.goto(`/settings?tab=project&project=${project.id}`)
+    await expect(page.getByRole('combobox', { name: 'On this page' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Tag suggestions' })).toBeVisible()
+    expect(await page.evaluate(() => (window as unknown as { tops: Set<number> }).tops.size)).toBe(1)
+  })
+})

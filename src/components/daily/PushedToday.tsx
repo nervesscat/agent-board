@@ -14,6 +14,16 @@ import { ago } from '#/lib/format'
 /** Lines added and removed, as `+340 −85`. */
 const lines = (t: { added: number; removed: number }) => `+${t.added} −${t.removed}`
 
+/** The line's place, kept from the first moment: what is below it stays where it is when the line comes. */
+export function PushedTodayLoading() {
+  const { t } = useTranslation()
+  return (
+    <DelayedLoading label={t('loading.pushedToday')} room="h-5.5">
+      <Skeleton className="h-5.5 w-36 rounded-full" />
+    </DelayedLoading>
+  )
+}
+
 /**
  * What reached origin today on the project's repos: green with the commits and lines when something
  * did, grey when nothing; the breakdown by repo, branch and ticket on demand. In the Daily page's
@@ -26,12 +36,7 @@ export function PushedTodayBadge({ projectId }: { projectId: number }) {
     queryFn: () => get<PushedToday>(`/api/projects/${projectId}/pushed-today`),
     refetchInterval: 60_000,
   })
-  if (!data)
-    return error ? null : (
-      <DelayedLoading label={t('loading.pushedToday')}>
-        <Skeleton className="h-6 w-36 rounded-full" />
-      </DelayedLoading>
-    )
+  if (!data) return error ? null : <PushedTodayLoading />
   const pushed = data.commits > 0
   const label = pushed
     ? t('pushedToday.label', {

@@ -467,6 +467,7 @@ function runningState(over: Partial<RunState> = {}): RunState {
     tailLog: null,
     path: '/worktree',
     logs: { build: '/b.log', server: '/s.log' },
+    written: [],
     ...over,
   }
 }

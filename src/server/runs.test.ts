@@ -275,6 +275,12 @@ describe('a log that has grown past what a string holds', () => {
     await vi.waitFor(() => expect(status(a.ws.id, web.id)).toBe('running'), { timeout: 30000 })
     // No install or build step: the build log is never written.
     expect(() => runs.runLog(a.ws.id, web.id, 'build')).toThrow('no build log yet')
+    // Nor is it named as one that can be read, until it is there.
+    expect(runs.runState(a.ws.id, web.id)!.written).not.toContain('build')
+    const { logs } = runs.runState(a.ws.id, web.id)!
+    fs.mkdirSync(path.dirname(logs.build), { recursive: true })
+    fs.writeFileSync(logs.build, '> make\n')
+    expect(runs.runState(a.ws.id, web.id)!.written).toContain('build')
   })
 })
 

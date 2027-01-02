@@ -284,3 +284,27 @@ test('another device enrols with a one-time link; revoking its passkey signs it 
   await other.context.close()
   await host.context.close()
 })
+
+test('the sign-in page is light or dark as this browser picked for the board, else as the system is', async ({
+  browser,
+}) => {
+  const shade = async (system: 'light' | 'dark', picked?: string) => {
+    const context = await browser.newContext({ baseURL: origin, colorScheme: system })
+    try {
+      const page = await context.newPage()
+      if (picked) await page.addInitScript((theme) => localStorage.setItem('theme', theme), picked)
+      await page.goto('/login')
+      return await page.locator('main').evaluate((el) => {
+        const [r, g, b] = getComputedStyle(el).backgroundColor.match(/\d+/g)!.map(Number)
+        return r! + g! + b! > 380 ? 'light' : 'dark'
+      })
+    } finally {
+      await context.close()
+    }
+  }
+  expect(await shade('light', 'dark')).toBe('dark')
+  expect(await shade('dark', 'light')).toBe('light')
+  expect(await shade('dark', 'system')).toBe('dark')
+  expect(await shade('light')).toBe('light')
+  expect(await shade('dark')).toBe('dark')
+})

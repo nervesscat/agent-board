@@ -86,6 +86,8 @@ export interface RunState {
   path: string
   /** Absolute paths of its logs: install and build, then the start command's. */
   logs: { build: string; server: string }
+  /** Which of them exist: a run with nothing to install or build writes no build log. */
+  written: ('build' | 'server')[]
   /**
    * A running preview's links (previewLink.ts): its path on this board's origin, and on the tailnet
    * entrance when one is served. Absent for anything else, and with sign-in off.
@@ -352,7 +354,7 @@ function watchListeners(e: Entry, port: number) {
 
 // --- state ---
 
-type Entry = RunState & {
+type Entry = Omit<RunState, 'written'> & {
   dataDir: string | null
   /** The start time of `pid` as `processStart` reads it, when the board started the pid. */
   pidStart?: string | null
@@ -522,7 +524,10 @@ function tailOf(file: string, lines = 30): string[] {
 
 /** The state as reads hand it out; one that builds or runs carries the tail of the log it writes. */
 function view({ dataDir: _dataDir, pidStart: _pidStart, ...e }: Entry): RunState {
-  const links = previewLinksOf(e)
+  const links = {
+    ...previewLinksOf(e),
+    written: (['build', 'server'] as const).filter((name) => fs.existsSync(e.logs[name])),
+  }
   // Cleaned here too: a failure kept from before the codes were taken out.
   if (!isActive(e)) return { ...e, tail: logLines(e.tail.join('\n')), ...links }
   const log = e.status === 'building' && e.step !== 'server' ? 'build' : 'server'

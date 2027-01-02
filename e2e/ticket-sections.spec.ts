@@ -345,6 +345,39 @@ test('a clicked tab stays selected once its smooth scroll settles', async ({ pag
   await expectLanded(page, page.locator('#lanes'))
 })
 
+test('a card that grows while the page is on its way to a tab does not take the choice back', async ({
+  page,
+  api,
+  human,
+  agent,
+}) => {
+  const t = await longTicket(api, human, 'Sections that grow under a click')
+  await ok(agent.put(`/api/tickets/${t.id}/summary`, { data: { body: 'What it does.' } }))
+  await openLong(page, `/projects/${t.projectId}/features/${t.id}`)
+  await page.evaluate(() => {
+    const seen: string[] = []
+    Object.assign(window, { seen })
+    const look = () => {
+      const now = document.querySelector('[aria-label="Ticket sections"] [aria-selected="true"]')?.textContent
+      if (now && now !== seen.at(-1)) seen.push(now)
+      requestAnimationFrame(look)
+    }
+    look()
+    // A picture of the last card comes in with the click: nothing above the tab's section moves.
+    const activity = document.querySelector<HTMLElement>('#activity')!
+    document
+      .querySelector('[aria-label="Ticket sections"]')!
+      .addEventListener('click', () => (activity.style.paddingBottom = '300px'))
+  })
+  await sectionTab(page, 'Lanes').click()
+  await expectLanded(page, page.locator('#lanes'))
+  await expect(selectedTab(page)).toHaveText('Lanes')
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([
+    'Summary',
+    'Lanes',
+  ])
+})
+
 test('a tab pressed while the ticket is still being drawn is landed on, and stays selected', async ({
   page,
   api,

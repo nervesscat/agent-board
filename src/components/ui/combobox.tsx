@@ -155,7 +155,7 @@ function ComboboxItem({ className, children, ...props }: ComboboxPrimitive.Item.
       )}
       {...props}
     >
-      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <span className="line-clamp-4 min-w-0 flex-1 wrap-anywhere">{children}</span>
       <ComboboxPrimitive.ItemIndicator
         render={
           <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />

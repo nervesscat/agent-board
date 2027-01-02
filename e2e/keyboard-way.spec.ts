@@ -67,3 +67,50 @@ test('Ctrl+Enter in a text of several lines sends its form, and says what the fo
   await page.keyboard.press('ControlOrMeta+Enter')
   await expect(page.getByRole('button', { name: 'Edit Test cards' })).toBeVisible()
 })
+
+test('the keyboard keeps its place: after a window with a field, a form in a row, and a button that saves', async ({
+  page,
+  project,
+  request,
+}) => {
+  await page.goto(`/projects/${project.id}/repositories`)
+  const add = page.getByRole('main').getByRole('button', { name: 'Add repository' })
+  await add.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog').getByRole('textbox').first()).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(add).toBeFocused()
+
+  const made = await request.post(`/api/projects/${project.id}/tickets`, {
+    data: { title: 'Keep the place' },
+  })
+  const ticket = (await made.json()) as { id: number }
+  await page.goto(`/projects/${project.id}/features/${ticket.id}`)
+  const block = page.getByRole('button', { name: 'Mark Implementation blocked' })
+  await block.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('The key of the shop')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('The key of the shop')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Implementation/ }).and(page.locator(':focus'))).toBeVisible()
+  const subtask = page.getByRole('button', { name: 'Add a subtask to Implementation' })
+  await subtask.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(subtask).toBeFocused()
+
+  await page.goto(`/projects/${project.id}/previews`)
+  await page.getByRole('spinbutton', { name: 'Preview limit' }).focus()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Tab')
+  const save = page.getByRole('button', { name: 'Save', exact: true })
+  await expect(save).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(save).toBeDisabled()
+  await expect(save).toBeFocused()
+  await page.getByRole('spinbutton', { name: 'Preview limit' }).focus()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(save).toBeDisabled()
+})

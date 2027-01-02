@@ -16,6 +16,34 @@ test('choosing a look applies it at once and keeps it across a reload', async ({
   await expect(page.locator('html')).toHaveAttribute('data-toy', '')
 })
 
+// Every control fades its colours on a hover. Left to fade on a change of the scheme too, the page was dark with white
+// buttons and unreadable words for a moment.
+test('light to dark comes in one step: no control fades behind the page', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/settings')
+  const fading = (change: string) =>
+    page.evaluate((change) => {
+      const started: string[] = []
+      const note = (e: TransitionEvent) => started.push(`${(e.target as Element).tagName} ${e.propertyName}`)
+      document.addEventListener('transitionrun', note, true)
+      const option = [
+        ...document.querySelectorAll<HTMLElement>('main button, main [role="radio"], main label'),
+      ].find((el) => el.textContent?.trim() === change)!
+      option.click()
+      return new Promise<string[]>((done) =>
+        setTimeout(() => {
+          document.removeEventListener('transitionrun', note, true)
+          // What the press itself changes (the picked option, its card) may fade.
+          done(started)
+        }, 400),
+      )
+    }, change)
+  await expect(page.getByText('Dark', { exact: true })).toBeVisible()
+  expect((await fading('Dark')).length).toBeLessThan(20)
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  await expect(page.locator('html')).not.toHaveAttribute('data-switching')
+})
+
 // The board of these tests starts with no data: it is a new board.
 test('a new board is in the toy look, from its HTML and before any script', async ({
   page,

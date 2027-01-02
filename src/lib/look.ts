@@ -21,7 +21,7 @@ export const PLAIN = 'plain' satisfies BoardLook
 /** The stored primary colour: a `#rrggbb`, or nothing for the look's own. */
 export const PRIMARY_KEY = 'primary'
 /** The scheme key of src/lib/theme.ts, read before first paint too. */
-const SCHEME_KEY = 'theme'
+export const SCHEME_KEY = 'theme'
 
 const HEX = /^#[0-9a-f]{6}$/i
 
@@ -68,12 +68,27 @@ export function readPrimary(): string | null {
   return null
 }
 
+/**
+ * Changes the scheme or the look of the whole page in one step. Each control fades its colours by itself when they
+ * change, for a hover or a press: a page that turns dark would show white buttons and unreadable words meanwhile.
+ */
+export function atOnce(change: () => void): void {
+  const root = document.documentElement
+  root.toggleAttribute('data-switching', true)
+  change()
+  // The new colours are worked out while nothing may fade (motion.css), so nothing is left to fade after it.
+  void document.body?.offsetHeight
+  root.toggleAttribute('data-switching', false)
+}
+
 /** Puts a look on the page now, as the attribute it goes by; the plain look is none. Nothing else changes. */
 export function applyLook(slug: string): void {
   const root = document.documentElement
-  root.toggleAttribute('data-toy', slug === TOY)
-  if (slug !== TOY && LOOK_SLUGS.includes(slug)) root.dataset.theme = slug
-  else delete root.dataset.theme
+  atOnce(() => {
+    root.toggleAttribute('data-toy', slug === TOY)
+    if (slug !== TOY && LOOK_SLUGS.includes(slug)) root.dataset.theme = slug
+    else delete root.dataset.theme
+  })
   syncChrome()
 }
 

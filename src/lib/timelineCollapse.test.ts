@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { CHIP_PX, COLLAPSED_MS, GAP_MS, GAP_PX, fitPieces, planPieces, position } from './timelineCollapse'
-import { axisFor, buildChart, longDuration, share, ticksFit } from './timelineRows'
-import type { TimelineSpan, WorkTimeline } from './workTimeline'
+import { axisFor, buildChart, longDuration, railMarks, share, ticksFit } from './timelineRows'
+import type { TimelineMark, TimelineSpan, WorkTimeline } from './workTimeline'
 
 const MIN = 60_000
 const HOUR = 60 * MIN
@@ -718,5 +718,58 @@ describe('what a review round found', () => {
       return band.seg.left + band.seg.width
     })
     expect(ends[0]).toBeCloseTo(ends[1]!, 6)
+  })
+})
+
+describe('the markers of the rail', () => {
+  const mark = (id: number, kind: TimelineMark['kind'], at: number) => ({ id, kind, at: iso(at), note: '' })
+  const band = (key: string, left: number, width: number, start: number, end: number) => ({
+    key,
+    kind: 'review' as const,
+    label: 'In review',
+    start,
+    end,
+    open: false,
+    seg: { left, width, narrow: false },
+    marks: [],
+  })
+  const shown = (r: ReturnType<typeof railMarks>) => r.rail.map((k) => [k.marks.map((one) => one.id), k.x])
+
+  it('draws those that would lie over each other as one, and keeps the others where they are', () => {
+    const marks = [
+      { mark: mark(1, 'push', m(10)), left: 0.1 },
+      { mark: mark(3, 'preview', m(12)), left: 0.12 },
+      { mark: mark(2, 'pr', m(11)), left: 0.11 },
+      { mark: mark(4, 'push', m(50)), left: 0.5 },
+    ]
+    expect(shown(railMarks({ marks, bands: [] }, 400))).toEqual([
+      [[1, 2, 3], 40],
+      [[4], 200],
+    ])
+    // With room for each, each is there.
+    expect(railMarks({ marks, bands: [] }, 4000).rail).toHaveLength(4)
+  })
+
+  it('puts one on the edge of a chip beside it, on the side of its time', () => {
+    const bands = [band('b', 0.5, 0.25, m(50), m(75))]
+    const marks = [
+      { mark: mark(1, 'preview', m(50)), left: 0.5 },
+      { mark: mark(2, 'push', m(76)), left: 0.755 },
+    ]
+    expect(shown(railMarks({ marks, bands }, 400))).toEqual([
+      [[1], 192],
+      [[2], 308],
+    ])
+  })
+
+  it('lists one without room beside the chip with the period, but never a merge', () => {
+    const bands = [band('a', 0, 0.5, m(0), m(50)), band('b', 0.5, 0.5, m(50), m(100))]
+    const marks = [
+      { mark: mark(1, 'preview', m(50)), left: 0.5 },
+      { mark: mark(2, 'merge', m(100)), left: 1 },
+    ]
+    const r = railMarks({ marks, bands }, 400)
+    expect(shown(r)).toEqual([[[2], 392]])
+    expect([...r.listed.values()].flat().map((one) => one.id)).toEqual([1])
   })
 })

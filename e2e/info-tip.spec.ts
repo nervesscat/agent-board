@@ -1,3 +1,5 @@
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
+
 import { expect, expectTooltip, test, tooltip } from './fixtures'
 
 /*
@@ -52,6 +54,93 @@ test('the icon is a button named for what it explains, and its text is what the 
   await expect(icon).toHaveCount(1)
   await expect(icon).toHaveAccessibleName(NAME)
   await expect(icon).toHaveAccessibleDescription(TEXT)
+})
+
+/** Moves the mouse from one place to another in small steps, as a hand does, through the gap between them. */
+async function glide(page: Page, from: Locator, to: Locator) {
+  const a = (await from.boundingBox())!
+  const b = (await to.boundingBox())!
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 25 })
+}
+
+// A plain text has nothing to press: its tooltip lets go of the pointer, which goes on to what it covered.
+test('the pointer goes from one icon to the next above it in a list', async ({ page, project }) => {
+  await page.goto(`/projects/${project.id}/settings`)
+  const icons = page.getByRole('region', { name: 'Notifications' }).getByRole('button', { name: /^About/ })
+  const [above, below] = [icons.nth(3), icons.nth(4)]
+  const text = await above.evaluate(
+    (el) => document.getElementById(el.getAttribute('aria-describedby')!)!.textContent!,
+  )
+  await below.scrollIntoViewIfNeeded()
+  await below.hover()
+  await expect(tooltip(page)).toBeVisible()
+  await glide(page, below, above)
+  await expect(tooltip(page)).toContainText(text)
+})
+
+test.describe('a link in a tooltip', () => {
+  // A notice whose reason, in the text behind its "i", links to another page.
+  const notice = async (page: Page, project: { id: number }, agent: APIRequestContext) => {
+    const sent = await agent.post(`/api/projects/${project.id}/agent-cards/notices`, {
+      data: {
+        title: 'The payment sandbox is down',
+        body: 'Three tickets wait for it.',
+        reason: `Test payments fail, see [the steps](/projects/${project.id}/instructions)`,
+      },
+    })
+    expect(sent.ok()).toBe(true)
+    await page.goto(`/projects/${project.id}`)
+    await page.getByRole('button', { name: 'Notifications' }).click()
+    return page.getByRole('button', { name: 'About The payment sandbox is down' })
+  }
+
+  test('the mouse goes from the icon to the link and presses it', async ({ page, project, agent }) => {
+    const icon = await notice(page, project, agent)
+    await icon.hover()
+    const link = tooltip(page).getByRole('link', { name: 'the steps' })
+    await expect(link).toBeVisible()
+    await glide(page, icon, link)
+    await expect(link).toBeVisible()
+    const opened = page.waitForEvent('popup')
+    await page.mouse.down()
+    await page.mouse.up()
+    await expect(await opened).toHaveURL(new RegExp(`/projects/${project.id}/instructions`))
+  })
+
+  test('it closes once the mouse has left the icon and the tooltip', async ({ page, project, agent }) => {
+    const icon = await notice(page, project, agent)
+    await icon.hover()
+    const link = tooltip(page).getByRole('link', { name: 'the steps' })
+    await glide(page, icon, link)
+    await expect(link).toBeVisible()
+    await glide(page, link, page.getByRole('button', { name: 'Notifications' }))
+    await expect(link).toBeHidden()
+  })
+
+  test('the keyboard goes into the tooltip, back out of it, and Escape closes it', async ({
+    page,
+    project,
+    agent,
+  }) => {
+    const icon = await notice(page, project, agent)
+    await icon.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(icon).toBeFocused()
+    const link = tooltip(page).getByRole('link', { name: 'the steps' })
+    await page.keyboard.press('Tab')
+    // The link a person sees has the focus, not a hidden copy of it.
+    await expect(link).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(icon).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(link).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(link).toBeHidden()
+    await expect(icon).toBeFocused()
+    await expect(page.getByRole('dialog')).toBeVisible()
+  })
 })
 
 // An info icon beside a switch's label must not rename the switch: its name is the switch's own.

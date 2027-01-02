@@ -3,7 +3,7 @@ import i18next, { type TFunction } from 'i18next'
 import { DEFAULT_LANGUAGE, LANGUAGES, languageOfRequest, type Language } from '#/i18n/languages'
 import { translationOf } from '#/i18n/locales'
 import { MARK_VIEW_BOX, PAGE_MARK_LARGE } from '#/lib/brandMark'
-import { LOOK_KEY, PLAIN, TOY } from '#/lib/look'
+import { LOOK_KEY, PLAIN, SCHEME_KEY, TOY } from '#/lib/look'
 // In the page itself: before sign-in no file of the app is served.
 import textFont from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?inline'
 import buttonFont from '#/themes/toy/fonts/gabarito-latin-wght-normal.woff2?inline'
@@ -83,14 +83,27 @@ export function safeNext(raw: string | null): string {
 /** What the fonts below draw: a letter outside it takes the system's font. */
 const LATIN = 'U+0000-00FF, U+0131, U+0152-0153, U+2000-206F'
 
+/**
+ * A style's colours in the dark, for the scheme this browser picked for the app (`data-scheme`, set by LOOK_SCRIPT), or
+ * the system's when it picked none.
+ */
+const inTheDark = (within: string, colours: string) => `
+[data-scheme='dark']${within} { ${colours} }
+@media (prefers-color-scheme: dark) { :root:not([data-scheme])${within} { ${colours} } }`
+
 // The app's own fonts, so the first page of the board looks like the ones after it.
 const STYLE = `
 @font-face { font-family: 'Geist Variable'; font-weight: 100 900; src: url(${textFont}) format('woff2');
   unicode-range: ${LATIN}; }
 :root { color-scheme: light dark; --bg: #fafafa; --fg: #18181b; --muted: #71717a; --card: #fff;
   --border: #e4e4e7; --primary: #18181b; --on-primary: #fafafa; --error: #b91c1c; }
-@media (prefers-color-scheme: dark) { :root { --bg: #09090b; --fg: #fafafa; --muted: #a1a1aa;
-  --card: #18181b; --border: #27272a; --primary: #fafafa; --on-primary: #18181b; --error: #f87171; } }
+[data-scheme='light'] { color-scheme: light; }
+[data-scheme='dark'] { color-scheme: dark; }
+${inTheDark(
+  '',
+  `--bg: #09090b; --fg: #fafafa; --muted: #a1a1aa;
+  --card: #18181b; --border: #27272a; --primary: #fafafa; --on-primary: #18181b; --error: #f87171;`,
+)}
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 16px;
   background: var(--bg); color: var(--fg); font: 15px/1.5 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; }
@@ -127,10 +140,13 @@ const TOY_STYLE = `
   --ply: #ecc995; --ply-dark: #c08d52;
   --mark-board: #0c6f50; --mark-cable: #ffcb3d; --mark-peg: #fff7f0; --mark-shade: #06402e;
   --mark-side: var(--ply); --mark-side-dark: var(--ply-dark); --mark-eye: #fff7f0; --mark-pupil: #0b2b22; }
-@media (prefers-color-scheme: dark) { [data-toy] { --bg: #5a2433; --fg: #f1f4f1; --muted: #a3b5ad;
+${inTheDark(
+  ' [data-toy]',
+  `--bg: #5a2433; --fg: #f1f4f1; --muted: #a3b5ad;
   --card: #17221e; --border: #4a5c54; --primary: #f6a6b8; --on-primary: #0b2b22; --side: #a4596b;
   --error: #ff8b75; --ring: #93a6ff; --ply: #b98f58; --ply-dark: #7d5a33;
-  --mark-board: #12805d; } }
+  --mark-board: #12805d;`,
+)}
 [data-toy] main { border: 0; border-radius: 20px; padding: 28px;
   box-shadow: 0 5px 0 var(--ply), 0 10px 0 var(--ply-dark); }
 [data-toy] main > img { display: none; }
@@ -145,9 +161,14 @@ const TOY_STYLE = `
 [data-toy] :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 `
 
-/** The first thing in the body, before anything is drawn: the look this browser picked for the app is the one these pages take, too. */
+/**
+ * The first thing in the body, before anything is drawn: the look and the light or dark this browser picked for the app
+ * are the ones these pages take, too.
+ */
 const LOOK_SCRIPT = `
 try {
+  const scheme = localStorage.getItem(${JSON.stringify(SCHEME_KEY)})
+  if (scheme === 'light' || scheme === 'dark') document.documentElement.dataset.scheme = scheme
   const look = localStorage.getItem(${JSON.stringify(LOOK_KEY)})
   if (look === ${JSON.stringify(TOY)}) document.body.dataset.toy = ''
   else if (look === ${JSON.stringify(PLAIN)}) delete document.body.dataset.toy

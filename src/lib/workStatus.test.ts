@@ -418,11 +418,31 @@ describe('workLine: the one work-state line', () => {
       workLine(
         timeline({
           stage: stage('active'),
-          liveness: liveness({ state: 'stalled', lastSignalAt: at('11:43'), spans: [] }),
+          liveness: liveness({
+            state: 'stalled',
+            lastSignalAt: at('11:43'),
+            lastWordAt: at('11:43'),
+            spans: [],
+          }),
         }),
         NOW,
       ),
     ).toMatchObject({ state: 'no-word', text: 'No word 47 min' })
+    // A preview the board started since is a sign of life, not a word: counted as on Agents at work.
+    expect(
+      workLine(
+        timeline({
+          stage: stage('active'),
+          liveness: liveness({
+            state: 'stalled',
+            lastSignalAt: at('11:43'),
+            lastWordAt: at('10:20'),
+            spans: [],
+          }),
+        }),
+        NOW,
+      ),
+    ).toMatchObject({ state: 'no-word', text: 'No word 2 h' })
     expect(
       workLine(
         timeline({

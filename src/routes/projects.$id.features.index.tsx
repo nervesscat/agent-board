@@ -80,6 +80,7 @@ import {
   parseWorkStates,
   stateMatches,
 } from '#/lib/workStatus'
+import { useDelayedFlag } from '#/lib/useDelayedFlag'
 
 const VIEWS = ['board', 'list', 'archived'] as const
 type View = (typeof VIEWS)[number]
@@ -305,6 +306,8 @@ function Features() {
     placeholderData: keepSearchRows(id, scope),
     refetchInterval: view === 'archived' ? 30_000 : 10_000,
   })
+  // The rows kept meanwhile dim only when the answer takes a while: a quick one changes them without a blink.
+  const slowSearch = useDelayedFlag(found.isPlaceholderData)
   const search = (next: string) =>
     navigate({ search: (s) => ({ ...s, q: next || undefined }), replace: true })
   // The tag picked narrows the Board and the List, searched or not; the archive shows them all.
@@ -433,6 +436,8 @@ function Features() {
   // With nothing found, the box in the place of the rows offers the way back: Reset filters, or, where a search is all
   // that narrows, Clear search. The Board keeps its columns, and has no box.
   const narrowed = view !== 'archived' && Boolean(tag || chosen.length)
+  // None while a first search is still on its way.
+  const counted = filtered && !(searching && found.data === undefined)
   const boxResets =
     listed.length === 0 &&
     (searching
@@ -471,9 +476,10 @@ function Features() {
                 />
               )}
               {view !== 'archived' && <TagFilter projectId={id} value={tag} onChange={filterTag} />}
-              {/* The rows on screen, whatever narrows them; none while a search is still loading. */}
-              {filtered && !(searching && found.data === undefined) && <FilterCount count={listed.length} />}
-              {filtered && !boxResets && (
+              {/* The rows on screen, whatever narrows them. */}
+              {counted && <FilterCount count={listed.length} />}
+              {/* A first search brings it with its count, not before it: on a phone it then moved to the next row. */}
+              {(counted || narrowed) && !boxResets && (
                 <Tip content={t('ticketList.resetFiltersTip')}>
                   {/* An icon beside the filters: with its words, one filter took the header past its one line. A
                     phone, where the header wraps and nothing hovers, says them. */}
@@ -534,7 +540,7 @@ function Features() {
               {t('ticketList.noMatch', { query: searching })}
             </NothingFound>
           ) : (
-            <div className={found.isPlaceholderData ? 'opacity-60 transition-opacity' : undefined}>
+            <div className={cn('transition-opacity', slowSearch && 'opacity-60')}>
               {view === 'archived' ? (
                 <ArchivedList
                   view={scoped}

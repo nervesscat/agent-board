@@ -419,6 +419,19 @@ test('the layout editor fits a phone: no sideways scroll, the columns one above 
   expect(side!.y).toBeGreaterThan(main!.y + main!.height - 1)
 })
 
+// The switch beside the arrows has a touch area wider than itself. It reached over the last arrow, and a press on that
+// arrow's edge hid the page from the menu.
+test('a press on the edge of an arrow moves the page, and does not hide it', async ({ page, project }) => {
+  await page.goto(`/projects/${project.id}/settings`)
+  const layout = editor(page)
+  const down = layout.getByRole('button', { name: 'Move Gallery down in the menu' })
+  await down.scrollIntoViewIfNeeded()
+  const box = (await down.boundingBox())!
+  await page.mouse.click(box.x + box.width - 1, box.y + box.height / 2)
+  await expect(tiles(layout, 'Project menu').nth(MENU.indexOf('Gallery') + 1)).toContainText('Gallery')
+  await expect(layout.getByRole('switch', { name: /Gallery/ }).first()).toBeChecked()
+})
+
 /** The ticket page's columns: their widths, and the width of the grid they sit in. */
 const columns = async (page: Page) => {
   const grid = page.locator('[data-ticket-column]').first().locator('xpath=..')

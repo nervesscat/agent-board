@@ -126,6 +126,8 @@ function TooltipContent({
           data-slot="tooltip-content"
           className={cn(
             'z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) motion-tooltip items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs text-background has-data-[slot=kbd]:pr-1.5 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+            // On the bubble's own colour, where the page's line under a link and its focus mark are not seen.
+            '[&_a]:decoration-current [&_a]:outline-current [&_a:hover]:decoration-current',
             passThrough && 'pointer-events-none',
             className,
           )}
@@ -157,6 +159,11 @@ type Point = { x: number; y: number }
 
 /** How long a finger rests on a button before its tooltip shows, as long as the browser's own long press. */
 const LONG_PRESS_MS = 500
+/**
+ * How long a bubble that can be used waits for a pointer that left its element. Without it only a quick, straight move
+ * arrives: base-ui closes the bubble as soon as the pointer slows down on its way or strays from it.
+ */
+const REACH_MS = 400
 /** How far the finger may slip meanwhile: further, it scrolls or drags. */
 const PRESS_SLOP_PX = 10
 /** How long the tooltip stays once the finger is gone. */
@@ -269,7 +276,7 @@ function atPoint(p: Point) {
  * keyboard focus, while a finger rests on a button, and on a tap on what is no control (`useFinger`). The element stays
  * what it is (a span stays a span, a link a link, a button is not wrapped in another): it becomes the trigger through
  * `render`, so it must take a ref and spread the props it is given. With no `content` the tooltip is off and nothing shows. Like a native title it
- * closes as the pointer leaves the element, and never catches the pointer itself. Line breaks in the
+ * closes as the pointer leaves the element, and never catches the pointer itself, unless it is `interactive`. Line breaks in the
  * text are kept, and a long path or URL wraps inside the bubble. `open` and `onOpenChange` hold it open
  * from outside, for a surface that opens it on a tap.
  *
@@ -300,7 +307,10 @@ function Tip({
    * dialog (a close button), where a focus-opened tip would take the first Escape.
    */
   hoverOnly?: boolean
-  /** Content that can be hovered and used (links): the bubble stays open while the pointer is over it. */
+  /**
+   * Content that can be hovered and used (links): the bubble stays open while the pointer is over it or on its way
+   * there, and Tab goes from the element into it.
+   */
   interactive?: boolean
   /** Which side of its element the bubble opens on, for one whose top must stay in view. Above it when left out. */
   side?: Side
@@ -333,6 +343,9 @@ function Tip({
   // Whether the popup has been measured for this hover (it is measured once, before it is painted).
   const measured = React.useRef(false)
 
+  // The popup on screen, mounted or still fading out, by its element.
+  const popup = React.useRef<HTMLDivElement | null>(null)
+
   // A tip whose open state the caller holds is opened by the caller.
   const press = useFinger(!off && open === undefined && !hoverOnly, (next) => {
     following.current = false
@@ -340,6 +353,8 @@ function Tip({
     setShown(next)
   })
   const { closed } = press
+
+  const inside = useTabInside(interactive && (open ?? shown), popup)
 
   // An open tip closes first on Escape: the surface it sits in (a popover, say) reads its open tips when it
   // handles the same key, and would stay open for it. Synchronous, so the tip is closed by then. A tip whose
@@ -407,8 +422,6 @@ function Tip({
   const observers = React.useRef(new WeakMap<HTMLDivElement, ResizeObserver>())
   // The popup whose size drives this hover: the one watched last.
   const active = React.useRef<HTMLDivElement | null>(null)
-  // The popup on screen, mounted or still fading out, by its element.
-  const popup = React.useRef<HTMLDivElement | null>(null)
   // Measures the popup for this hover (once) and watches its size from now on, replacing only its own observer.
   const watch = (el: HTMLDivElement) => {
     observers.current.get(el)?.disconnect()
@@ -514,7 +527,9 @@ function Tip({
         data-tip-id={tipId}
         data-tip-hover-only={hoverOnly && !off ? '' : undefined}
         closeOnClick={!keepOnClick}
+        closeDelay={interactive ? REACH_MS : undefined}
         {...press.handlers}
+        onKeyDown={inside.enter}
         onPointerEnter={(e) => {
           hover.current = { pointerType: e.pointerType, trigger: e.currentTarget, startY: e.clientY }
           pointer.current = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY }
@@ -548,6 +563,7 @@ function Tip({
           className="whitespace-pre-line wrap-anywhere"
           anchor={anchor}
           popupRef={popupRef}
+          onKeyDown={inside.leave}
           passThrough={!interactive && point !== null}
           side={side}
           {...(point !== null && { ...POINTER_PLACEMENT, side: held })}
@@ -557,6 +573,46 @@ function Tip({
       )}
     </Tooltip>
   )
+}
+
+/**
+ * The keyboard's way into an open bubble with links and out of it. The bubble is drawn at the end of the page, far from
+ * its element in the order of Tab: so Tab on the element goes to the bubble's first link, Tab after its last link goes
+ * on behind the element, and Shift+Tab before its first goes back to the element. Escape closes it from inside, with
+ * the focus back on the element.
+ */
+function useTabInside(on: boolean, popup: React.RefObject<HTMLDivElement | null>) {
+  const from = React.useRef<HTMLElement | null>(null)
+  // Before the handlers that close the bubble on the same key: closed first, it would take the focus with it, and the
+  // focus coming back would open it again.
+  React.useEffect(() => {
+    if (!on) return
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && popup.current?.contains(document.activeElement))
+        from.current?.focus({ preventScroll: true })
+    }
+    window.addEventListener('keydown', onEscape, { capture: true })
+    return () => window.removeEventListener('keydown', onEscape, { capture: true })
+  }, [on, popup])
+  return {
+    enter: (e: React.KeyboardEvent<HTMLElement>) => {
+      if (!on || e.key !== 'Tab' || e.shiftKey || e.target !== e.currentTarget || !popup.current) return
+      const first = tabbables(popup.current)[0]
+      // An element with controls of its own keeps its order: they come before the bubble's.
+      if (!first || tabbables(e.currentTarget).length > 0) return
+      e.preventDefault()
+      from.current = e.currentTarget
+      first.focus({ preventScroll: true })
+    },
+    leave: (e: React.KeyboardEvent<HTMLElement>) => {
+      if (e.key !== 'Tab' || !from.current) return
+      const stops = tabbables(e.currentTarget)
+      if (document.activeElement !== (e.shiftKey ? stops[0] : stops.at(-1))) return
+      // Going on, the browser itself takes the step from the element to what comes after it.
+      if (e.shiftKey) e.preventDefault()
+      from.current.focus({ preventScroll: true })
+    },
+  }
 }
 
 /** How long after the last scroll it counts as stopped. */
@@ -614,6 +670,16 @@ function useReopenAfterScroll(
 const TABBABLE =
   'a[href], button, input, select, textarea, summary, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [tabindex]'
 
+/** What Tab stops at inside an element, in order. */
+const tabbables = (el: HTMLElement) =>
+  [...el.querySelectorAll<HTMLElement>(TABBABLE)].filter(
+    (c) =>
+      Number(c.getAttribute('tabindex') ?? 0) >= 0 &&
+      !c.matches(':disabled') &&
+      !c.closest('[inert]') &&
+      c.checkVisibility({ visibilityProperty: true }),
+  )
+
 type InitialFocus = DialogPrimitive.Popup.Props['initialFocus']
 type OpenType = Parameters<Extract<InitialFocus, (...args: never[]) => unknown>>[0]
 
@@ -642,13 +708,7 @@ function useFocusPastTips<T extends HTMLElement>(ref: React.Ref<T> | undefined, 
     // base-ui's own choice on touch, kept: the popup itself (and nothing is focus-visible on touch).
     if (openType === 'touch') return el
     if (!el) return true
-    const tabbable = [...el.querySelectorAll<HTMLElement>(TABBABLE)].filter(
-      (c) =>
-        Number(c.getAttribute('tabindex') ?? 0) >= 0 &&
-        !c.matches(':disabled') &&
-        !c.closest('[inert]') &&
-        c.checkVisibility({ visibilityProperty: true }),
-    )
+    const tabbable = tabbables(el)
     // A Tip that opens on keyboard focus: a hover-only one does not, so focusing it is harmless.
     const isTip = (c: HTMLElement) => {
       const tip = c.closest('[data-tip]')

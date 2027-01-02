@@ -677,6 +677,37 @@ test('the type, day and archived filters live in the URL, survive a reload, and 
   await expect(page.getByText('No files match')).toHaveCount(0)
 })
 
+test('the count and what stands after it stay while the files of the next filter are on their way', async ({
+  page,
+  project,
+  api,
+  agent,
+}) => {
+  const t = await api.ticket({ title: 'Filtered', status: 'in_progress' })
+  const shot = await upload(agent, 'shot.png', png(64))
+  const spec = await upload(agent, 'spec.pdf', pdf('a document'))
+  await postWith(agent, t.id, [shot.id, spec.id])
+  await gallery(page, project.id)
+  await chip(page, 'Images').click()
+  const count = page.getByRole('status', { name: /files?$/ })
+  await expect(count).toHaveAccessibleName('1 file')
+  const reset = page.getByRole('button', { name: 'Reset filters' })
+  const at = (await reset.boundingBox())!.x
+
+  let go: () => void = () => {}
+  const held = new Promise<void>((resolve) => (go = resolve))
+  await page.route(/\/gallery\?.*pdf/i, async (route) => {
+    await held
+    await route.continue()
+  })
+  await chip(page, 'PDFs').click()
+  await expect(page.locator('[aria-busy="true"]', { has: tiles(page) })).toBeVisible()
+  await expect(count).toHaveAccessibleName('1 file')
+  expect((await reset.boundingBox())!.x).toBe(at)
+  go()
+  await expect(count).toHaveAccessibleName('2 files')
+})
+
 test('the sort control offers every order with an icon, names the current one on hover, and keeps it in the URL', async ({
   page,
   project,
