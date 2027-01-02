@@ -20,6 +20,7 @@ import { ago, fileSize, stamp } from '#/lib/format'
 import { named } from '#/lib/named'
 import { fileUrl } from '#/lib/pictures'
 import { useNow } from '#/lib/useNow'
+import { cn } from '#/lib/utils'
 
 /**
  * The project's files as a grid of tiles. A click on a tile opens the file in the lightbox
@@ -55,6 +56,7 @@ function FileTile({ file: f, project }: { file: GalleryFile; project: string | u
   const name = `#${f.ticket.id} ${f.ticket.title}`
   const lane = f.lane && `#${f.lane.id} ${f.lane.title}`
   const picture = usePictureState(f.url)
+  const shown = isPicture(f) || f.kind === 'video'
   return (
     <li
       className="group/thumb flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card"
@@ -66,7 +68,11 @@ function FileTile({ file: f, project }: { file: GalleryFile; project: string | u
           target="_blank"
           rel="noreferrer"
           aria-label={t('files.grid.open', { name: f.name })}
-          className="relative block aspect-[4/3] overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            'relative block aspect-[4/3] overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            // One under another on a phone, a file with nothing to see takes the room of its mark.
+            !shown && 'max-sm:aspect-auto max-sm:h-20',
+          )}
           {...galleryItem(
             {
               src: f.url,
