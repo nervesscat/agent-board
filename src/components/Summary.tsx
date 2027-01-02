@@ -415,33 +415,38 @@ function Row({
   side?: ReactNode
 }) {
   return (
-    <li className="relative flex min-w-0 items-start gap-2.5">
-      {icon && (
-        <span className={cn('mt-0.5 shrink-0 text-muted-foreground [&>svg]:size-4', OVER_ROW)}>{icon}</span>
+    // What is under the title has the whole width, below the time and the badge beside it too: on a phone those take a
+    // third of the row.
+    <li
+      className={cn(
+        'relative grid min-w-0 items-start gap-x-2.5',
+        icon ? 'grid-cols-[auto_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_auto]',
       )}
-      <div className="min-w-0 flex-1">
-        {/* A title may be one long word: an address, a path. */}
+    >
+      {icon && <span className={cn('mt-0.5 text-muted-foreground [&>svg]:size-4', OVER_ROW)}>{icon}</span>}
+      {/* A title may be one long word: an address, a path. */}
+      <div
+        className={cn(
+          'text-sm leading-snug wrap-anywhere',
+          '[&>a]:after:absolute [&>a]:after:inset-0',
+          !side && 'col-span-2',
+          OVER_ROW[0],
+        )}
+      >
+        {title}
+      </div>
+      {side && <div className={cn('flex items-center gap-1.5', OVER_ROW)}>{side}</div>}
+      {meta && (
         <div
           className={cn(
-            'text-sm leading-snug wrap-anywhere',
-            '[&>a]:after:absolute [&>a]:after:inset-0',
-            OVER_ROW[0],
+            'col-span-2 mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground',
+            icon && 'col-start-2',
+            OVER_ROW,
           )}
         >
-          {title}
+          {meta}
         </div>
-        {meta && (
-          <div
-            className={cn(
-              'mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground',
-              OVER_ROW,
-            )}
-          >
-            {meta}
-          </div>
-        )}
-      </div>
-      {side && <div className={cn('flex shrink-0 items-center gap-1.5', OVER_ROW)}>{side}</div>}
+      )}
     </li>
   )
 }
