@@ -1,7 +1,8 @@
+import { CopyButton } from '#/components/CopyButton'
 import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Copy, KeyRound, LogOut, Plus } from 'lucide-react'
+import { KeyRound, LogOut, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -18,6 +19,7 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { InfoTip } from '#/components/InfoTip'
+import { SECTION_TITLE } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
 import { del, errorMessage, get, post } from '#/lib/api'
 import { shared } from '#/i18n'
@@ -83,7 +85,7 @@ export function Devices() {
     <section className="space-y-3" aria-labelledby="devices-title">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1">
-          <h2 id="devices-title" className="text-sm font-medium">
+          <h2 id="devices-title" className={SECTION_TITLE}>
             {t('devices.title')}
           </h2>
           <InfoTip label={t('infoTip.about', { name: t('devices.title') })} text={t('devices.text')} />
@@ -126,27 +128,13 @@ export function Devices() {
                   {l.url}
                 </code>
               </Tip>
-              <Tip content={t('devices.copyLinkAria', { where: placeOf(l) })}>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={t('devices.copyLinkAria', { where: placeOf(l) })}
-                  onClick={() =>
-                    navigator.clipboard.writeText(l.url).then(
-                      () => toast.success(t('connect.copied')),
-                      () => toast.error(t('connect.couldNotCopy')),
-                    )
-                  }
-                >
-                  <Copy />
-                </Button>
-              </Tip>
+              <CopyButton text={l.url} label={t('devices.copyLinkAria', { where: placeOf(l) })} />
             </div>
           ))}
         </div>
       )}
 
-      <ul className="divide-y rounded-md border text-sm" aria-label={t('devices.passkeys')}>
+      <ul className="divide-y rounded-lg border text-sm" aria-label={t('devices.passkeys')}>
         {passkeys.data?.map((p) => (
           <li key={p.id} className="flex items-center gap-3 px-3 py-2">
             <KeyRound className="size-4 shrink-0 text-muted-foreground" />
@@ -184,7 +172,7 @@ export function Devices() {
                     <AlertDialogDescription>{t('devices.revokeText')}</AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>{t('connect.keep')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                     <AlertDialogAction variant="destructive" onClick={() => revokePasskey.mutate(p.id)}>
                       {t('connect.revoke')}
                     </AlertDialogAction>
@@ -197,7 +185,7 @@ export function Devices() {
       </ul>
 
       <h3 className="pt-2 text-sm font-medium">{t('devices.signedIn')}</h3>
-      <ul className="divide-y rounded-md border text-sm" aria-label={t('devices.sessions')}>
+      <ul className="divide-y rounded-lg border text-sm" aria-label={t('devices.sessions')}>
         {sessions.data?.map((s) => (
           <li key={s.id} className="flex items-center gap-3 px-3 py-2">
             <div className="min-w-0 flex-1">

@@ -71,6 +71,25 @@ describe('petsOf', () => {
     expect(pets[0]!.phase).toBe('Working')
   })
 
+  it('says when it was last heard, as its ticket’s card does, once no run is open and the lease is over', () => {
+    const at = (minutes: number, over = {}) =>
+      petsOf(
+        {
+          liveNow: [live({ phase: null, round: null, lastHeardAt: minutesAgo(minutes), ...over })],
+          recentlyActive: [],
+        },
+        NOW,
+      ).pets[0]!
+    expect(at(3).doing).toBe('Working')
+    expect(at(13)).toMatchObject({
+      state: 'working',
+      doing: 'last word 13 min ago',
+      label: '#1 Ship the importer — agent builder, last heard 13 min ago',
+    })
+    // A run that is open is what it does, however long ago it was heard.
+    expect(at(13, { phase: 'build' }).doing).toBe('Building')
+  })
+
   it('keeps one character for a ticket with no agent name, and none for an empty list of tickets', () => {
     const r = petsOf({ liveNow: [live({ agents: [] })], recentlyActive: [] }, NOW)
     expect(r.pets).toHaveLength(1)
@@ -120,11 +139,12 @@ describe('petsOf', () => {
     })
     expect(r.pets.find((p) => p.ticketId === 2)!.phase).toBe('Waiting: which one?')
     expect(r.pets.find((p) => p.ticketId === 4)!.phase).toBe('Blocked')
-    expect(r.pets.find((p) => p.ticketId === 5)!.phase).toBe('Building, quiet')
-    expect(r.pets.find((p) => p.ticketId === 8)!.phase).toBe('Building, quiet')
+    expect(r.pets.find((p) => p.ticketId === 5)!.phase).toBe('Building · No word')
+    expect(r.pets.find((p) => p.ticketId === 8)!.phase).toBe('Building · Lost contact')
     // The card says what one at work does, and of a sleeping one for how long.
     expect(r.pets.find((p) => p.ticketId === 2)!.doing).toBe('Waiting: which one?')
-    expect(r.pets.find((p) => p.ticketId === 5)!.doing).toBe('Quiet 3m')
+    expect(r.pets.find((p) => p.ticketId === 5)!.doing).toBe('No word 3 min')
+    expect(r.pets.find((p) => p.ticketId === 8)!.doing).toBe('Lost contact 3 min')
     expect(r.pets.some((p) => p.ticketId === 7)).toBe(false)
     expect(r.live).toBe(7)
   })
@@ -278,6 +298,6 @@ describe('petsOf', () => {
     // An agent that has the ticket and never spoke: its start is not a word of its own.
     const silent = petsOf({ liveNow: [], recentlyActive: [quiet({ heard: false })] }, NOW).pets[0]!
     expect(silent.since).toBe('not heard from yet')
-    expect(silent.label).toContain('quiet, not heard from yet')
+    expect(silent.label).toContain('No word, not heard from yet')
   })
 })

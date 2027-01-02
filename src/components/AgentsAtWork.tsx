@@ -5,7 +5,10 @@ import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AgentPet } from '#/components/AgentPet'
+import { CardHeading } from '#/components/CardHeading'
+import { LoadProblem } from '#/components/LoadProblem'
 import { Markdown } from '#/components/Markdown'
+import { TitleCount } from '#/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
@@ -22,7 +25,8 @@ import { onServerClock } from '#/lib/workStatus'
  * project's live work (no agent reports anything for it); a ticket in Done, Approved or Cancelled has
  * none. Each is a link to its ticket and says in words what its pose says: a typing pet works, one with
  * a raised paw and a "?" waits, a sleeping one has gone quiet. A grid on a wide screen, as many
- * columns as fit the card and wrapping onto more rows; on a phone one under another, each with its
+ * columns as fit the card and wrapping onto more rows, and fewer pets than that share its whole width, so that a
+ * ticket's name is not cut beside an empty half; on a phone one under another, each with its
  * ticket line beside it. Refreshed every 30 seconds, like the cards around
  * it, and light enough for many: the motion is CSS alone.
  */
@@ -39,7 +43,7 @@ export function AgentsAtWork({
   const { t } = useTranslation()
   const projectId = p.project.id
   const scope = useContext(BlocksOf)
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['live-work', scope ?? projectId],
     queryFn: () =>
       get<LiveWorkPayload | Combined<LiveWorkPayload & { projectId: number }>>(
@@ -57,19 +61,20 @@ export function AgentsAtWork({
     <Card size="sm" className={className}>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          <Bot className="size-4 text-muted-foreground" /> {t('agentsAtWork.title')}
-          {live > 0 && (
-            <span className="rounded-full bg-muted px-1.5 text-xs font-normal tabular-nums text-muted-foreground">
-              {live}
-            </span>
-          )}
+          <Bot className="size-4 text-muted-foreground" />
+          <CardHeading>{t('agentsAtWork.title')}</CardHeading>
+          {live > 0 && <TitleCount>{live}</TitleCount>}
         </CardTitle>
       </CardHeader>
       <CardContent>
         {isLoading ? (
           <Skeleton className="h-12 w-full max-w-sm" />
-        ) : error || !data ? (
-          <p className="text-sm text-muted-foreground">{t('agentsAtWork.error')}</p>
+        ) : !data ? (
+          <LoadProblem
+            text={t('agentsAtWork.error')}
+            onRetry={() => void refetch()}
+            className="text-muted-foreground"
+          />
         ) : !pets.length ? (
           <div data-testid="agents-empty" className="flex min-h-11 items-center gap-2.5">
             <AgentPet state="asleep" />
@@ -78,7 +83,7 @@ export function AgentsAtWork({
         ) : (
           <ul
             data-testid="agents-list"
-            className="flex flex-col gap-1 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] sm:gap-x-2 sm:gap-y-1"
+            className="flex flex-col gap-1 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] sm:gap-x-2 sm:gap-y-1"
           >
             {pets.map((pet, i) => (
               <li key={pet.key} className={cn('min-w-0', pet.size === 'small' && 'max-sm:ml-6')}>

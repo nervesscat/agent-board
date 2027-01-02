@@ -90,7 +90,9 @@ test('Home and Overview sum up the work: what needs you, in progress, done today
 
   // The Overview is this project's alone.
   await expect(page.getByText('Elsewhere')).toHaveCount(0)
-  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0)
+  // No project's name over the cards: with several, the cards are one level further down.
+  await expect(page.getByRole('heading', { level: 2, name: 'Needs you' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 3 })).toHaveCount(0)
 
   // The project menu starts with Overview, the page this is.
   const menu = page.locator('aside nav').getByRole('link')

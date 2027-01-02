@@ -39,7 +39,7 @@ test('an agent that rewrites a ticket while a person edits it is not overwritten
   expect(await bodyOf(human, t.id)).toBe('First line. Mine.')
 })
 
-test('an editor nobody typed in follows the text, and saving it writes nothing back', async ({
+test('an editor nobody typed in follows the text, has nothing to save, and closing it writes nothing back', async ({
   page,
   api,
   human,
@@ -53,7 +53,8 @@ test('an editor nobody typed in follows the text, and saving it writes nothing b
   // The page reads its ticket again every ten seconds.
   await expect(editor(page)).toHaveText('New words.', { timeout: 20_000 })
   await expect(notice(page)).toHaveCount(0)
-  await card.getByRole('button', { name: 'Save' }).click()
+  await expect(card.getByRole('button', { name: 'Save' })).toBeDisabled()
+  await card.getByRole('button', { name: 'Cancel' }).click()
   await expect(editor(page)).toHaveCount(0)
   expect(await bodyOf(human, t.id)).toBe('New words.')
 })
@@ -62,7 +63,7 @@ test('the project’s instructions and a note say so too', async ({ page, projec
   const url = `/api/projects/${project.id}`
   await ok(human.put(`${url}/instructions`, { data: { instructions: 'Run the checks.' } }))
   await page.goto(`/projects/${project.id}/instructions`)
-  await page.getByRole('button', { name: 'Run the checks.' }).click()
+  await page.getByText('Run the checks.').click()
   const text = page.getByRole('textbox', { name: 'Project instructions' })
   await text.press('End')
   await text.pressSequentially(' Twice.')

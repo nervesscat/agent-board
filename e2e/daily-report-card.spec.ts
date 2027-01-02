@@ -79,7 +79,10 @@ test('earlier versions open from the card, each with its own body and author', a
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   const cardBox = (await card.boundingBox())!
   const toggleBox = (await toggle.boundingBox())!
-  expect(toggleBox.y - cardBox.y).toBeLessThan(12)
+  // On the line of the header's own button, not between two lines.
+  const write = (await card.getByRole('button', { name: /^Generate/ }).boundingBox())!
+  expect(Math.abs(toggleBox.y + toggleBox.height / 2 - (write.y + write.height / 2))).toBeLessThanOrEqual(2)
+  expect(write.x + write.width).toBeLessThanOrEqual(toggleBox.x)
   expect(cardBox.x + cardBox.width - (toggleBox.x + toggleBox.width)).toBeLessThan(12)
   await expectTooltip(toggle, 'History (1)')
   await page.mouse.move(0, 0)

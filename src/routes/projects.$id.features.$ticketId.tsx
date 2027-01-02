@@ -19,6 +19,7 @@ import {
   ExternalLink,
   Flag,
   FlagOff,
+  FunnelX,
   GitBranch,
   Hand,
   History,
@@ -60,14 +61,17 @@ import { Actor, useActorKinds } from '#/components/Actor'
 import { AnnotateImage, useAnnotations } from '#/components/AnnotateImage'
 import { ComplexitySelect } from '#/components/Complexity'
 import { WorkflowSelect, useWorkflowChoices } from '#/components/WorkflowSelect'
-import { RichEditor } from '#/components/RichEditor'
+import { EditableText } from '#/components/EditableText'
+import { RichEditor, SAVE_BAR, SAVE_BAR_ROOM } from '#/components/RichEditor'
 import { AssigneeSelect } from '#/components/AssigneeSelect'
 import { BranchSelect } from '#/components/BranchSelect'
+import { ShowMore } from '#/components/ShowMore'
 import { StatusSelect } from '#/components/StatusSelect'
 import { SendBackDialog } from '#/components/SendBackDialog'
 import { Attachments } from '#/components/Attachments'
 import { useDiscardChanges } from '#/components/DiscardChanges'
-import { Empty } from '#/components/Empty'
+import { Empty, NothingFound } from '#/components/Empty'
+import { FilterCount } from '#/components/FilterCount'
 import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
 import { NeedsField, NeedsStatus, toastRefusal } from '#/components/Needs'
@@ -79,6 +83,7 @@ import { PathText } from '#/components/PathText'
 import { PendingFiles, UnsentFiles, useFileDrop } from '#/components/PendingFiles'
 import { ResumeCard, useTicketResume } from '#/components/ResumeCard'
 import { RunsCard, useTicketRuns } from '#/components/RunsCard'
+import { AddButton } from '#/components/ListInput'
 import { DelayedLoading, SkeletonCard, SkeletonText } from '#/components/Loading'
 import { Leaving, isLongList, keepHeight, rowHeight, useGrowing, useParts } from '#/components/GrowingList'
 import { TicketArriving } from '#/components/TicketArriving'
@@ -87,14 +92,14 @@ import { PrState } from '#/components/PrState'
 import { type FeedTab, FEED_TABS, type SendBackReason } from '#/lib/constants'
 import { carryEntryChoices, historyKey, useEntryChoice, useEntryFlag } from '#/lib/remembered'
 import { PushBadge, PushDot, RefreshPush, checkedText } from '#/components/PushDot'
-import { Tag, compareTags } from '#/components/Tag'
+import { ROOM, Tag, compareTags } from '#/components/Tag'
 import { TicketLine } from '#/components/TicketLine'
 import { TicketResults } from '#/components/TicketResults'
 import { TrashIcon } from '#/components/TrashIcon'
 import { TagsInput, useTagChoices, useTagExample } from '#/components/TagsInput'
 import { ReachBadge } from '#/components/ReachBadge'
 import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
-import { ReviewResultButton, VERDICT_OUTDATED } from '#/components/ReviewResult'
+import { ReviewResultButton, VerdictBadge } from '#/components/ReviewResult'
 import { ActionButton, EditBox, Edited, PostActions } from '#/components/PostTools'
 import { Thread } from '#/components/Thread'
 import {
@@ -109,7 +114,7 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { Badge } from '#/components/ui/badge'
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Switch } from '#/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
@@ -136,8 +141,10 @@ import {
   type UpdateRow,
 } from '#/lib/api'
 import { useDraft } from '#/lib/draft'
-import { ago, agoLong, shortSha, stamp } from '#/lib/format'
+import { ago, shortSha, stamp } from '#/lib/format'
+import { FocusBack } from '#/lib/inlineForm'
 import { useChosenInSight } from '#/lib/inSight'
+import { useSelecting } from '#/lib/selecting'
 import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
 import {
   laneStageOrder,
@@ -168,6 +175,7 @@ import { useProjectFrame } from '#/lib/projectFrame'
 import {
   type Anchor,
   anchorId,
+  bringUp,
   cameBack,
   leftBefore,
   parseAnchor,
@@ -452,6 +460,8 @@ const TicketView = memo(function TicketView({
     qc.invalidateQueries({ queryKey: ['ticket-runs'] })
     // An answer or a move may have started a resume: the Resume card shows it now, not on its next poll.
     qc.invalidateQueries({ queryKey: ['ticket-resume'] })
+    // The Timeline's line and chart go with the stage and the answers: not "Waiting on you" after the answer.
+    qc.invalidateQueries({ queryKey: ['ticket-events', Number(ticketId)] })
     // The tags the project's tickets carry, offered under every tags field.
     qc.invalidateQueries({ queryKey: ['project', id] })
     return qc.invalidateQueries({ queryKey: ['ticket', ticketId] })
@@ -538,15 +548,11 @@ const TicketView = memo(function TicketView({
   const parts = useMemo(() => (layout ? downThePage(layout) : []), [layout])
   const up = useParts(drawn ? parts.length : 0, FIRST_CARDS)
   const isUp = (part: AreaId<'ticket.main'> | AreaId<'ticket.side'>) => parts.indexOf(part) < up
+  const whole = drawn && layout !== undefined && up === parts.length
+  // A section's tab pressed while the cards were still going up: the page lands there once they are all up.
+  const pressed = useRef<PressedTab | null>(null)
   // First on the page in each of its states, so that how the reader got here is noted before it is drawn.
-  const landing = (
-    <Landing
-      id={id}
-      ticketId={ticketId}
-      anchor={anchor}
-      whole={drawn && layout !== undefined && up === parts.length}
-    />
-  )
+  const landing = <Landing id={id} ticketId={ticketId} anchor={anchor} whole={whole} pressed={pressed} />
   // Before a move, the window still shows the ticket being left: its scroll is kept for it.
   const router = useRouter()
   useEffect(
@@ -648,7 +654,7 @@ const TicketView = memo(function TicketView({
         <RunsCard t={t} git={git} onChange={invalidate} />
       ) : gitSide && runs.loading ? (
         <DelayedLoading label={tr('loading.runs')}>
-          <SkeletonCard className="p-3" lines={2} />
+          <SkeletonCard lines={2} />
         </DelayedLoading>
       ) : null,
     'ticket.resume': resume.shown ? <ResumeCard t={t} onChange={invalidate} /> : null,
@@ -731,16 +737,6 @@ const TicketView = memo(function TicketView({
               </span>
             </Tip>
           )}
-          {t.archivedAt && !t.parentId && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={archive.isPending}
-              onClick={() => archive.mutate('restore')}
-            >
-              <ArchiveRestore /> {tr('ticketBoard.restore')}
-            </Button>
-          )}
           <NeedsStatus t={t} />
           {asked[0] && (
             <Tip content={<Markdown inline>{asked[0].body}</Markdown>}>
@@ -791,7 +787,7 @@ const TicketView = memo(function TicketView({
                 />
               </div>
               {!t.archivedAt && !t.parentId && isClosed(kind) && (
-                <Tip content={boardSentence(lead, tr, 'ticketPage.archiveTip', 'kindWords.archiveTip')}>
+                <Tip content={boardSentence(lead, tr, 'kindWords.archiveTip')}>
                   <Button
                     variant="outline"
                     size="sm"
@@ -801,6 +797,17 @@ const TicketView = memo(function TicketView({
                     <Archive /> {tr('ticketBoard.archive')}
                   </Button>
                 </Tip>
+              )}
+              {/* In the place of Archive, which it takes back. */}
+              {t.archivedAt && !t.parentId && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={archive.isPending}
+                  onClick={() => archive.mutate('restore')}
+                >
+                  <ArchiveRestore /> {tr('ticketBoard.restore')}
+                </Button>
               )}
               {/* A PR's ticket cannot be deleted: it is archived instead. */}
               {!t.prId && (
@@ -826,7 +833,7 @@ const TicketView = memo(function TicketView({
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>{tr('ticketBoard.cancel')}</AlertDialogCancel>
+                      <AlertDialogCancel>{tr('common.cancel')}</AlertDialogCancel>
                       {t.lanes.length > 0 && (
                         <AlertDialogAction variant="outline" onClick={() => remove.mutate(true)}>
                           {tr('ticketPage.deleteKeepLanes')}
@@ -850,7 +857,9 @@ const TicketView = memo(function TicketView({
             past the page's edge, however long the stage's name is and whatever it breaks on. */}
         {(main.length > 0 || !t.prId) && (
           <div className="-mt-1 flex min-h-7 w-full items-center gap-2 text-xs">
-            {tabs.length > 0 && <TicketSectionNav key={t.id} items={tabs} />}
+            {tabs.length > 0 && (
+              <TicketSectionNav key={t.id} ticketId={ticketId} items={tabs} whole={whole} pressed={pressed} />
+            )}
             <div className="ml-auto flex min-w-0 items-center gap-2">
               {!t.prId && parent && <LaneNav projectId={id} lanes={parent.lanes} id={t.id} filter={filter} />}
               {!t.prId && !t.parentId && board && (
@@ -933,6 +942,9 @@ function downThePage(layout: Layout) {
     .filter((part) => part !== undefined)
 }
 
+/** A section's tab pressed on a ticket, and where the page stood then. */
+type PressedTab = { ticketId: string; key: string; y: number }
+
 /**
  * Where the reader lands on the ticket: its anchor brought into view, or the place it was left at. A part of its
  * own, drawing nothing, so that being put away or shown again concerns it alone and not the cards around it.
@@ -942,13 +954,16 @@ function Landing({
   ticketId,
   anchor,
   whole,
+  pressed,
 }: {
   id: string
   ticketId: string
   anchor: Anchor | null
   /** The ticket is drawn, to its last card: what is above and under the place is there. */
   whole: boolean
+  pressed: RefObject<PressedTab | null>
 }) {
+  const client = useQueryClient()
   const shown = useContext(Shown)
   // Once this ticket is drawn, and shown: another may still be on the page while this one loads. The page is the
   // ticket in its project: a redirect to the ticket's own project is another page, and the anchor is brought into
@@ -959,8 +974,14 @@ function Landing({
   // at: the router's own restoring comes before the page is drawn. The reader turning the wheel, touching or
   // typing takes the page back.
   useEffect(() => {
+    if (!shown || !whole) return
+    // A tab pressed meanwhile comes first, unless the reader has scrolled on since.
+    const press = pressed.current
+    pressed.current = null
+    const section = press?.ticketId === ticketId && document.getElementById(press.key)
+    if (press && section && Math.abs(window.scrollY - press.y) < 1) return bringUp(section, client)
     const at = cameBack() ? leftBefore()?.scrollY : leftAt.get(ticketId)
-    if (!shown || !whole || at === undefined || window.location.hash) return
+    if (at === undefined || window.location.hash) return
     let frame = 0
     let tries = 0
     const step = () => {
@@ -977,7 +998,7 @@ function Landing({
       window.addEventListener(e, stop, { passive: true })
     frame = requestAnimationFrame(step)
     return stop
-  }, [shown, whole, ticketId])
+  }, [shown, whole, ticketId, client, pressed])
   return null
 }
 
@@ -1177,7 +1198,7 @@ function SideColumn({ children }: { children: ReactNode }) {
         data-ticket-column="side"
         data-more-above={more.above}
         data-more-below={more.below}
-        className="min-w-0 space-y-4 lg:max-h-[calc(100dvh-var(--ticket-header,4rem)-1.5rem)] lg:overflow-y-auto lg:p-1 lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden"
+        className="min-w-0 space-y-6 lg:[--editor-top:0px] lg:space-y-4 lg:max-h-[calc(100dvh-var(--ticket-header,4rem)-1.5rem)] lg:overflow-y-auto lg:p-1 lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden"
       >
         {children}
       </aside>
@@ -1293,6 +1314,7 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
   // The title the field was opened with: a title an agent changed meanwhile is not an edit of this field.
   const [opened, setOpened] = useState(t.title)
   const titleRef = useRef<HTMLSpanElement>(null)
+  const { onPointerDownCapture, selecting } = useSelecting()
   // Enter or Escape closes the field from the keyboard: the focus goes back to the title, not the page.
   const returnFocus = useRef(false)
   // A Space pressed on the title, so that its keyup opens the field.
@@ -1346,7 +1368,17 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
           ref={titleRef}
           role="button"
           tabIndex={0}
-          onClick={open}
+          onPointerDownCapture={onPointerDownCapture}
+          // Its words can be selected to copy them. Chromium selects nothing by a drag in an inline element that takes
+          // the focus and stands after other words of its line, so it takes none while the mouse is down.
+          onPointerDown={({ currentTarget: title, pointerType }) => {
+            if (pointerType !== 'mouse') return
+            title.removeAttribute('tabindex')
+            const back = () => title.setAttribute('tabindex', '0')
+            window.addEventListener('pointerup', back, { once: true })
+            window.addEventListener('pointercancel', back, { once: true })
+          }}
+          onClick={(e) => !selecting(e.currentTarget) && open()}
           onKeyDown={(e) => {
             if (e.key === ' ') {
               e.preventDefault()
@@ -1402,8 +1434,10 @@ function InlineTags({
     setEditing(false)
     const tags = addTags(value, text)
     const over = overTagLimits(tags)
+    // Kept in the order the ticket has them, the new ones after them: the order they are drawn in is only for reading.
+    const next = [...opened.filter((x) => tags.includes(x)), ...tags.filter((x) => !opened.includes(x))]
     // Tags the server would refuse are not sent: the ticket keeps the ones it has.
-    if (save && !over.tooMany && !over.tooLong && tags.join('\n') !== opened.join('\n')) onSave(tags)
+    if (save && !over.tooMany && !over.tooLong && next.join('\n') !== opened.join('\n')) onSave(next)
   }
   if (editing)
     return (
@@ -1437,23 +1471,25 @@ function InlineTags({
         />
       </div>
     )
+  const inOrder = [...t.tags].sort(compareTags)
+  // In the order they were read in: a tag does not change places when the field opens.
   const open = () => {
     setOpened(t.tags)
-    setValue(t.tags)
+    setValue(inOrder)
     setText('')
     setEditing(true)
   }
   return t.tags.length > 0 ? (
     <Tip content={tr('ticketPage.editTagsTip')}>
       <button type="button" onClick={open} className="inline-flex flex-wrap gap-1">
-        {[...t.tags].sort(compareTags).map((tag) => (
+        {inOrder.map((tag) => (
           <Tag key={tag} tag={tag} />
         ))}
       </button>
     </Tip>
   ) : (
-    <button type="button" onClick={open} className="hover:text-foreground">
-      {tr('ticketPage.addTags')}
+    <button type="button" onClick={open} className="inline-flex items-center gap-1 hover:text-foreground">
+      <Plus className="size-3" aria-hidden /> {tr('ticketPage.addTags')}
     </button>
   )
 }
@@ -1467,7 +1503,8 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
   const { t: tr } = useTranslation()
   const [expanded, setExpanded] = useEntryFlag(`instructions.${t.id}`)
   // An agent may rewrite the instructions while a person has them open: src/lib/sharedText.ts.
-  const { editing, text: body, setText: setBody, from, edit: open, close, dirty } = useSharedText(t.body)
+  const shared = useSharedText(t.body)
+  const { editing, text: body, setText: setBody, from, edit: open, editAt, startAt, close, dirty } = shared
   // The batches on their way, queued or in flight: the attach button reads "attaching…" until the
   // last one has landed.
   const [attaching, setAttaching] = useState(0)
@@ -1555,10 +1592,10 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
                   </span>
                 </Button>
               </Tip>
-              <Tip content={tr('ticketPage.edit')}>
+              <Tip content={tr('postTools.edit')}>
                 <Button type="button" variant="ghost" size="xs" onClick={open}>
                   <Pencil />
-                  <span className="sr-only">{tr('ticketPage.edit')}</span>
+                  <span className="sr-only">{tr('postTools.edit')}</span>
                 </Button>
               </Tip>
             </>
@@ -1567,6 +1604,7 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
       </div>
       {editing ? (
         <div className="space-y-2">
+          <FocusBack />
           {/* Locked while the save is on its way: nothing typed then can be lost when it closes. */}
           <div inert={saving.isPending}>
             <RichEditor
@@ -1579,16 +1617,18 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
               onCancel={cancel}
               autoFocus
               minHeight="min-h-40"
+              startAt={startAt}
+              caretRoom={SAVE_BAR_ROOM}
               label={tr('ticketPage.instructions')}
               placeholder={tr('ticketPage.instructionsPlaceholder')}
             />
           </div>
           <ChangedMeanwhile from={from} saved={t.body} mine={body} />
-          <div className="flex justify-end gap-2">
+          <div className={SAVE_BAR}>
             <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-              {tr('instructions.cancel')}
+              {tr('common.cancel')}
             </Button>
-            <Button type="button" size="sm" onClick={save} disabled={saving.isPending}>
+            <Button type="button" size="sm" onClick={save} disabled={!dirty || saving.isPending}>
               {saving.isPending ? tr('instructions.saving') : tr('instructions.save')}
             </Button>
           </div>
@@ -1596,34 +1636,13 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
         </div>
       ) : t.body ? (
         <>
-          {/* Clicking the text edits it; a link inside still opens. */}
-          <Tip content={tr('instructions.clickToEdit')}>
-            <div
-              role="button"
-              tabIndex={0}
-              className="cursor-text rounded-md hover:bg-muted/30"
-              onClick={(e) => {
-                if (!(e.target as HTMLElement).closest('a, img')) open()
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') open()
-              }}
-            >
-              <div className={cn(!expanded && 'max-md:max-h-64 max-md:overflow-hidden')}>
-                <Markdown>{t.body}</Markdown>
-              </div>
+          <EditableText tip={tr('instructions.clickToEdit')} onEdit={editAt}>
+            <div className={cn(!expanded && 'max-md:max-h-64 max-md:overflow-hidden')}>
+              <Markdown>{t.body}</Markdown>
             </div>
-          </Tip>
+          </EditableText>
           {t.body.length > 600 && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="mt-2 md:hidden"
-              onClick={() => setExpanded(!expanded)}
-            >
-              {expanded ? tr('ticketPage.showLess') : tr('ticketPage.showFull')}
-            </Button>
+            <ShowMore open={expanded} onToggle={() => setExpanded(!expanded)} className="mt-2 md:hidden" />
           )}
         </>
       ) : (
@@ -1725,7 +1744,7 @@ function OtherRepos({
   return (
     <div className="space-y-2">
       <Tip content={tr('ticketPage.otherReposTip')}>
-        <Label className="text-xs text-muted-foreground">{tr('ticketPage.otherRepos')}</Label>
+        <Label className="mb-1 text-xs text-muted-foreground">{tr('ticketPage.otherRepos')}</Label>
       </Tip>
       {others.map((r) => (
         <div
@@ -1818,7 +1837,7 @@ function Details({
   useEffect(() => setBranch(t.branch), [t.branch])
   useEffect(() => setBaseBranch(t.baseBranch), [t.baseBranch])
   return (
-    <section className="space-y-3 rounded-lg border p-3" aria-label={tr('ticketPage.details')}>
+    <section className="space-y-3 rounded-lg border p-4" aria-label={tr('ticketPage.details')}>
       <div className="space-y-1">
         <Label htmlFor="assignee" className="text-xs text-muted-foreground">
           {tr('ticketPage.assignee')}
@@ -1951,6 +1970,7 @@ function Details({
             projectId={t.projectId}
             value={t.workflowPreset}
             onChange={(preset) => onSave({ workflowPreset: preset })}
+            size="default"
             className="w-full"
           />
           {/* The picker names the workflow. Only one the ticket can no longer follow needs a sentence. */}
@@ -2087,33 +2107,39 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
     return (
       // A summary's blocked task lands here as #task-<id> (src/lib/reveal.ts).
       <div id={`task-${task.id}`} className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
-        <div className="group flex items-center gap-2">
+        {/* A long task stands beside its box and its buttons, which stay at its first line. */}
+        <div className="group flex items-start gap-2">
           <Checkbox
             checked={task.done}
             disabled={auto !== null}
             onCheckedChange={(v) => toggle.mutate({ id: task.id, done: Boolean(v) })}
             aria-label={task.text}
+            className="mt-2"
           />
-          <span className={task.done ? 'text-muted-foreground line-through' : ''}>{task.text}</span>
-          {auto && (
-            <Tip content={tr(`ticketPage.autoTip.${auto}`)}>
-              <span
-                role="img"
-                tabIndex={0}
-                aria-label={tr('ticketPage.tickedAuto')}
-                className="shrink-0 text-muted-foreground"
-              >
-                <RefreshCw className="size-3.5" />
+          <div className="min-w-0 flex-1 py-1.5 wrap-anywhere">
+            <span className={task.done ? 'text-muted-foreground line-through' : ''}>{task.text}</span>{' '}
+            {auto && (
+              <Tip content={tr(`ticketPage.autoTip.${auto}`)}>
+                <span
+                  role="img"
+                  tabIndex={0}
+                  aria-label={tr('ticketPage.tickedAuto')}
+                  className="inline-flex align-[-2px] pl-1 text-muted-foreground"
+                >
+                  <RefreshCw className="size-3.5" />
+                </span>
+              </Tip>
+            )}
+            {task.blocked && (
+              <span className={cn(BLOCKED_CHIP, 'inline-block')}>{tr('ticketPage.blocked')}</span>
+            )}{' '}
+            {blockedSubtasks > 0 && (
+              <span className={cn(BLOCKED_CHIP, 'inline-block')}>
+                {tr('ticketPage.subtasksBlocked', { count: blockedSubtasks })}
               </span>
-            </Tip>
-          )}
-          {task.blocked && <span className={BLOCKED_CHIP}>{tr('ticketPage.blocked')}</span>}
-          {blockedSubtasks > 0 && (
-            <span className={BLOCKED_CHIP}>
-              {tr('ticketPage.subtasksBlocked', { count: blockedSubtasks })}
-            </span>
-          )}
-          <span className="ml-auto flex items-center gap-1 focus-within:opacity-100 pointer-fine:md:opacity-0 pointer-fine:md:group-hover:opacity-100">
+            )}
+          </div>
+          <span className="flex items-center gap-1 focus-within:opacity-100 pointer-fine:md:opacity-0 pointer-fine:md:group-hover:opacity-100">
             {/* Tagging a done phase blocked would untick it by hand. */}
             {!(auto && task.done) && (
               <Tip
@@ -2168,7 +2194,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
             <Tip
               content={
                 subtask || !tasks.some((s) => s.parentId === task.id)
-                  ? tr('ticketPage.removeTask')
+                  ? tr('lists.remove')
                   : tr('ticketPage.removeTaskSubtasks')
               }
             >
@@ -2185,13 +2211,14 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
           </span>
         </div>
         {task.blocked && task.blockedReason && (
-          <p className="mt-0.5 ml-6 text-xs break-words text-amber-700 dark:text-amber-400">
+          <p className="-mt-1 ml-6 text-xs break-words text-amber-700 dark:text-amber-400">
             <Markdown inline>{task.blockedReason}</Markdown>
           </p>
         )}
         {blocking === task.id && (
           <form
-            className="mt-1.5 ml-6 flex gap-2"
+            // On a phone the reason has a line of its own, the buttons under it.
+            className="mt-1.5 ml-6 flex flex-wrap gap-2"
             onSubmit={(e) => {
               e.preventDefault()
               tag.mutate({ id: task.id, blocked: true, reason: reason.trim() })
@@ -2207,7 +2234,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
               maxLength={500}
               placeholder={tr('ticketPage.blockedPlaceholder')}
               aria-label={tr('ticketPage.whyBlocked', { name: task.text })}
-              className="h-7"
+              className="h-7 flex-1 basis-56"
             />
             <Button type="submit" size="sm" variant="outline" disabled={tag.isPending}>
               <Hand data-icon="inline-start" /> {tr('ticketPage.markBlocked')}
@@ -2282,6 +2309,8 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                     className="mt-1.5 ml-6 flex gap-2"
                     onSubmit={(e) => {
                       e.preventDefault()
+                      // A press on + leaves the keyboard in the field, for the next one.
+                      e.currentTarget.querySelector('input')?.focus()
                       if (!subtext.trim()) return
                       add.mutate({ text: subtext.trim(), parentTaskId: task.id })
                       setSubtext('')
@@ -2296,14 +2325,11 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                       }}
                       placeholder={tr('ticketPage.addSubtask')}
                       aria-label={tr('ticketPage.newSubtaskOf', { name: task.text })}
-                      className="h-7"
                     />
-                    <Button type="submit" size="sm" variant="outline" disabled={!subtext.trim()}>
-                      <Plus data-icon="inline-start" /> {tr('ticketPage.add')}
-                    </Button>
+                    <AddButton type="submit" label={tr('ticketPage.addSubtask')} empty={!subtext.trim()} />
                     <Button
                       type="button"
-                      size="sm"
+                      size="icon"
                       variant="ghost"
                       onClick={() => setSubtaskOf(null)}
                       aria-label={tr('common.close')}
@@ -2321,6 +2347,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
         className="mt-3 flex gap-2"
         onSubmit={(e) => {
           e.preventDefault()
+          e.currentTarget.querySelector('input')?.focus()
           if (!text.trim()) return
           add.mutate({ text: text.trim() })
           setText('')
@@ -2333,9 +2360,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
           aria-label={tr('ticketPage.addPhase')}
           className="h-8"
         />
-        <Button type="submit" size="sm" variant="outline" disabled={!text.trim()}>
-          <Plus data-icon="inline-start" /> {tr('ticketPage.add')}
-        </Button>
+        <AddButton type="submit" label={tr('projectSettings.phases.add')} empty={!text.trim()} />
       </form>
     </section>
   )
@@ -2360,34 +2385,37 @@ function FilterRow<K extends string>({
 }) {
   const { t: tr } = useTranslation()
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+    <div className="flex items-baseline gap-1.5 text-xs">
       <span className="w-16 shrink-0 text-muted-foreground">{label}</span>
-      <button
-        type="button"
-        onClick={onClear}
-        className={`rounded-full border px-2.5 py-0.5 transition-colors ${
-          active.length ? 'text-muted-foreground hover:text-foreground' : 'border-foreground/40 bg-muted'
-        }`}
-      >
-        {tr('ticketPage.all')}
-      </button>
-      {chips.map((c) => {
-        const on = active.includes(c.key)
-        return (
-          <button
-            key={c.key}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onToggle(c.key)}
-            className={`inline-flex items-center gap-1 rounded-full border px-1 py-0.5 pr-2.5 transition-colors ${
-              on ? 'border-foreground/40 bg-muted' : 'border-transparent hover:border-border'
-            } ${(active.length && !on) || c.count === 0 ? 'opacity-50 hover:opacity-100' : ''}`}
-          >
-            {c.label}
-            <span className="tabular-nums text-muted-foreground">{c.count}</span>
-          </button>
-        )
-      })}
+      {/* Those that do not fit go under the first ones, not under the label. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onClear}
+          className={`rounded-full border px-2.5 py-0.5 transition-colors ${
+            active.length ? 'text-muted-foreground hover:text-foreground' : 'border-foreground/40 bg-muted'
+          }`}
+        >
+          {tr('ticketPage.all')}
+        </button>
+        {chips.map((c) => {
+          const on = active.includes(c.key)
+          return (
+            <button
+              key={c.key}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onToggle(c.key)}
+              className={`inline-flex items-center gap-1 rounded-full border px-1 py-0.5 pr-2.5 transition-colors ${
+                on ? 'border-foreground/40 bg-muted' : 'border-transparent hover:border-border'
+              } ${(active.length && !on) || c.count === 0 ? 'opacity-50 hover:opacity-100' : ''}`}
+            >
+              {c.label}
+              <span className="tabular-nums text-muted-foreground">{c.count}</span>
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -2572,6 +2600,8 @@ function StepNav({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [shown, navigate, projectId, prev, next, search, state])
+  // Alone in its stage, there is nowhere to step to: the row is the sections' alone.
+  if (!prev && !next) return null
   const step = (to: Step, dir: 'prev' | 'next') => {
     const icon = dir === 'prev' ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />
     return to ? (
@@ -2581,7 +2611,7 @@ function StepNav({
           params={{ id: projectId, ticketId: String(to.id) }}
           search={search}
           state={state}
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border hover:bg-muted hover:text-foreground"
+          className={buttonVariants({ variant: 'outline', size: 'icon-sm' })}
           aria-label={tr(dir === 'prev' ? 'ticketPage.previousNoun' : 'ticketPage.nextNoun', { noun })}
           aria-keyshortcuts={dir === 'prev' ? '[' : ']'}
         >
@@ -2589,7 +2619,12 @@ function StepNav({
         </Link>
       </Tip>
     ) : (
-      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border opacity-40">
+      <span
+        className={cn(
+          buttonVariants({ variant: 'outline', size: 'icon-sm' }),
+          'pointer-events-none opacity-50',
+        )}
+      >
         {icon}
       </span>
     )
@@ -2670,9 +2705,7 @@ function Lanes({
   return (
     <section className="space-y-3 rounded-lg border p-4">
       <div className="flex items-center gap-2">
-        <h2 className="inline-flex items-center gap-1.5 text-sm font-medium">
-          <Layers className="size-4 text-muted-foreground" /> {tr('layoutEditor.element.ticket.lanes')}
-        </h2>
+        <h2 className="text-sm font-medium">{tr('layoutEditor.element.ticket.lanes')}</h2>
         <InfoTip
           label={tr('infoTip.about', { name: tr('layoutEditor.element.ticket.lanes') })}
           text={tr('ticketPage.lanesAbout')}
@@ -2720,22 +2753,26 @@ function Lanes({
               />
             )}
             {filtering && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                {tr('ticketPage.showing', { shown: lanes.length, total: t.lanes.length })}
-                <button
-                  type="button"
-                  className="underline underline-offset-2 hover:text-foreground"
-                  onClick={() => onFilter(NO_FILTER)}
-                >
-                  {tr('ticketPage.clearFilters')}
-                </button>
+              <div className="flex items-center gap-2">
+                <FilterCount count={lanes.length} />
+                {/* With nothing found, the box in place of the lanes offers it. */}
+                {lanes.length > 0 && (
+                  <Button variant="ghost" size="sm" onClick={() => onFilter(NO_FILTER)}>
+                    <FunnelX data-icon="inline-start" /> {tr('common.resetFilters')}
+                  </Button>
+                )}
               </div>
             )}
           </div>
+          {!lanes.length && (
+            <NothingFound action={tr('common.resetFilters')} onAction={() => onFilter(NO_FILTER)}>
+              {tr('ticketBoard.noneMatch')}
+            </NothingFound>
+          )}
           <ul
             ref={laneList}
             data-motion-stagger={stagger || undefined}
-            className="divide-y rounded-md border sm:max-h-[36rem] sm:overflow-y-auto"
+            className="divide-y rounded-lg border empty:hidden sm:max-h-[36rem] sm:overflow-y-auto"
           >
             {lanes.map((l) => (
               <li
@@ -2762,8 +2799,9 @@ function Lanes({
                       <span className={kindOf(l) === 'cancelled' ? 'text-muted-foreground line-through' : ''}>
                         {l.title}
                       </span>
+                      {ROOM}
                       {l.tags.length > 0 && (
-                        <span className="ml-2 inline-flex flex-wrap gap-1 align-[1px]">
+                        <span className="inline-flex flex-wrap gap-1 align-[1px]">
                           {[...l.tags].sort(compareTags).map((tag) => (
                             <Tag key={tag} tag={tag} />
                           ))}
@@ -3092,7 +3130,19 @@ const SPY_SETTLE_MS = 1200
  * that section's tab, back up too, and the page's end selects its last section. So the strip says
  * where the page is, not only where it was last tapped.
  */
-function TicketSectionNav({ items }: { items: readonly { key: string; label: string }[] }) {
+function TicketSectionNav({
+  ticketId,
+  items,
+  whole,
+  pressed,
+}: {
+  ticketId: string
+  items: readonly { key: string; label: string }[]
+  /** The ticket is drawn, to its last card. */
+  whole: boolean
+  /** Where a press made before that is left, for the page to land on it. */
+  pressed: RefObject<PressedTab | null>
+}) {
   const { t: tr } = useTranslation()
   const [active, setActive] = useState(items[0]?.key ?? '')
   const root = useRef<HTMLDivElement | null>(null)
@@ -3155,9 +3205,10 @@ function TicketSectionNav({ items }: { items: readonly { key: string; label: str
     }
     window.addEventListener('scroll', onScroll, { passive: true, capture: true })
     window.addEventListener('resize', schedule)
-    // Sections grow as their cards load (a feed, a lane list), which moves the ones after them with no
-    // scroll at all.
+    // Cards grow as they load (a feed, a lane list, the instructions, which have no tab), which moves the ones after
+    // them with no scroll at all: the page gets longer.
     const resized = new ResizeObserver(schedule)
+    resized.observe(document.body)
     for (const key of keys) {
       const section = document.getElementById(key)
       if (section) resized.observe(section)
@@ -3177,11 +3228,18 @@ function TicketSectionNav({ items }: { items: readonly { key: string; label: str
       // would never read again.
       clicked.current = null
     }
-  }, [order])
+    // Again once the last card is up: until then a section may not have been there to be watched.
+  }, [order, whole])
 
   const go = (key: string) => {
     setActive(key)
     clicked.current = key
+    // Until the last card is up the section may be missing, or the page too short to bring it up: its tab stays the
+    // chosen one and the page lands on it then (Landing).
+    if (!whole) {
+      pressed.current = { ticketId, key, y: window.scrollY }
+      return
+    }
     settleWhenScrolled.current()
     document.getElementById(key)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -3189,7 +3247,7 @@ function TicketSectionNav({ items }: { items: readonly { key: string; label: str
   const current = items.some((i) => i.key === active) ? active : (items[0]?.key ?? '')
   useChosenInSight(root, current)
   return (
-    <div ref={root} className="-my-1 flex min-w-0 grow basis-40 overflow-x-auto py-1">
+    <div ref={root} className="edge-fade -my-1 flex min-w-0 grow basis-40 overflow-x-auto py-1">
       <Tabs value={current} onValueChange={(v) => go(String(v))}>
         <TabsList aria-label={tr('ticketPage.sections')} className="w-max">
           {items.map((s) => (
@@ -3242,6 +3300,15 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
     enabled: history,
   })
   const earlier = data?.versions.filter((v) => v.postId !== s.postId) ?? []
+  // The button is at the top of the card and the versions under its text and pictures: opened by a press, they come
+  // into view once they are read, or nothing seems to happen.
+  const pressed = useRef(false)
+  const versions = useRef<HTMLOListElement>(null)
+  useEffect(() => {
+    if (!history || !data || !pressed.current) return
+    pressed.current = false
+    versions.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [history, data])
   const when = s.fallback
     ? 'ticketPage.summaryPosted'
     : s.versions > 1
@@ -3254,13 +3321,13 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
     <article
       id={s.fallback ? undefined : `post-${s.postId}`}
       aria-label={tr('ticketPage.summary')}
-      className="relative mb-4 scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border border-primary/30 bg-primary/5 p-3"
+      className="relative mb-4 scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border border-primary/30 bg-[color-mix(in_oklab,var(--primary)_5%,var(--background))] p-4"
     >
       {/* pr-9 keeps the header's line clear of the history button, floating in the card's top-right. */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pr-9 text-xs text-muted-foreground">
-        <h3 className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
+        <h2 className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
           <ScrollText className="size-4" /> {tr('ticketPage.summary')}
-        </h3>
+        </h2>
         <Tip content={tr('ticketPage.summaryBy', { name: s.by, when: stamp(s.at) })}>
           <span className="min-w-0 break-words">
             <Counting>{() => tr(when, { when: ago(s.at) })}</Counting>
@@ -3280,10 +3347,13 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="absolute top-2 right-2 text-muted-foreground"
+              className="absolute top-3 right-3 text-muted-foreground"
               aria-expanded={history}
               aria-label={tr('ticketPage.history', { count: s.versions - 1 })}
-              onClick={() => setHistory(!history)}
+              onClick={() => {
+                pressed.current = !history
+                setHistory(!history)
+              }}
             >
               <History />
             </Button>
@@ -3297,7 +3367,11 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
           old one must not go to the new one. */}
       {!s.fallback && <SummaryReplies key={s.postId} postId={s.postId} count={replies(s.postId)} />}
       {history && (
-        <ol aria-label={tr('ticketPage.earlierVersions')} className="mt-3 space-y-3 border-t pt-3">
+        <ol
+          ref={versions}
+          aria-label={tr('ticketPage.earlierVersions')}
+          className="mt-3 scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] scroll-mb-4 space-y-3 border-t pt-3"
+        >
           {!data && (
             <li>
               <DelayedLoading label={tr('loading.earlierVersions')}>
@@ -3337,7 +3411,9 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
  */
 function SummaryReplies({ postId, count }: { postId: number; count: number }) {
   const { t: tr } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useEntryFlag(`summary.replies.${postId}`)
+  // Reply, with none to read, was pressed to write one.
+  const [writing, setWriting] = useState(false)
   const anchor = useContext(ShownAnchor)
   const opensFor = anchor?.holder === `post-${postId}` ? anchor.hash : null
   useEffect(() => {
@@ -3352,7 +3428,7 @@ function SummaryReplies({ postId, count }: { postId: number; count: number }) {
         className="mt-2 flex items-center gap-0.5"
       >
         <ActionButton
-          label={open ? tr('ticketPage.hideRepliesLabel') : count ? label : tr('ticketPage.replyLabel')}
+          label={open ? tr('ticketPage.hideRepliesLabel') : count ? label : tr('thread.reply')}
           tip={
             open
               ? tr('ticketPage.hideReplies')
@@ -3362,7 +3438,10 @@ function SummaryReplies({ postId, count }: { postId: number; count: number }) {
           }
           size={count && !open ? 'xs' : 'icon-xs'}
           aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => {
+            setWriting(!open && !count)
+            setOpen(!open)
+          }}
         >
           <MessageSquare />
           {!open && count > 0 && count}
@@ -3370,7 +3449,7 @@ function SummaryReplies({ postId, count }: { postId: number; count: number }) {
       </div>
       {open && (
         <div className="mt-3 min-w-0 border-t pt-3">
-          <Thread parentType="update" parentId={postId} compact />
+          <Thread parentType="update" parentId={postId} compact writing={writing} />
         </div>
       )}
     </>
@@ -3445,7 +3524,7 @@ function TimelineRow({
           suppressHydrationWarning
           className="pt-3 pb-3 text-xs whitespace-nowrap text-muted-foreground [writing-mode:vertical-rl]"
         >
-          {agoLong(at)}
+          {ago(at)}
         </time>
       </Tip>
       <div className="relative">
@@ -3498,6 +3577,8 @@ function PostCard({
   const { t: tr } = useTranslation()
   const stillWaiting = useStillWaiting()
   const [thread, setThread] = useEntryFlag(`post.thread.${u.id}`)
+  // Reply, with none to read, was pressed to write one.
+  const [writing, setWriting] = useState(false)
   const [editing, setEditing] = useState(false)
   const onError = (err: unknown) => toast.error(errorMessage(err))
   const edit = useMutation({
@@ -3525,9 +3606,12 @@ function PostCard({
     <article
       id={`post-${u.id}`}
       className={cn(
-        'scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border',
-        !u.progress && 'bg-muted/30',
-        u.decision && !u.decidedAt && 'border-amber-500/60 bg-amber-500/5',
+        // Closed by the page's colour, as every box is, and said as `--surface` for the Save row of its editor.
+        'scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border bg-(--surface) [--surface:var(--background)]',
+        !u.progress && '[--surface:color-mix(in_oklab,var(--muted)_30%,var(--background))]',
+        u.decision &&
+          !u.decidedAt &&
+          'border-amber-500/60 [--surface:color-mix(in_oklab,var(--color-amber-500)_5%,var(--background))]',
       )}
     >
       {/* The post without its thread: hovering it shows its actions, hovering one of its replies does not. */}
@@ -3578,7 +3662,7 @@ function PostCard({
           className="mt-2 flex items-center gap-0.5"
         >
           <ActionButton
-            label={thread ? tr('ticketPage.hideRepliesLabel') : replies ? count : tr('ticketPage.replyLabel')}
+            label={thread ? tr('ticketPage.hideRepliesLabel') : replies ? count : tr('thread.reply')}
             tip={
               thread
                 ? tr('ticketPage.hideReplies')
@@ -3588,7 +3672,10 @@ function PostCard({
             }
             size={replies && !thread ? 'xs' : 'icon-xs'}
             aria-expanded={thread}
-            onClick={() => setThread(!thread)}
+            onClick={() => {
+              setWriting(!thread && !replies)
+              setThread(!thread)
+            }}
           >
             <MessageSquare />
             {!thread && replies > 0 && replies}
@@ -3617,6 +3704,7 @@ function PostCard({
             parentType="update"
             parentId={u.id}
             compact
+            writing={writing}
             onSent={isOpenQuestion(u) ? () => stillWaiting(u.id) : undefined}
           />
         </div>
@@ -3812,7 +3900,7 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => Promise<v
               className="max-sm:flex-1"
               onClick={() => setChanging(false)}
             >
-              {tr('ticketBoard.cancel')}
+              {tr('common.cancel')}
             </Button>
           )}
           <Button
@@ -3908,13 +3996,10 @@ function PrLine({ pr }: { pr: NonNullable<TicketFull['pr']> }) {
       {pr.latestReview && (
         <ReviewResultButton
           resultId={pr.latestReview.id}
-          className={cn(
-            'rounded bg-muted px-1 hover:underline',
-            pr.latestReview.fresh === false && VERDICT_OUTDATED,
-          )}
+          className="min-w-0"
           tip={pr.latestReview.fresh === false ? tr('ticketPage.reviewOlder') : tr('ticketPage.latestReview')}
         >
-          {pr.latestReview.verdict}
+          <VerdictBadge verdict={pr.latestReview.verdict} outdated={pr.latestReview.fresh === false} />
         </ReviewResultButton>
       )}
     </div>
@@ -3936,7 +4021,7 @@ function BranchPanel({ t, git, gitFailed }: { t: TicketFull; git?: TicketGit; gi
           .map((r) => (
             <section
               key={r.repo.id}
-              className="space-y-1.5 rounded-lg border p-3"
+              className="space-y-1.5 rounded-lg border p-4"
               aria-label={tr('ticketPage.branchIn', { name: r.repo.name })}
             >
               <h2 className="flex items-center gap-1.5 text-sm font-medium">
@@ -3960,7 +4045,7 @@ function BranchPanel({ t, git, gitFailed }: { t: TicketFull; git?: TicketGit; gi
       </>
     )
   return (
-    <section className="space-y-1.5 rounded-lg border p-3" aria-label={tr('ticketPage.branch')}>
+    <section className="space-y-1.5 rounded-lg border p-4" aria-label={tr('ticketPage.branch')}>
       <h2 className="text-sm font-medium">{tr('ticketPage.branch')}</h2>
       {t.branch && (
         <BranchState
@@ -4009,7 +4094,7 @@ function WorkspacesPanel({
   const primary = t.repos.find((r) => r.primary)?.repoId
   const own = (repoId: number | null) => t.repos.find((r) => r.repoId === (repoId ?? primary))?.branch
   return (
-    <section className="rounded-lg border p-3" aria-label={tr('ticketPage.workspaces')}>
+    <section className="rounded-lg border p-4" aria-label={tr('ticketPage.workspaces')}>
       <div className="mb-1.5 flex items-center gap-0.5">
         <h2 className="text-sm font-medium">{tr('ticketPage.workspaces')}</h2>
         <InfoTip
@@ -4031,26 +4116,29 @@ function WorkspacesPanel({
           }))
           .map(({ w, folder }) => (
             <li key={w.id} className="group text-sm">
-              <div className="flex items-center gap-2">
-                {/* Its branch's dot, here when the branch names it and beside the branch when it has another name. */}
-                {w.info && w.branch === w.name && !folder && <PushDot push={w.info.push} />}
-                {folder ? (
-                  <PathText path={folder.path} className="font-mono text-xs" />
-                ) : (
-                  <span className="min-w-0 font-medium wrap-anywhere">{w.name}</span>
-                )}
-                {w.agent && !(folder && w.agent === t.assignee) && (
-                  <Badge variant="secondary">{w.agent}</Badge>
-                )}
-                {(git?.repos.length ?? 0) > 1 && 'repo' in w && w.repo && (
-                  <span className="font-mono text-[11px] text-muted-foreground">{w.repo.name}</span>
-                )}
-                <Tip content={tr('ticketPage.removeTask')}>
+              <div className="flex items-start gap-2">
+                {/* A long name has the line to itself, and who works there the next. */}
+                <div className="flex min-h-6 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+                  {/* Its branch's dot, here when the branch names it and beside the branch when it has another name. */}
+                  {w.info && w.branch === w.name && !folder && <PushDot push={w.info.push} />}
+                  {folder ? (
+                    <PathText path={folder.path} className="font-mono text-xs" />
+                  ) : (
+                    <span className="min-w-0 font-medium wrap-anywhere">{w.name}</span>
+                  )}
+                  {w.agent && !(folder && w.agent === t.assignee) && (
+                    <Badge variant="secondary">{w.agent}</Badge>
+                  )}
+                  {(git?.repos.length ?? 0) > 1 && 'repo' in w && w.repo && (
+                    <span className="font-mono text-[11px] text-muted-foreground">{w.repo.name}</span>
+                  )}
+                </div>
+                <Tip content={tr('lists.remove')}>
                   <button
                     type="button"
-                    className="ml-auto inline-flex size-6 items-center justify-center focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
+                    className="inline-flex size-6 items-center justify-center focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
                     onClick={() => remove.mutate({ id: w.id, name: w.name })}
-                    aria-label={tr('ticketPage.removeTask')}
+                    aria-label={tr('lists.remove')}
                   >
                     <X className="size-3.5 text-muted-foreground" />
                   </button>

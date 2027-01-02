@@ -192,7 +192,9 @@ test('a resume that fails shows Failed on the ticket, with Retry starting a new 
 }) => {
   await ok(
     human.patch(`/api/projects/${project.id}`, {
-      data: { resumeCommand: `"${process.execPath}" -e "console.log('about to fail');process.exit(1)"` },
+      data: {
+        resumeCommand: `"${process.execPath}" -e "for(let i=0;i<25;i++)console.log('line '+i);console.log('about to fail');process.exit(1)"`,
+      },
     }),
   )
   const t = await askedTicket(api, human, agent)
@@ -202,9 +204,18 @@ test('a resume that fails shows Failed on the ticket, with Retry starting a new 
 
   const card = resumeCard(page)
   await expect(card).toContainText('Failed')
-  // Its log is open: it says why.
+  // Its log is open: it says why, and its last line is in sight.
   await expect(card.getByLabel('Log')).toBeVisible()
   await expect(card.getByLabel('Log')).toContainText('about to fail')
+  await expect
+    .poll(() =>
+      card
+        .getByLabel('Log')
+        .evaluate(
+          (el) => el.scrollHeight > el.clientHeight && el.scrollHeight - el.scrollTop - el.clientHeight < 2,
+        ),
+    )
+    .toBe(true)
   await expect.poll(async () => (await api.getTicket(t.id)).status).toBe('blocked')
   const retry = card.getByRole('button', { name: 'Retry' })
   await expect(retry).toBeVisible()
@@ -306,4 +317,33 @@ test("an answer resumes the stored Claude session: the stand-in claude gets --re
     human.get(`/api/tickets/${t.id}/resume`),
   )
   expect(resumed.current).toMatchObject({ session: sessionId, reason: `resumed session ${sessionId}` })
+})
+
+test('Resume is off while nobody holds the ticket, and an archived ticket has no such button', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  await ok(
+    human.patch(`/api/projects/${project.id}`, {
+      data: { resumeCommand: `"${process.execPath}" -e "process.exit(0)"` },
+    }),
+  )
+  const t = await api.ticket({ title: 'Nobody has it' })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const button = resumeCard(page).getByRole('button', { name: 'Resume', exact: true })
+  await expect(button).toBeDisabled()
+  await button.locator('xpath=..').hover()
+  await expect(page.getByText('No assignee yet: there is no agent to start again')).toBeVisible()
+
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { assignee: 'claude' } }))
+  await page.reload()
+  await expect(button).toBeEnabled()
+
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { status: 'done' } }))
+  await ok(human.post(`/api/tickets/${t.id}/archive`, { data: {} }))
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Restore' })).toBeVisible()
+  await expect(resumeCard(page)).toHaveCount(0)
 })

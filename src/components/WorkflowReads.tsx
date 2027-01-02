@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { FoldSummary } from '#/components/FoldSummary'
+import { PartFailed } from '#/components/LoadProblem'
 import { Skeleton } from '#/components/ui/skeleton'
-import { errorMessage, get, type WorkflowEffective } from '#/lib/api'
+import { get, type WorkflowEffective } from '#/lib/api'
 import type { Complexity } from '#/lib/constants'
+import { useEntryFlag } from '#/lib/remembered'
 
 /** The query key of the text for a preset and complexity: a save drops all of them. */
 export const readsKey = (projectId: string) => ['workflow-text', projectId] as const
@@ -25,8 +26,8 @@ export function WhatAgentsRead({
   complexity: Complexity
 }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
-  const { data, error } = useQuery({
+  const [open, setOpen] = useEntryFlag(`workflow.reads.${projectId}`)
+  const { data, error, refetch } = useQuery({
     queryKey: [...readsKey(projectId), preset, complexity],
     queryFn: () =>
       get<WorkflowEffective>(
@@ -38,18 +39,15 @@ export function WhatAgentsRead({
     <details
       open={open}
       onToggle={(e) => setOpen(e.currentTarget.open)}
-      className="group rounded-lg border bg-card"
+      className="rounded-lg border bg-card"
       data-reads
     >
-      <summary className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-        <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
-        {t('workflowReads.title')}
-      </summary>
+      <FoldSummary className="w-full gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground">
+        <h2>{t('workflowReads.title')}</h2>
+      </FoldSummary>
       <div className="border-t p-3">
-        {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {errorMessage(error)}
-          </p>
+        {error && !data ? (
+          <PartFailed error={error} onRetry={refetch} />
         ) : data ? (
           <pre
             aria-label={t('workflowReads.textLabel')}

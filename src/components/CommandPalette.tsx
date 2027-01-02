@@ -3,15 +3,29 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
-import { Compass, CornerDownLeft, LayoutGrid, Loader2, Search, Settings2, X, Zap } from 'lucide-react'
+import {
+  Archive,
+  CornerDownLeft,
+  LayoutGrid,
+  Loader2,
+  Plug,
+  Search,
+  Settings,
+  Settings2,
+  Ticket,
+  X,
+  Zap,
+} from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { NewTicket } from '#/components/NewTicket'
+import { RowProjectName } from '#/components/Scope'
 import { Button } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '#/components/ui/dialog'
 import { DelayedLoading } from '#/components/Loading'
+import { LAYOUT_ICONS } from '#/components/layoutIcons'
 import { Input } from '#/components/ui/input'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
@@ -28,8 +42,9 @@ import { shared } from '#/i18n'
 import { LANGUAGE_NAME, type Language } from '#/i18n/languages'
 import { composing } from '#/lib/composing'
 import { copyText } from '#/lib/copyText'
-import { hasGitSide, type Kind } from '#/lib/kinds'
+import { hasGitSide, type Kind, KINDS } from '#/lib/kinds'
 import { boardLabel } from '#/lib/kindWords'
+import { defaultLayout } from '#/lib/layout'
 import { inDesktopApp, onMac } from '#/lib/machine'
 import { ALL_PROJECTS, textOfChoice, useProjectChoice, useProjects } from '#/lib/project'
 import { onlyProject, parseScope } from '#/lib/scope'
@@ -43,14 +58,16 @@ import { cn } from '#/lib/utils'
 const RECENTS_KEY = 'command-palette.recents'
 const RECENTS_MAX = 6
 
-/** An item as the palette holds it: what it is, and how to run it. */
-type Entry = PaletteItem & { run: () => void }
+type Icon = typeof Ticket
+
+/** An item as the palette holds it: what it is, and how to run it. `Icon`: a page's own, as the menu draws it. */
+type Entry = PaletteItem & { run: () => void; Icon?: Icon }
 
 /** A group as drawn: the kinds of a search, plus the Recent one an empty box shows. */
 type Group = { kind: PaletteKind | 'recent'; label: string; items: Entry[] }
 
-const KIND_ICON: Record<PaletteKind, typeof Compass> = {
-  ticket: Compass,
+const KIND_ICON: Record<PaletteKind, Icon> = {
+  ticket: Ticket,
   page: LayoutGrid,
   setting: Settings2,
   action: Zap,
@@ -61,7 +78,6 @@ const PROJECT_PATHS = {
   board: '/projects/$id/features',
   roadmap: '/projects/$id/roadmap',
   prs: '/projects/$id/prs',
-  reviews: '/projects/$id/reviews',
   previews: '/projects/$id/previews',
   gallery: '/projects/$id/gallery',
   team: '/projects/$id/agents',
@@ -84,7 +100,6 @@ type PageText =
   | 'board'
   | 'roadmap'
   | 'prs'
-  | 'reviews'
   | 'previews'
   | 'gallery'
   | 'team'
@@ -125,105 +140,121 @@ const words = (text: string) => text.split(',').map((word) => word.trim())
 /** What only a project with code has (its `git` side), and what only one without has (its `folders`). */
 type Side = 'git' | 'folders'
 
-const PROJECT_PAGES: { key: string; to: ProjectPath; id: PageText; side?: Side }[] = [
+const PROJECT_PAGES: { key: string; to: ProjectPath; id: PageText; Icon: Icon; side?: Side }[] = [
   {
     key: 'overview',
     to: PROJECT_PATHS.overview,
     id: 'overview',
+    Icon: LAYOUT_ICONS['nav.overview'],
   },
   {
     key: 'board',
     to: PROJECT_PATHS.board,
     id: 'board',
+    Icon: LAYOUT_ICONS['nav.features'],
   },
   {
     key: 'roadmap',
     to: PROJECT_PATHS.roadmap,
     id: 'roadmap',
+    Icon: LAYOUT_ICONS['nav.roadmap'],
   },
   {
     key: 'prs',
     to: PROJECT_PATHS.prs,
     id: 'prs',
-    side: 'git',
-  },
-  {
-    key: 'reviews',
-    to: PROJECT_PATHS.reviews,
-    id: 'reviews',
+    Icon: LAYOUT_ICONS['nav.prs'],
     side: 'git',
   },
   {
     key: 'previews',
     to: PROJECT_PATHS.previews,
     id: 'previews',
+    Icon: LAYOUT_ICONS['nav.previews'],
     side: 'git',
   },
   {
     key: 'gallery',
     to: PROJECT_PATHS.gallery,
     id: 'gallery',
+    Icon: LAYOUT_ICONS['nav.gallery'],
   },
   {
     key: 'team',
     to: PROJECT_PATHS.team,
     id: 'team',
+    Icon: LAYOUT_ICONS['nav.agents'],
   },
   {
     key: 'workflow',
     to: PROJECT_PATHS.workflow,
     id: 'workflow',
+    Icon: LAYOUT_ICONS['nav.workflow'],
   },
   {
     key: 'daily',
     to: PROJECT_PATHS.daily,
     id: 'daily',
+    Icon: LAYOUT_ICONS['nav.daily'],
   },
   {
     key: 'cleanup',
     to: PROJECT_PATHS.cleanup,
     id: 'cleanup',
+    Icon: LAYOUT_ICONS['nav.cleanup'],
     side: 'git',
   },
   {
     key: 'repositories',
     to: PROJECT_PATHS.repositories,
     id: 'repositories',
+    Icon: LAYOUT_ICONS['nav.repositories'],
     side: 'git',
   },
   {
     key: 'folders',
     to: PROJECT_PATHS.folders,
     id: 'folders',
+    Icon: LAYOUT_ICONS['nav.folders'],
     side: 'folders',
   },
   {
     key: 'instructions',
     to: PROJECT_PATHS.instructions,
     id: 'instructions',
+    Icon: LAYOUT_ICONS['nav.instructions'],
   },
 ]
 
-const GLOBAL_PAGES: { key: string; to: '/' | '/daily' | '/agents' | '/settings'; id: PageText }[] = [
+const GLOBAL_PAGES: {
+  key: string
+  to: '/' | '/daily' | '/agents' | '/settings'
+  id: PageText
+  Icon: Icon
+}[] = [
   {
     key: 'home',
     to: '/',
     id: 'home',
+    Icon: LayoutGrid,
   },
   {
     key: 'daily-global',
     to: '/daily',
     id: 'dailyGlobal',
+    Icon: LAYOUT_ICONS['nav.daily'],
   },
   {
     key: 'connect',
     to: '/agents',
     id: 'connect',
+    Icon: Plug,
   },
   {
     key: 'settings-global',
     to: '/settings',
     id: 'settingsGlobal',
+    Icon: Settings,
   },
 ]
 
@@ -335,7 +366,11 @@ const PROJECT_SETTINGS: Section[] = [
   },
   {
     key: 'kinds',
-    text: (t) => ({ title: t('projectSettings.kinds.title'), subtitle: t('kinds.legend'), keywords: [] }),
+    text: (t) => ({
+      title: t('kinds.legend'),
+      subtitle: KINDS.map((k) => t(`kinds.label.${k}`)).join(', '),
+      keywords: ['kinds'],
+    }),
     hash: 'kinds',
   },
   {
@@ -612,7 +647,13 @@ export function CommandPalette() {
   if (scopeId !== null) {
     // Of several projects, the pages any of them has.
     const sides = new Set(view.projects.length ? view.projects.map((p) => sideOf(p.kinds)) : [side])
-    for (const page of PROJECT_PAGES) {
+    // As the menu has them: the project's own order, or the default one for several.
+    const menu: string[] = (project?.layout ?? defaultLayout()).map((it) => it.id)
+    const place = (page: (typeof PROJECT_PAGES)[number]) =>
+      menu.indexOf(
+        page.id === 'board' ? 'nav.features' : page.id === 'team' ? 'nav.agents' : `nav.${page.id}`,
+      )
+    for (const page of [...PROJECT_PAGES].sort((a, b) => place(a) - place(b))) {
       if (page.side && !sides.has(page.side)) continue
       // The board has the name the menu gives it, for the project's lead kind; "Board" finds it too.
       const board = page.id === 'board'
@@ -622,6 +663,7 @@ export function CommandPalette() {
         title: board ? boardLabel(view.lead, t) : t(`palette.page.${page.id}.title`),
         subtitle: t(board ? 'palette.page.board.title' : `palette.page.${page.id}.subtitle`),
         keywords: words(t(`palette.page.${page.id}.keywords`)),
+        Icon: page.Icon,
         run: () => navigate({ to: page.to, params: { id: scopeId } }),
       })
     }
@@ -630,6 +672,7 @@ export function CommandPalette() {
       key: `page:${scopeId}:archived`,
       kind: 'page',
       title: t('ticketList.archived'),
+      Icon: Archive,
       subtitle: boardLabel(view.lead, t),
       run: () =>
         navigate({
@@ -707,6 +750,7 @@ export function CommandPalette() {
       title: t(`palette.page.${page.id}.title`),
       subtitle: t(`palette.page.${page.id}.subtitle`),
       keywords: words(t(`palette.page.${page.id}.keywords`)),
+      Icon: page.Icon,
       run: () => navigate({ to: page.to }),
     })
   }
@@ -870,7 +914,7 @@ export function CommandPalette() {
               </DelayedLoading>
             )}
             {flat.map((entry, index) => {
-              const Icon = KIND_ICON[entry.kind]
+              const Icon = entry.Icon ?? KIND_ICON[entry.kind]
               const group = groupOf(groups, entry)
               const newGroup = index === 0 || groupOf(groups, flat[index - 1]!) !== group
               const about = shownSubtitle(entry, q, flat)
@@ -908,6 +952,7 @@ export function CommandPalette() {
                           {entry.parent}
                         </div>
                       )}
+                      <RowProjectName name={entry.project} />
                       {about && (
                         <div
                           data-testid="palette-meta"
@@ -978,11 +1023,16 @@ function ticketEntry(
     parent: ticket.parent
       ? `${t('overview.laneOf', { id: ticket.parent.id })} ${ticket.parent.title}`
       : undefined,
-    subtitle:
-      [view.nameOf(projectId), ticket.assignee, ...(ticket.tags ?? [])].filter(Boolean).join(' · ') ||
-      undefined,
+    project: view.nameOf(projectId),
+    subtitle: [ticket.assignee, ...(ticket.tags ?? [])].filter(Boolean).join(' · ') || undefined,
     ticketId: ticket.id,
-    keywords: [String(ticket.id), `#${ticket.id}`, ticket.assignee ?? '', ...(ticket.tags ?? [])],
+    keywords: [
+      String(ticket.id),
+      `#${ticket.id}`,
+      view.nameOf(projectId) ?? '',
+      ticket.assignee ?? '',
+      ...(ticket.tags ?? []),
+    ],
     stage: { name: stage.name, color: stage.color, kind: stage.kind },
     run: () =>
       navigate({

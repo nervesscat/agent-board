@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import type { TFunction } from 'i18next'
 
 import { InfoTip } from '#/components/InfoTip'
+import { LogTail } from '#/components/LogTail'
 import { openPreview } from '#/components/PreviewWindow'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -22,6 +23,7 @@ import {
 import { PREVIEW_LIMIT } from '#/lib/constants'
 import { clock, clockOn, sinceClock } from '#/lib/format'
 import { previewBrowserUrl, previewTab } from '#/lib/previewWindow'
+import { buildingWords, failedReason, stoppedLine } from '#/lib/runReason'
 import { useUnsaved } from '#/lib/unsaved'
 import { cn } from '#/lib/utils'
 import type { Settings } from '#/server/agents'
@@ -82,13 +84,6 @@ export function RunAction({
     </Tip>
   )
 }
-
-const STEP_LABEL = {
-  install: 'previews.step.install',
-  build: 'previews.step.build',
-  copy: 'previews.step.copy',
-  server: 'previews.step.server',
-} as const satisfies Record<NonNullable<ManagedPreview['step']>, string>
 
 /**
  * Open a preview inside CrossBoard (the embedded window, PreviewWindow.tsx), Open in browser for a tab,
@@ -263,7 +258,7 @@ export function PreviewBadge({
           aria-label={state.label}
           tabIndex={0}
           className={cn(
-            'inline-flex size-6 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+            'inline-flex size-6 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring',
             className,
           )}
         >
@@ -325,11 +320,11 @@ export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId
     return (
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Loader2 className="size-3 animate-spin" />
-        {m.step ? t('previews.buildingStep', { step: t(STEP_LABEL[m.step]) }) : t('previews.building')} ·{' '}
+        {buildingWords(m.step, t)} ·{' '}
         <PreviewLog
           workspaceId={workspaceId}
           name={m.step === 'server' ? 'server' : 'build'}
-          label={t('previews.log')}
+          label={t(m.step === 'server' ? 'runsCard.runLog' : 'runsCard.buildLog')}
         />
       </div>
     )
@@ -337,28 +332,30 @@ export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId
     return (
       <div className="space-y-1 text-xs">
         <div className="text-destructive">
-          {t('previews.failed', { reason: m.reason })}
+          {t('previews.failed', { reason: failedReason(m.reason ?? '', t) })}
           {m.tailLog && (
             <>
               {' '}
-              · <PreviewLog workspaceId={workspaceId} name={m.tailLog} label={t('previews.fullLog')} />
+              ·{' '}
+              <PreviewLog
+                workspaceId={workspaceId}
+                name={m.tailLog}
+                label={t(m.tailLog === 'server' ? 'runsCard.runLog' : 'runsCard.buildLog')}
+              />
             </>
           )}
         </div>
         {m.tail.length > 0 && (
-          <pre className="max-h-40 overflow-auto rounded bg-muted p-2 font-mono text-[11px] whitespace-pre-wrap">
-            {m.tail.join('\n')}
-          </pre>
+          <LogTail
+            lines={m.tail}
+            label={t(m.tailLog === 'server' ? 'runsCard.runLog' : 'runsCard.buildLog')}
+          />
         )}
       </div>
     )
   return (
     <div className="text-xs text-muted-foreground">
-      {m.reason?.startsWith('stopped')
-        ? m.reason.charAt(0).toUpperCase() + m.reason.slice(1)
-        : m.reason
-          ? t('previews.stoppedReason', { reason: m.reason })
-          : t('runsCard.status.stopped')}
+      {m.reason ? stoppedLine(m.reason, t) : t('runsCard.status.stopped')}
       {m.stoppedAt && ` (${clockOn(m.stoppedAt)})`}
     </div>
   )
@@ -366,14 +363,17 @@ export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId
 
 /**
  * The preview limit, board-wide: how many previews the board builds or runs at once. Out of range or
- * not a whole number, the board refuses it and the toast says why.
+ * not a whole number, the line beside it says what it takes, as beside the other numbers of Settings.
  */
 export function PreviewLimitEditor({ id, limit, help }: { id: string; limit: number; help?: ReactNode }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [value, setValue] = useState(String(limit))
+  const wanted = Number(value)
+  const valid = Number.isInteger(wanted) && wanted >= PREVIEW_LIMIT.min && wanted <= PREVIEW_LIMIT.max
+  const dirty = valid && value !== String(limit)
   const save = useMutation({
-    mutationFn: () => patch<Settings>('/api/settings', { previewLimit: Number(value) }),
+    mutationFn: () => patch<Settings>('/api/settings', { previewLimit: wanted }),
     onSuccess: (s) => {
       qc.setQueryData(['settings'], s)
       void qc.invalidateQueries({ queryKey: ['previews'] })
@@ -383,13 +383,12 @@ export function PreviewLimitEditor({ id, limit, help }: { id: string; limit: num
   })
   useUnsaved(t('previewLimit.label'), value !== String(limit) && !save.isPending)
   return (
-    // The board checks the value: what it refuses comes up as a toast, not a browser bubble.
     <form
       noValidate
-      className="flex items-center gap-2"
+      className="flex flex-wrap items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault()
-        save.mutate()
+        if (dirty && !save.isPending) save.mutate()
       }}
     >
       <span className="flex items-center gap-1.5">
@@ -408,12 +407,16 @@ export function PreviewLimitEditor({ id, limit, help }: { id: string; limit: num
         max={PREVIEW_LIMIT.max}
         step={1}
         value={value}
+        aria-invalid={!valid}
         onChange={(e) => setValue(e.target.value)}
         className="w-20"
       />
-      <Button type="submit" variant="outline" size="sm" disabled={save.isPending || value === String(limit)}>
+      <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
         {save.isPending ? t('previewLimit.saving') : t('connect.save')}
       </Button>
+      <span className="text-xs text-destructive" aria-live="polite">
+        {!valid && t('projectSettings.stall.invalid', PREVIEW_LIMIT)}
+      </span>
     </form>
   )
 }

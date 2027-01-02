@@ -4,7 +4,9 @@ import { Play, RotateCw } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { FoldSummary } from '#/components/FoldSummary'
 import { InfoTip } from '#/components/InfoTip'
+import { LogTail } from '#/components/LogTail'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, post, type TicketFull, type TicketResume, type TicketResumeRow } from '#/lib/api'
@@ -15,7 +17,7 @@ import { projectTabSearch } from '#/lib/settingsTabs'
  * The ticket's Resume card: what the board did to continue the ticket's work after the human's answer or
  * move (src/server/resume.ts): the state, when, why it was skipped or failed, and Retry. What it ran with (the
  * template or the command, the model and why that one, the session) is behind the heading's icon, and the log of a
- * run that did not fail is folded. Left out while resuming is off and nothing was ever tried.
+ * run that did not fail is folded. Left out while resuming is off, or the ticket archived, and nothing was ever tried.
  */
 
 const STATE = {
@@ -44,7 +46,8 @@ export function useTicketResume(t: TicketFull | undefined) {
       return state === 'running' || state === 'queued' ? 3_000 : 30_000
     },
   })
-  return { data, refetch, shown: !!data && (data.enabled || data.current !== null) }
+  // An archived ticket is not worked: what was tried on it stays, with nothing to press.
+  return { data, refetch, shown: !!data && (data.current !== null || (data.enabled && !t?.archivedAt)) }
 }
 
 export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => void }) {
@@ -87,32 +90,31 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
     showStart && startNote,
   ].filter(Boolean)
   const log = row && row.tail.length > 0 && (
-    <pre
-      className="max-h-48 overflow-auto rounded-md bg-muted p-2 font-mono text-[11px] leading-snug"
-      aria-label={tr('resumeCard.log')}
-    >
-      {row.tail.join('\n')}
-    </pre>
+    <LogTail key={row.id} lines={row.tail} label={tr('resumeCard.log')} />
   )
   return (
-    <section className="space-y-2 rounded-lg border p-3" aria-label={tr('resumeCard.title')}>
+    <section className="space-y-2 rounded-lg border p-4" aria-label={tr('resumeCard.title')}>
       <div className="flex flex-wrap items-center gap-0.5">
         <h2 className="text-sm font-medium">{tr('resumeCard.title')}</h2>
         <InfoTip
           label={tr('infoTip.about', { name: tr('resumeCard.title') })}
           text={[tr('resumeCard.about'), ...how].join('\n')}
         />
-        {data.enabled && (
-          <Button
-            className="ml-auto"
-            variant="outline"
-            size="sm"
-            disabled={retry.isPending || running}
-            onClick={() => retry.mutate()}
-          >
-            {row?.state === 'failed' ? <RotateCw /> : <Play />}
-            {row?.state === 'failed' ? tr('resumeCard.retry') : tr('resumeCard.resume')}
-          </Button>
+        {data.enabled && !t.archivedAt && (
+          <Tip content={!t.assignee && tr('resumeCard.noAssignee')}>
+            {/* A span keeps the tooltip on a disabled button. */}
+            <span className="ml-auto">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={retry.isPending || running || !t.assignee}
+                onClick={() => retry.mutate()}
+              >
+                {row?.state === 'failed' ? <RotateCw /> : <Play />}
+                {row?.state === 'failed' ? tr('loading.retry') : tr('resumeCard.resume')}
+              </Button>
+            </span>
+          </Tip>
         )}
       </div>
       {data.pending?.state === 'waiting' && (
@@ -162,9 +164,7 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
               log
             ) : (
               <details>
-                <summary className="cursor-pointer text-muted-foreground select-none">
-                  {tr('resumeCard.log')}
-                </summary>
+                <FoldSummary>{tr('resumeCard.log')}</FoldSummary>
                 <div className="mt-1.5">{log}</div>
               </details>
             ))}

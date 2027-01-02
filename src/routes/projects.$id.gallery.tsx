@@ -10,7 +10,7 @@ import {
   Loader2,
   type LucideIcon,
   Shapes,
-  X,
+  FunnelX,
 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,9 +18,12 @@ import { z } from 'zod'
 
 import { ChipToggles } from '#/components/Chips'
 import { DatePicker } from '#/components/DatePicker'
-import { Empty } from '#/components/Empty'
+import { Empty, NothingFound } from '#/components/Empty'
 import { FileGrid } from '#/components/FileGallery'
+import { FilterCount } from '#/components/FilterCount'
+import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { LeftOut, ScopeErrors } from '#/components/Scope'
 import { Button } from '#/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
@@ -144,6 +147,9 @@ function GalleryPage() {
     kinds.length || search.from || search.to || (search.sort && search.sort !== 'newest') || search.archived,
   )
 
+  const reset = () =>
+    set({ type: undefined, from: undefined, to: undefined, sort: undefined, archived: undefined })
+
   const { data, error, isPending, isPlaceholderData, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useInfiniteQuery({
       queryKey: ['gallery', id, filters],
@@ -154,6 +160,8 @@ function GalleryPage() {
       },
       initialPageParam: '',
       getNextPageParam: (last) => last.next ?? undefined,
+      // A file an agent attaches meanwhile shows by itself, as on the other lists.
+      refetchInterval: 30_000,
       // A filter keeps the tiles it replaces on show, dimmed; another project's never stay.
       placeholderData: (previous, previousQuery) =>
         previousQuery?.queryKey[1] === id ? keepPreviousData(previous) : undefined,
@@ -161,16 +169,17 @@ function GalleryPage() {
   const view = useScopeView(id)
   const head = headOf(data?.pages[0])
   const files = data?.pages.flatMap((p) => p.items) ?? []
+  const nothing = !error && !isPending && !isPlaceholderData && !files.length
 
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-1.5">
-        <h1 className="text-xl font-semibold tracking-tight">{t('gallery.page.title')}</h1>
+        <h1 className={PAGE_TITLE}>{t('gallery.page.title')}</h1>
         <LeftOut head={head} />
       </div>
 
       <div
-        className="flex flex-wrap items-center gap-x-4 gap-y-3"
+        className="flex flex-wrap items-center gap-x-3 gap-y-3"
         role="group"
         aria-label={t('gallery.page.filters')}
       >
@@ -180,7 +189,7 @@ function GalleryPage() {
           onToggle={toggleKind}
           label={t('gallery.page.fileType')}
           // Five chips do not fit one row on a phone: there they wrap, and the page never scrolls sideways.
-          className="max-w-full flex-nowrap justify-start overflow-x-auto"
+          className="edge-fade max-w-full flex-nowrap justify-start overflow-x-auto"
         />
         <div className="flex flex-wrap items-center gap-2">
           <DatePicker
@@ -206,7 +215,7 @@ function GalleryPage() {
               <SelectValue>{(v: GallerySort) => <SortLabel sort={v} />}</SelectValue>
             </SelectTrigger>
           </Tip>
-          <SelectContent alignItemWithTrigger={false} align="start">
+          <SelectContent>
             {SORTS.map((o) => (
               <SelectItem key={o.value} value={o.value}>
                 <SortLabel sort={o.value} />
@@ -224,22 +233,20 @@ function GalleryPage() {
             {t('gallery.page.includeArchived')}
           </label>
         </Tip>
-        {filtered && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              set({ type: undefined, from: undefined, to: undefined, sort: undefined, archived: undefined })
-            }
-          >
-            <X data-icon="inline-start" /> {t('gallery.page.clearFilters')}
+        {(kinds.length > 0 || search.from || search.to) &&
+          data?.pages[0]?.total != null &&
+          !isPlaceholderData && <FilterCount count={data.pages[0].total} of="files" />}
+        {/* With nothing found, the box in place of the files offers it. */}
+        {filtered && !nothing && (
+          <Button variant="ghost" size="sm" onClick={reset}>
+            <FunnelX data-icon="inline-start" /> {t('common.resetFilters')}
           </Button>
         )}
       </div>
 
       <ScopeErrors head={head} />
       {error ? (
-        <Empty>{t('gallery.page.loadError', { error: errorMessage(error) })}</Empty>
+        <LoadFailed error={error} text={t('gallery.page.loadError', { error: errorMessage(error) })} />
       ) : isPending || (isPlaceholderData && !files.length) ? (
         <DelayedLoading label={t('loading.files')}>
           <div aria-hidden className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -268,8 +275,12 @@ function GalleryPage() {
             />
           )}
         </div>
+      ) : filtered ? (
+        <NothingFound action={t('common.resetFilters')} onAction={reset}>
+          {t('gallery.page.noMatch')}
+        </NothingFound>
       ) : (
-        <Empty>{filtered ? t('gallery.page.noMatch') : t('gallery.page.none')}</Empty>
+        <Empty>{t('gallery.page.none')}</Empty>
       )}
     </div>
   )

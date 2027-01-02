@@ -19,6 +19,7 @@ import type {
   AlertContext,
   AlertType,
 } from './registry'
+import { clock } from './times'
 
 /**
  * The housekeeping alerts: what the board keeps asking the human to tidy or write. Cleanup ready (14),
@@ -31,8 +32,8 @@ const DAY_MS = 24 * 60 * MINUTE_MS
 const projectOf = (ctx: AlertContext) => ctx.projectId!
 
 /** "the daily report for Mon, Oct 5" / "the weekly report for the week of Oct 5". */
-const reportOf = (cadence: 'daily' | 'weekly', period: string) =>
-  `the ${cadence} report for ${cadence === 'weekly' ? 'the ' : ''}${periodLabel(cadence, period)}`
+const reportOf = (cadence: 'daily' | 'weekly', period: string, now: number) =>
+  `the ${cadence} report for ${cadence === 'weekly' ? 'the ' : ''}${periodLabel(cadence, period, new Date(now))}`
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
@@ -104,10 +105,10 @@ export function checkReportDue(ctx: AlertContext): AlertCandidate[] {
     {
       subject: `${due.cadence}:${due.period}`,
       severity: 'info',
-      title: `${capital(reportOf(due.cadence, due.period))} is ${missing ? 'missing' : 'due soon'}`,
+      title: `${capital(reportOf(due.cadence, due.period, ctx.now()))} is ${missing ? 'missing' : 'due soon'}`,
       body: missing ? `It was due at ${clock(due.dueAt)}.` : `It is due at ${clock(due.dueAt)}.`,
       buttons: [
-        { id: 'open', label: 'Open Reports', kind: 'link', href: `/projects/${projectId}/daily` },
+        { id: 'open', label: 'Open Daily', kind: 'link', href: `/projects/${projectId}/daily` },
         { id: 'settings', label: 'Report settings', kind: 'link', href: reportSettingsHref(projectId) },
       ],
     },
@@ -118,11 +119,6 @@ export function checkReportDue(ctx: AlertContext): AlertCandidate[] {
 const reportSettingsHref = (projectId: number) => `/projects/${projectId}/daily?focus=report`
 
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1)
-
-const clock = (iso: string) => {
-  const d = new Date(iso)
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
 
 // 35: report generation failed ----------------------------------------------------------------------
 
@@ -137,17 +133,15 @@ export function checkReportFailed(ctx: AlertContext): AlertCandidate[] {
   const { enabled, cadence } = readReportSettings(projectId)
   // standingFailure said so already.
   if (!enabled) return []
-  const daily = `/projects/${projectId}/daily`
   return [
     {
       subject: error.period,
       severity: 'warning',
-      title: `${capital(reportOf(cadence, error.period))} could not be generated`,
+      title: `${capital(reportOf(cadence, error.period, ctx.now()))} could not be generated`,
       body: escapeMarkdown(error.message),
       buttons: [
-        { id: 'retry', label: 'Try again', kind: 'action', primary: true },
-        { id: 'write', label: 'Write it by hand', kind: 'link', href: daily },
-        { id: 'open', label: 'Open Reports', kind: 'link', href: daily },
+        { id: 'retry', label: 'Retry', kind: 'action', primary: true },
+        { id: 'write', label: 'Write it by hand', kind: 'link', href: `/projects/${projectId}/daily` },
         { id: 'settings', label: 'Report settings', kind: 'link', href: reportSettingsHref(projectId) },
       ],
     },
@@ -191,7 +185,7 @@ export const alertTypes: AlertType[] = [
     idea: 14,
     group: 'housekeeping',
     label: 'Cleanup ready',
-    description: 'Finished tickets left branches, worktrees or previews to clean up',
+    description: 'Finished tickets left branches, worktrees or previews to clean up.',
     scope: 'project',
     check: checkCleanup,
     snoozeOptions: [DAY_MS, 7 * DAY_MS],
@@ -202,7 +196,7 @@ export const alertTypes: AlertType[] = [
     idea: 15,
     group: 'housekeeping',
     label: 'Report due',
-    description: 'The daily or weekly report is due or missing',
+    description: 'The daily or weekly report is due or missing.',
     scope: 'project',
     check: checkReportDue,
   },
@@ -213,7 +207,7 @@ export const alertTypes: AlertType[] = [
     group: 'housekeeping',
     label: 'Report generation failed',
     description:
-      'claude could not write the report: it timed out, did not fill the template or failed otherwise',
+      'claude could not write the report: it timed out, did not fill the template or failed otherwise.',
     scope: 'project',
     check: checkReportFailed,
     actions: { retry: retryGeneration },

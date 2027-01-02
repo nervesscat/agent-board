@@ -1,33 +1,28 @@
 import type { TFunction } from 'i18next'
 import { memo } from 'react'
+import { PartFailed } from '#/components/LoadProblem'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown } from 'lucide-react'
 
 import { ClaimedActor } from '#/components/Actor'
 import { Markdown } from '#/components/Markdown'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { RanOn, latestFacts } from '#/components/RunFacts'
 import { RunReportsWindow } from '#/components/RunReportsWindow'
-import { WorkTimelineBar } from '#/components/WorkTimeline'
+import { ShowMore } from '#/components/ShowMore'
+import { WorkTimelineBar, markName } from '#/components/WorkTimeline'
 import { LastNote, WorkLine, WorkSummary } from '#/components/WorkStatus'
-import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
-import {
-  errorMessage,
-  get,
-  type TicketEvent,
-  type TicketEvents,
-  type TicketFull,
-  type WorkTimeline,
-} from '#/lib/api'
+import { get, type TicketEvent, type TicketEvents, type TicketFull, type WorkTimeline } from '#/lib/api'
 import { shared } from '#/i18n'
 import { clock, shortDay, stamp } from '#/lib/format'
 import { stallStage } from '#/lib/activityTimeline'
 import { useStages } from '#/lib/project'
+import { previewNote } from '#/lib/runReason'
 import { useEntryFlag } from '#/lib/remembered'
 import { useNow, useServerOffset } from '#/lib/useNow'
+import { waitTarget } from '#/lib/waitTarget'
 import { onServerClock } from '#/lib/workStatus'
 
 /**
@@ -42,7 +37,7 @@ export const WorkTimelineCard = memo(function WorkTimelineCard({ t }: { t: Ticke
   const { t: tr } = useTranslation()
   const stages = useStages(t.projectId)
   const [more, setMore] = useEntryFlag(`timeline.${t.id}`)
-  const { data, error } = useQuery({
+  const { data, error, refetch } = useQuery({
     queryKey: ['ticket-events', t.id],
     queryFn: () => get<TicketEvents>(`/api/tickets/${t.id}/events`),
     refetchInterval: 10_000,
@@ -65,8 +60,8 @@ export const WorkTimelineCard = memo(function WorkTimelineCard({ t }: { t: Ticke
           <RunReportsWindow projectId={t.projectId} reports={t.runReports} serverNow={data?.timeline.now} />
         </div>
       </div>
-      {error ? (
-        <p className="text-sm text-destructive">{errorMessage(error)}</p>
+      {error && !data ? (
+        <PartFailed error={error} onRetry={refetch} />
       ) : !data ? (
         <DelayedLoading label={tr('loading.timeline')}>
           <SkeletonText lines={3} />
@@ -80,21 +75,7 @@ export const WorkTimelineCard = memo(function WorkTimelineCard({ t }: { t: Ticke
           />
           {begun && (
             <div className="space-y-3">
-              {/* Its words start where the card's text does: the button's own padding stands outside. */}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="-ml-2.5"
-                aria-expanded={more}
-                aria-controls="timeline-story"
-                onClick={() => setMore(!more)}
-              >
-                {more ? tr('workTimeline.card.showLess') : tr('workTimeline.card.showMore')}
-                <ChevronDown
-                  className={`size-3.5 transition-transform ${more ? 'rotate-180' : ''}`}
-                  aria-hidden
-                />
-              </Button>
+              <ShowMore open={more} onToggle={() => setMore(!more)} controls="timeline-story" />
               {more && (
                 <div id="timeline-story" className="space-y-4">
                   {!!totals && totals.workingMs + totals.waitingMs > 0 && <WorkSummary totals={totals} />}
@@ -128,9 +109,12 @@ function Story({
 }) {
   const { t: tr } = useTranslation()
   const now = onServerClock(useNow(1000), useServerOffset(timeline.now))
+  const runs = groupRuns(storyRows(events, timeline, now, stageName, tr))
+  // 4:05 AM under 10:45 AM: what they say stays in one column.
+  const width = Math.max(0, ...runs.flatMap((run) => run.rows.map((r) => clock(r.at).length)))
   return (
     <ul aria-label={tr('workTimeline.card.story')} className="space-y-3 text-xs">
-      {groupRuns(storyRows(events, timeline, now, stageName, tr)).map((run) => (
+      {runs.map((run) => (
         <li key={run.rows[0]!.id}>
           {run.day && (
             <h3 className="mb-2 flex items-center gap-2 pt-1 font-medium">
@@ -146,7 +130,11 @@ function Story({
             {run.rows.map((r) => (
               <li key={r.id} className="flex min-w-0 items-baseline gap-x-2">
                 <Tip content={stamp(r.at)}>
-                  <time dateTime={r.at} className="shrink-0 font-mono text-muted-foreground tabular-nums">
+                  <time
+                    dateTime={r.at}
+                    className="shrink-0 text-right font-mono text-muted-foreground tabular-nums"
+                    style={{ minWidth: `${width}ch` }}
+                  >
                     {clock(r.at)}
                   </time>
                 </Tip>
@@ -175,6 +163,10 @@ const oldestFirst = (events: TicketEvent[]) =>
     .filter((e) => e.kind !== 'heartbeat')
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id - b.id)
 
+/** Who did it. A move is the board's own record, and says who made it apart: the same name Stage history shows. */
+export const actorOf = (e: Pick<TicketEvent, 'kind' | 'agent' | 'by' | 'movedBy'>) =>
+  e.kind === 'stage' && e.movedBy ? { agent: e.movedBy, by: e.movedBy } : { agent: e.agent, by: e.by }
+
 /**
  * The rows the story shows, oldest first. A wait's end is not a row of its own: its start carries both
  * ends and the duration (a wait still open runs to now on a live ticket).
@@ -196,7 +188,7 @@ function storyRows(
     if (e.kind === 'wait_end' && e.refId !== null && startIds.has(e.refId)) continue
     const text =
       e.kind === 'wait_start' ? waitRowText(e, endOf.get(e.id), ticketEnd, tr) : sentence(e, stageName, tr)
-    rows.push({ id: e.id, at: e.at, agent: e.agent, by: e.by, text })
+    rows.push({ id: e.id, at: e.at, ...actorOf(e), text })
   }
   return rows
 }
@@ -241,7 +233,8 @@ export function groupRuns(rows: Row[], today = new Date().toDateString()): Run[]
     const sameDay = dayOf(r) === day
     day = dayOf(r)
     if (last && sameDay && last.agent === r.agent && last.by === r.by) last.rows.push(r)
-    else runs.push({ agent: r.agent, by: r.by, rows: [r], day: dated && !sameDay ? shortDay(r.at) : '' })
+    else
+      runs.push({ agent: r.agent, by: r.by, rows: [r], day: dated && !sameDay ? shortDay(r.at, today) : '' })
   }
   return runs
 }
@@ -281,30 +274,21 @@ export function sentence(e: TicketEvent, stageName: (key: string) => string, tr:
       // The event's note already says what was pushed; the verb is only the fallback.
       return e.note || tr('workTimeline.story.pushed')
     case 'pr':
-      return tr('workTimeline.story.openedPr', { note })
+      // The note is "PR #205", and the sentence says "PR" already.
+      return tr('workTimeline.story.openedPr', { note: note.replace(/PR (?=#\d)/, '') })
     case 'merge':
       return e.note || tr('workTimeline.story.merged')
     case 'preview':
-      return tr('workTimeline.story.preview', { note: e.note })
+      return previewSentence(e.note, tr)
     default:
       return e.note || e.kind
   }
 }
 
-/** What a wait is for: its reason, or for `other` the note that says what (`spec`). */
-function waitTarget(reason: string, note: string, tr: TFunction): string {
-  switch (reason) {
-    case 'other':
-      return note || tr('workTimeline.story.somethingElse')
-    case 'lock':
-      return note ? tr('workTimeline.story.lockNote', { note }) : tr('workTimeline.story.lock')
-    case 'human':
-      return tr('workTimeline.story.you')
-    case 'mcp':
-      return tr('workTimeline.story.mcp')
-    default:
-      return reason || tr('workTimeline.story.somethingElse')
-  }
+/** What happened to a preview, in the words of its mark on the chart. A run is often named Preview, which says it already. */
+function previewSentence(note: string, tr: TFunction): string {
+  const said = previewNote(note, tr)
+  return /^preview\b.*:/i.test(said) ? said : `${markName('preview', tr)}: ${said}`
 }
 
 /** A duration for the story: `0 s`, `85 s`, `1 min 25 s`, `43 min`, `2 h 5 min`. */

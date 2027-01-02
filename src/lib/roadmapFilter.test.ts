@@ -35,6 +35,8 @@ const row = (over: Partial<FilterRow> & { id: number }): FilterRow => ({
 })
 const f = (over: Partial<Filter>): Filter => ({ ...NO_FILTER, ...over })
 const none = f({})
+/** Tickets with no lanes. */
+const alone = (rows: FilterRow[]) => rows.map((r) => ({ ...r, lanes: [] }))
 
 describe('choiceOf and paramsOf', () => {
   it('reads a tag given twice with a comma in one value as two tags, one of them a bracketed text', () => {
@@ -302,7 +304,7 @@ describe('the assignee values in the URL and in storage', () => {
 
   it('counts Unassigned and a name - apart', () => {
     const rows2 = [row({ id: 1, assignee: '' }), row({ id: 2, assignee: '-' })]
-    const who = facetCounts(rows2, none, '', NOW, 'who')
+    const who = facetCounts(alone(rows2), none, '', NOW, 'who')
     expect([who.get(UNASSIGNED), who.get('-')]).toEqual([1, 1])
   })
 })
@@ -316,13 +318,25 @@ describe('counts and options', () => {
 
   it('counts each option over the rows the other fields leave', () => {
     const picked = f({ complexity: ['high'] })
-    const stage = facetCounts(rows, picked, '', NOW, 'stage')
+    const stage = facetCounts(alone(rows), picked, '', NOW, 'stage')
     expect([stage.get('review'), stage.get('blocked')]).toEqual([1, 1])
-    const who = facetCounts(rows, f({ stage: ['review'] }), '', NOW, 'who')
+    const who = facetCounts(alone(rows), f({ stage: ['review'] }), '', NOW, 'who')
     expect([who.get('enrique'), who.get(UNASSIGNED)]).toEqual([1, 1])
-    const tags = facetCounts(rows, none, '', NOW, 'tag')
+    const tags = facetCounts(alone(rows), none, '', NOW, 'tag')
     expect([tags.get('ui'), tags.get('roadmap')]).toEqual([2, 2])
-    expect(facetCounts(rows, none, '', NOW, 'repo').get('2')).toBe(1)
+    expect(facetCounts(alone(rows), none, '', NOW, 'repo').get('2')).toBe(1)
+  })
+
+  it('counts a ticket once, with its lanes: what the list shows once the option is picked', () => {
+    const lane = (id: number) => row({ id, status: 'review', tags: ['UI'] })
+    const tree = [
+      { ...rows[0]!, lanes: [lane(11), lane(12)] },
+      { ...rows[2]!, lanes: [lane(13)] },
+    ]
+    const stage = facetCounts(tree, none, '', NOW, 'stage')
+    expect(stage.get('review')).toBe(2)
+    expect(stage.get('review')).toBe(filterTree(tree, f({ stage: ['review'] }), '', NOW).length)
+    expect(facetCounts(tree, none, '', NOW, 'tag').get('ui')).toBe(2)
   })
 
   it('lists the tags most used first and the assignees by name', () => {

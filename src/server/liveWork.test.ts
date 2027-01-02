@@ -449,6 +449,16 @@ describe('recently active, nothing running', () => {
     expect(payload.recentlyActive.map((x) => x.ticketId)).not.toContain(finished.id)
   })
 
+  it('keeps an agent that went silent when more than ten tickets were written after it', () => {
+    const pid = project('many-new')
+    const lost = ticket(pid, 'Its agent is gone', { status: 'in_progress', assignee: 'claude' })
+    event(pid, lost.id, { kind: 'span_start', phase: 'build', at: iso(ago(150)) })
+    for (let i = 0; i < 14; i++) ticket(pid, `Wish ${i}`, { createdAt: iso(ago(20 + i)) })
+    const ids = read(pid).recentlyActive.map((x) => x.ticketId)
+    expect(ids).toHaveLength(11)
+    expect(ids.at(-1)).toBe(lost.id)
+  })
+
   it('leaves the state empty when the ticket has neither a summary nor a progress post', () => {
     const pid = project('no-state')
     const t = ticket(pid, 'Nothing said yet', { status: 'in_progress' })

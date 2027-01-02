@@ -6,7 +6,7 @@ import { createI18n } from '#/i18n'
 import type { HostTool } from '#/lib/api'
 import { toolEntry, type Probe } from '#/server/hostTools'
 
-import { hostToolText } from './hostToolText'
+import { hostToolError, hostToolText } from './hostToolText'
 
 const en = createI18n('en').t
 const es = createI18n('es').t
@@ -96,5 +96,16 @@ describe('the missing-tools banner follows the interface language', () => {
       fix: 'do it',
     }
     expect(hostToolText(odd, es)).toEqual({ problem: 'something new', breaks: 'a new thing', fix: 'do it' })
+  })
+
+  it('says an error that is a missing tool in the words of the banner, and no other error', () => {
+    const out = entry('gh', { path: '/usr/bin/gh', ...SIGNED_OUT })
+    const words = hostToolText(out, es)
+    expect(hostToolError(`${out.problem}: ${out.fix}`, es)).toBe(`${words.problem}: ${words.fix}`)
+    const none = entry('gh', { path: null })
+    expect(hostToolError(`${none.problem}: ${none.fix}`, es)).toBe(
+      `${hostToolText(none, es).problem}: ${hostToolText(none, es).fix}`,
+    )
+    expect(hostToolError('/tmp is not a git checkout: pick another folder', es)).toBeNull()
   })
 })

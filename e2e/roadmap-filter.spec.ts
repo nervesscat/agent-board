@@ -48,7 +48,7 @@ test('a stage, a tag and a search narrow the rows, and the URL carries them', as
   await expect(ticket(page, review.id, 'Feed review')).toBeVisible()
   await expect(page.getByTestId('roadmap')).not.toContainText('Import the feed')
   await expect(page.getByTestId('roadmap')).not.toContainText('Billing export')
-  await expect(page.getByText('Showing 1 of 3 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
   await expect(page.getByText('Stage: In review')).toBeVisible()
 })
 
@@ -72,7 +72,7 @@ test('Back from a ticket and a reload keep the filters and the search', async ({
   await page.reload()
   await expect(page).toHaveURL(/stage=review/)
   await expect(search(page)).toHaveValue('feed')
-  await expect(page.getByText('Showing 1 of 3 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
 })
 
 test('a bare visit in a new page takes the stored choice, per project', async ({
@@ -94,7 +94,7 @@ test('a bare visit in a new page takes the stored choice, per project', async ({
   await fresh.goto(roadmapOf(project.id))
   await expect(fresh).toHaveURL(/stage=review/)
   await expect(fresh.getByTestId('roadmap')).not.toContainText('Billing export')
-  await expect(fresh.getByText('Showing 1 of 3 tickets')).toBeVisible()
+  await expect(fresh.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
 
   // Another project starts clean.
   await fresh.goto(roadmapOf(other.id))
@@ -153,10 +153,11 @@ test('a search that matches nothing says so, and Reset brings the tickets back',
 }) => {
   const { billing } = await seed(api)
   await page.goto(roadmapOf(project.id))
+  // A search alone hides them: it is named, and cleared, as on the List.
   await search(page).fill('no such ticket')
-  await expect(page.getByText('No ticket matches these filters.')).toBeVisible()
+  await expect(page.getByText('No tickets match “no such ticket”.')).toBeVisible()
 
-  await page.locator('[data-slot="empty"]').getByRole('button', { name: 'Reset filters' }).click()
+  await page.locator('[data-slot="empty"]').getByRole('button', { name: 'Clear search' }).click()
   await expect(search(page)).toHaveValue('')
   await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
 })
@@ -195,7 +196,7 @@ test.describe('on a phone', () => {
         '?stage=review,in_progress&tag=UI,Billing,Roadmap&who=-,enrique&complexity=mid,high&updated=7d&q=feed',
       ),
     )
-    await expect(page.getByText(/Showing \d+ of 3 tickets/)).toBeVisible()
+    await expect(page.getByRole('status', { name: /^\d+ tickets?$/ })).toBeVisible()
     await expect(page.getByText('Updated: Last 7 days')).toBeVisible()
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -270,11 +271,11 @@ test('a tag with a comma keeps its tickets through the address and a reload', as
   await panel(page).getByRole('checkbox', { name: 'Auth,Board' }).click()
   await page.keyboard.press('Escape')
   await expect(ticket(page, pair.id, 'Login pair')).toBeVisible()
-  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
 
   await page.reload()
   await expect(ticket(page, pair.id, 'Login pair')).toBeVisible()
-  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
   await expect(page.getByText('Tag: Auth,Board')).toBeVisible()
 })
 
@@ -287,7 +288,7 @@ test('a hand-typed tag in brackets is one tag: its ticket is shown, and the chip
   await api.ticket({ title: 'Billing export', status: 'in_progress', tags: ['Billing'] })
   await page.goto(roadmapOf(project.id, '?tag=[1,2]'))
   await expect(ticket(page, bracket.id, 'Bracket tag')).toBeVisible()
-  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
   await expect(page.getByText('Tag: [1,2]')).toBeVisible()
 })
 
@@ -299,15 +300,15 @@ test('a repo the project lost stops filtering the Roadmap', async ({ page, proje
   )
   await page.goto(roadmapOf(project.id, `?repo=${second.id}`))
   await expect(page.getByText('Repository: second repo')).toBeVisible()
-  await expect(page.getByText('No ticket matches these filters.')).toBeVisible()
+  await expect(page.getByText('No tickets match these filters.')).toBeVisible()
 
   // The repo is deleted: its tickets fall to the first repo, and the address still names it.
   await ok(human.delete(`/api/repos/${second.id}`))
   await page.reload()
   await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
-  await expect(page.getByText('No ticket matches these filters.')).toBeHidden()
+  await expect(page.getByText('No tickets match these filters.')).toBeHidden()
   await expect(page.getByText('Repository:')).toBeHidden()
-  await expect(page.getByText(/Showing \d+ of/)).toBeHidden()
+  await expect(page.getByRole('status', { name: /^\d+ tickets?$/ })).toBeHidden()
 })
 
 test('a number in the address (a tag, the search, a repo id) keeps its filter on a reload', async ({
@@ -324,11 +325,11 @@ test('a number in the address (a tag, the search, a repo id) keeps its filter on
   )
   await page.goto(roadmapOf(project.id, '?tag=2024'))
   await expect(ticket(page, release.id, 'Release 2024')).toBeVisible()
-  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
 
   await page.goto(roadmapOf(project.id, '?q=2024'))
   await expect(search(page)).toHaveValue('2024')
-  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
 
   await page.goto(roadmapOf(project.id, `?repo=${second.id}`))
   await expect(page.getByText('Repository: second repo')).toBeVisible()
@@ -349,7 +350,7 @@ test('with the project request failing, a repo the address names is a chip that 
   await projectDown(page, project.id)
   await page.goto(roadmapOf(project.id, '?repo=987654'))
   await expect(page.getByText('Repository: #987654')).toBeVisible()
-  await expect(page.getByText('No ticket matches these filters.')).toBeVisible()
+  await expect(page.getByText('No tickets match these filters.')).toBeVisible()
 
   await page.getByRole('button', { name: 'Remove filter: Repository #987654' }).click()
   await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
@@ -386,7 +387,7 @@ test('with the project request failing, a stored repo the project lost is a chip
   )
   await page.goto(roadmapOf(project.id))
   await expect(page.getByText('Repository: #987654')).toBeVisible()
-  await expect(page.getByText('No ticket matches these filters.')).toBeVisible()
+  await expect(page.getByText('No tickets match these filters.')).toBeVisible()
 })
 
 test('with the project request failing, a Needs review ticket still counts under Needs review and is listed', async ({
@@ -421,18 +422,18 @@ test('a ticket assigned "-" is not kept by Unassigned, and both survive a reload
   await panel(page).getByRole('checkbox', { name: '-', exact: true }).click()
   await page.keyboard.press('Escape')
   await expect(ticket(page, dash.id, 'Dash owner')).toBeVisible()
-  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
 
   await filterButton(page).click()
   await panel(page).getByRole('checkbox', { name: '-', exact: true }).click()
   await panel(page).getByRole('checkbox', { name: 'Unassigned' }).click()
   await page.keyboard.press('Escape')
   await expect(ticket(page, nobody.id, 'Nobody yet')).toBeVisible()
-  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
 
   await page.reload()
   await expect(ticket(page, nobody.id, 'Nobody yet')).toBeVisible()
-  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
 })
 
 test('an assignee with a space at either end, a comma, a percent sign or a dash keeps its tickets through a reload', async ({
@@ -463,11 +464,11 @@ test('an assignee with a space at either end, a comma, a percent sign or a dash 
   for (const [i] of names.entries()) {
     await expect(ticket(page, owners[i]!.id, `Owner ${i + 1}`)).toBeVisible()
   }
-  await expect(page.getByText('Showing 5 of 6 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '5 tickets', exact: true })).toBeVisible()
   await expect(ticket(page, nobody.id, 'Nobody yet')).toBeHidden()
 
   await page.reload()
-  await expect(page.getByText('Showing 5 of 6 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '5 tickets', exact: true })).toBeVisible()
   for (const [i] of names.entries()) {
     await expect(ticket(page, owners[i]!.id, `Owner ${i + 1}`)).toBeVisible()
   }
@@ -512,12 +513,12 @@ test('a tag or the search typed in the address as a number keeps its spelling (1
     await page.goto(roadmapOf(project.id, `?tag=${value}`))
     await expect(page.getByText(`Tag: ${value}`)).toBeVisible()
     await expect(ticket(page, target.id, target.title)).toBeVisible()
-    await expect(page.getByText('Showing 1 of 4 tickets')).toBeVisible()
+    await expect(page.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
   }
   await page.goto(roadmapOf(project.id, '?q=1.0'))
   await expect(search(page)).toHaveValue('1.0')
   await expect(ticket(page, point.id, 'Point release')).toBeVisible()
-  await expect(page.getByText('Showing 1 of 4 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
 })
 
 test('two assignees whose names differ only in case are two options, and each filters alone', async ({
@@ -543,7 +544,7 @@ test('two assignees whose names differ only in case are two options, and each fi
   await page.keyboard.press('Escape')
   await expect(ticket(page, upper.id, 'Upper owner')).toBeVisible()
   await expect(ticket(page, lower.id, 'Lower owner')).toBeHidden()
-  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
   await expect(page.getByText('Assignee: Bob', { exact: true })).toBeVisible()
 
   await page.reload()
@@ -605,8 +606,8 @@ test('while the roadmap request fails, the page shows the error and no count of 
     route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"down"}' }),
   )
   await page.goto(roadmapOf(project.id, '?stage=review'))
-  await expect(page.getByText('down', { exact: true })).toBeVisible()
-  await expect(page.getByText(/Showing \d+ of \d+ tickets/)).toHaveCount(0)
+  await expect(page.getByText('Could not load this page: down')).toBeVisible()
+  await expect(page.getByRole('status', { name: /^\d+ tickets?$/ })).toHaveCount(0)
   await expect(page.getByText('Stage: In review')).toBeVisible()
   await expect(page.getByTestId('roadmap')).toHaveCount(0)
 })
@@ -626,10 +627,10 @@ test('when a refetch of the roadmap fails, the page drops its count and shows th
       : route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"down"}' })
   })
   await page.goto(roadmapOf(project.id, '?stage=review'))
-  await expect(page.getByText('Showing 1 of 3 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
   // The refetch comes 10 s after the first load: the error shows, and no count of the tickets it had stays behind.
   await expect(page.getByText('down', { exact: true })).toBeVisible({ timeout: 20_000 })
-  await expect(page.getByText(/Showing \d+ of \d+ tickets/)).toHaveCount(0)
+  await expect(page.getByRole('status', { name: /^\d+ tickets?$/ })).toHaveCount(0)
   await expect(page.getByRole('tab', { name: /All/ })).not.toContainText(/\d/)
   await expect(page.getByText('Stage: In review')).toBeVisible()
 })
@@ -655,7 +656,7 @@ test('when a refetch of the roadmap fails, the rows stay on screen and the error
   await expect(ticket(page, feed.id, 'Import the feed')).toBeVisible()
   await expect(ticket(page, review.id, 'Feed review')).toBeVisible()
   await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
-  await expect(page.getByText(/Showing \d+ of \d+ tickets/)).toHaveCount(0)
+  await expect(page.getByRole('status', { name: /^\d+ tickets?$/ })).toHaveCount(0)
   // The next refetch works: the error goes, and the rows are still there.
   down = false
   await expect(alert).toBeHidden({ timeout: 20_000 })
@@ -867,7 +868,7 @@ test('a search typed as a JSON object or array is no search: the Roadmap stays w
     await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
     await expect(ticket(page, feed.id, 'Import the feed')).toBeVisible()
     await expect(ticket(page, review.id, 'Feed review')).toBeVisible()
-    await expect(page.getByText('No ticket matches these filters.')).toHaveCount(0)
+    await expect(page.getByText('No tickets match these filters.')).toHaveCount(0)
   }
   for (const q of ['%7B%22a%22%3A1%7D', '%5B1%2C2%5D']) {
     await page.goto(roadmapOf(project.id, `?q=${q}`))
@@ -896,7 +897,7 @@ test('a JSON-shaped search typed over an active search keeps the text in the box
   // The text is sent once the typing pauses (200 ms): wait past that, then the box must still hold what was typed.
   await page.waitForTimeout(600)
   await expect(search(page)).toHaveValue('{"a":1}')
-  await expect(page.getByText('No ticket matches these filters.')).toHaveCount(0)
+  await expect(page.getByText('No tickets match these filters.')).toHaveCount(0)
   await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
   await expect(ticket(page, feed.id, 'Import the feed')).toBeVisible()
   await expect(ticket(page, review.id, 'Feed review')).toBeVisible()
@@ -922,15 +923,15 @@ test('a repeated tag is no tag filter on the Roadmap, and a single tag with a sp
   await expect(ticket(page, plain.id, 'Plain x work')).toBeVisible()
   await expect(ticket(page, bracket.id, 'Bracket tag')).toBeVisible()
   await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
-  await expect(page.getByText(/Showing \d+ of/)).toHaveCount(0)
+  await expect(page.getByRole('status', { name: /^\d+ tickets?$/ })).toHaveCount(0)
   await expect(page.getByText(/^Tag:/)).toHaveCount(0)
 
   await page.goto(roadmapOf(project.id, '?tag=new%20ui'))
   await expect(ticket(page, newUi.id, 'New UI work')).toBeVisible()
-  await expect(page.getByText('Showing 1 of 4 tickets')).toBeVisible()
+  await expect(page.getByRole('status', { name: '1 ticket', exact: true })).toBeVisible()
 
   await page.goto(roadmapOf(project.id, '?tag=[1,2]&tag=x'))
   await expect(ticket(page, bracket.id, 'Bracket tag')).toBeVisible()
   await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
-  await expect(page.getByText(/Showing \d+ of/)).toHaveCount(0)
+  await expect(page.getByRole('status', { name: /^\d+ tickets?$/ })).toHaveCount(0)
 })

@@ -3,10 +3,10 @@
 
 import type { TFunction } from 'i18next'
 
-import { currentLocale, shared } from '#/i18n'
+import { shared } from '#/i18n'
 
 import type { ReportCadence, ReportFormat } from './constants'
-import { localDate, shiftDate, timeOfDay } from './format'
+import { dateText, localDate, shiftDate, timeOfDay } from './format'
 
 /** `off`: not asked for (not a workday, or before tracking began). */
 export type ReportStatus = 'done' | 'missing' | 'upcoming' | 'off'
@@ -158,14 +158,21 @@ export function periodsBetween(cadence: TrackedCadence, from: string, to: string
   return out
 }
 
-/** "Sun, Oct 4" for a day, "week of Sep 28" for a week (in the language shown). */
-export function periodLabel(cadence: TrackedCadence, period: string, t: TFunction = shared.t): string {
-  const d = new Date(`${period}T00:00:00`)
+/**
+ * "Sun, Oct 4" for a day, "week of Sep 28" for a week (in the language shown), with its year when it is not
+ * this one, as `shortDay` writes days.
+ */
+export function periodLabel(
+  cadence: TrackedCadence,
+  period: string,
+  now: Date = new Date(),
+  t: TFunction = shared.t,
+): string {
+  const day = new Date(`${period}T00:00:00`)
+  const year = day.getFullYear() === now.getFullYear() ? undefined : 'numeric'
   if (cadence === 'weekly')
-    return t('reports.weekOf', {
-      date: d.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' }),
-    })
-  return d.toLocaleDateString(currentLocale(), { weekday: 'short', month: 'short', day: 'numeric' })
+    return t('reports.weekOf', { date: dateText(day, { month: 'short', day: 'numeric', year }) })
+  return dateText(day, { weekday: 'short', month: 'short', day: 'numeric', year })
 }
 
 /** "daily by 6:00 PM, a file", "weekly on Fridays by 5:00 PM, text", "off". */

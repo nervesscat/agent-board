@@ -12,8 +12,9 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { currentLocale } from '#/i18n'
 import { get, type ReportList, type ReportSettingsView, type ReportStatus } from '#/lib/api'
+import { useBoardZone, wallClock } from '#/lib/boardClock'
 import { localDate, shiftDate } from '#/lib/format'
-import { periodOf } from '#/lib/reports'
+import { periodLabel, periodOf } from '#/lib/reports'
 import { cn } from '#/lib/utils'
 
 const STATUSES = ['done', 'missing', 'upcoming', 'off'] as const
@@ -53,7 +54,7 @@ export function ReportCalendar({
     refetchInterval: 60_000,
   })
   // Every period since tracking began, for the jump to a missing one in any month.
-  const today = localDate()
+  const today = wallClock(Date.now(), useBoardZone()).day
   const since = settings?.since ?? ''
   const { data: all } = useQuery({
     queryKey: ['reports', projectId, 'tracked', since, today],
@@ -104,7 +105,7 @@ export function ReportCalendar({
         onMonthChange={(m) => setMonth(monthOf(localDate(m)))}
         showOutsideDays={false}
         // A day still to come has nothing to open.
-        disabled={{ after: new Date() }}
+        disabled={{ after: new Date(`${today}T00:00:00`) }}
         modifiers={{
           ...Object.fromEntries(STATUSES.map((s) => [s, (d: Date) => statusOf(d) === s])),
           open: (d: Date) => cadence === 'weekly' && periodOf(cadence, localDate(d)) === open,
@@ -131,7 +132,11 @@ export function ReportCalendar({
           ))}
         </ul>
         {nextMissing && (
-          <Tip content={t('reportCalendar.openMissing', { period: nextMissing })}>
+          <Tip
+            content={t('reportCalendar.openMissing', {
+              period: periodLabel(cadence, nextMissing, undefined, t),
+            })}
+          >
             <Button type="button" variant="outline" size="sm" onClick={() => onDate(nextMissing)}>
               <SkipForward data-icon="inline-start" /> {t('reportCalendar.nextMissing')}
             </Button>

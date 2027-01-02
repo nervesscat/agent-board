@@ -1,7 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import {
-  Check,
-  Copy,
   ExternalLink,
   Laptop,
   Loader2,
@@ -17,8 +15,8 @@ import {
 } from 'lucide-react'
 import { type CSSProperties, createElement, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
+import { CopyButton } from '#/components/CopyButton'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
@@ -186,8 +184,6 @@ export function PreviewWindows() {
   const slowPending = useDelayedFlag(!!tab && preview.isPending)
   // The frame whose page has loaded (a reload makes a new key), so a skeleton shows until then.
   const [loadedFrame, setLoadedFrame] = useState('')
-  const [copied, setCopied] = useState(false)
-  useEffect(() => setCopied(false), [tab?.key])
   // The frame area, measured so a device-width page can be scaled to fit it.
   const [frameArea, setFrameArea] = useState<HTMLDivElement | null>(null)
   const area = useBoxSize(frameArea)
@@ -245,16 +241,6 @@ export function PreviewWindows() {
     />
   )
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link)
-      setCopied(true)
-      toast.success(tr('previewWindow.copied'))
-    } catch {
-      toast.error(tr('previewWindow.couldNotCopy'))
-    }
-  }
-
   return (
     <section
       aria-label={tr('previewWindow.window')}
@@ -273,7 +259,7 @@ export function PreviewWindows() {
           ref={strip}
           role="tablist"
           aria-label={tr('previewWindow.openPreviews')}
-          className="flex shrink-0 gap-1 overflow-x-auto border-b px-1.5 pt-1.5"
+          className="edge-fade flex shrink-0 gap-1 overflow-x-auto border-b px-1.5 pt-1.5"
         >
           {windows.tabs.map((t) => (
             <Tip key={t.key} content={`${t.title} · ${t.subtitle}`}>
@@ -358,17 +344,15 @@ export function PreviewWindows() {
           onFocus={(e) => e.currentTarget.select()}
           className="min-w-0 flex-1 rounded-md border bg-muted/40 px-2 py-1 font-mono text-[11px] text-muted-foreground"
         />
-        <Tip content={tr('previewWindow.copyTip')}>
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label={tr('previewWindow.copy')}
-            data-testid="preview-copy"
-            onClick={() => void copy()}
-          >
-            {copied ? <Check /> : <Copy />}
-          </Button>
-        </Tip>
+        {/* Keyed by the preview: another one's link was not copied yet. */}
+        <CopyButton
+          key={tab.key}
+          text={link}
+          label={tr('previewWindow.copy')}
+          what={tr('previewWindow.copied')}
+          variant="outline"
+          data-testid="preview-copy"
+        />
         {tab.browser && (
           <a
             href={tab.browser}

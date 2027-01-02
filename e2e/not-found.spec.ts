@@ -20,6 +20,10 @@ test('a project that is gone says so, with no menu of its pages', async ({ page 
   await page.goto('/projects/999999/features')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('This project does not exist')
   await expect(page.getByRole('main').getByRole('link')).toHaveText(['Home'])
+  // The list of projects is not left without a word: nothing is picked.
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Project', exact: true })).toContainText(
+    'Select a project',
+  )
   // Not a number: no project either, and never another project's Overview.
   await page.goto('/projects/abc')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('This project does not exist')

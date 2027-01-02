@@ -10,7 +10,9 @@ import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Empty } from '#/components/Empty'
 import { FacePicker } from '#/components/FacePicker'
 import { InfoTip } from '#/components/InfoTip'
+import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { SendBackStatsPanel } from '#/components/SendBackStats'
 import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
@@ -25,6 +27,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import { SubmitButton } from '#/components/SubmitButton'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
@@ -32,8 +35,9 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { TabsContent } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
-import { RichEditor } from '#/components/RichEditor'
+import { RichEditor, SAVE_BAR, SAVE_BAR_ROOM } from '#/components/RichEditor'
 import { ProjectsPage } from '#/components/ProjectsPage'
+import { CODE_FIELD } from '#/lib/codeField'
 import { AGENT_NAME, agentNameOf } from '#/lib/agents'
 import { isCombined } from '#/lib/combined'
 import {
@@ -49,11 +53,14 @@ import {
 } from '#/lib/api'
 import { type Character, nextCharacter } from '#/lib/characters'
 import { DEFAULT_AGENT_NAMES, FILES_AGENT_NAMES } from '#/lib/constants'
+import { useInlineForm } from '#/lib/inlineForm'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
+import { submitKey } from '#/lib/submitKey'
 import { cn } from '#/lib/utils'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
 import { useHydrated } from '#/lib/useHydrated'
+import { useEntryFlag } from '#/lib/remembered'
 
 export const Route = createFileRoute('/projects/$id/agents')({
   component: AgentsRoute,
@@ -86,16 +93,16 @@ function Agents() {
     tickets?.filter((t) => t.assignee.toLowerCase() === a.name.toLowerCase())
   return (
     <div className="max-w-3xl space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
-          <h1 className="text-xl font-semibold tracking-tight">{tr('projectAgents.title')}</h1>
+          <h1 className={PAGE_TITLE}>{tr('projectAgents.title')}</h1>
           <InfoTip
             label={tr('infoTip.about', { name: tr('projectAgents.title') })}
             text={tr('projectAgents.text')}
           />
         </div>
         {!adding && (
-          <Button className="w-full shrink-0 sm:w-auto" onClick={() => setAdding(true)}>
+          <Button onClick={() => setAdding(true)}>
             <Plus data-icon="inline-start" /> {tr('projectAgents.new')}
           </Button>
         )}
@@ -111,7 +118,9 @@ function Agents() {
         />
       )}
       {!project ? (
-        !projectError && (
+        projectError ? (
+          <LoadFailed error={projectError} />
+        ) : (
           <DelayedLoading label={tr('loading.agents')} className="divide-y rounded-lg border">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="flex h-13 items-center gap-3 px-4">
@@ -297,7 +306,8 @@ function AgentRow({
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
-  const [open, setOpen] = useState(false)
+  // Its tickets are links: a Back from one finds the agent open, as it was left.
+  const [open, setOpen] = useEntryFlag(`team.${agent.id}`)
   const remove = useMutation({
     mutationFn: () => del(`/api/agents/${agent.id}`),
     onSuccess: () => {
@@ -331,9 +341,9 @@ function AgentRow({
             type="button"
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="inline-flex max-w-full items-center gap-1 rounded-sm text-left font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="inline-flex max-w-full items-center gap-1 rounded-sm text-left font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span className="min-w-0 wrap-anywhere">{agent.name}</span>
+            {/* The arrow before the words, as in every other fold (FoldSummary). */}
             <ChevronRight
               className={cn(
                 'size-4 shrink-0 text-muted-foreground transition-transform',
@@ -341,6 +351,7 @@ function AgentRow({
               )}
               aria-hidden
             />
+            <span className="min-w-0 wrap-anywhere">{agent.name}</span>
           </button>
           {!!reserved?.length && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
@@ -362,7 +373,7 @@ function AgentRow({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={t('runsSettings.edit')}
+            aria-label={t('runsSettings.editRun', { name: agent.name })}
             onClick={() => setEditing(true)}
           >
             <Pencil />
@@ -391,7 +402,7 @@ function AgentRow({
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>{t('projectAgents.keep')}</AlertDialogCancel>
+              <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
               <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
                 {t('projectAgents.removeAction')}
               </AlertDialogAction>
@@ -414,11 +425,11 @@ function AgentTexts({ agent }: { agent: ProjectAgent }) {
     report: { text: agent.reportTemplate, empty: t('projectAgents.nothingYet') },
   }
   return (
-    <div className="pt-3 pb-1.5 sm:pl-11">
+    <div className="pt-3 pb-1.5 sm:pl-13">
       <ChipTabs
         value={tab}
         onChange={setTab}
-        listClassName="max-w-full overflow-x-auto"
+        listClassName="edge-fade max-w-full overflow-x-auto"
         chips={[
           { key: 'instructions', label: t('projectAgents.instructions') },
           { key: 'delegate', label: t('projectAgents.delegate') },
@@ -512,8 +523,11 @@ function AgentForm({
   const { cancel, question } = useDiscardChanges(changed && !save.isPending, onDone, {
     why: t('discardChanges.form'),
   })
+  const onKeyDown = useInlineForm(cancel)
   return (
     <form
+      onKeyDown={onKeyDown}
+      onKeyDownCapture={submitKey}
       // An agent's own row is its frame; a new one has none yet.
       className={cn('space-y-4 p-4', !agent && 'rounded-lg border')}
       onSubmit={(e) => {
@@ -550,6 +564,7 @@ function AgentForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t('projectAgents.namePlaceholder')}
+            {...CODE_FIELD}
             required
             autoFocus
             maxLength={40}
@@ -577,6 +592,7 @@ function AgentForm({
           value={instructions}
           onChange={setInstructions}
           minHeight="min-h-40"
+          caretRoom={SAVE_BAR_ROOM}
           label={t('projectAgents.instructions')}
           placeholder={t('projectAgents.instructionsPlaceholder')}
         />
@@ -593,6 +609,7 @@ function AgentForm({
           value={delegation}
           onChange={setDelegation}
           minHeight="min-h-28"
+          caretRoom={SAVE_BAR_ROOM}
           label={t('projectAgents.delegate')}
           placeholder={t('projectAgents.delegatePlaceholder')}
         />
@@ -603,16 +620,17 @@ function AgentForm({
             type="button"
             aria-expanded={templateOpen}
             onClick={() => setTemplateOpen(!templateOpen)}
-            className="inline-flex items-center gap-1 rounded-sm text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="inline-flex items-center gap-1 rounded-sm text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {t('projectAgents.templateLabel')}
+            {/* The arrow before the words, as in every other fold (FoldSummary). */}
             <ChevronRight
               className={cn(
-                'size-4 shrink-0 text-muted-foreground transition-transform',
+                'size-3.5 shrink-0 text-muted-foreground transition-transform',
                 templateOpen && 'rotate-90',
               )}
               aria-hidden
             />
+            {t('projectAgents.templateLabel')}
           </button>
           <InfoTip
             label={t('infoTip.about', { name: t('projectAgents.templateLabel') })}
@@ -629,13 +647,19 @@ function AgentForm({
           />
         )}
       </div>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={cancel}>
-          {t('runsSettings.cancel')}
+      <div className={SAVE_BAR}>
+        <Button type="button" variant="ghost" size="sm" onClick={cancel}>
+          {t('common.cancel')}
         </Button>
-        <Button type="submit" disabled={save.isPending || pick.isPending || !name.trim()}>
-          {agent ? t('connect.save') : t('projectAgents.add')}
-        </Button>
+        <SubmitButton
+          size="sm"
+          missing={[!name.trim() && { label: t('runsSettings.name'), field: 'agent-name' }]}
+          disabled={save.isPending || pick.isPending || (!!agent && !changed)}
+        >
+          {save.isPending
+            ? t(agent ? 'postTools.saving' : 'common.creating')
+            : t(agent ? 'postTools.save' : 'newTicket.create')}
+        </SubmitButton>
       </div>
       {question}
     </form>

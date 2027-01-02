@@ -69,7 +69,7 @@ for (const [name, list, kept] of [
     const ticket = await api.ticket({ title: 'Tag in a step', body: `${list}\n\nEnd` })
     await page.goto(`/projects/${project.id}/features/${ticket.id}`)
     const instructions = page.getByRole('region', { name: 'Instructions' })
-    await instructions.getByRole('button', { name: 'edit' }).click()
+    await instructions.getByRole('button', { name: 'Edit' }).click()
     const text = instructions.getByRole('textbox', { name: 'Instructions' })
     await text.getByText('End', { exact: true }).click()
     await page.keyboard.press('ControlOrMeta+End')

@@ -47,7 +47,7 @@ REST `GET /api/me` answers `{actor, agent, role, parent, boardEnv, authOff}`: `a
 - REST: same header against `http://localhost:47100/api/*` (the routes are listed in `README.md`)
 
 Connect once per client. The board's Connect an agent page (`http://localhost:47100/agents`) sets each CLI up
-with **Connect** and **Install skill** (Claude Code, Codex and OpenCode alike), and its Command mode has the same
+with **Connect** and **Install skills** (Claude Code, Codex and OpenCode alike), and its Command mode has the same
 lines to copy, with the token filled in (installed once: agents find their project with `find_project`):
 
 ```

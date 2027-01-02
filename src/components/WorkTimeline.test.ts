@@ -240,24 +240,29 @@ describe('collapsed periods on the chart', () => {
   })
 
   it('does not draw a tick label a break mark would overdraw, and keeps the others', () => {
-    // Work 09:00-10:00, merged at 12:00: the axis ends at the merge, whose round-time tick sits at the gap.
-    const opened = event('span_start', '09:00', { phase: 'build' })
-    const evs = [
-      opened,
-      event('span_end', '10:00', { phase: 'build', refId: opened.id }),
-      event('merge', '12:00'),
-    ]
-    const t = buildTimeline(evs, {
-      now: Date.parse(at('12:00')),
-      stages: DEFAULT_STAGES,
-      ticket: ticket({ status: 'done', createdAt: at('08:00') }),
-      stallMinutes: 30,
-    })
-    const html = renderToStaticMarkup(createElement(WorkTimelineBar, { timeline: t }))
-    expect(html).toContain('data-kind="axis-break"')
-    expect(html).toContain(`>${clock(at('09:00'))}<`)
-    expect(html).not.toContain(`>${clock(at('12:00'))}<`)
-    expect(html).not.toContain(`>${clock(at('10:00'))}<`)
+    const chartOf = (evs: ReturnType<typeof event>[], now: string) =>
+      renderToStaticMarkup(
+        createElement(WorkTimelineBar, {
+          timeline: buildTimeline(evs, {
+            now: Date.parse(at(now)),
+            stages: DEFAULT_STAGES,
+            ticket: ticket({ status: 'done', createdAt: at('08:00') }),
+            stallMinutes: 30,
+          }),
+        }),
+      )
+    const first = event('span_start', '09:00', { phase: 'build' })
+    const built = event('span_end', '10:00', { phase: 'build', refId: first.id })
+    // Merged as the work ended: the hour at the edge of the short gap between them is under its mark.
+    const gap = chartOf([first, built, event('merge', '10:00')], '10:00')
+    expect(gap).toContain('data-kind="axis-break"')
+    expect(gap).toContain(`>${clock(at('09:00'))}<`)
+    expect(gap).not.toContain(`>${clock(at('10:00'))}<`)
+    // Merged two hours later: the block is wide enough for the hour at its start to stand clear of the mark.
+    const merged = chartOf([first, built, event('merge', '12:00')], '12:00')
+    expect(merged).toContain('data-kind="axis-break"')
+    expect(merged).toContain(`>${clock(at('10:00'))}<`)
+    expect(merged).not.toContain(`>${clock(at('12:00'))}<`)
   })
 })
 
@@ -273,7 +278,7 @@ describe('the hours of the axis', () => {
         stallMinutes: 30,
       })
       const html = renderToStaticMarkup(createElement(WorkTimelineBar, { timeline }))
-      return [...html.matchAll(/>([^<>]*\d\d:\d\d [AP]M)<\/span>/g)].map((m) => m[1])
+      return [...html.matchAll(/>([^<>]*\d{1,2}:\d\d [AP]M)<\/span>/g)].map((m) => m[1])
     }
     const today = labels(at('15:00'))
     expect(today.length).toBeGreaterThan(2)

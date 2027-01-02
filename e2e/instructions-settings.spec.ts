@@ -81,3 +81,25 @@ test('an old settings link and a menu saved before the split still land right', 
   await expect(menu(page).last()).toHaveText('Instructions')
   await expect(menu(page).nth(-2)).toHaveText('Repositories')
 })
+
+test('Save stays in reach while a long text is edited, and what is typed is never under it', async ({
+  page,
+  project,
+  human,
+}) => {
+  const long = Array.from({ length: 60 }, (_, i) => `Rule ${i + 1} of the project.`).join('\n\n')
+  await ok(human.put(`/api/projects/${project.id}/instructions`, { data: { instructions: long } }))
+  await page.goto(`/projects/${project.id}/instructions`)
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  const save = page.getByRole('button', { name: 'Save', exact: true })
+  await expect(save).toBeInViewport({ ratio: 1 })
+  // Down the text line by line: the caret stops above the row.
+  await page.getByText('Rule 1 of the project.', { exact: true }).click()
+  for (let i = 0; i < 30; i++) await page.keyboard.press('Enter')
+  await expect(save).toBeInViewport({ ratio: 1 })
+  const caret = await page.evaluate(() => {
+    const at = getSelection()!.anchorNode as Element
+    return (at.nodeType === 3 ? at.parentElement! : at).getBoundingClientRect().bottom
+  })
+  expect(caret).toBeLessThanOrEqual((await save.boundingBox())!.y)
+})

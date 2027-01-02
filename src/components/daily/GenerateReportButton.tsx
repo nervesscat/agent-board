@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { refreshReports } from '#/components/daily/refresh'
+import { HostToolFix } from '#/components/HostToolFix'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, post, type HostTools, type ReportList, type ReportView } from '#/lib/api'
@@ -91,7 +92,9 @@ export function GenerateReportButton({
         </span>
       </Tip>
       {missing && (
-        <p className="max-w-full text-right text-xs wrap-anywhere text-muted-foreground">{missing}</p>
+        <p className="max-w-full text-right text-xs wrap-anywhere text-muted-foreground">
+          <HostToolFix>{missing}</HostToolFix>
+        </p>
       )}
       {failed && (
         <p role="alert" className="max-w-full text-right sm:max-w-80 text-xs wrap-anywhere text-destructive">

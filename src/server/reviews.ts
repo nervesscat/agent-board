@@ -2,6 +2,7 @@ import { and, desc, eq, isNull, like, or } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db, schema } from '#/db'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { logActivity } from './activity'
 import { postUpdate } from './features'
 import { HttpError, notFound } from './http'
@@ -115,19 +116,25 @@ export function postResult(
     })
     .returning()
     .get()
+  // The PR's ticket (the feature ticket that names it, else its own) gets the verdict and the summary, as a post.
+  const ticket = ticketForPr(projectId, repo.id, input.prNumber)
+  // The ticket of a PR alone has the PR's number in its title already.
+  const of = ticket?.title.startsWith(`PR #${input.prNumber}`) ? '' : ` of PR #${input.prNumber}`
+  const on = ticket ? ` on #${ticket.id} ${escapeMarkdown(ticket.title)}` : ''
   logActivity({
     projectId,
     actor,
     kind: 'review',
-    text: `posted a review of PR #${input.prNumber}: ${input.verdict}`,
+    text: `posted a review${of}${on}: ${input.verdict}`,
     refType: 'review',
     refId: row.id,
   })
-  // The PR's ticket (the feature ticket that names it, else its own) gets the verdict and the summary, as a post.
-  const ticket = ticketForPr(projectId, repo.id, input.prNumber)
   if (ticket) {
     const verdict = `Review of PR #${input.prNumber} at ${input.sha.slice(0, 7)}: ${input.verdict}`
-    postUpdate(ticket.id, [verdict, input.summaryMd.trim()].filter(Boolean).join('\n\n'), [], actor)
+    // One act is one line of the day: the review's own, above.
+    postUpdate(ticket.id, [verdict, input.summaryMd.trim()].filter(Boolean).join('\n\n'), [], actor, {
+      logged: false,
+    })
   }
   return row
 }

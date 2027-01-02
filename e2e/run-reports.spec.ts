@@ -47,7 +47,7 @@ test('a run report written through the MCP shows in the Timeline card’s report
 
   await dialog.getByRole('button', { name: /hunt/ }).click()
   await expect(dialog.getByRole('heading', { name: 'Run report: hunt round 2' })).toBeVisible()
-  await expect(dialog).toContainText('40m')
+  await expect(dialog).toContainText('40 min')
   await expect(dialog).toContainText('Difficulty')
   await expect(dialog).toContainText('4 / 5')
   await expect(dialog).toContainText('Not verified')
@@ -85,7 +85,7 @@ test('a project agent starts with the common part and keeps a template of its ow
   await page.getByLabel('Name', { exact: true }).fill('auditor')
   const own = '## The rule\n\nAudit the audit: one run report, before the hand-off.'
   await template.fill(own)
-  await page.getByRole('button', { name: 'Add agent' }).click()
+  await page.getByRole('button', { name: 'Create', exact: true }).click()
   await expect(page.getByText('auditor', { exact: true })).toBeVisible()
 
   // Reopening the editor shows the template as it was saved.

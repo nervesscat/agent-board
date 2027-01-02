@@ -133,12 +133,14 @@ test('the folder picker shows labeled rows while the first listing is on its way
 }) => {
   await delayApi(page, /^\/api\/fs\/dirs/)
   await page.goto(`/projects/${project.id}/repositories`)
-  await page.getByRole('button', { name: 'New repository' }).click()
+  await page.getByRole('button', { name: 'Add repository' }).click()
   await page.getByRole('button', { name: 'Browse…' }).click()
   const picker = page.getByRole('dialog', { name: 'Choose the checkout' })
 
   await expect(status(page, 'Loading folders…')).toBeVisible()
   await expect(picker.getByRole('button', { name: 'Use this folder' })).toBeDisabled()
+  // Measured at rest: the window grows a little as it arrives.
+  await picker.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
   const list = picker.getByRole('list', { name: 'Folders' })
   const height = (await list.boundingBox())!.height
   await expect(status(page, 'Loading folders…')).toHaveCount(0)

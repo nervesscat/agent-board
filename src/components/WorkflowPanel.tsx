@@ -1,9 +1,10 @@
-import { ArrowDown, ArrowUp, ChevronRight, MinusCircle, MousePointerClick, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, MinusCircle, MousePointerClick, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AgentAvatar } from '#/components/AgentAvatar'
 import { Clamp } from '#/components/Clamp'
+import { FoldSummary } from '#/components/FoldSummary'
 import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
 import { ChangedChip, Chip } from '#/components/WorkflowChips'
@@ -14,6 +15,7 @@ import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
 import type { Complexity } from '#/lib/constants'
 import { useProjectAgents } from '#/lib/project'
+import { useSent } from '#/lib/useSent'
 import {
   WORKFLOW_EFFORTS,
   type ResolvedReview,
@@ -28,10 +30,10 @@ import { cn } from '#/lib/utils'
 
 /** What the human can change in the panel: each call saves at once (the page owns the saving). */
 export interface WorkflowEdits {
-  setEnabled: (id: WorkflowStepId, enabled: boolean) => void
-  setEffort: (id: WorkflowStepId, effort: WorkflowEffort) => void
+  setEnabled: (id: WorkflowStepId, enabled: boolean) => Promise<unknown>
+  setEffort: (id: WorkflowStepId, effort: WorkflowEffort) => Promise<unknown>
   /** The Team agent a node runs, by name; null puts back the default (the built-in agent of its role). */
-  setAgent: (nodeId: string, agent: string | null) => void
+  setAgent: (nodeId: string, agent: string | null) => Promise<unknown>
   /** Answers with the reason the count was not saved, or null once it was; the field goes back to the saved count. */
   setRounds: (level: Complexity, rounds: number) => Promise<string | null>
   /** Answers with the reason the move was not saved, or null once it was. */
@@ -165,7 +167,12 @@ function PanelBody({
       </div>
 
       {view.team ? (
-        <TeamPicker view={view} team={team} onPick={(name) => edits.setAgent(node.id, name)} />
+        <TeamPicker
+          key={`team ${node.id}`}
+          view={view}
+          team={team}
+          onPick={(name) => edits.setAgent(node.id, name)}
+        />
       ) : step?.agent === 'runner' ? (
         <p data-review-agents className="text-sm text-muted-foreground">
           {t('workflowPanel.runnerAgents')}
@@ -188,11 +195,10 @@ function PanelBody({
 
       {node.kind === 'step' && (
         // Another step opens closed again.
-        <details key={node.id} className="group" data-handoff>
-          <summary className="flex w-fit cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-            <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
+        <details key={node.id} data-handoff>
+          <FoldSummary className="text-xs font-medium">
             {node.next ? t('workflowPanel.handoffTo', { next: node.next }) : t('workflowPanel.result')}
-          </summary>
+          </FoldSummary>
           <div
             data-handoff-text
             className="mt-1.5 border-l-2 border-border pl-2.5 text-[0.8125rem] leading-relaxed wrap-anywhere text-foreground/85"
@@ -223,7 +229,7 @@ function CloseButton({ onClose }: { onClose: () => void }) {
       aria-label={t('common.close')}
       data-close
       onClick={onClose}
-      className="-mt-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:absolute max-sm:top-2 max-sm:right-2"
+      className="-mt-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:absolute max-sm:top-2 max-sm:right-2"
     >
       <X className="size-4" aria-hidden />
     </button>
@@ -239,7 +245,7 @@ function TeamPicker({
   view: NodeView
   team: readonly string[]
   /** The Team agent's name, or null for the default. */
-  onPick: (name: string | null) => void
+  onPick: (name: string | null) => Promise<unknown>
 }) {
   const { t } = useTranslation()
   const ref = view.team!
@@ -255,7 +261,9 @@ function TeamPicker({
   }
   // A Team agent that holds the node's role under another name runs the node with no pick: the picker names it.
   const holder = ref.picked === null && ref.holder === true
-  const value = ref.picked ?? (holder ? ref.name : DEFAULT_PICK)
+  const [value, setValue] = useSent<string>(ref.picked ?? (holder ? ref.name : DEFAULT_PICK), (v) =>
+    onPick(v === DEFAULT_PICK ? null : v),
+  )
   const items: Record<string, string> = {
     [DEFAULT_PICK]: t('workflowPanel.team.default'),
   }
@@ -274,15 +282,11 @@ function TeamPicker({
           />
         )}
       </div>
-      <Select
-        value={value}
-        items={items}
-        onValueChange={(v) => v && v !== value && onPick(v === DEFAULT_PICK ? null : v)}
-      >
+      <Select value={value} items={items} onValueChange={(v) => v && v !== value && setValue(v)}>
         <SelectTrigger aria-label={t('workflowPanel.team.title')} className="w-full">
           <SelectValue>{(v: string) => named(v, items[v] ?? v)}</SelectValue>
         </SelectTrigger>
-        <SelectContent alignItemWithTrigger={false}>
+        <SelectContent>
           {Object.entries(items).map(([key, text]) => (
             <SelectItem key={key} value={key}>
               {named(key, text)}
@@ -300,7 +304,7 @@ function TeamPicker({
 }
 
 const MOVE_BUTTON =
-  'inline-flex h-8 items-center gap-1.5 rounded-lg border bg-background px-2.5 text-sm font-medium outline-none select-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-background'
+  'inline-flex h-8 items-center gap-1.5 rounded-lg border bg-background px-2.5 text-sm font-medium outline-none select-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-background'
 
 /** What only a step has: its effort, its switch and its place in the order. */
 function StepSettings({
@@ -348,9 +352,18 @@ function StepSettings({
   return (
     <div ref={body} className="flex flex-col gap-4">
       {effort !== null && (
-        <EffortSelect step={step} text={effort} onChange={(e) => edits.setEffort(step.id, e)} />
+        <EffortSelect
+          key={`effort ${step.id}`}
+          step={step}
+          text={effort}
+          onChange={(e) => edits.setEffort(step.id, e)}
+        />
       )}
-      <EnabledSwitch step={step} onChange={(enabled) => edits.setEnabled(step.id, enabled)} />
+      <EnabledSwitch
+        key={`on ${step.id}`}
+        step={step}
+        onChange={(enabled) => edits.setEnabled(step.id, enabled)}
+      />
       <div className="flex flex-wrap items-center gap-2">
         <MoveButton step={step} direction="up" onMove={move} />
         <MoveButton step={step} direction="down" onMove={move} />
@@ -423,8 +436,15 @@ function MoveButton({
  * Whether the step runs. A locked step is always on and its switch is inert (the reason is written beside it);
  * the intent check is locked only above low, so its switch says whether it also runs for a low ticket.
  */
-function EnabledSwitch({ step, onChange }: { step: ResolvedStep; onChange: (enabled: boolean) => void }) {
+function EnabledSwitch({
+  step,
+  onChange,
+}: {
+  step: ResolvedStep
+  onChange: (enabled: boolean) => Promise<unknown>
+}) {
   const { t } = useTranslation()
+  const [enabled, setEnabled] = useSent(step.enabled, onChange)
   const aboveLow = step.lock === 'above-low'
   const locked = step.lock === 'always'
   const label = aboveLow
@@ -436,10 +456,10 @@ function EnabledSwitch({ step, onChange }: { step: ResolvedStep; onChange: (enab
         <Tip content={lockReasonText(step) ?? undefined}>
           <span className={cn('inline-flex', locked && 'cursor-not-allowed')}>
             <Switch
-              checked={locked ? true : step.enabled}
+              checked={locked ? true : enabled}
               disabled={locked}
               aria-label={label}
-              onCheckedChange={onChange}
+              onCheckedChange={setEnabled}
             />
           </span>
         </Tip>
@@ -464,10 +484,11 @@ function EffortSelect({
 }: {
   step: ResolvedStep
   text: string
-  onChange: (effort: WorkflowEffort) => void
+  onChange: (effort: WorkflowEffort) => Promise<unknown>
 }) {
   const { t } = useTranslation()
-  const value = step.effort ?? 'auto'
+  const saved = step.effort ?? 'auto'
+  const [value, setValue] = useSent<WorkflowEffort>(saved, onChange)
   return (
     <section className="space-y-1.5">
       <div className="flex items-center gap-1.5">
@@ -476,13 +497,13 @@ function EffortSelect({
       </div>
       <Select
         value={value}
-        onValueChange={(v) => v && v !== value && onChange(v as WorkflowEffort)}
-        items={{ ...EFFORT_NAMES, [value]: text }}
+        onValueChange={(v) => v && v !== value && setValue(v as WorkflowEffort)}
+        items={{ ...EFFORT_NAMES, [saved]: text }}
       >
         <SelectTrigger aria-label={t('workflowPanel.effort')} className="w-full">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent alignItemWithTrigger={false}>
+        <SelectContent>
           {WORKFLOW_EFFORTS.map((effort) => (
             <SelectItem key={effort} value={effort}>
               {EFFORT_NAMES[effort]}

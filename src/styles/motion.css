@@ -198,6 +198,8 @@
   :is(.motion-overlay, .motion-dialog, .motion-backdrop, .motion-panel)[data-closed] {
     --tw-animation-duration: var(--motion-fast);
     --tw-ease: var(--motion-ease-exit);
+    /* On its way out it is gone for the hand: a press lands on the page under it. */
+    pointer-events: none;
   }
   /* The enter and the exit tw-animate's classes start, with the keyframes above. */
   :is(.motion-overlay, .motion-dialog, .motion-backdrop, .motion-tooltip, .motion-panel):is(

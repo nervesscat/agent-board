@@ -5,7 +5,9 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { CardHeading } from '#/components/CardHeading'
 import { InfoTip } from '#/components/InfoTip'
+import { WholePath } from '#/components/PathText'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,6 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '#/components/ui/alert-dialog'
+import { TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Tip } from '#/components/ui/tooltip'
@@ -177,12 +180,8 @@ export function Leftovers({ projectId }: { projectId?: number }) {
       <CardHeader>
         <CardTitle className="flex min-h-7 flex-wrap items-center gap-2">
           <Unplug className="size-4 text-muted-foreground" aria-hidden />
-          <span id="leftovers-title">{t('leftovers.title')}</span>
-          {items.length > 0 && (
-            <span className="rounded-full bg-muted px-1.5 text-xs font-normal text-muted-foreground tabular-nums">
-              {items.length}
-            </span>
-          )}
+          <CardHeading id="leftovers-title">{t('leftovers.title')}</CardHeading>
+          {items.length > 0 && <TitleCount>{items.length}</TitleCount>}
           <InfoTip label={t('leftovers.about')} text={t('leftovers.aboutText')} />
         </CardTitle>
         {items.length > 1 && (
@@ -220,7 +219,7 @@ export function Leftovers({ projectId }: { projectId?: number }) {
             return (
               <li key={key} className="flex min-w-0 items-center gap-2 py-2">
                 <div className="min-w-0 flex-1">
-                  <Tip content={<span className="block break-all">{item.folder}</span>}>
+                  <Tip content={<WholePath path={item.folder} />}>
                     <span className="block w-fit max-w-full truncate font-mono text-xs">{item.command}</span>
                   </Tip>
                   <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">

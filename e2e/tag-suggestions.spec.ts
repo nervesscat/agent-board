@@ -55,10 +55,28 @@ test('the human edits the tag suggestions on the Settings page, and they persist
   await expect.poll(saved).toEqual([])
   await page.reload()
   await expect(listed).toHaveCount(0)
-  await section.getByRole('button', { name: 'Use the defaults' }).click()
+  await section.getByRole('button', { name: 'Reset to default' }).click()
   await expect.poll(saved).toEqual(DEFAULTS)
   await expect(listed).toHaveText(DEFAULTS)
   await expect(unsaved).toHaveCount(0)
+})
+
+test('a tag someone else adds while the list is being edited is still there after Save', async ({
+  page,
+  project,
+  human,
+}) => {
+  const url = `/api/projects/${project.id}`
+  const saved = async () => (await ok<Project>(human.get(url))).tagSuggestions
+  await page.goto(`/projects/${project.id}/settings`)
+  const section = page.getByRole('region', { name: 'Tag suggestions' })
+  await section.getByRole('button', { name: 'Remove Bug' }).click()
+  await section.getByRole('textbox', { name: 'New tag' }).fill('Mine')
+  await ok(human.patch(url, { data: { tagSuggestions: [...(await saved()), 'Theirs'] } }))
+  await section.getByRole('button', { name: 'Save' }).click()
+  const both = [...DEFAULTS.filter((tag) => tag !== 'Bug'), 'Theirs', 'Mine']
+  await expect.poll(saved).toEqual(both)
+  await expect(section.getByRole('list', { name: 'Tag suggestions' }).getByRole('listitem')).toHaveText(both)
 })
 
 test('chips under the Tags field offer the suggestions and the tags in use, in the casing in use', async ({
@@ -129,7 +147,7 @@ test('a chip taken from the keyboard gives the focus back to the text, so leavin
   await page.goto(`/projects/${project.id}/features?view=board`)
   await page.getByRole('button', { name: 'New ticket' }).click()
   const dialog = page.getByRole('dialog')
-  const field = dialog.getByLabel('Tags (optional)')
+  const field = dialog.getByLabel('Tags', { exact: true })
   await field.click()
   await page.keyboard.press('Tab')
   await expect(dialog.getByRole('button', { name: 'Add tag Bug' })).toBeFocused()
@@ -212,7 +230,7 @@ test('many suggested chips stay two rows tall and scroll, in the New ticket dial
   const group = dialog.getByRole('group', { name: 'Suggested tags' })
   await expect(group.getByRole('button')).toHaveCount(50)
   await expectTwoRowsThatScroll(group)
-  const field = dialog.getByLabel('Tags (optional)')
+  const field = dialog.getByLabel('Tags', { exact: true })
   await field.click()
   await addLastChip(group, field, dialog)
   await expect(group.getByRole('button')).toHaveCount(49)
@@ -220,7 +238,7 @@ test('many suggested chips stay two rows tall and scroll, in the New ticket dial
   await expect(dialog).toBeHidden()
 
   await page.goto(`/projects/${project.id}/features/${created.id}`)
-  await page.getByRole('button', { name: '+ tags' }).click()
+  await page.getByRole('button', { name: 'Add tags' }).click()
   const inline = page.getByRole('group', { name: 'Suggested tags' })
   const inlineField = page.getByRole('textbox', { name: 'Tags, comma separated' })
   await expect(inline.getByRole('button')).toHaveCount(50)
@@ -228,8 +246,8 @@ test('many suggested chips stay two rows tall and scroll, in the New ticket dial
   await expect(inlineField).toBeFocused()
   await addLastChip(inline, inlineField, page)
   await inlineField.press('Enter')
-  // The suggestions no ticket used lately are offered by name, so the last of them is Module 9.
-  await expect.poll(async () => (await api.getTicket(created.id)).tags).toEqual(['Module 9'])
+  // The suggestions no ticket used lately are offered by name, so the last of them is Module 50.
+  await expect.poll(async () => (await api.getTicket(created.id)).tags).toEqual(['Module 50'])
 })
 
 test('a few suggested chips take their own height, with no scroll', async ({ page, project }) => {
@@ -372,7 +390,7 @@ test.describe('at 390px', () => {
     await expect(last).toBeInViewport()
     await last.tap()
     // The last by name: the suggestions no ticket used lately are offered in that order.
-    await expect(dialog.getByRole('button', { name: 'Remove Module 9' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Remove Module 50' })).toBeVisible()
     expect(await scrollsSideways(page)).toBe(false)
   })
 })

@@ -379,17 +379,18 @@ describe('workLine: the one work-state line', () => {
     // A review stage with an open span and a live lease still reads Your turn: the verdict is the next move.
     expect(workLine(timeline({ stage: stage('review', '2026-10-18T12:30:00.000Z') }), NOW)).toMatchObject({
       state: 'your-turn',
-      text: 'Your turn · waiting 2d',
+      text: 'Your turn · waiting 2 d',
     })
     // An approved-kind stage is not the human's turn: the go-ahead is given, only the merge is left.
     expect(workLine(timeline({ stage: stage('approved', '2026-10-18T12:30:00.000Z') }), NOW)).toMatchObject({
       state: 'nothing',
       text: 'Nothing open · approved, waiting to merge',
     })
-    // A blocked-kind stage is the human's turn too.
-    expect(workLine(timeline({ stage: stage('blocked') }), NOW)).toMatchObject({
+    // A blocked-kind stage is the human's turn too, and with no wait on record it counts from the move there.
+    expect(workLine(timeline({ stage: stage('blocked', '2026-10-18T12:30:00.000Z') }), NOW)).toMatchObject({
       state: 'waiting',
       text: 'Waiting on you',
+      measure: '2 d',
     })
     // Lost outranks the day-long quiet and the stall, with or without a progress post in 25 h.
     expect(
@@ -401,7 +402,7 @@ describe('workLine: the one work-state line', () => {
         }),
         NOW,
       ),
-    ).toMatchObject({ state: 'lost', text: 'Lost contact · 20m', measure: '20m' })
+    ).toMatchObject({ state: 'lost', text: 'Lost contact 20 min', measure: '20 min' })
     expect(
       workLine(
         timeline({
@@ -421,7 +422,7 @@ describe('workLine: the one work-state line', () => {
         }),
         NOW,
       ),
-    ).toMatchObject({ state: 'no-word', text: 'No word 47m' })
+    ).toMatchObject({ state: 'no-word', text: 'No word 47 min' })
     expect(
       workLine(
         timeline({
@@ -442,7 +443,7 @@ describe('workLine: the one work-state line', () => {
         }),
         NOW,
       ),
-    ).toMatchObject({ state: 'quiet', text: 'Quiet 1d' })
+    ).toMatchObject({ state: 'quiet', text: 'Quiet 1 d' })
     // A lease 2 minutes old kept by another agent's post, this agent's last word 12 minutes ago.
     expect(
       workLine(
@@ -453,7 +454,7 @@ describe('workLine: the one work-state line', () => {
         }),
         NOW,
       ),
-    ).toMatchObject({ state: 'working', text: 'Working now · last word 12m' })
+    ).toMatchObject({ state: 'working', text: 'Working now · last word 12 min' })
     // Given to an agent a moment ago, and not a word from it: there is none to count from.
     expect(
       workLine(
@@ -480,7 +481,7 @@ describe('workLine: the one work-state line', () => {
         }),
         NOW,
       ),
-    ).toMatchObject({ state: 'nothing', text: 'Nothing open' })
+    ).toMatchObject({ state: 'nothing', text: 'Nothing open · last word 10 min ago' })
     // A done ticket and an archived one have no line.
     expect(workLine(timeline({ live: false }), NOW)).toBeNull()
   })
@@ -577,7 +578,7 @@ describe('workLine: the one work-state line', () => {
       /Quiet \$\{/,
       /Your turn · waiting/,
       /Waiting on you(?! \{)/,
-      /Lost contact · /,
+      /Lost contact \$\{/,
       /Nothing open/,
     ]
     for (const file of files) {
@@ -589,13 +590,13 @@ describe('workLine: the one work-state line', () => {
 
 describe('the duration format', () => {
   it('is whole floored units: minutes under an hour, hours under a day, days from it', () => {
-    expect(workDuration(0)).toBe('0m')
-    expect(workDuration(59 * MINUTE)).toBe('59m')
-    expect(workDuration(60 * MINUTE)).toBe('1h')
-    expect(workDuration(23 * 60 * MINUTE)).toBe('23h')
-    expect(workDuration(24 * 60 * MINUTE)).toBe('1d')
-    expect(workDuration(49 * 60 * MINUTE)).toBe('2d')
-    expect(workDuration(-5)).toBe('0m')
+    expect(workDuration(0)).toBe('0 min')
+    expect(workDuration(59 * MINUTE)).toBe('59 min')
+    expect(workDuration(60 * MINUTE)).toBe('1 h')
+    expect(workDuration(23 * 60 * MINUTE)).toBe('23 h')
+    expect(workDuration(24 * 60 * MINUTE)).toBe('1 d')
+    expect(workDuration(49 * 60 * MINUTE)).toBe('2 d')
+    expect(workDuration(-5)).toBe('0 min')
   })
 })
 

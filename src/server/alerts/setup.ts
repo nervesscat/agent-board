@@ -18,7 +18,9 @@ import { checkHostTools, hostTools, type HostTool, type HostTools, type ToolName
 import { listStages, type Stage } from '../stages'
 import { listAgentTokens } from '../tokens'
 import { checkForUpdates, insideDesktopApp, installUpdate, releaseCheckOn, updatesState } from '../updates'
+import { lines } from './lines'
 import { StateUnknown, type AlertCandidate, type AlertType } from './registry'
+import { dayOf } from './times'
 
 /**
  * The alerts about the board's own setup and versions (group `setup`): the skills it serves against the
@@ -59,9 +61,6 @@ export const realEdges: SetupEdges = {
 
 const SETTINGS = '/settings#updates'
 const AGENTS_PAGE = '/agents'
-const dayOf = (iso: string) => iso.slice(0, 10)
-const lines = (items: string[], most = 8) =>
-  items.length > most ? [...items.slice(0, most), `and ${items.length - most} more`] : items
 
 // --- 1: skills outdated ---
 
@@ -227,7 +226,7 @@ function skillsOutdatedType(edges: SetupEdges): AlertType {
     group: 'setup',
     label: 'Skills were updated',
     description:
-      'The board, session or review skills installed on this machine differ from what the board serves',
+      'The board, session or review skills installed on this machine differ from what the board serves.',
     scope: 'board',
     async check() {
       const [{ global: review }, outdated] = await Promise.all([
@@ -251,7 +250,7 @@ function skillsOutdatedType(edges: SetupEdges): AlertType {
           details: lines(details, 12),
           buttons: [
             { id: 'update', label: 'Update', kind: 'action', primary: true },
-            { id: 'open', label: 'Open', kind: 'link', href: `${AGENTS_PAGE}#review-skills` },
+            { id: 'open', label: 'Open the skills', kind: 'link', href: `${AGENTS_PAGE}#review-skills` },
           ],
         },
       ]
@@ -288,7 +287,7 @@ function repoSkillsOutdatedType(): AlertType {
     idea: 1,
     group: 'setup',
     label: 'Repo skills were updated',
-    description: "The review skills in a repo's own .claude folder differ from what the board serves",
+    description: "The review skills in a repo's own .claude folder differ from what the board serves.",
     scope: 'project',
     async check(ctx) {
       if (ctx.projectId === null) return []
@@ -309,7 +308,7 @@ function repoSkillsOutdatedType(): AlertType {
               kind: 'copy',
               text: reviewSkillsInstall('bash', agents.addressFor(true), '', repoClaudeDir(repo.repoPath)),
             },
-            { id: 'open', label: 'Open', kind: 'link', href: `${AGENTS_PAGE}#review-skills` },
+            { id: 'open', label: 'Open the skills', kind: 'link', href: `${AGENTS_PAGE}#review-skills` },
           ],
         })
       }
@@ -349,7 +348,7 @@ function boardUpdateType(edges: SetupEdges): AlertType {
     idea: 2,
     group: 'setup',
     label: 'Board update available',
-    description: 'A newer release of CrossBoard is out',
+    description: 'A newer release of CrossBoard is out.',
     scope: 'board',
     applies: edges.updates.checks,
     /**
@@ -376,7 +375,7 @@ function boardUpdateType(edges: SetupEdges): AlertType {
             buttons: state.canInstall
               ? [
                   { id: 'install', label: 'Download and install', kind: 'action', primary: true },
-                  { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
+                  { id: 'open', label: 'Open Settings', kind: 'link', href: SETTINGS },
                 ]
               : [
                   {
@@ -386,7 +385,7 @@ function boardUpdateType(edges: SetupEdges): AlertType {
                     href: state.newest?.download ?? '',
                     primary: true,
                   },
-                  { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
+                  { id: 'open', label: 'Open Settings', kind: 'link', href: SETTINGS },
                 ],
           },
         ]
@@ -398,7 +397,7 @@ function boardUpdateType(edges: SetupEdges): AlertType {
           body:
             `This board runs ${state.installed}.${released} Update it where it runs: git pull on main, then ` +
             'pnpm start. On a server, build the release and restart it.',
-          buttons: [{ id: 'open', label: 'Open', kind: 'link', href: SETTINGS }],
+          buttons: [{ id: 'open', label: 'Open Settings', kind: 'link', href: SETTINGS }],
         },
       ]
     },
@@ -535,7 +534,7 @@ const tokenType: AlertType = {
           : `After ${dayOf(t.expiresAt)} its agent cannot sign in.`,
         buttons: [
           { id: 'generate', label: 'Generate new commands', kind: 'link', href: AGENTS_PAGE },
-          { id: 'tokens', label: 'Open', kind: 'link', href: `${AGENTS_PAGE}#agent-tokens` },
+          { id: 'tokens', label: 'Open the tokens', kind: 'link', href: `${AGENTS_PAGE}#agent-tokens` },
         ],
       })
     }
@@ -553,7 +552,8 @@ function stuckUpdateType(edges: SetupEdges): AlertType {
     idea: 17,
     group: 'setup',
     label: 'Update needs a manual step',
-    description: 'The desktop app downloaded an update it could not install, or its last update check failed',
+    description:
+      'The desktop app downloaded an update it could not install, or its last update check failed.',
     scope: 'board',
     applies: edges.updates.inside,
     async check() {
@@ -572,7 +572,7 @@ function stuckUpdateType(edges: SetupEdges): AlertType {
             details: [escapeMarkdown(state.manual.command)],
             buttons: [
               { id: 'copy', label: 'Copy command', kind: 'copy', text: state.manual.command },
-              { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
+              { id: 'open', label: 'Open Settings', kind: 'link', href: SETTINGS },
             ],
           },
         ]
@@ -585,8 +585,8 @@ function stuckUpdateType(edges: SetupEdges): AlertType {
             title: 'The last update check failed',
             body: escapeMarkdown(state.error ?? 'The updater gave no reason.'),
             buttons: [
-              { id: 'retry', label: 'Try again', kind: 'action', primary: true },
-              { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
+              { id: 'retry', label: 'Retry', kind: 'action', primary: true },
+              { id: 'open', label: 'Open Settings', kind: 'link', href: SETTINGS },
             ],
           },
         ]
@@ -617,7 +617,7 @@ function repoWithoutSkillsType(edges: SetupEdges): AlertType {
     idea: 18,
     group: 'setup',
     label: 'Repo without the board skills',
-    description: 'A repo of the project has no board skill, in its own .claude folder or on this machine',
+    description: 'A repo of the project has no board skill, in its own .claude folder or on this machine.',
     scope: 'project',
     stickyDismiss: true,
     async check(ctx) {
@@ -644,7 +644,7 @@ function repoWithoutSkillsType(edges: SetupEdges): AlertType {
           body: "Agents working there do not know the board's rules.",
           buttons: [
             { id: 'copy', label: 'Copy install commands', kind: 'copy', text: install },
-            { id: 'open', label: 'Open', kind: 'link', href: `${AGENTS_PAGE}#review-skills` },
+            { id: 'open', label: 'Open the skills', kind: 'link', href: `${AGENTS_PAGE}#review-skills` },
           ],
         })
       }
@@ -708,7 +708,7 @@ function hostToolType(edges: SetupEdges): AlertType {
     idea: 19,
     group: 'setup',
     label: 'A tool the board needs is missing',
-    description: 'git, node or pnpm is missing, does not run or is older than the board needs',
+    description: 'git, node or pnpm is missing, does not run or is older than the board needs.',
     scope: 'board',
     check: () => {
       if (!gitSideInUse()) return []

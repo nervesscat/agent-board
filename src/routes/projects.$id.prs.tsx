@@ -8,9 +8,13 @@ import { z } from 'zod'
 
 import { ChipTabs } from '#/components/Chips'
 import { Empty } from '#/components/Empty'
+import { DelayedLoading } from '#/components/Loading'
+import { HostToolFix } from '#/components/HostToolFix'
+import { LoadFailed } from '#/components/LoadProblem'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { PrState } from '#/components/PrState'
 import { RefreshButton } from '#/components/RefreshButton'
-import { ReviewResultDialog, VERDICT_OUTDATED, verdictTone } from '#/components/ReviewResult'
+import { ReviewResultDialog, VerdictBadge } from '#/components/ReviewResult'
 import { LeftOut, RowProjectName, ScopeErrors } from '#/components/Scope'
 import { Badge, CountBadge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
@@ -38,10 +42,12 @@ import {
   type PrReviewer,
 } from '#/lib/prQueue'
 import { headOf, isCombined, itemsOf } from '#/lib/combined'
+import { named } from '#/lib/named'
 import { useProject } from '#/lib/project'
 import { useScopeView } from '#/lib/scopeView'
 import { recall, remember, useRestoreRemembered, whenArrived } from '#/lib/remembered'
 import { anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
+import { submitKey } from '#/lib/submitKey'
 
 // ?result=<id> opens that review result over the queue (a verdict on a card links there); ?filter= is
 // the filter picked (none, or one not offered: the one this browser remembers, else To review);
@@ -252,7 +258,7 @@ function PrQueue() {
       {/* On a phone Refresh sits beside the name, over the filters: after them it took a row of its own. */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
         <div className="flex items-center gap-1.5">
-          <h1 className="text-xl font-semibold tracking-tight">{tr('prQueue.title')}</h1>
+          <h1 className={PAGE_TITLE}>{tr('prQueue.title')}</h1>
           <LeftOut head={head} />
         </div>
         {/* The filter choices and Refresh sit top right on every filter, and wrap among themselves and,
@@ -285,13 +291,25 @@ function PrQueue() {
           />
         </div>
       </div>
-      {error && data && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
+      {error && data && (
+        <p className="text-sm text-destructive">
+          <HostToolFix>{errorMessage(error)}</HostToolFix>
+        </p>
+      )}
       <ScopeErrors head={head} />
       {!data ? (
         error ? (
-          <Empty>{tr('prQueue.loadError', { error: errorMessage(error) })}</Empty>
+          <LoadFailed error={error} text={tr('prQueue.loadError', { error: errorMessage(error) })} />
         ) : (
-          <Skeleton className="h-40" />
+          // The queue's own shape: cards of two lines, not one grey block.
+          <DelayedLoading label={tr('loading.page')} className="space-y-2">
+            {[0, 1, 2].map((i) => (
+              <div key={i} aria-hidden className="space-y-3 rounded-lg border p-3">
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-3 w-1/4" />
+              </div>
+            ))}
+          </DelayedLoading>
         )
       ) : (
         <ChipTabs
@@ -442,7 +460,7 @@ function PrCard({
       <div className="space-x-2 [overflow-wrap:anywhere] [&>*]:align-middle">
         <Tip content={`${pr.headRef} → ${pr.baseRef} (${shortSha(pr.headSha)})`}>
           <a href={pr.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">
-            #{pr.number} {pr.title}
+            <span className="text-muted-foreground">#{pr.number}</span> {pr.title}
           </a>
         </Tip>
         <ExternalLink className="inline size-3 text-muted-foreground" />
@@ -481,13 +499,13 @@ function PrCard({
           )}
           {pr.latestReview && (
             <Tip content={pr.latestReview.fresh ? tr('prQueue.reviewFresh') : tr('prQueue.reviewStale')}>
-              <Link to="/projects/$id/prs" params={{ id: pageId }} search={{ result: pr.latestReview.id }}>
-                <Badge
-                  variant={pr.latestReview.fresh ? verdictTone(pr.latestReview.verdict) : 'outline'}
-                  className={pr.latestReview.fresh ? '' : VERDICT_OUTDATED}
-                >
-                  {pr.latestReview.verdict}
-                </Badge>
+              <Link
+                to="/projects/$id/prs"
+                params={{ id: pageId }}
+                search={{ result: pr.latestReview.id }}
+                className="min-w-0"
+              >
+                <VerdictBadge verdict={pr.latestReview.verdict} outdated={!pr.latestReview.fresh} />
               </Link>
             </Tip>
           )}
@@ -512,7 +530,7 @@ function PrCard({
               <Link
                 to="/projects/$id/features/$ticketId"
                 params={{ id: projectId, ticketId: String(pr.ticket.id) }}
-                aria-label={tr('prQueue.openTicket')}
+                aria-label={named(tr('prQueue.openTicket'), `#${pr.number}`)}
                 className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
               >
                 <Ticket />
@@ -524,7 +542,7 @@ function PrCard({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={tr('prQueue.release')}
+                aria-label={named(tr('prQueue.release'), `#${pr.number}`)}
                 disabled={hold.isPending}
                 onClick={() => hold.mutate({ hold: false, holdNote: '' })}
               >
@@ -538,7 +556,7 @@ function PrCard({
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={tr('prQueue.holdConfirm')}
+                  aria-label={named(tr('prQueue.holdConfirm'), `#${pr.number}`)}
                   onClick={() => setHoldOpen(true)}
                 >
                   <PauseCircle />
@@ -548,25 +566,36 @@ function PrCard({
           )}
         </div>
       </div>
-      {pr.hold && pr.holdNote && <p className="mt-1 text-sm">{pr.holdNote}</p>}
+      {pr.hold && pr.holdNote && (
+        <p className="mt-1 text-sm break-words whitespace-pre-line">{pr.holdNote}</p>
+      )}
       <Dialog open={holdOpen} onOpenChange={setHoldOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{tr('prQueue.holdTitle', { number: pr.number })}</DialogTitle>
             <DialogDescription>{tr('prQueue.holdText')}</DialogDescription>
           </DialogHeader>
-          <Textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder={tr('prQueue.holdPlaceholder')}
-            rows={3}
-            autoFocus
-          />
-          <DialogFooter>
-            <Button onClick={() => hold.mutate({ hold: true, holdNote: note })} disabled={hold.isPending}>
-              {tr('prQueue.holdConfirm')}
-            </Button>
-          </DialogFooter>
+          <form
+            className="contents"
+            onKeyDownCapture={submitKey}
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!hold.isPending) hold.mutate({ hold: true, holdNote: note })
+            }}
+          >
+            <Textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={tr('prQueue.holdPlaceholder')}
+              rows={3}
+              autoFocus
+            />
+            <DialogFooter>
+              <Button type="submit" disabled={hold.isPending}>
+                {hold.isPending ? tr('postTools.saving') : tr('prQueue.holdConfirm')}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

@@ -190,6 +190,18 @@ function galleryOf(projectIds: readonly number[], q: GalleryQuery) {
       )})`,
     )
   }
+  // How many the filters leave, said with the first page: the ones after it are the same list.
+  const total = q.cursor
+    ? null
+    : db
+        .select({ n: sql<number>`count(*)` })
+        .from(a)
+        .leftJoin(post, eq(post.id, a.updateId))
+        .leftJoin(reply, and(eq(reply.id, a.commentId), eq(reply.parentType, 'update')))
+        .leftJoin(replyPost, eq(replyPost.id, reply.parentId))
+        .innerJoin(t, eq(t.id, sql`coalesce(${post.ticketId}, ${replyPost.ticketId}, ${a.ticketId})`))
+        .where(and(...where))
+        .get()!.n
   const order = descending ? desc : asc
   const rows = db
     .select({
@@ -216,6 +228,7 @@ function galleryOf(projectIds: readonly number[], q: GalleryQuery) {
     ...new Set(page.flatMap((r) => (r.owner.parentId === null ? [] : [r.owner.projectId]))),
   ])
   return {
+    total,
     items: page.map(({ file, kind, postId, owner }) => {
       const source = file.commentId
         ? { kind: 'reply' as const, postId: postId!, commentId: file.commentId }

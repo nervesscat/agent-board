@@ -6,8 +6,8 @@ import { toast } from 'sonner'
 import { cn } from 'cn'
 
 import { ControlSkeleton } from '#/components/ControlSkeleton'
+import { SearchSelect } from '#/components/SearchSelect'
 import { Button } from '#/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
 import { shared } from '#/i18n'
 import {
@@ -121,7 +121,6 @@ export function NeedsField({
   // Not itself, not twice, and not one that needs it already (the server checks longer loops).
   const blocked = new Set([t.id, ...ids, ...t.neededBy.map((n) => n.id)])
   const options = tickets.filter((x) => !blocked.has(x.id)).sort((a, b) => b.id - a.id)
-  const items = Object.fromEntries(options.map((x) => [String(x.id), `#${x.id} ${x.title}`]))
   return (
     <div className="space-y-1.5">
       {t.needs.length > 0 && (
@@ -158,35 +157,32 @@ export function NeedsField({
           ))}
         </ul>
       )}
-      <Select
+      <SearchSelect
+        id="needs"
+        choices={options.map((x) => ({
+          value: String(x.id),
+          label: `#${x.id} ${x.title}`,
+          node: (
+            <>
+              <span className="text-muted-foreground">#{x.id}</span> {x.title}
+            </>
+          ),
+        }))}
         value={null}
-        onValueChange={(v) => v && onSave({ needsAdd: [Number(v)] })}
-        items={items}
+        onChange={(v) => onSave({ needsAdd: [Number(v)] })}
         disabled={isPending || !options.length}
-      >
-        <SelectTrigger id="needs" size="sm" className="w-full">
-          <SelectValue
-            placeholder={
-              isPending ? (
-                <ControlSkeleton label={tr('loading.tickets')} />
-              ) : options.length ? (
-                tr('needs.addPlaceholder')
-              ) : (
-                tr('needs.noOthers')
-              )
-            }
-          />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((x) => (
-            <SelectItem key={x.id} value={String(x.id)}>
-              <span className="truncate">
-                <span className="text-muted-foreground">#{x.id}</span> {x.title}
-              </span>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        placeholder={
+          isPending ? (
+            <ControlSkeleton label={tr('loading.tickets')} />
+          ) : options.length ? (
+            tr('needs.addPlaceholder')
+          ) : (
+            tr('needs.noOthers')
+          )
+        }
+        label={tr('ticketList.searchTickets')}
+        search={tr('ticketList.searchTickets')}
+      />
       {suggested.map((id) => (
         <div
           key={id}

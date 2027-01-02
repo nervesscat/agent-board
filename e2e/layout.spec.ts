@@ -16,7 +16,6 @@ const MENU = [
   'Daily',
   'Cleanup',
   'Repositories',
-  'Folders',
   'Instructions',
 ]
 const CARDS = [
@@ -33,15 +32,13 @@ const editor = (page: Page) => page.getByRole('region', { name: 'Layout' })
 const tiles = (scope: Locator, list: string) => scope.getByRole('list', { name: list }).getByRole('listitem')
 const menu = (page: Page) => page.locator('aside nav').getByRole('link')
 /**
- * The menu as another page of the browser shows it: the Settings page has no sidebar of its own. The
- * editor lists Folders for every project; the project in these tests has a software kind, so its menu has
- * Repositories and no Folders.
+ * The menu as another page of the browser shows it: the Settings page has no sidebar of its own.
  */
 const expectMenu = async (page: Page, projectId: number, expected: string[]) => {
   const other = await page.context().newPage()
   try {
     await other.goto(`/projects/${projectId}`)
-    await expect(menu(other)).toHaveText(expected.filter((name) => name !== 'Folders'))
+    await expect(menu(other)).toHaveText(expected)
   } finally {
     await other.close()
   }
@@ -105,16 +102,7 @@ test('the human hides a page and reorders the menu from the keyboard; both persi
   await up.focus()
   await page.keyboard.press('Enter')
   await expect(up).toBeFocused()
-  const order = [
-    ...MENU.slice(0, 6),
-    'Team',
-    'Daily',
-    'Workflow',
-    'Cleanup',
-    'Repositories',
-    'Folders',
-    'Instructions',
-  ]
+  const order = [...MENU.slice(0, 6), 'Team', 'Daily', 'Workflow', 'Cleanup', 'Repositories', 'Instructions']
   await expect(tiles(layout, 'Project menu')).toHaveText(order)
   // At the top, the focus moves to its other arrow.
   const instructionsUp = layout.getByRole('button', { name: 'Move Instructions up in the menu' })
@@ -150,7 +138,7 @@ test('the human hides a page and reorders the menu from the keyboard; both persi
   // The hidden page still opens by its URL, without coming back to the menu.
   await page.goto(`/projects/${project.id}/gallery`)
   await expect(page.getByRole('heading', { level: 1, name: 'Gallery' })).toBeVisible()
-  await expect(menu(page)).toHaveText(shown.filter((name) => name !== 'Folders'))
+  await expect(menu(page)).toHaveText(shown)
 
   // Daily, whose page raises the report reminder, hidden the same way: it still opens by its URL.
   await ok(
@@ -165,7 +153,18 @@ test('the human hides a page and reorders the menu from the keyboard; both persi
   )
   await page.goto(`/projects/${project.id}/daily`)
   await expect(page.getByRole('heading', { level: 1, name: 'Daily' })).toBeVisible()
-  await expect(menu(page)).toHaveText(MENU.filter((n) => n !== 'Gallery' && n !== 'Daily' && n !== 'Folders'))
+  await expect(menu(page)).toHaveText(MENU.filter((n) => n !== 'Gallery' && n !== 'Daily'))
+  // On a phone the picker names the page shown, not the first of its list, so that one can be picked.
+  const wide = page.viewportSize()!
+  await page.setViewportSize({ width: 390, height: 844 })
+  const picker = page.getByRole('combobox', { name: 'Project page' })
+  await expect(picker).toContainText('Daily')
+  await picker.click()
+  await expect(page.getByRole('option', { name: 'Daily' })).toHaveCount(0)
+  await page.getByRole('option', { name: 'Overview' }).click()
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}$`))
+  await expect(picker).toContainText('Overview')
+  await page.setViewportSize(wide)
 
   // Reset to default: the defaults stored as none, everywhere at once.
   await page.goto(`/projects/${project.id}/settings`)
@@ -208,16 +207,7 @@ test('an edit made while a Save or a Reset is on its way stays, unsaved, and a s
   await expect(saving).toBeDisabled()
   await roadmap.click()
   await layout.getByRole('button', { name: 'Move Daily up in the menu' }).click()
-  const order = [
-    ...MENU.slice(0, 6),
-    'Team',
-    'Daily',
-    'Workflow',
-    'Cleanup',
-    'Repositories',
-    'Folders',
-    'Instructions',
-  ]
+  const order = [...MENU.slice(0, 6), 'Team', 'Daily', 'Workflow', 'Cleanup', 'Repositories', 'Instructions']
   await expect(tiles(layout, 'Project menu')).toHaveText(order)
   await expect(unsaved).toBeVisible()
   await expect.poll(() => hiddenIn(layout)).toBe(2)
@@ -265,6 +255,35 @@ test('an edit made while a Save or a Reset is on its way stays, unsaved, and a s
   await expect(tiles(layout, 'Project menu')).toHaveText(order)
   await expect(gallery).not.toBeChecked()
   await expect(roadmap).toBeChecked()
+})
+
+test('a project without software has no tile or notification for what it does not have, and keeps their places', async ({
+  page,
+  project,
+  human,
+}) => {
+  const url = `/api/projects/${project.id}`
+  await ok(human.patch(url, { data: { kinds: ['writing'] } }))
+  await page.goto(`/projects/${project.id}/settings`)
+  const layout = editor(page)
+  const nav = tiles(layout, 'Project menu')
+  await expect(nav.filter({ hasText: 'Folders' })).toHaveCount(1)
+  for (const name of ['PR queue', 'Previews', 'Cleanup', 'Repositories'])
+    await expect(nav.filter({ hasText: name })).toHaveCount(0)
+  await expect(tiles(layout, 'Ticket page, side column')).toHaveText(['Resume', 'Details'])
+  const notifications = page.getByRole('region', { name: 'Notifications', exact: true })
+  await expect(notifications.getByRole('switch', { name: 'Show Decision waiting' })).toBeVisible()
+  await expect(notifications.getByRole('switch', { name: 'Show PR waiting on you' })).toHaveCount(0)
+
+  // Moved over one tile, whatever has none in between; the rest stays where it was.
+  await layout.getByRole('button', { name: 'Move Instructions up in the menu' }).click()
+  await layout.getByRole('button', { name: 'Save' }).click()
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Saved' })).toBeVisible()
+  await expect(nav.last()).toHaveText('Folders')
+  const stored = (await ok<Project>(human.get(url))).layout
+    .filter((it) => it.area === 'nav')
+    .map((it) => it.id)
+  expect(stored.slice(-3)).toEqual(['nav.repositories', 'nav.instructions', 'nav.folders'])
 })
 
 test('dragging reorders the Overview and moves a ticket section to the other column; both persist', async ({
@@ -319,6 +338,12 @@ test('dragging reorders the Overview and moves a ticket section to the other col
   await expect(cardTitles(page)).toHaveText(
     starting(['Carrying over', 'Needs you', 'Agents at work', 'In progress', 'Lost contact', 'Notes']),
   )
+  // As it is seen on a wide screen too, where the usual order has rows of its own.
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const seen = async (title: string) => (await cardTitles(page).filter({ hasText: title }).boundingBox())!
+  expect((await seen('Carrying over')).y).toBeLessThan((await seen('Needs you')).y)
+  expect((await seen('In progress')).x).toBeLessThan((await seen('Lost contact')).x)
+  expect((await seen('In progress')).y).toBe((await seen('Lost contact')).y)
 
   // Home: this project's block follows its layout, another's has the order it came with. Home shows the project this
   // page is in, so every project's block needs All projects picked first; a card stands there when it has something in

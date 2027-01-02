@@ -141,7 +141,7 @@ describe('the facts the one work-state line reads', () => {
       },
       null,
     )
-    expect(workLine(t, NOW)).toMatchObject({ state: 'working', text: 'Working now · last word 12m' })
+    expect(workLine(t, NOW)).toMatchObject({ state: 'working', text: 'Working now · last word 12 min' })
     expect(workLine(t, NOW)?.detail).toEqual(['claude · build · 43 min · last word 12 min ago'])
   })
 
@@ -174,7 +174,7 @@ describe('the facts the one work-state line reads', () => {
       { ...NONE, stage: { key: 'review', kind: 'review', since: at('10:30') } },
       null,
     )
-    expect(workLine(review, NOW)).toMatchObject({ state: 'your-turn', text: 'Your turn · waiting 2h' })
+    expect(workLine(review, NOW)).toMatchObject({ state: 'your-turn', text: 'Your turn · waiting 2 h' })
     const idle = timelineFromActivity(
       {
         ...NONE,
@@ -193,7 +193,10 @@ describe('the facts the one work-state line reads', () => {
       },
       null,
     )
-    expect(workLine(idle, NOW)).toMatchObject({ state: 'nothing', text: 'Nothing open' })
+    expect(workLine(idle, NOW)).toMatchObject({
+      state: 'nothing',
+      text: 'Nothing open · last word 10 min ago',
+    })
   })
 })
 

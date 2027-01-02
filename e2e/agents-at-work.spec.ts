@@ -137,10 +137,10 @@ test('an agent that claims and posts, and records no events, reads the same in e
   await ok(agent.post(`/api/tickets/${t.id}/updates`, { data: { body: 'Half of it is written.' } }))
   await page.reload()
   await expect(pets(page)).toHaveAccessibleName(/, last heard just now, working$/)
-  await expect(line).toHaveAccessibleName('Working now · last word 0m')
+  await expect(line).toHaveAccessibleName('Working now · last word 0 min')
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await expect(page.getByRole('region', { name: 'Timeline' }).getByTestId('work-line')).toHaveAccessibleName(
-    /^Working now · last word \d+m$/,
+    /^Working now · last word \d+ min$/,
   )
 
   // A person's own ticket has no agent at work on it.
@@ -159,9 +159,9 @@ test('a stalled ticket sleeps', async ({ page, project, human, agent }) => {
     .filter({ hasText: `#${t.id}` })
     .first()
   await expect(sleeper).toHaveAttribute('data-state', 'asleep')
-  await expect(sleeper).toHaveAccessibleName(/quiet/)
-  // How long it has been quiet stands beside its name, once: the rest is in the tooltip.
-  await expect(sleeper).toContainText(/claude · Quiet \d+m$/)
+  await expect(sleeper).toHaveAccessibleName(/No word/)
+  // How long it has said nothing stands beside its name, in its card's words: the rest is in the tooltip.
+  await expect(sleeper).toContainText(/claude · No word \d+ min$/)
   await expect(sleeper.locator('svg[data-pet="asleep"]')).toBeVisible()
 })
 

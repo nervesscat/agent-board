@@ -1,3 +1,5 @@
+import { byName } from '#/lib/byName'
+
 /** The most tags a ticket takes, and the most characters in one: the server refuses more. */
 export const MAX_TAGS = 20
 export const MAX_TAG_LENGTH = 40
@@ -113,7 +115,24 @@ export function tagChoices(
     const n = recent['#' + tag.toLowerCase()]
     return typeof n === 'number' ? n : 0
   }
-  return out.sort((a, b) => weekOf(b) - weekOf(a) || a.toLowerCase().localeCompare(b.toLowerCase()))
+  return out.sort((a, b) => weekOf(b) - weekOf(a) || byName(a.toLowerCase(), b.toLowerCase()))
+}
+
+/**
+ * Two changes of one list of tags, made at once: `theirs`, without the ones taken out of `from` in `mine`, and with the
+ * ones added there.
+ */
+export function joinSuggestions(
+  from: readonly string[],
+  mine: readonly string[],
+  theirs: readonly string[],
+): string[] {
+  const has = (list: readonly string[], tag: string) =>
+    list.some((other) => other.toLowerCase() === tag.toLowerCase())
+  return [
+    ...theirs.filter((tag) => has(mine, tag) || !has(from, tag)),
+    ...mine.filter((tag) => !has(from, tag) && !has(theirs, tag)),
+  ]
 }
 
 /** `suggestions` as kept: trimmed, whitespace runs made one space, blanks and repeats in any casing left out. */

@@ -9,7 +9,7 @@ import type { TicketFull, TicketGit } from '#/lib/api'
 import { previewBrowserUrl, previewTab } from '#/lib/previewWindow'
 
 const LINK =
-  'inline-flex items-center gap-1 rounded-sm font-medium text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50'
+  'inline-flex items-center gap-1 rounded-sm font-medium text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
 
 /**
  * What the ticket's work has to show, on the line under its title: its pull requests, and the previews that

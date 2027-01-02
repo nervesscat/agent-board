@@ -35,7 +35,7 @@ test('the Cleanup page lists old unattached uploads and deletes them after askin
     const ask = page.getByRole('alertdialog')
     await expect(ask).toContainText('Delete the unattached uploads?')
     await expect(ask).toContainText('This cannot be undone.')
-    await ask.getByRole('button', { name: 'Keep' }).click()
+    await ask.getByRole('button', { name: 'Cancel' }).click()
     await expect(ask).toBeHidden()
     expect((await human.get(file.url)).status()).toBe(200)
 

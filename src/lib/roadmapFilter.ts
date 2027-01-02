@@ -1,6 +1,9 @@
+import { byName } from '#/lib/byName'
+
 import { z } from 'zod'
 
 import { COMPLEXITIES, type Complexity } from './constants'
+import { hasWords } from './findText'
 
 /**
  * The Roadmap's filter, pure: what it keeps of its tickets and lanes. Fields combine with AND, the values
@@ -291,17 +294,13 @@ export function activeFields(f: Filter): Field[] {
   return on
 }
 
-/** The search as the row reads it: an id (`#12` or `12`), or a substring of the title, assignee or a tag. */
+/** The search as the row reads it: an id (`#12` or `12`), or words of the title, the assignee or a tag. */
 function searched(row: FilterRow, q: string): boolean {
   const s = q.trim().toLowerCase()
   if (!s) return true
   const id = /^#?(\d+)$/.exec(s)
   if (id && row.id === Number(id[1])) return true
-  return (
-    row.title.toLowerCase().includes(s) ||
-    row.assignee.toLowerCase().includes(s) ||
-    row.tags.some((t) => t.toLowerCase().includes(s))
-  )
+  return hasWords(s, row.title, row.assignee, ...row.tags)
 }
 
 function updatedMatches(at: string, f: Filter, now: Date): boolean {
@@ -370,20 +369,21 @@ function keysOf(row: FilterRow, field: Field): (string | typeof UNASSIGNED)[] {
 }
 
 /**
- * How many rows (tickets and lanes) each option of a field leaves: the rows the other fields and the search
- * leave, counted under the option they carry. The keys are `keysOf`'s (tags in lower case).
+ * How many tickets picking each option of a field leaves (filterTree), as the tabs and the line over the list count
+ * them: a ticket counts once, for itself or for its lanes. The keys are `keysOf`'s (tags in lower case).
  */
 export function facetCounts(
-  rows: FilterRow[],
+  tickets: WithLanes[],
   f: Filter,
   q: string,
   now: Date,
   field: Field,
 ): Map<string | typeof UNASSIGNED, number> {
   const counts = new Map<string | typeof UNASSIGNED, number>()
-  for (const row of rows) {
-    if (!matches(row, f, q, now, field)) continue
-    for (const key of keysOf(row, field)) counts.set(key, (counts.get(key) ?? 0) + 1)
+  for (const ticket of tickets) {
+    const left = [ticket, ...ticket.lanes].filter((row) => matches(row, f, q, now, field))
+    for (const key of unique(left.flatMap((row) => keysOf(row, field))))
+      counts.set(key, (counts.get(key) ?? 0) + 1)
   }
   return counts
 }
@@ -398,9 +398,7 @@ export function tagOptions(rows: FilterRow[]): string[] {
       if (hit) hit.count++
       else seen.set(key, { name: tag, count: 1 })
     }
-  return [...seen.values()]
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
-    .map((x) => x.name)
+  return [...seen.values()].sort((a, b) => b.count - a.count || byName(a.name, b.name)).map((x) => x.name)
 }
 
 /**
@@ -430,5 +428,5 @@ export function keepOrder(
 
 /** The distinct assignees of the rows, by name (nobody is not one of them: see UNASSIGNED). */
 export function assigneeOptions(rows: FilterRow[]): string[] {
-  return unique(rows.map((r) => r.assignee).filter(Boolean)).sort((a, b) => a.localeCompare(b))
+  return unique(rows.map((r) => r.assignee).filter(Boolean)).sort(byName)
 }

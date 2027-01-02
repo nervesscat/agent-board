@@ -17,6 +17,7 @@ import { get } from '#/lib/api'
 import { minutesInWords, spokenDuration } from '#/lib/durations'
 import { clockOn, stamp } from '#/lib/format'
 import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
+import { previewNote } from '#/lib/runReason'
 import type { RunReport } from '#/lib/runReports'
 import { reportsForSpans } from '#/lib/spanReport'
 import {
@@ -33,6 +34,7 @@ import {
   type Window,
 } from '#/lib/timelineRows'
 import { useNow, useServerOffset } from '#/lib/useNow'
+import { waitTarget } from '#/lib/waitTarget'
 import { markNoteText, noteText } from '#/lib/workTimeline'
 import type { TimelineMark, TimelineSpan, WorkTimeline } from '#/lib/workTimeline'
 import { onServerClock } from '#/lib/workStatus'
@@ -84,7 +86,7 @@ const until = (seg: { open: boolean; start: string; end: string }, live: boolean
   seg.open && live ? tr('workTimeline.now') : clockOn(seg.end, seg.start)
 
 /** The board event's name where the chart's own table (WorkTimelineStyle) holds it in English only. */
-const markName = (kind: string, tr: TFunction) =>
+export const markName = (kind: string, tr: TFunction) =>
   kind === 'push' || kind === 'pr' || kind === 'preview' || kind === 'merge'
     ? tr(`workTimeline.mark.${kind}`)
     : tr('workTimeline.mark.other')
@@ -102,7 +104,7 @@ export const spanLabel = (s: TimelineSpan, live: boolean, tr: TFunction = shared
 
 export const waitLabel = (w: ChartWait, live: boolean, tr: TFunction = shared.t) =>
   tr('workTimeline.label.wait', {
-    reason: escapeMarkdown(w.reason),
+    reason: escapeMarkdown(w.reason === 'human' ? tr('workTimeline.story.you') : w.reason),
     agent: escapeMarkdown(w.agent),
     from: clockOn(w.start),
     to: until(w, live, tr),
@@ -131,10 +133,14 @@ export const handoffLabel = (h: { from: string; to: string; at: string; note: st
     note: h.note ? `: ${h.note}` : '',
   })
 
+/** A mark's note, a preview's in the words of its run. */
+const markNote = (m: TimelineMark, tr: TFunction): string =>
+  m.note && m.kind === 'preview' ? previewNote(m.note, tr) : m.note
+
 export const markLabel = (m: TimelineMark, tr: TFunction) =>
   tr('workTimeline.label.mark', {
     name: markName(m.kind, tr),
-    note: m.note ? `: ${m.note}` : '',
+    note: m.note ? `: ${markNote(m, tr)}` : '',
     time: clockOn(m.at),
   })
 
@@ -199,8 +205,10 @@ function Segment({
   )
 }
 
+/* A word is drawn where at least a few of its letters fit (`/seg`): cut to one letter and dots it says nothing, and the
+   tooltip has it. */
 const SEG_BASE =
-  'absolute flex min-w-0 items-center gap-1 overflow-hidden rounded-sm px-1 data-[narrow=true]:px-0 text-left leading-none whitespace-nowrap outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring'
+  '@container/seg absolute flex min-w-0 items-center gap-1 overflow-hidden rounded-sm px-1 data-[narrow=true]:px-0 text-left leading-none whitespace-nowrap outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring'
 
 /** Lane height in pixels: the compact chart (a lane of a Roadmap ticket) is shorter. */
 const lanePx = (compact: boolean) => (compact ? 16 : 20)
@@ -226,7 +234,7 @@ function RowLabel({ name, depth, parent }: { name: string; depth: number; parent
       <span
         data-testid="agent-label"
         aria-label={full}
-        className="flex min-w-0 items-baseline gap-1"
+        className="flex min-w-0 items-baseline"
         style={{ paddingLeft: prefix ? undefined : `${depth * 0.75}rem` }}
       >
         {prefix && (
@@ -234,8 +242,11 @@ function RowLabel({ name, depth, parent }: { name: string; depth: number; parent
             {prefix}/
           </span>
         )}
-        <FaceOf name={name} className="size-3.5 self-center" />
-        <span className="min-w-0 max-w-full truncate font-medium">{shortName(name, 16)}</span>
+        {/* One name, so nothing stands between its two halves but the agent's face, when it has one. */}
+        <span className="flex min-w-0 max-w-full items-baseline gap-1">
+          <FaceOf name={name} className="size-3.5 self-center" />
+          <span className="min-w-0 max-w-full truncate font-medium">{shortName(name, 16)}</span>
+        </span>
       </span>
     </Tip>
   )
@@ -305,7 +316,7 @@ function WaitSegment({
       >
         <span aria-hidden className="h-px min-w-2 flex-1 bg-current" />
         {!seg.narrow && (
-          <span className="min-w-0 truncate rounded-sm bg-card px-1">
+          <span className="min-w-0 truncate rounded-sm bg-card px-1 @max-[3.25rem]/seg:hidden">
             {tr('workTimeline.delegatedTo', { on })}
           </span>
         )}
@@ -321,7 +332,7 @@ function WaitSegment({
         <Facts
           items={[
             [tr('workTimeline.fact.waiting'), w.agent],
-            [tr('workTimeline.fact.on'), w.reason === 'human' ? tr('workTimeline.story.you') : w.reason],
+            [tr('workTimeline.fact.on'), waitTarget(w.reason, '', tr)],
             [tr('workTimeline.fact.started'), stamp(w.start)],
             [tr('workTimeline.fact.ended'), endedWhen(w, chart.going, tr)],
             [tr('workTimeline.fact.duration'), longDuration(Date.parse(w.end) - Date.parse(w.start), tr)],
@@ -342,7 +353,10 @@ function WaitSegment({
         <>
           <Icon className="size-3 shrink-0" aria-hidden />
           {/* The pill hides the hatch behind the word; a human wait has no hatch, so its own colour shows. */}
-          <span className={`truncate rounded-sm px-0.5 ${human ? '' : 'bg-card'}`}>{w.reason}</span>
+          <span className={`truncate rounded-sm px-0.5 @max-[3.25rem]/seg:hidden ${human ? '' : 'bg-card'}`}>
+            {/* A bar is short: `lock` says it sooner than `the lock (test machine)`, which its tooltip has. */}
+            {human || w.reason === 'other' ? waitTarget(w.reason, w.note ?? '', tr) : w.reason}
+          </span>
         </>
       )}
     </Segment>
@@ -410,7 +424,9 @@ function SpanSegment({
         data-open={s.open ? 'true' : 'false'}
         data-narrow={seg.narrow ? 'true' : undefined}
       >
-        {!seg.narrow && <span className="min-w-0 truncate">{phaseShort(s, tr)}</span>}
+        {!seg.narrow && (
+          <span className="min-w-0 truncate @max-[2.25rem]/seg:hidden">{phaseShort(s, tr)}</span>
+        )}
       </button>
     </Tip>
   )
@@ -716,7 +732,10 @@ export function WorkTimelineBar({
                       items={[
                         [tr('workTimeline.fact.event'), markName(m.kind, tr)],
                         [tr('workTimeline.fact.at'), stamp(m.at)],
-                        [tr('workTimeline.fact.note'), <Markdown inline>{markNoteText(m)}</Markdown>],
+                        [
+                          tr('workTimeline.fact.note'),
+                          <Markdown inline>{markNoteText({ ...m, note: markNote(m, tr) })}</Markdown>,
+                        ],
                       ]}
                     />
                   }

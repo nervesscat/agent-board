@@ -425,7 +425,7 @@ async function kill(t: Target, pids: number[], actor: string): Promise<LinkStopp
     projectId: t.ticket.projectId,
     actor,
     kind: 'workspace',
-    text: `stopped the preview on :${t.port} (pid ${pids.join(', ')}) of workspace ${escapeMarkdown(t.ws.name)} on #${t.ticket.id}`,
+    text: `stopped the preview on :${t.port} (pid ${pids.join(', ')}) of workspace ${escapeMarkdown(t.ws.name)} on #${t.ticket.id} ${escapeMarkdown(t.ticket.title)}`,
     refType: 'ticket',
     refId: t.ticket.id,
   })

@@ -4,8 +4,8 @@ import { inDatabase } from './db'
 import { type Api, expect, expectTooltip, ok, test } from './fixtures'
 
 /**
- * A ticket whose feed has a tall post from now, then two one-line posts, from the last hour and from weeks back: the
- * first has the longest legend there is ("51 minutes ago"), on the shortest post.
+ * A ticket whose feed has a tall post from now, then two one-line posts, from the last hour and from weeks back: their
+ * legends ("51 min ago", a day) are the longest there are, on the shortest posts.
  */
 async function feed(api: Api, human: APIRequestContext) {
   const t = await api.ticket({ title: 'A feed to lay out' })
@@ -93,15 +93,16 @@ async function checkFeed(page: Page) {
   for (let i = 0; i < measured.length; i++) await expectTooltip(times.nth(i), /\d{1,2}:\d{2}/)
   await page.mouse.move(0, 0)
   const [now, old, older] = measured
-  expect(now!.text).toMatch(/^(\d+ minutes? ago|just now)$/)
-  expect(old!.text).toMatch(/^5\d minutes ago$/)
-  expect(older!.text).toBe('4 weeks ago')
+  expect(now!.text).toMatch(/^(\d+ min ago|just now)$/)
+  expect(old!.text).toMatch(/^5\d min ago$/)
+  // After two weeks it is the day, with its year when that is another one.
+  expect(older!.text).toMatch(/^[A-Z][a-z]{2} \d{1,2}(, \d{4})?$/)
   return measured
 }
 
-/** Where an old legend is longer than its one-line post is tall: checkFeed found it inside its row. */
-const outgrowsPost = (r: Awaited<ReturnType<typeof rows>>[number]) =>
-  expect(r.legend.bottom - r.legend.top).toBeGreaterThan(r.article.height)
+/** The legend is no longer than its one-line post is tall, so no row is stretched by its time. */
+const fitsPost = (r: Awaited<ReturnType<typeof rows>>[number]) =>
+  expect(r.legend.bottom - r.legend.top).toBeLessThanOrEqual(r.article.height)
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
@@ -125,9 +126,10 @@ test.describe('on a desktop', () => {
     await page.goto(`/projects/${t.projectId}/features/${t.id}`)
     await expect(page.getByText('Paragraph 6 of a long post.')).toBeVisible()
     const measured = await checkFeed(page)
-    // Here a one-line post with its actions row is taller than its legend: the large minimum font size
-    // below is where the legend outgrows its post.
-    for (const r of measured) expect(r.post.left - r.li.left).toBeLessThanOrEqual(80)
+    for (const r of measured) {
+      expect(r.post.left - r.li.left).toBeLessThanOrEqual(80)
+      fitsPost(r)
+    }
   })
 })
 
@@ -146,7 +148,7 @@ test('with a large minimum font size, the feed legend widens its column and stay
     await expect(page.getByText('Paragraph 6 of a long post.')).toBeVisible()
     const measured = await checkFeed(page)
     for (const r of measured) expect(r.fontSize).toBeGreaterThanOrEqual(24)
-    outgrowsPost(measured[1]!)
+    for (const r of measured) fitsPost(r)
   } finally {
     await browser.close()
   }
@@ -160,5 +162,5 @@ test('the feed legend keeps counting the minutes while the page stays open', asy
   const legend = page.locator('ol > li > time')
   await expect(legend).toContainText('just now')
   await page.clock.runFor('02:10')
-  await expect(legend).toContainText('2 minutes ago')
+  await expect(legend).toContainText('2 min ago')
 })

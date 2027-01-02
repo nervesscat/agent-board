@@ -207,11 +207,12 @@ describe('options', () => {
     report({ agent: 'hunt', round: 2 }),
     report({ agent: 'Hunt', round: 1 }),
     report({ agent: 'builder' }),
-    report({ agent: 'hunt', round: 2 }),
+    report({ agent: 'orch/hunt', round: 2 }),
   ]
 
-  it('lists each agent once, sorted', () => {
+  it('lists each agent once, by the name it works as, sorted', () => {
     expect(agentOptions(rs)).toEqual(['builder', 'hunt'])
+    expect(filterReports(rs, { ...NO_REPORT_FILTERS, agent: 'hunt' }, 0)).toHaveLength(3)
   })
 
   it('lists the rounds present, ascending, and whether a report has none', () => {

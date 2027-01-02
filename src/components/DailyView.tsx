@@ -1,9 +1,10 @@
 import { Tip } from '#/components/ui/tooltip'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Globe } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { DatePicker } from '#/components/DatePicker'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { ActivityLog } from '#/components/daily/ActivityLog'
 import { PushedTodayBadge } from '#/components/daily/PushedToday'
 import { ReportCalendar } from '#/components/daily/ReportCalendar'
@@ -13,10 +14,12 @@ import { SettingsChangeNotice } from '#/components/daily/SettingsChangeNotice'
 import { ShiftClock } from '#/components/daily/ShiftClock'
 import { Button } from '#/components/ui/button'
 import { get, type DailyPayload } from '#/lib/api'
-import { localDate, shiftDate } from '#/lib/format'
+import { useBoardZone, wallClock } from '#/lib/boardClock'
+import { clock, shiftDate } from '#/lib/format'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { useHydrated } from '#/lib/useHydrated'
+import { useNow } from '#/lib/useNow'
 
 /**
  * One day of a project: its report for the period first (with its calendar, its settings and its
@@ -50,20 +53,23 @@ export function DailyView({
     refetchInterval: 15_000,
   })
 
+  const today = wallClock(Date.now(), useBoardZone()).day
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight">{t('daily.title')}</h1>
-          {projectId !== undefined && (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              {/* Nothing is ever pushed from a project with no code. */}
-              {project && hasGitSide(project.kinds) && <PushedTodayBadge projectId={projectId} />}
-              <ShiftClock projectId={projectId} />
-            </div>
-          )}
-        </div>
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className={PAGE_TITLE}>{t('daily.title')}</h1>
         <DayPicker date={date} onDate={onDate} />
+        {/* Under the title and the day, which keep one line on a phone too. */}
+        <div className="flex basis-full flex-wrap items-center gap-2 empty:hidden">
+          {/* Nothing is ever pushed from a project with no code. What was pushed is counted for today alone: beside
+              another day it would read as that day's. */}
+          {project && hasGitSide(project.kinds) && date === today && (
+            <PushedTodayBadge projectId={projectId} />
+          )}
+          <ShiftClock projectId={projectId} />
+          <BoardTime />
+        </div>
       </div>
 
       <SettingsChangeNotice projectId={projectId} />
@@ -90,14 +96,34 @@ export function DailyView({
   )
 }
 
+/** The board's time, on a device in another time zone: the days and hours of this page are the board's. Else nothing. */
+export function BoardTime() {
+  const { t } = useTranslation()
+  const zone = useBoardZone()
+  const now = useNow(30_000)
+  if (!zone) return null
+  return (
+    <Tip content={t('daily.boardTimeTip', { zone: zone.replaceAll('_', ' ') })}>
+      <span
+        tabIndex={0}
+        className="flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs text-muted-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <Globe className="size-3.5" aria-hidden />
+        {t('daily.boardTime', { time: clock(new Date(now).toISOString(), zone) })}
+      </span>
+    </Tip>
+  )
+}
+
 /** The day a Daily page shows, and the ones beside it. */
 export function DayPicker({ date, onDate }: { date: string; onDate: (date: string) => void }) {
   const { t } = useTranslation()
+  const today = wallClock(Date.now(), useBoardZone()).day
   return (
     <div className="ml-auto flex items-center gap-1">
       <Tip content={t('daily.previousDay')}>
         <Button
-          variant="ghost"
+          variant="outline"
           size="icon-sm"
           aria-label={t('daily.previousDay')}
           onClick={() => onDate(shiftDate(date, -1))}
@@ -105,16 +131,16 @@ export function DayPicker({ date, onDate }: { date: string; onDate: (date: strin
           <ChevronLeft />
         </Button>
       </Tip>
-      <DatePicker value={date} onChange={onDate} />
+      <DatePicker value={date} onChange={onDate} today={today} />
       {/* The label is on the wrapper: a disabled button takes no pointer, so shows no tooltip. */}
       <Tip content={t('daily.nextDay')}>
         <span className="inline-flex">
           <Button
-            variant="ghost"
+            variant="outline"
             size="icon-sm"
             aria-label={t('daily.nextDay')}
             onClick={() => onDate(shiftDate(date, 1))}
-            disabled={date >= localDate()}
+            disabled={date >= today}
           >
             <ChevronRight />
           </Button>

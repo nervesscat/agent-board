@@ -133,7 +133,7 @@ test('post and ticket trash buttons turn red on hover in either theme, and their
 
   const post = page.locator('article:not([aria-label="Summary"])')
   await post.hover()
-  const removePost = post.getByRole('button', { name: 'delete', exact: true })
+  const removePost = post.getByRole('button', { name: 'Delete', exact: true })
   // Its tooltip still shows, and stays while the lid moves.
   await expectTooltip(removePost, 'Delete')
   await page.waitForTimeout(400)
@@ -214,7 +214,7 @@ test('the window that asks draws the button that deletes in the same red', async
   await expect(ask).toHaveCount(0)
   const post = page.getByRole('article').filter({ hasText: 'A post to delete' })
   await post.hover()
-  await post.getByRole('button', { name: 'delete', exact: true }).click()
+  await post.getByRole('button', { name: 'Delete', exact: true }).click()
   await inRed()
 })
 

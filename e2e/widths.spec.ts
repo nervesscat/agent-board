@@ -192,11 +192,11 @@ test.describe('on a touch screen', () => {
     const task = page.getByRole('region', { name: 'Tasks' })
     // Its own opacity times that of all it is in.
     for (const button of [
-      post.getByRole('button', { name: 'edit', exact: true }).first(),
-      post.getByRole('button', { name: 'delete', exact: true }).first(),
-      page.locator('[id^=reply-]').getByRole('button', { name: 'edit', exact: true }),
+      post.getByRole('button', { name: 'Edit', exact: true }).first(),
+      post.getByRole('button', { name: 'Delete', exact: true }).first(),
+      page.locator('[id^=reply-]').getByRole('button', { name: 'Edit', exact: true }),
       instructions.getByRole('button', { name: 'attach' }),
-      instructions.getByRole('button', { name: 'edit' }).last(),
+      instructions.getByRole('button', { name: 'Edit' }).last(),
       task.getByRole('button', { name: 'Remove A step' }),
     ])
       expect(

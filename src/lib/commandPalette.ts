@@ -1,5 +1,7 @@
 import { shared } from '#/i18n'
+import { byName } from '#/lib/byName'
 import type { StageColor, StageKind } from '#/lib/constants'
+import { fold, hasWords } from '#/lib/findText'
 
 /**
  * The command palette's items: one ranked list over tickets, pages, settings and actions. The items
@@ -39,6 +41,8 @@ export interface PaletteItem {
   title: string
   /** The line above the subtitle: a lane's parent, by number and title. */
   parent?: string
+  /** Whose it is, when the box searches several projects. */
+  project?: string
   /** What it is, in a few words: it is found by them, and they show where they tell something (`shownSubtitle`). */
   subtitle?: string
   /** Words the item is found by beyond its title. */
@@ -58,7 +62,7 @@ export interface PaletteGroup<T extends PaletteItem = PaletteItem> {
 const ORDER = new Map(PALETTE_KINDS.map((kind, at) => [kind, at]))
 
 /** The query as matching works on it: trimmed, lowercased, its runs of spaces as one. */
-export const normalizeQuery = (query: string) => query.trim().toLowerCase().replace(/\s+/g, ' ')
+export const normalizeQuery = (query: string) => fold(query).trim().replace(/\s+/g, ' ')
 
 /** A query that names a ticket by number, `#12` or `12`, and what is left after it. */
 const TICKET_NUMBER = /^#?(\d+)(?:\s+(.+))?$/
@@ -70,7 +74,7 @@ const TICKET_NUMBER = /^#?(\d+)(?:\s+(.+))?$/
  * happens to read "12"): a plain number matches a ticket's own number, then its prefix and then its
  * digits anywhere, above the text matches below. Text matches score a whole-title match first, then
  * a title starting with the query, then a word starting with it, then the query inside the title,
- * and lastly, in the title alone, its letters in order with small gaps ("cmdpal", "settngs").
+ * then its words in any order, and lastly, in the title alone, its letters in order with small gaps ("cmdpal", "settngs").
  */
 export function scoreItem(item: PaletteItem, query: string): number | null {
   const q = normalizeQuery(query)
@@ -106,13 +110,18 @@ function textScore(item: PaletteItem, q: string): number | null {
   if (item.subtitle) take(oneText(item.subtitle, bare), 0.92)
   for (const keyword of item.keywords ?? []) take(oneText(keyword, bare), 0.85)
   if (item.ticketId !== undefined) take(oneText(`#${item.ticketId}`, bare))
+  // Its words here and there, as every search field finds a ticket: below any whole hit, above a guess by letters.
+  if (best === null || best < 500) {
+    const words = [item.title, item.subtitle ?? '', ...(item.keywords ?? [])]
+    if (bare.includes(' ') && hasWords(bare, ...words)) best = 500
+  }
   return best
 }
 
 /** One text against the query: exact, prefix, word start, then inside. */
 function oneText(text: string, q: string): number | null {
   if (!q) return 0
-  const t = text.toLowerCase()
+  const t = fold(text)
   if (t === q) return 1_000 - 0
   if (t.startsWith(q)) return 900 - Math.min(t.length - q.length, 100)
   const at = t.indexOf(q)
@@ -140,9 +149,7 @@ export function shownSubtitle(
   const words = normalizeQuery(query)
     .split(' ')
     .filter((word) => word.length > 1)
-  const found = item.subtitle
-    .split(' · ')
-    .filter((part) => words.some((word) => part.toLowerCase().includes(word)))
+  const found = item.subtitle.split(' · ').filter((part) => words.some((word) => fold(part).includes(word)))
   return found.join(' · ') || undefined
 }
 
@@ -152,7 +159,7 @@ export function shownSubtitle(
  * to Sandbox"), and would find what has nothing to do with it.
  */
 function fuzzy(title: string, q: string): number | null {
-  const gaps = subsequenceGaps(title.toLowerCase(), q)
+  const gaps = subsequenceGaps(fold(title), q)
   return gaps === null || gaps > 2 * q.length ? null : 400 - gaps
 }
 
@@ -191,13 +198,13 @@ export function rankItems<T extends PaletteItem>(items: readonly T[], query: str
     (a, b) =>
       b.score - a.score ||
       ORDER.get(a.item.kind)! - ORDER.get(b.item.kind)! ||
-      a.item.title.localeCompare(b.item.title),
+      byName(a.item.title, b.item.title),
   )
   return scored.map((s) => s.item)
 }
 
 function sortGrouped<T extends PaletteItem>(items: readonly T[]): T[] {
-  return [...items].sort((a, b) => ORDER.get(a.kind)! - ORDER.get(b.kind)! || a.title.localeCompare(b.title))
+  return [...items].sort((a, b) => ORDER.get(a.kind)! - ORDER.get(b.kind)! || byName(a.title, b.title))
 }
 
 /**

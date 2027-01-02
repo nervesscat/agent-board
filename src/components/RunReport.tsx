@@ -1,17 +1,18 @@
 import type { TFunction } from 'i18next'
-import { Check, ChevronRight, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Actor } from '#/components/Actor'
-import { AgentAvatar } from '#/components/AgentAvatar'
+import { FaceOf } from '#/components/AgentAvatar'
+import { FoldSummary } from '#/components/FoldSummary'
 import { RanOn } from '#/components/RunFacts'
 import { Markdown } from '#/components/Markdown'
 import { Badge } from '#/components/ui/badge'
 import { Tip } from '#/components/ui/tooltip'
+import { nameParts } from '#/lib/actorName'
 import { ago, shortSha, stamp } from '#/lib/format'
 import { modelLabel } from '#/lib/runFacts'
-import { useProjectAgent } from '#/lib/project'
 import {
   RUN_REPORT_SECTIONS,
   RUN_REPORT_TIME_KEYS,
@@ -19,13 +20,16 @@ import {
   runReportDurationLabel,
   runReportSectionLabel,
   sectionsForAgent,
+  spelledKey,
 } from '#/lib/runReports'
 import { shared } from '#/i18n'
 import { formatDuration } from '#/lib/workTimeline'
 
-/** `hunt round 2`, or just the agent outside a review. */
+/** `hunt round 2`, or just the agent outside a review: the name it works as, without the one it works under. */
 export const runReportLabel = (r: Pick<RunReport, 'agent' | 'round'>, t: TFunction = shared.t) =>
-  r.round === null ? r.agent : t('runReport.label', { agent: r.agent, round: r.round })
+  r.round === null
+    ? nameParts(r.agent).leaf
+    : t('runReport.label', { agent: nameParts(r.agent).leaf, round: r.round })
 
 /** Its duration: `not reported` when neither a span measured it nor the agent gave a time. */
 const runReportDuration = (r: Pick<RunReport, 'durationMs' | 'durationSource'>, t: TFunction = shared.t) =>
@@ -56,11 +60,8 @@ export function RunReportView({ r }: { r: RunReport }) {
         </Tip>
       </div>
 
-      <details className="group/facts text-sm">
-        <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-xs text-muted-foreground outline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-          <ChevronRight className="size-3.5 group-open/facts:rotate-90" aria-hidden />
-          {t('pageError.details')}
-        </summary>
+      <details className="text-sm">
+        <FoldSummary className="text-xs">{t('pageError.details')}</FoldSummary>
         <div className="mt-2 space-y-3">
           <dl className="flex flex-wrap gap-x-6 gap-y-2">
             <Fact name={runReportDurationLabel(r.durationSource, t)}>{runReportDuration(r, t)}</Fact>
@@ -98,7 +99,7 @@ export function RunReportView({ r }: { r: RunReport }) {
               ))}
               {Object.entries(r.counts).map(([k, n]) => (
                 <span key={`count-${k}`} className="rounded bg-muted px-1.5 py-0.5">
-                  {k}: {n}
+                  {spelledKey(k)}: {n}
                 </span>
               ))}
             </div>
@@ -162,10 +163,16 @@ const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
   </div>
 )
 
+/** The name an agent works as; the whole one, with whom it works under, in the tooltip. */
+function AgentName({ name }: { name: string }) {
+  const { parent, leaf } = nameParts(name)
+  const shown = <span className="text-sm font-medium text-foreground">{leaf}</span>
+  return parent ? <Tip content={name}>{shown}</Tip> : shown
+}
+
 /** One report as a row: what ran, its round, how long and on which model; opening it shows the whole report. */
 export function RunReportRowButton({ r, onOpen }: { r: RunReport; onOpen: () => void }) {
   const { t } = useTranslation()
-  const agent = useProjectAgent(r.agent)
   return (
     <button
       type="button"
@@ -173,8 +180,8 @@ export function RunReportRowButton({ r, onOpen }: { r: RunReport; onOpen: () => 
       className="w-full cursor-pointer rounded-md border px-3 py-2 text-left text-sm hover:bg-muted/50"
     >
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        {agent && <AgentAvatar agent={agent} />}
-        <span className="text-sm font-medium text-foreground">{r.agent}</span>
+        <FaceOf name={r.agent} />
+        <AgentName name={r.agent} />
         {r.round !== null && <Badge variant="outline">{t('runReport.round', { round: r.round })}</Badge>}
         {r.durationSource !== 'unknown' && <span>{runReportDuration(r, t)}</span>}
         {r.model && <span data-fact="model">{modelLabel(r.model)}</span>}

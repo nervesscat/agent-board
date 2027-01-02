@@ -120,9 +120,9 @@ test('a running job advances in the panel and its card ends succeeded with the s
   // The current item is announced politely while it runs.
   await expect(panel.locator('[aria-live="polite"]')).toContainText(/Step \d of 8/)
 
-  // Tab reaches the card's link and its dismiss button.
+  // The card's link follows its dismiss button.
   await link.focus()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press('Shift+Tab')
   await expect(panel.getByRole('button', { name: `Dismiss ${job.title}` })).toBeFocused()
 
   // It ends on its own: the completion line is a status, with the summary and how long it took.
@@ -202,7 +202,7 @@ test('Clear finished removes the finished jobs and leaves the running one', asyn
     await expect(panel.getByRole('link', { name: title })).toBeVisible()
   const runningLink = panel.getByRole('link', { name: running.title })
   await runningLink.focus()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press('Shift+Tab')
   await expect(panel.getByRole('button', { name: `Dismiss ${running.title}` })).toBeFocused()
 
   const clear = panel.getByRole('button', { name: 'Clear finished' })
@@ -463,10 +463,13 @@ test('a board path routes inside the board and an absolute URL is an external li
   await page.goto(`/projects/${project.id}`)
   const bell = bellOf(page)
   await expect(bell).toHaveText('2')
+  await expect(bell).toHaveAccessibleName('Notifications 2')
   await bell.click()
   const panel = panelOf(page)
   await panel.getByRole('link', { name: path.title }).click()
   await page.waitForURL(`**/projects/${project.id}/cleanup`)
+  // The panel makes way for the page its link opened.
+  await expect(panel).toHaveCount(0)
 
   await page.goto(`/projects/${project.id}`)
   await bellOf(page).click()

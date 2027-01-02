@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next'
 import { CutPath } from '#/components/PathText'
 import { RowProjectName } from '#/components/Scope'
 import { TitleTip } from '#/components/TitleTip'
+import { TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader } from '#/components/ui/card'
 import { Tip } from '#/components/ui/tooltip'
@@ -70,7 +71,7 @@ export function CleanupCard<T>({
           <ul className="divide-y">{items.slice(0, shown).map(children)}</ul>
           {items.length > shown && (
             <Button variant="ghost" size="sm" className="mt-2" onClick={() => setShown(shown + PAGE)}>
-              {tr('workTimeline.card.showMore')} · {items.length - shown}
+              {tr('workTimeline.card.showMore')} <TitleCount>{items.length - shown}</TitleCount>
             </Button>
           )}
         </CardContent>
@@ -118,12 +119,10 @@ const TicketLink = ({ ticket: t }: { ticket: Leftover }) => (
   <Link
     to="/projects/$id/features/$ticketId"
     params={{ id: String(t.projectId), ticketId: String(t.id) }}
-    className="flex max-w-full min-w-0 items-center gap-1 text-sm font-medium hover:underline"
+    className="max-w-full min-w-0 text-sm font-medium wrap-anywhere hover:underline"
   >
-    {t.parentId && <Layers aria-hidden className="size-3 shrink-0 text-muted-foreground" />}
-    <span className="min-w-0 truncate">
-      <span className="text-muted-foreground">#{t.id}</span> {t.title}
-    </span>
+    {t.parentId && <Layers aria-hidden className="mr-1 inline size-3 align-[-1px] text-muted-foreground" />}
+    <span className="text-muted-foreground">#{t.id}</span> {t.title}
   </Link>
 )
 
@@ -295,12 +294,12 @@ export function KeptParts({ row, view }: { row: KeptRow; view: RowView }) {
 export function RetryButton({ pending, onClick }: { pending: boolean; onClick: () => void }) {
   const { t: tr } = useTranslation()
   return (
-    <Tip content={tr('cleanup.retry')}>
+    <Tip content={tr('loading.retry')}>
       <Button
         variant="ghost"
         size="icon-sm"
         className="shrink-0 max-sm:size-11"
-        aria-label={tr('cleanup.retry')}
+        aria-label={tr('loading.retry')}
         disabled={pending}
         onClick={onClick}
       >

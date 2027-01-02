@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Actor } from '#/components/Actor'
 import { Empty } from '#/components/Empty'
+import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { RowProjectName } from '#/components/Scope'
@@ -15,9 +16,12 @@ import { Button } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, type DailyPayload } from '#/lib/api'
+import { useBoardZone, wallClock } from '#/lib/boardClock'
 import { clock, dayName } from '#/lib/format'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { RowProject } from '#/lib/project'
 import { remember } from '#/lib/remembered'
+import { useHydrated } from '#/lib/useHydrated'
 import { cn } from '#/lib/utils'
 
 const KINDS = [
@@ -65,11 +69,12 @@ export function ActivityLog({
   date: string
 }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useOpenHours(projectId ?? scope ?? 'all', date)
+  const zone = useBoardZone()
+  const { open, change: setOpen, restored } = useOpenHours(projectId ?? scope ?? 'all', date)
   // An empty previous day kept while this one loads is not this day's answer: no empty message yet.
   if (!activity || (stale && !activity.length))
     return failed ? (
-      <Empty>{t('daily.loadError', { error: errorMessage(failed) })}</Empty>
+      <LoadFailed error={failed} text={t('daily.loadError', { error: errorMessage(failed) })} />
     ) : (
       <DelayedLoading label={t('loading.activity')}>
         <SkeletonCard lines={5} />
@@ -79,9 +84,12 @@ export function ActivityLog({
 
   const hours = new Map<string, Line[]>()
   for (const a of activity) {
-    const h = `${String(new Date(a.createdAt).getHours()).padStart(2, '0')}:00`
+    const h = `${String(Math.floor(wallClock(a.createdAt, zone).minutes / 60)).padStart(2, '0')}:00`
     hours.set(h, [...(hours.get(h) ?? []), a])
   }
+  const hourWidth = Math.max(
+    ...[...hours.values()].map((items) => hourLabel(items[0]!.createdAt, zone).length),
+  )
   const kinds = new Map<string, number>()
   for (const a of activity) kinds.set(a.kind, (kinds.get(a.kind) ?? 0) + 1)
   const actors = new Set(activity.map((a) => a.actor))
@@ -145,7 +153,10 @@ export function ActivityLog({
         {[...hours].map(([hour, items]) => (
           <AccordionItem key={hour} value={hour}>
             <AccordionTrigger>
-              <span className="shrink-0 font-mono text-xs">{hourLabel(items[0]!.createdAt)}</span>
+              {/* 1:00 AM under 12:00 AM: the counts beside them stay in one column. */}
+              <span className="shrink-0 text-right font-mono text-xs" style={{ minWidth: `${hourWidth}ch` }}>
+                {hourLabel(items[0]!.createdAt, zone)}
+              </span>
               <span className="min-w-6 shrink-0 text-right text-xs font-normal text-muted-foreground tabular-nums">
                 <span aria-hidden>{items.length}</span>
                 <span className="sr-only">{t('activityLog.actions', { count: items.length })}</span>
@@ -154,7 +165,8 @@ export function ActivityLog({
                 {[...new Set(items.map((a) => a.actor))].join(', ')}
               </span>
             </AccordionTrigger>
-            <AccordionContent>
+            {/* What was left open is there at once; only what is pressed unfolds. */}
+            <AccordionContent instant={restored}>
               <ul className="space-y-1 border-l pl-3">
                 {items.map((a) => (
                   <ActivityLine key={a.id} line={a} withProject={!projectId} />
@@ -169,10 +181,9 @@ export function ActivityLog({
 }
 
 /** The full hour a line is in, written as the lines under it write their times. */
-function hourLabel(iso: string) {
-  const at = new Date(iso)
-  at.setMinutes(0, 0, 0)
-  return clock(at.toISOString())
+function hourLabel(iso: string, zone?: string) {
+  const past = wallClock(iso, zone).minutes % 60
+  return clock(new Date(new Date(iso).getTime() - past * 60_000).toISOString(), zone)
 }
 
 /**
@@ -181,11 +192,40 @@ function hourLabel(iso: string) {
  */
 const DONE = 'min-w-0 wrap-anywhere sm:flex-1 sm:basis-72'
 
+/**
+ * A line about a ticket: its words up to the ticket's name open the ticket, and what an agent wrote after it keeps the
+ * links of its own.
+ */
+function TicketDone({ text, id, ticket }: { text: string; id: number; ticket: NonNullable<Line['ticket']> }) {
+  // Under another name since, the number alone ends the link.
+  const named = `#${id} ${escapeMarkdown(ticket.title)}`
+  const at = text.indexOf(named)
+  const number = new RegExp(`#${id}(?!\\d)`).exec(text)
+  const end = at >= 0 ? at + named.length : number ? number.index + number[0].length : text.length
+  return (
+    <span className={DONE}>
+      <Link
+        to="/projects/$id/features/$ticketId"
+        params={{ id: String(ticket.projectId), ticketId: String(id) }}
+        className="hover:underline"
+      >
+        <Markdown inline links="text">
+          {text.slice(0, end)}
+        </Markdown>
+      </Link>
+      {/* Markdown drops the space a text starts with. */}
+      {text[end] === ' ' && ' '}
+      {end < text.length && <Markdown inline>{text.slice(end)}</Markdown>}
+    </span>
+  )
+}
+
 function ActivityLine({ line: a, withProject }: { line: Line; withProject: boolean }) {
   const { t } = useTranslation()
+  const zone = useBoardZone()
   return (
     <li className="flex flex-wrap items-baseline gap-x-2 text-sm">
-      <span className="font-mono text-[11px] text-muted-foreground">{clock(a.createdAt)}</span>
+      <span className="font-mono text-[11px] text-muted-foreground">{clock(a.createdAt, zone)}</span>
       <RowProject value={a.projectId ?? undefined}>
         <Actor name={a.actor} />
       </RowProject>
@@ -218,6 +258,8 @@ function ActivityLine({ line: a, withProject }: { line: Line; withProject: boole
             {a.text}
           </Markdown>
         </Link>
+      ) : a.ticket && a.refId ? (
+        <TicketDone text={a.text} id={a.refId} ticket={a.ticket} />
       ) : (
         <Markdown inline className={DONE}>
           {a.text}
@@ -246,6 +288,8 @@ function readOpen(scope: number | string): Record<string, string[]> {
   }
 }
 
+const leftOpen = (scope: number | string, date: string): string[] => readOpen(scope)[date] ?? []
+
 function saveOpen(scope: number | string, date: string, hours: string[]) {
   // The day just changed goes last, so the oldest are the ones dropped.
   const { [date]: _old, ...rest } = readOpen(scope)
@@ -254,17 +298,24 @@ function saveOpen(scope: number | string, date: string, hours: string[]) {
 }
 
 /**
- * The hours open on the page's day, all closed until opened. Storage is read only after mount: the
- * server has none, and the browser's first render must agree with the server's.
+ * The hours open on the page's day, all closed until opened. The first page of a visit reads storage only after
+ * mount: the server has none, and the browser's first render must agree with the server's.
  */
 function useOpenHours(scope: number | string, date: string) {
-  const [state, setState] = useState<{ date: string; hours: string[] }>({ date, hours: [] })
+  const hydrated = useHydrated()
+  // Back to the page finds them open from its first drawing on: opened after it, the page is still short when the
+  // browser puts back where it was scrolled to. The first page of a visit is drawn as the server drew it.
+  const [state, setState] = useState({
+    date,
+    hours: hydrated ? leftOpen(scope, date) : [],
+    restored: true,
+  })
   useEffect(() => {
-    setState({ date, hours: readOpen(scope)[date] ?? [] })
+    setState({ date, hours: leftOpen(scope, date), restored: true })
   }, [scope, date])
   const change = (hours: string[]) => {
-    setState({ date, hours })
+    setState({ date, hours, restored: false })
     saveOpen(scope, date, hours)
   }
-  return [state.date === date ? state.hours : [], change] as const
+  return { open: state.date === date ? state.hours : [], change, restored: state.restored }
 }

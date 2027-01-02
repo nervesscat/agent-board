@@ -44,7 +44,7 @@ const tile = (page: Page, name: string) => tiles(page).filter({ has: page.getByT
 const names = (page: Page) => tiles(page).locator('[data-slot="file-name"]')
 /** The names on the tiles now: only once the tiles are known to be there (allInnerTexts does not wait). */
 const tileNames = (page: Page) => names(page).allInnerTexts()
-const thumb = (t: Locator) => t.getByRole('link', { name: /^Open .+\./ })
+const thumb = (t: Locator) => t.getByRole('link', { name: /^Open (?!thread:).+\./ })
 
 /**
  * What the pointer would hit at the middle of `l`, and which bar that is when a bar it is: the
@@ -133,7 +133,7 @@ test('the Gallery module lists the files with their size, uploader, time and tic
   await expect(shot).toContainText(`#${t.id} Screens of the parser`)
   // The name is cut short on the tile; the whole of it shows on hover, with the size, as do who and when exactly.
   await expectTooltip(shot.getByText(longName, { exact: true }), `${longName} · ${fileSize(image.size)}`)
-  await expectTooltip(shot.locator('time'), new RegExp(`^${AGENT} · .*\\d`))
+  await expectTooltip(shot.locator('time'), new RegExp(`^By ${AGENT}, .*\\d`))
 
   // An image is its small copy, loaded lazily; a video only its first frame, never playing.
   await expect(thumb(shot).locator('img')).toHaveAttribute('loading', 'lazy')
@@ -274,6 +274,25 @@ test('an image tile copies the image to the clipboard from its own button, and n
   await expect(page.getByRole('dialog').locator(`img[src="${image.url}?size=screen"]`)).toBeVisible()
 })
 
+test('a file attached meanwhile shows in a gallery left open, and the times go on', async ({
+  page,
+  project,
+  api,
+  agent,
+}) => {
+  const t = await api.ticket({ title: 'Files as they come', status: 'in_progress' })
+  const first = await upload(agent, 'first.csv', Buffer.from('a\n'), 'text/csv')
+  await postWith(agent, t.id, [first.id])
+  await page.clock.install()
+  await gallery(page, project.id)
+  await expect(tile(page, 'first.csv')).toContainText('just now')
+  const second = await upload(agent, 'second.csv', Buffer.from('b\n'), 'text/csv')
+  await postWith(agent, t.id, [second.id])
+  await page.clock.fastForward('05:00')
+  await expect(tile(page, 'second.csv')).toBeVisible()
+  await expect(tile(page, 'first.csv')).toContainText('5 min ago')
+})
+
 test('a file on a post says its size as the Gallery does, a tiny one and a large one too', async ({
   page,
   project,
@@ -300,6 +319,24 @@ test('a file on a post says its size as the Gallery does, a tiny one and a large
     )
 })
 
+test('a small picture on a ticket opens when it is pressed: the copy button is in the viewer', async ({
+  page,
+  project,
+  api,
+  agent,
+}) => {
+  const t = await api.ticket({ title: 'An icon', status: 'in_progress' })
+  const icon = await upload(agent, 'icon.png', png(40))
+  await ok(
+    agent.post(`/api/tickets/${t.id}/updates`, {
+      data: { body: 'The icon.', attachmentIds: [icon.id], progress: false },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await page.getByRole('img', { name: 'icon.png' }).click()
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Copy image' })).toBeVisible()
+})
+
 test('an image attachment on a ticket, and the lightbox it opens, copy it from their own button', async ({
   page,
   context,
@@ -309,7 +346,7 @@ test('an image attachment on a ticket, and the lightbox it opens, copy it from t
 }, testInfo) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: env.baseURL })
   const t = await api.ticket({ title: 'Screens on a ticket', status: 'in_progress' })
-  const shot = await upload(agent, 'ticket-shot.png', png(64))
+  const shot = await upload(agent, 'ticket-shot.png', png(240))
   const doc = await upload(agent, 'ticket-spec.pdf', pdf('Spec'))
   // In the Main tab, where the page opens.
   await ok(
@@ -380,7 +417,7 @@ test("an attachment's copy button goes under the ticket's sticky header as the p
     body: Array.from({ length: 4 }, (_, i) => `Paragraph ${i + 1} of the instructions.`).join('\n\n'),
   })
   await addPosts(human, t.id)
-  const shot = await upload(agent, 'scrolled-shot.png', png(64))
+  const shot = await upload(agent, 'scrolled-shot.png', png(240))
   await ok(
     human.post(`/api/tickets/${t.id}/updates`, {
       data: { body: 'A picture.', attachmentIds: [shot.id], progress: false },
@@ -535,7 +572,10 @@ test('the type, day and archived filters live in the URL, survive a reload, and 
     'Other',
   ])
   await expect(page.getByRole('checkbox')).toHaveCount(0)
+  // How many files a filter leaves stands beside it, and only then.
+  await expect(page.getByRole('status', { name: /files?$/ })).toHaveCount(0)
   await chip(page, 'Images').click()
+  await expect(page.getByRole('status', { name: '1 file' })).toBeVisible()
   await chip(page, 'PDFs').click()
   await expect(page).toHaveURL(/[?&]type=image(,|%2C)pdf(&|$)/)
   await expect(tiles(page)).toHaveCount(2)
@@ -606,7 +646,7 @@ test('the type, day and archived filters live in the URL, survive a reload, and 
   await pickDay(page, 'From', shiftDate(day, -3))
   await pickDay(page, 'To', shiftDate(day, -1))
   await expect(page.getByText('No files match these filters.')).toBeVisible()
-  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await page.locator('[data-slot="empty"]').getByRole('button', { name: 'Reset filters' }).click()
   await expect(tiles(page)).toHaveCount(3)
   expect(errors).toEqual([])
 
@@ -952,7 +992,7 @@ test.describe('on a phone', () => {
     agent,
   }) => {
     const t = await api.ticket({ title: 'Phone attachment', status: 'in_progress' })
-    const shot = await upload(agent, 'phone-shot.png', png())
+    const shot = await upload(agent, 'phone-shot.png', png(240))
     await ok(
       agent.post(`/api/tickets/${t.id}/updates`, {
         data: { body: 'A phone picture.', attachmentIds: [shot.id], progress: false },

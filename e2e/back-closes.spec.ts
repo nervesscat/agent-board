@@ -91,7 +91,7 @@ test('with unsaved changes, Back closes the window on top first, and then asks a
 }) => {
   await page.goto(`/projects/${project.id}/features`)
   await page.getByRole('navigation').getByRole('link', { name: 'Instructions' }).click()
-  await page.getByRole('button', { name: 'edit' }).click()
+  await page.getByRole('button', { name: 'Edit' }).click()
   const editor = page.locator('main [contenteditable="true"]')
   await editor.click()
   await page.keyboard.type('Read this first')

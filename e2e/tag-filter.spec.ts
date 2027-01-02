@@ -82,8 +82,8 @@ test('many tags scroll inside the tag filter, a page at a time from the server, 
   // "All tags" and the first page of 20, not the 50.
   await expect(options(page)).toHaveCount(21)
   await expect(options(page).first()).toHaveText('All tags')
-  // By name, the suggestions no ticket used lately: the 20th of them is Module 27.
-  await expect(options(page).last()).toHaveText('Module 27')
+  // By name, the suggestions no ticket used lately: the 20th of them is Module 20.
+  await expect(options(page).last()).toHaveText('Module 20')
   expect(asked).toEqual([''])
   await expectBoundedAndScrolling(page)
   // The tags come in with an animation.
@@ -199,7 +199,7 @@ test('a search longer than any tag says none match, without asking the server', 
   await expect(search(page)).toHaveValue(long)
   await expect(page.getByText('No tags match')).toBeVisible()
   await expect(options(page)).toHaveCount(0)
-  await expect(page.getByText("Couldn't load tags.")).toHaveCount(0)
+  await expect(page.getByText('Could not load the tags.')).toHaveCount(0)
   await expect(loading(page)).toHaveCount(0)
   // One character past the longest a tag can be is not asked either.
   await search(page).fill('x'.repeat(41))
@@ -245,7 +245,7 @@ test('a page the server does not give is said quietly, and asked for again on Re
   )
   await page.goto(`/projects/${project.id}/features?view=board`)
   await filter(page).click()
-  const failed = page.getByRole('status').filter({ hasText: "Couldn't load tags." })
+  const failed = page.getByRole('status').filter({ hasText: 'Could not load the tags.' })
   await expect(failed).toBeVisible()
   await expect(options(page)).toHaveText(['All tags'])
   failing = false
@@ -348,6 +348,8 @@ test('Enter pressed before the answer takes the first match when it comes; with 
   })
   await page.goto(`/projects/${project.id}/features?view=list`)
   await filter(page).click()
+  // The list takes the focus a moment after it opens: letters typed before that go nowhere.
+  await expect(search(page)).toBeFocused()
   await page.keyboard.type('zzzz')
   await page.keyboard.press('Enter')
   await expect(page.getByText('No tags match')).toBeVisible()

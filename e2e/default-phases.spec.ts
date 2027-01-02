@@ -106,8 +106,13 @@ test('the human sets the default phases on the Settings page, and new tickets st
   await expect(section.getByText('No phases: new tickets start with no tasks.')).toBeVisible()
   expect(await seeded('none')).toEqual([])
 
-  // Back to the built-in list.
-  await section.getByRole('button', { name: 'Use the built-in list' }).click()
+  // Back to the built-in list: at once, and the list it replaced can be had back.
+  await section.getByRole('button', { name: 'Reset to default' }).click()
+  await expect(listed(section)).toHaveText(BUILT_IN)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(listed(section)).toHaveCount(0)
+  await expect.poll(phases).toEqual([])
+  await section.getByRole('button', { name: 'Reset to default' }).click()
   await expect(listed(section)).toHaveText(BUILT_IN)
   expect(await phases()).toEqual(BUILT_IN)
   await page.reload()

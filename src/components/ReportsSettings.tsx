@@ -4,8 +4,11 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { FoldSummary } from '#/components/FoldSummary'
 import { InfoTip } from '#/components/InfoTip'
-import { TitleTip } from '#/components/TitleTip'
+import { PartFailed } from '#/components/LoadProblem'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
+import { SubmitButton } from '#/components/SubmitButton'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -15,11 +18,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '#/components/ui/dialog'
+import { Input } from '#/components/ui/input'
+import { Label } from '#/components/ui/label'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Switch } from '#/components/ui/switch'
-import { Tip } from '#/components/ui/tooltip'
+import { Textarea } from '#/components/ui/textarea'
 import { errorMessage, get, patch, post } from '#/lib/api'
 import { isRemoteDesktop } from '#/lib/desktopMode'
+import { submitKey } from '#/lib/submitKey'
+import { useDebounced } from '#/lib/useDebounced'
 import type { Report } from '../../desktop/app/reports.mjs'
 import type { ReportsSettings as Settings } from '#/server/bugReports'
 
@@ -58,21 +65,16 @@ export function ReportsSettings() {
   // A failed read says so, with a way to read again; the section stays, so the page never loses it.
   if (query.isError && !query.data)
     return (
-      <section id="reports" className="scroll-mt-16 space-y-2">
-        <h2 className="text-sm font-medium">{t('settings.board.reports.title')}</h2>
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(query.error)}
-        </p>
-        <Button variant="outline" size="sm" onClick={() => query.refetch()}>
-          {t('settings.board.reports.retry')}
-        </Button>
+      <section id="reports" className="scroll-mt-16 space-y-3">
+        <h2 className={SECTION_TITLE}>{t('settings.board.reports.title')}</h2>
+        <PartFailed error={query.error} onRetry={query.refetch} />
       </section>
     )
   // While the settings load, the section keeps its heading and says in words what it waits for.
   if (!query.data)
     return (
-      <section id="reports" className="scroll-mt-16 space-y-2">
-        <h2 className="text-sm font-medium">{t('settings.board.reports.title')}</h2>
+      <section id="reports" className="scroll-mt-16 space-y-3">
+        <h2 className={SECTION_TITLE}>{t('settings.board.reports.title')}</h2>
         <p role="status" className="text-sm text-muted-foreground">
           {t('loading.reportSettings')}
         </p>
@@ -80,11 +82,11 @@ export function ReportsSettings() {
     )
   const s = query.data
   return (
-    <section id="reports" className="scroll-mt-16 space-y-2">
+    <section id="reports" className="scroll-mt-16 space-y-3">
       <TitleTip
         heading={t('settings.board.reports.title')}
         about={t('settings.board.reports.text')}
-        className="text-sm font-medium"
+        className={SECTION_TITLE}
       />
       <RemoteDesktopNote />
       <div className="flex items-center justify-between gap-3 py-1">
@@ -106,31 +108,16 @@ export function ReportsSettings() {
         </span>
       </div>
       {!s.configured && (
-        <p role="alert" className="text-sm text-destructive">
-          {t('settings.board.reports.notConfigured')}
-        </p>
+        // Why the switch is off: nothing went wrong, so it is not in red.
+        <p className="text-sm text-muted-foreground">{t('settings.board.reports.notConfigured')}</p>
       )}
-      <div className="flex items-center gap-2">
-        <Tip content={t('settings.board.reports.preview')}>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={t('settings.board.reports.preview')}
-            onClick={() => setPreviewOpen(true)}
-          >
-            <Eye />
-          </Button>
-        </Tip>
-        <Tip content={t('settings.board.reports.report')}>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={t('settings.board.reports.report')}
-            onClick={() => setBugOpen(true)}
-          >
-            <Bug />
-          </Button>
-        </Tip>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" onClick={() => setPreviewOpen(true)}>
+          <Eye /> {t('settings.board.reports.preview')}
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setBugOpen(true)}>
+          <Bug /> {t('settings.board.reports.report')}
+        </Button>
       </div>
       <PreviewDialog open={previewOpen} onOpenChange={setPreviewOpen} />
       <ReportBugDialog open={bugOpen} onOpenChange={setBugOpen} configured={s.configured} />
@@ -148,16 +135,6 @@ function RemoteDesktopNote() {
   useEffect(() => setRemote(isRemoteDesktop()), [])
   if (!remote) return null
   return <p className="text-sm text-muted-foreground">{t('settings.board.reports.remoteDesktop')}</p>
-}
-
-/** The text as it is typed, held back until the typing pauses (the preview asks the board only then). */
-function useDebounced<T>(value: T, ms: number): T {
-  const [held, setHeld] = useState(value)
-  useEffect(() => {
-    const id = setTimeout(() => setHeld(value), ms)
-    return () => clearTimeout(id)
-  }, [value, ms])
-  return held
 }
 
 /** The exact body a report carries, as the board would send it: nothing is sent by looking. A skeleton until it comes. */
@@ -186,9 +163,7 @@ function PreviewDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
           <DialogDescription>{t('settings.board.reports.previewText')}</DialogDescription>
         </DialogHeader>
         {preview.isError ? (
-          <p role="alert" className="text-sm text-destructive">
-            {errorMessage(preview.error)}
-          </p>
+          <PartFailed error={preview.error} onRetry={preview.refetch} />
         ) : (
           <ReportBody body={preview.data} />
         )}
@@ -219,7 +194,6 @@ function ReportBugDialog({
   const [title, setTitle] = useState('')
   const [message, setMessage] = useState('')
   const [showBody, setShowBody] = useState(false)
-  const [empty, setEmpty] = useState(false)
   // Set from the press until its send settles: a second press in the same moment sends nothing.
   const sending = useRef(false)
   const debounced = useDebounced(message.trim(), 250)
@@ -253,14 +227,11 @@ function ReportBugDialog({
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <form
           noValidate
+          onKeyDownCapture={submitKey}
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault()
-            if (message.trim() === '') {
-              setEmpty(true)
-              return
-            }
-            if (tooLong || sending.current) return
+            if (message.trim() === '' || tooLong || sending.current) return
             sending.current = true
             send.mutate(
               { title, message },
@@ -277,29 +248,17 @@ function ReportBugDialog({
             <DialogDescription>{t('settings.board.reports.bugText')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <label htmlFor="report-bug-message" className="text-sm font-medium">
-              {t('settings.board.reports.bugMessage')}
-            </label>
-            <textarea
+            <Label htmlFor="report-bug-message">{t('settings.board.reports.bugMessage')}</Label>
+            <Textarea
               id="report-bug-message"
               rows={5}
+              className="min-h-28"
               required
-              aria-invalid={(empty && message.trim() === '') || tooLong ? true : undefined}
-              aria-describedby={
-                empty && message.trim() === '' ? 'report-bug-empty' : tooLong ? 'report-bug-long' : undefined
-              }
+              aria-invalid={tooLong || undefined}
+              aria-describedby={tooLong ? 'report-bug-long' : undefined}
               value={message}
-              onChange={(e) => {
-                setMessage(e.target.value)
-                if (e.target.value.trim() !== '') setEmpty(false)
-              }}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+              onChange={(e) => setMessage(e.target.value)}
             />
-            {empty && message.trim() === '' && (
-              <p id="report-bug-empty" role="alert" className="text-sm text-destructive">
-                {t('settings.board.reports.bugEmpty')}
-              </p>
-            )}
             <p
               className={`text-right text-xs tabular-nums ${tooLong ? 'text-destructive' : 'text-muted-foreground'}`}
             >
@@ -312,15 +271,12 @@ function ReportBugDialog({
             )}
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="report-bug-title" className="text-sm font-medium">
-              {t('settings.board.reports.bugTitleField')}
-            </label>
-            <input
+            <Label htmlFor="report-bug-title">{t('settings.board.reports.bugTitleField')}</Label>
+            <Input
               id="report-bug-title"
               value={title}
               maxLength={200}
               onChange={(e) => setTitle(e.target.value)}
-              className="h-9 w-full rounded-md border bg-background px-3 text-sm"
             />
           </div>
           <details
@@ -328,14 +284,10 @@ function ReportBugDialog({
             onToggle={(e) => setShowBody((e.target as HTMLDetailsElement).open)}
             className="text-sm"
           >
-            <summary className="cursor-pointer text-muted-foreground">
-              {t('settings.board.reports.bugPreview')}
-            </summary>
+            <FoldSummary>{t('settings.board.reports.bugPreview')}</FoldSummary>
             <div className="mt-2">
               {preview.isError ? (
-                <p role="alert" className="text-sm text-destructive">
-                  {errorMessage(preview.error)}
-                </p>
+                <PartFailed error={preview.error} onRetry={preview.refetch} />
               ) : (
                 <ReportBody body={preview.data} />
               )}
@@ -355,9 +307,17 @@ function ReportBugDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" disabled={!configured || send.isPending || tooLong}>
+            <SubmitButton
+              missing={[
+                message.trim() === '' && {
+                  label: t('settings.board.reports.bugMessage'),
+                  field: 'report-bug-message',
+                },
+              ]}
+              disabled={!configured || send.isPending || tooLong}
+            >
               {send.isPending ? t('settings.board.reports.bugSending') : t('settings.board.reports.bugSend')}
-            </Button>
+            </SubmitButton>
           </DialogFooter>
         </form>
       </DialogContent>

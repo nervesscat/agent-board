@@ -31,7 +31,7 @@ for (const [name, list, shown] of [
     await expect(instructions.locator(shown)).toHaveCount(1)
     let body = ''
     for (const intro of ['Intro x', 'Intro xx', 'Intro xxx']) {
-      await instructions.getByRole('button', { name: 'edit' }).click()
+      await instructions.getByRole('button', { name: 'Edit' }).click()
       const text = instructions.getByRole('textbox', { name: 'Instructions' })
       await text.getByText(/^Intro/).click()
       await page.keyboard.press('End')
@@ -59,7 +59,7 @@ test('lettered lines under a checkbox stay on lines of their own when the text u
   const ticket = await api.ticket({ title: 'Lettered lines under a checkbox', body: list })
   await page.goto(`/projects/${project.id}/features/${ticket.id}`)
   const instructions = page.getByRole('region', { name: 'Instructions' })
-  await instructions.getByRole('button', { name: 'edit' }).click()
+  await instructions.getByRole('button', { name: 'Edit' }).click()
   const text = instructions.getByRole('textbox', { name: 'Instructions' })
   await text.getByText('Next', { exact: true }).click()
   await page.keyboard.press('End')

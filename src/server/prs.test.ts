@@ -1214,13 +1214,14 @@ describe('PR tickets', () => {
     })
   })
 
-  it("titles it with its number and the PR's title, cut to 80 characters", async () => {
+  it("titles it with its number and the PR's whole title, and says where one is too long for a ticket", async () => {
     const { projectId } = await queueProject('pr-tickets-title')
-    found = [ghPr(5, { title: 'x'.repeat(120) })]
+    found = [ghPr(5, { title: 'x'.repeat(120) }), ghPr(6, { title: 'y'.repeat(250) })]
     await prs.refreshPrs(projectId)
-    const title = (await storedPr(projectId, 5)).ticket!.title
-    expect(title).toHaveLength(80)
-    expect(title.startsWith('PR #5: xxx')).toBe(true)
+    expect((await storedPr(projectId, 5)).ticket!.title).toBe(`PR #5: ${'x'.repeat(120)}`)
+    const cut = (await storedPr(projectId, 6)).ticket!.title
+    expect(cut).toHaveLength(200)
+    expect(cut).toMatch(/^PR #6: y+…$/)
   })
 
   it('gives no ticket to a PR a feature ticket names, by number or by branch, but opens one for a PR a feature names by another number', async () => {
@@ -1719,6 +1720,16 @@ describe('PR tickets', () => {
       'Review of PR #40 at a1b2c3d: FIX FIRST\n\nTwo findings.',
     ])
     expect(bodies(named.id)).toEqual(['Review of PR #41 at a1b2c3d: SHIP'])
+    // Each is one line of the day, which names the ticket where there is one.
+    const day = db.select().from(schema.activity).where(eq(schema.activity.projectId, projectId)).all()
+    const own = (await storedPr(projectId, 40)).ticket!
+    expect(
+      day.filter((a) => /review|update on/i.test(a.text)).map((a) => a.text.replaceAll('\\', '')),
+    ).toEqual([
+      `posted a review on #${own.id} ${own.title}: FIX FIRST`,
+      `posted a review of PR #41 on #${named.id} named: SHIP`,
+      'posted a review of PR #42: SHIP',
+    ])
     expect((await storedPr(projectId, 41)).ticket).toBeUndefined()
     expect(reviews.listResults(projectId, 20, { prNumber: 42 })).toHaveLength(1)
     expect(

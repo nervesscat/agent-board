@@ -106,7 +106,7 @@ describe('tooltips', () => {
       'components/FolderPicker.tsx',
       'components/NotificationCenter.tsx',
       'components/RunsSettings.tsx',
-      'components/TailnetEntrance.tsx',
+      'components/CopyButton.tsx',
       'components/Updates.tsx',
       'components/UpdateCard.tsx',
       'components/ui/dialog.tsx',
@@ -115,6 +115,7 @@ describe('tooltips', () => {
       'components/Markdown.tsx',
       'components/Needs.tsx',
       'components/PdfThumb.tsx',
+      'components/EditableText.tsx',
       'components/PendingFiles.tsx',
       'components/Preview.tsx',
       'components/PostTools.tsx',
@@ -151,7 +152,9 @@ describe('tooltips', () => {
       const source = readFileSync(path.join(SRC, file), 'utf8')
       const shared = importsOf(file).includes('#/components/ui/tooltip') && /<Tip\b/.test(source)
       const viaAction = importsOf(file).includes('#/components/PostTools') && /<ActionButton\b/.test(source)
-      return !shared && !viaAction
+      // A text that is edited by a click has its tooltip from EditableText, which is in the list itself.
+      const viaText = importsOf(file).includes('#/components/EditableText') && /<EditableText\b/.test(source)
+      return !shared && !viaAction && !viaText
     })
     expect(without).toEqual([])
   })

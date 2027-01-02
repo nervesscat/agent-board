@@ -8,11 +8,12 @@ import { useTranslation } from 'react-i18next'
 import { AgentAvatar } from '#/components/AgentAvatar'
 import { Empty } from '#/components/Empty'
 import { DelayedLoading } from '#/components/Loading'
+import { LoadFailed } from '#/components/LoadProblem'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { MODULES } from '#/components/ProjectSidebar'
 import { LeftOut, ScopeErrors } from '#/components/Scope'
-import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
-import { errorMessage, get, type Combined, type ProjectHoldings } from '#/lib/api'
+import { get, type Combined, type ProjectHoldings } from '#/lib/api'
 import { ago } from '#/lib/format'
 import { layoutLabel } from '#/lib/layout'
 import { DEFAULT_WORKFLOW_PRESET, isWorkflowPreset } from '#/lib/workflow'
@@ -52,29 +53,23 @@ function holds(page: OwnPage, p: ProjectHoldings, t: TFunction): ReactNode {
 /** A page that belongs to one project, with several picked: a row for each, opening that project's own. */
 export function ProjectsPage({ scope, page }: { scope: string; page: OwnPage }) {
   const { t } = useTranslation()
-  const { data, error, refetch } = useQuery({
+  const { data, error } = useQuery({
     queryKey: ['project', scope, page],
     queryFn: () => get<Combined<ProjectHoldings>>(`/api/projects/${scope}?page=${page}`),
   })
   return (
     <div className="max-w-3xl space-y-4">
       <div className="flex items-center gap-1.5">
-        <h1 className="text-xl font-semibold tracking-tight">{layoutLabel(page, t)}</h1>
+        <h1 className={PAGE_TITLE}>{layoutLabel(page, t)}</h1>
         <LeftOut head={data} />
       </div>
       <ScopeErrors head={data} />
-      {error && (
-        <p role="alert" className="flex flex-wrap items-center gap-2 text-sm break-words text-destructive">
-          {errorMessage(error)}
-          <Button variant="outline" size="sm" onClick={() => void refetch()}>
-            {t('ticketList.retry')}
-          </Button>
-        </p>
-      )}
-      {data?.items.length === 0 ? (
+      {error && !data ? (
+        <LoadFailed error={error} />
+      ) : data?.items.length === 0 ? (
         <Empty>{t('projectSwitcher.noMatch')}</Empty>
       ) : data ? (
-        <ul className="divide-y rounded-md border">
+        <ul className="divide-y rounded-lg border">
           {data.items.map((p) => {
             const held = holds(page, p, t)
             return (
@@ -97,7 +92,7 @@ export function ProjectsPage({ scope, page }: { scope: string; page: OwnPage }) 
       ) : (
         !error && (
           <DelayedLoading label={t('loading.projects')}>
-            <ul aria-hidden className="divide-y rounded-md border">
+            <ul aria-hidden className="divide-y rounded-lg border">
               {[0, 1, 2].map((i) => (
                 <li key={i} className="flex min-h-11 items-center px-3">
                   <Skeleton className="h-4 w-1/3" />

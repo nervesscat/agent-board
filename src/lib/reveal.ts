@@ -244,7 +244,7 @@ export function useReveal(
     if (back) unmark()
     const at = back?.left
     const stop = !back
-      ? revealWhenDrawn(target, client, holder, (el) => el && reveal(el))
+      ? revealWhenDrawn(target, client, holder, (el) => el && reveal(el, client))
       : at
         ? revealWhenDrawn(target, client, null, () => window.scrollTo(at.scrollX, at.scrollY))
         : () => {}
@@ -260,7 +260,7 @@ export function useReveal(
  * no new arrival. Returns a function that stops waiting for it to be drawn.
  */
 export function revealAgain(anchor: Anchor, client: QueryClient) {
-  return revealWhenDrawn(anchor.target, client, anchor.holder, (el) => el && reveal(el))
+  return revealWhenDrawn(anchor.target, client, anchor.holder, (el) => el && reveal(el, client))
 }
 
 /**
@@ -270,9 +270,15 @@ export function revealAgain(anchor: Anchor, client: QueryClient) {
 export function revealElement(id: string, client: QueryClient, then?: (el: HTMLElement) => void) {
   return revealWhenDrawn(id, client, null, (el) => {
     if (!el) return
-    reveal(el)
+    reveal(el, client)
     then?.(el)
   })
+}
+
+/** Brings the element to the top of the page, unmarked, and keeps it there while what is above it settles. */
+export function bringUp(el: HTMLElement, client: QueryClient) {
+  el.scrollIntoView({ block: 'start' })
+  pin(el, client)
 }
 
 /** How long nothing loads or changes before an anchor that is not drawn is given up on. */
@@ -386,7 +392,7 @@ function unmark() {
 }
 
 /** Scrolls to the element and marks it for a moment; only one element is marked at a time. */
-function reveal(el: HTMLElement) {
+function reveal(el: HTMLElement, client: QueryClient) {
   el.scrollIntoView({ block: 'start' })
   if (marked) {
     clearTimeout(marked.timer)
@@ -396,39 +402,67 @@ function reveal(el: HTMLElement) {
   }
   el.setAttribute('data-revealed', '')
   marked = { el, timer: setTimeout(() => el.removeAttribute('data-revealed'), MARK_MS) }
-  pin(el)
+  pin(el, client)
 }
 
-/** How long a revealed element is kept in place while what is above it settles. */
+/** How long a revealed element is kept in place while what is above it settles, at least. */
 const PIN_MS = 2_000
 
+/** What takes a pinned page for the reader: a press too, which may open something above the element. */
+const TAKES = [...READER, 'pointerdown'] as const
+
 /**
- * Keeps the element where it was scrolled to while the page settles (a font coming in reflows every
- * post above it), until the reader scrolls or types, for a moment at most.
+ * Keeps the element where it was scrolled to while the page settles (a font coming in reflows every post above it,
+ * a section above it gets its data), until the reader scrolls, presses or types: for a moment, or as long as
+ * something is still loading.
  */
-function pin(el: HTMLElement) {
+function pin(el: HTMLElement, client: QueryClient) {
   unpin()
-  const until = performance.now() + PIN_MS
-  const boxes = scrollers(el)
+  const longest = performance.now() + WAIT_MS
+  let until = performance.now() + PIN_MS
+  const boxes = scrollers(el) as HTMLElement[]
+  // The browser moves a page by itself to hold what is on the screen as something above it grows or shrinks, which
+  // would read as the reader scrolling: the element is held here instead.
+  for (const b of boxes) b.style.setProperty('overflow-anchor', 'none')
   let at = boxes.map((b) => b.scrollTop)
   let top = el.getBoundingClientRect().top
+  let heights = boxes.map((b) => b.scrollHeight)
   let frame = 0
   const stop = () => {
     cancelAnimationFrame(frame)
-    for (const e of READER) window.removeEventListener(e, stop)
+    for (const b of boxes) b.style.removeProperty('overflow-anchor')
+    for (const e of TAKES) window.removeEventListener(e, stop)
+  }
+  const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
+  /**
+   * Whether the page still shows the element where landing puts it: at its start, or as near as a page that ends goes.
+   * The browser scrolls so itself, to the address's #anchor while the page loads.
+   */
+  const landed = (b: Element) => {
+    const below = el.getBoundingClientRect().top - margin
+    return Math.abs(below) <= 1 || (below > 0 && b.scrollTop >= b.scrollHeight - b.clientHeight - 1)
   }
   const step = () => {
-    // The page, or a box it is in, scrolled by someone else (a scrollbar dragged): it is theirs.
-    const moved = boxes.some((b, i) => Math.abs(b.scrollTop - at[i]!) > 1)
-    if (!el.isConnected || performance.now() > until || moved) return stop()
-    if (Math.abs(el.getBoundingClientRect().top - top) > 1) {
+    // The page, or a box it is in, scrolled by someone else (a scrollbar dragged): it is theirs. One that got longer
+    // or shorter in the same moment was pulled up to its new bottom.
+    const moved = boxes.some(
+      (b, i) => Math.abs(b.scrollTop - at[i]!) > 1 && b.scrollHeight === heights[i] && !landed(b),
+    )
+    const now = performance.now()
+    if (client.isFetching()) until = Math.max(until, Math.min(now + SETTLE_MS, longest))
+    if (!el.isConnected || now > until || moved) return stop()
+    at = boxes.map((b, i) => (b.scrollHeight !== heights[i] || landed(b) ? b.scrollTop : at[i]!))
+    heights = boxes.map((b) => b.scrollHeight)
+    // Moved by what is above it, or the page has only now the length to bring it to its start.
+    const short = boxes.length === 1 && !landed(boxes[0]!)
+    if (short || Math.abs(el.getBoundingClientRect().top - top) > 1) {
       el.scrollIntoView({ block: 'start' })
       at = boxes.map((b) => b.scrollTop)
       top = el.getBoundingClientRect().top
     }
     frame = requestAnimationFrame(step)
   }
-  for (const e of READER) window.addEventListener(e, stop, { passive: true })
+  for (const e of TAKES) window.addEventListener(e, stop, { passive: true })
   frame = requestAnimationFrame(step)
   unpin = stop
 }

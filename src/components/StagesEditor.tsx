@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { InfoTip } from '#/components/InfoTip'
-import { TitleTip } from '#/components/TitleTip'
+import { MoveButtons } from '#/components/MoveButtons'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -28,6 +29,7 @@ import { STAGE_COLORS, STAGE_KINDS, type StageColor, type StageKind } from '#/li
 import { useProject } from '#/lib/project'
 import { STAGE_DOT } from '#/lib/stages'
 import { ticketsKey } from '#/lib/tickets'
+import { useReorder } from '#/lib/useReorder'
 import { boardSentence } from '#/lib/kindWords'
 import type { Kind } from '#/lib/kinds'
 import type { Stage } from '#/db/schema'
@@ -65,11 +67,11 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
     onSuccess: refresh,
     onError,
   })
-  const reorder = useMutation({
-    mutationFn: (ids: number[]) => put(`/api/projects/${projectId}/stages/order`, { ids }),
-    onSuccess: refresh,
-    onError,
-  })
+  const move = useReorder<StageRow>(
+    key,
+    (ids) => put(`/api/projects/${projectId}/stages/order`, { ids }),
+    refresh,
+  )
   const remove = useMutation({
     mutationFn: (v: { id: number; moveTo?: string; force?: boolean }) =>
       del(
@@ -86,49 +88,16 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
   const kindItems = Object.fromEntries(STAGE_KINDS.map((k) => [k, t(`stagesEditor.kind.${k}`)]))
 
   if (!stages) return null
-  const move = (i: number, dir: -1 | 1) => {
-    const ids = stages.map((s) => s.id)
-    ;[ids[i], ids[i + dir]] = [ids[i + dir]!, ids[i]!]
-    reorder.mutate(ids)
-  }
   return (
     <section id="stages" aria-label={t('stagesEditor.title')} className="max-w-3xl scroll-mt-16 space-y-3">
       <TitleTip
         heading={t('stagesEditor.title')}
-        about={boardSentence(lead, t, 'stagesEditor.description', 'kindWords.stagesDescription')}
-        className="text-xl font-semibold tracking-tight"
+        about={boardSentence(lead, t, 'kindWords.stagesDescription')}
+        className={SECTION_TITLE}
       />
-      <ul className="divide-y rounded-md border">
+      <ul className="divide-y rounded-lg border">
         {stages.map((s, i) => (
           <li key={s.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
-            <div className="flex">
-              <Tip content={t('stagesEditor.moveEarlier', { name: s.name })}>
-                <span className="inline-flex">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={i === 0 || reorder.isPending}
-                    onClick={() => move(i, -1)}
-                    aria-label={t('stagesEditor.moveEarlier', { name: s.name })}
-                  >
-                    <ArrowUp />
-                  </Button>
-                </span>
-              </Tip>
-              <Tip content={t('stagesEditor.moveLater', { name: s.name })}>
-                <span className="inline-flex">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={i === stages.length - 1 || reorder.isPending}
-                    onClick={() => move(i, 1)}
-                    aria-label={t('stagesEditor.moveLater', { name: s.name })}
-                  >
-                    <ArrowDown />
-                  </Button>
-                </span>
-              </Tip>
-            </div>
             <ColorPick value={s.color} onChange={(color) => change.mutate({ id: s.id, color })} />
             <StageName
               value={s.name}
@@ -155,7 +124,8 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
               </SelectContent>
             </Select>
             {/* How many tickets it holds is what its deletion asks about. */}
-            <span className="ml-auto text-muted-foreground">
+            <span className="ml-auto flex items-center text-muted-foreground">
+              <MoveButtons item={s.name} index={i} count={stages.length} onMove={(by) => move(i, by)} />
               <DeleteStage
                 stage={s}
                 others={stages.filter((o) => o.id !== s.id)}
@@ -324,19 +294,19 @@ function StageName({
 function ColorPick({ value, onChange }: { value: StageColor; onChange: (c: StageColor) => void }) {
   const { t } = useTranslation()
   const colorItems = Object.fromEntries(STAGE_COLORS.map((c) => [c, t(`stagesEditor.color.${c}`)]))
+  const name = `${t('stagesEditor.colour')}: ${t(`stagesEditor.color.${value}`)}`
   return (
     <Select value={value} onValueChange={(c) => c && onChange(c as StageColor)} items={colorItems}>
-      <SelectTrigger
-        size="sm"
-        aria-label={`${t('stagesEditor.colour')}: ${t(`stagesEditor.color.${value}`)}`}
-      >
-        {/* The dot is the colour: its name is in the list and in the control's own name. */}
-        <SelectValue>
-          {(c: StageColor) => (
-            <span className={`block size-3 rounded-full forced-color-adjust-none ${STAGE_DOT[c]}`} />
-          )}
-        </SelectValue>
-      </SelectTrigger>
+      <Tip content={name}>
+        <SelectTrigger size="sm" aria-label={name}>
+          {/* The dot is the colour: its name is in the list and in the control's own name. */}
+          <SelectValue>
+            {(c: StageColor) => (
+              <span className={`block size-3 rounded-full forced-color-adjust-none ${STAGE_DOT[c]}`} />
+            )}
+          </SelectValue>
+        </SelectTrigger>
+      </Tip>
       <SelectContent>
         {STAGE_COLORS.map((c) => (
           <SelectItem key={c} value={c}>
@@ -404,7 +374,7 @@ function DeleteStage({
           </Select>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel>{t('stagesEditor.cancel')}</AlertDialogCancel>
+          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={stage.tickets > 0 && !moveTo}

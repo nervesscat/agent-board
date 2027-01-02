@@ -1,5 +1,6 @@
 import { expect, expectTooltip, ok, test } from './fixtures'
 import { inDatabase } from './db'
+import { HUMAN } from './env'
 import {
   age,
   as,
@@ -43,7 +44,7 @@ test('the ticket page has a Timeline card: what is open and the story, with no h
   // No word.
   const line = card.getByTestId('work-line')
   await expect(line).toHaveAttribute('data-state', 'working')
-  await expect(line).toHaveAccessibleName(/Working now · last word [01]m/)
+  await expect(line).toHaveAccessibleName(/Working now · last word [01] min/)
   const words = /claude · build · \d+ min · last word \d+ min ago/
   await expect(card.getByText(words)).toHaveCount(0)
   await expectTooltip(line, words)
@@ -80,13 +81,11 @@ test('the ticket page has a Timeline card: what is open and the story, with no h
   await expect(card.getByRole('button', { name: /heartbeats/ })).toHaveCount(0)
   await expect(card.getByText(/\d heartbeats?, last /)).toHaveCount(0)
 
-  // Each actor's run has its actor line once; the board's own run names the board, with its own badge.
+  // Each actor's run has its actor line once. The board records a ticket's creation, and names who made it.
   const created = events.locator(':scope > li').filter({ hasText: 'created in In progress' })
   await expect(created).toHaveCount(1)
-  const board = created.locator('[data-role="board"]').first()
-  await expect(board).toContainText(/^board\s*Board$/)
-  await expect(created.locator('[data-role="human"]')).toHaveCount(0)
-  await expectTooltip(board, 'the board, recorded automatically')
+  await expect(created.locator('[data-role="human"]').first()).toContainText(HUMAN)
+  await expect(created.locator('[data-role="board"]')).toHaveCount(0)
   // A claimed name is followed by who recorded it, with that caller's badge.
   const handoff = events.locator(':scope > li').filter({ hasText: 'handed the work to builder-sub-1' })
   await expect(handoff.getByTestId('event-by')).toContainText(/^by\s*claude\s*Agent$/)
@@ -119,13 +118,43 @@ test('the ticket page has a Timeline card: what is open and the story, with no h
   await page.goto(`/projects/${project.id}/features/${quiet.t.id}`)
   const quietCard = page.getByRole('region', { name: 'Timeline' })
   await expect(quietCard.getByTestId('work-line')).toHaveAttribute('data-state', 'quiet')
-  await expect(quietCard.getByTestId('work-line')).toHaveAccessibleName(/Quiet 1d/)
+  await expect(quietCard.getByTestId('work-line')).toHaveAccessibleName(/Quiet 1 d/)
   const turn = await reviewTicket(human, project)
   await page.goto(`/projects/${project.id}/features/${turn.t.id}`)
   const turnCard = page.getByRole('region', { name: 'Timeline' })
   await expect(turnCard.getByTestId('work-line')).toHaveAttribute('data-state', 'your-turn')
-  await expect(turnCard.getByTestId('work-line')).toHaveAccessibleName(/Your turn · waiting 2d/)
+  await expect(turnCard.getByTestId('work-line')).toHaveAccessibleName(/Your turn · waiting 2 d/)
   expect(errors).toEqual([])
+})
+
+test('the story names who moved a ticket, and the board for the move it made itself', async ({
+  page,
+  project,
+  human,
+  agent,
+}) => {
+  const t = await create(human, project, { title: 'Moved twice', status: 'todo' })
+  await ok(agent.patch(`/api/tickets/${t.id}`, { data: { status: 'in_progress' } }))
+  // A decision card blocks the ticket: the board's own move.
+  await ok(
+    agent.post(`/api/tickets/${t.id}/decisions`, {
+      data: { body: 'Which one?', options: [{ label: 'One' }, { label: 'Two' }] },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page.getByRole('region', { name: 'Timeline' })
+  await card.getByRole('button', { name: 'Show more' }).click()
+  const run = (text: string) =>
+    card
+      .getByRole('list', { name: 'Timeline story' })
+      .locator(':scope > li')
+      .filter({ hasText: text })
+      .locator('[data-role]')
+      .first()
+  await expect(run('created in To do')).toContainText(HUMAN)
+  await expect(run('moved to In progress')).toContainText(/^claude/)
+  await expect(run('moved to Blocked')).toContainText(/^board\s*Board$/)
+  await expectTooltip(run('moved to Blocked'), 'the board, recorded automatically')
 })
 
 test('the agent labels keep inner padding and stay inside their cells, on a desktop and on a phone', async ({
@@ -287,7 +316,7 @@ test('a stalled build says why, and a wait pairs into one row with its duration'
   const card = page.getByRole('region', { name: 'Timeline' })
   const line = card.getByTestId('work-line')
   await expect(line).toHaveAttribute('data-state', 'no-word')
-  await expect(line).toHaveAccessibleName(/No word (39|40)m/)
+  await expect(line).toHaveAccessibleName(/No word (39|40) min/)
   await expectTooltip(line, /nothing open since the build ended \(/)
   await card.getByRole('button', { name: 'Show more' }).click()
   const events = card.getByRole('list', { name: 'Timeline story' })
@@ -378,6 +407,6 @@ test('a stall in another active stage names that stage in its why, on the ticket
   const card = page.getByRole('region', { name: 'Timeline' })
   const line = card.getByTestId('work-line')
   await expect(line).toHaveAttribute('data-state', 'no-word')
-  await expect(line).toHaveAccessibleName(/No word \d+m/)
+  await expect(line).toHaveAccessibleName(/No word \d+ min/)
   await expectTooltip(line, /in Bug Found, no agent heard from since/)
 })

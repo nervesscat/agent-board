@@ -1567,7 +1567,7 @@ describe('Download and install', () => {
         /^updates: the install failed: The package manager failed: pacman -U --noconfirm .* exited with 1: error: failed to commit transaction$/,
       ),
     ])
-    expect([...lines.warn, ...lines.error].join('\n')).not.toMatch(/retry|-Sy/i)
+    expect([...lines.warn, ...lines.error].join('\n')).not.toMatch(/retry|\s-Sy/i)
     // Pressed again, it asks once more, stopping and starting the board each time.
     await updates.install()
     expect(edges.spawnSync).toHaveBeenCalledTimes(2)

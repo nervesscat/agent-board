@@ -26,7 +26,7 @@ for (const [name, step] of [
 
     let intro = 'Intro'
     for (const typed of [' one', ' two']) {
-      await instructions.getByRole('button', { name: 'edit' }).click()
+      await instructions.getByRole('button', { name: 'Edit' }).click()
       await text.getByText(intro, { exact: true }).click()
       await page.keyboard.press('End')
       await page.keyboard.type(typed)

@@ -95,7 +95,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --ring: oklch(0.6 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -109,7 +109,7 @@
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-ring: oklch(0.6 0 0);
   /* A mark of the brand's own colour: the step a ticket is at, a dragged scroll rail. */
   --brand: oklch(0.55 0.2 320);
   /* The logo (src/components/CrossBoardMark.tsx): a quiet one here, its cable in the brand's colour. Each look sets
@@ -174,17 +174,40 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    /* The whole colour: at half of it the browser's thin line was too faint to follow on a card. */
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* A bordered box on a page is a surface, as a Card is: the same colour on every page, and in the looks whose page
+     has a picture or a grid, nothing runs behind its text. A box with a background of its own keeps that. `--surface`
+     is for what must hide the rows passing under it inside the box. */
+  main
+    :is(ul, ol, dl, div, section, form, details, table).border:where(
+      .rounded-md,
+      .rounded-lg,
+      .rounded-xl
+    ):where(:not(.border-dashed)) {
+    --surface: var(--card);
+    background-color: var(--card);
   }
   button:not(:disabled),
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+  .motion-press {
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* What only a screen reader is told is not copied with what is seen: "4" beside "4 actions" came out as "44 actions". */
+  .sr-only {
+    user-select: none;
+  }
   html {
     @apply font-sans;
+    /* A touch screen has no hover: what is tapped (a row, a card, a tab, a fold) is marked by the browser for a
+       moment, as on any page, which Tailwind's reset takes away. A button shows a press of its own. */
+    -webkit-tap-highlight-color: color-mix(in oklch, var(--foreground) 14%, transparent);
     color-scheme: light;
     /* The root canvas, not just the body: the phone's status-bar and overscroll areas take their colour
        from here when the page paints them (viewport-fit=cover). Transparent fell back to white. */
@@ -245,6 +268,23 @@
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb) transparent;
   }
+}
+
+/*
+ * What dims the page behind a window: a colour and how much of it (a look may set its own), and the same for
+ * the picture viewer. An open window takes the page's scrollbar away and keeps its room, which the backdrop
+ * does not reach: that strip shows the root's own background colour (a colour only, never an image), so the
+ * root is dimmed with it. The body covers the rest.
+ */
+:root {
+  --backdrop: black;
+  --backdrop-strength: 10%;
+}
+html[style*='scrollbar-gutter']:has([data-slot$='dialog-overlay'][data-open]) {
+  background-color: color-mix(in srgb, var(--backdrop) var(--backdrop-strength), var(--background));
+}
+html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
+  background-color: color-mix(in srgb, black 90%, var(--background));
 }
 
 /*
@@ -315,21 +355,30 @@
     --rail-fade-end: 0px;
   }
 }
+/*
+ * .edge-fade: the same fade alone, for a row of tabs, a table or a block of code that may be wider than the page:
+ * without it a row cut between two tabs looks complete. The 1ms is stretched over the whole scroll: left out, the build
+ * writes 0s, which is a finished animation, and the wrong side fades.
+ */
 @supports (animation-timeline: scroll()) {
-  .scroll-rail {
-    mask-image:
-      linear-gradient(
-        to right,
-        transparent,
-        #000 var(--rail-fade-start),
-        #000 calc(100% - var(--rail-fade-end)),
-        transparent
-      ),
-      linear-gradient(to top, #000 8px, transparent 8px);
+  .scroll-rail,
+  .edge-fade,
+  .tiptap .tableWrapper {
+    --edge-mask: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--rail-fade-start),
+      #000 calc(100% - var(--rail-fade-end)),
+      transparent
+    );
+    mask-image: var(--edge-mask);
     animation:
-      rail-fade-start linear both,
-      rail-fade-end linear both;
+      rail-fade-start 1ms linear both,
+      rail-fade-end 1ms linear both;
     animation-timeline: scroll(self inline);
+  }
+  .scroll-rail {
+    mask-image: var(--edge-mask), linear-gradient(to top, #000 8px, transparent 8px);
   }
 }
 
@@ -348,11 +397,25 @@
   font-weight: 500;
 }
 
+/* What stays in place while the lines of its box pass under it (an editor's buttons, its Save): the box's surface, its
+   tint if it has one, closed by the page's colour, as the cards of some looks let through what is behind them. */
+.pinned-surface {
+  background:
+    linear-gradient(var(--surface-tint, transparent), var(--surface-tint, transparent)),
+    linear-gradient(var(--surface, transparent), var(--surface, transparent)), var(--background);
+}
+
+/* A code block's text has the size of the block. The plugin's small prose makes code smaller than the words around it a
+   second time there: 10 px, where a chip beside it and every other code on the board has 12. */
+.prose :where(pre code) {
+  font-size: inherit;
+}
+
 /* Paragraphs in rendered markdown and the editor: Enter in the editor starts a paragraph, and the
    typography plugin sets paragraphs a blank line apart, so lines typed one under the other read as
    double spaced. Two paragraphs in a row sit a quarter em apart instead, the same in the editor as
-   once rendered; next to a heading, list, quote, code block or image, that block's margin still
-   sets the space. */
+   once rendered; next to a heading, quote, code block or image, and after a list, that block's margin
+   still sets the space. */
 .prose :where(p:has(+ p)) {
   margin-bottom: 0.25em;
 }
@@ -360,16 +423,55 @@
   margin-top: 0.25em;
 }
 
-/* Tables in rendered markdown sit in their own scroll box (Markdown.tsx). The typography plugin
-   sets them 100% wide, so a wide one squeezes every column to its narrowest word before it
-   overflows. Instead it takes its natural width (never less than the box, so a short one looks as
-   before) and scrolls sideways, each cell capped so a sentence wraps at a readable width. */
-.prose :where([data-md-table-scroll] > table) {
-  width: max-content;
-  min-width: 100%;
+/* A line that leads into a list ("Before the merge", and its points) stands by the list, as a heading does: with the
+   plugin's margin between them it read as the end of the paragraph above, which is a quarter em away. */
+.prose :where(p:has(+ :is(ul, ol))) {
+  margin-bottom: 0.4em;
 }
-.prose :where([data-md-table-scroll] > table) :where(th, td) {
-  max-width: 40ch;
+.prose :where(p + :is(ul, ol)) {
+  margin-top: 0.4em;
+}
+
+/* Headings in rendered markdown and the editor: the typography plugin makes the first level 30px, over the 20px of the
+   page's own title and the 14px of a card's. A text stands inside a card of a page, so its headings stay under both. */
+.prose :where(h1) {
+  margin-block: 0 0.7em;
+  font-size: 1.286em;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.prose :where(h2) {
+  margin-block: 1.5em 0.5em;
+  font-size: 1.143em;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.prose :where(h3) {
+  margin-block: 1.4em 0.4em;
+  font-size: 1em;
+  line-height: 1.5;
+}
+.prose > :where(h1, h2, h3):first-child {
+  margin-top: 0;
+}
+
+/* What comes right under a heading stands by it. The plugin says so for a block itself; a code block once rendered sits
+   in a box, and kept its own margin inside it. */
+.prose :where(:is(h1, h2, h3, h4) + div > pre) {
+  margin-top: 0;
+}
+
+/* A quote is what was written: the plugin puts quotation marks of its own around it. */
+.prose :where(blockquote p)::before,
+.prose :where(blockquote p)::after {
+  content: none;
+}
+
+/* Tables in rendered markdown sit in their own scroll box. Each cell says the least room it needs (cellRoom in
+   Markdown.tsx), so a table is as wide as its box while its words can wrap, and scrolls sideways past that, with no
+   column squeezed to its narrowest word. */
+.prose :where([data-md-table-scroll] > table) {
+  margin-block: 0; /* the box has the room around it, which joins its neighbours' */
 }
 
 /* A checklist in rendered markdown: the box is the mark of its line, so it stands where the dot of another list does
@@ -383,8 +485,7 @@
   vertical-align: -0.1em;
 }
 
-/* The rich text editor (TipTap): the placeholder of an empty editor, and checklists drawn as
-   checkboxes beside their text rather than as bullets. */
+/* The rich text editor (TipTap): the placeholder of an empty editor. */
 .tiptap p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
@@ -392,6 +493,11 @@
   pointer-events: none;
   color: var(--muted-foreground);
 }
+/* A line end inside a paragraph reads as a space (SoftBreaks in RichEditor.tsx). */
+.tiptap .soft-break {
+  white-space: normal;
+}
+/* A checklist as it will read: the box where the post has it, the words on the line of the other lists. */
 .tiptap ul[data-type='taskList'] {
   list-style: none;
   padding-left: 0;
@@ -399,23 +505,65 @@
 .tiptap ul[data-type='taskList'] li {
   display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
+  gap: calc(1.4em - 13px);
+  padding-left: 0.6em;
 }
 .tiptap ul[data-type='taskList'] li > label {
-  margin-top: 0.3em;
+  display: flex;
+  align-items: center;
+  height: 1lh;
   user-select: none;
+  accent-color: var(--primary);
 }
 .tiptap ul[data-type='taskList'] li > div {
   flex: 1;
+  min-width: 0; /* a long path breaks here as it does in the text */
 }
 .tiptap ul[data-type='taskList'] li > div > p {
   margin: 0;
 }
+/* A table as it will read: the editor puts a paragraph in each cell, and its heading cells in no head, where the
+   typography plugin does not find them. */
+.tiptap :is(th, td) > p {
+  margin: 0;
+}
+/* Wider than the editor, it scrolls in its own box, as in the post: the page is no wider for it. */
+.tiptap .tableWrapper {
+  margin-block: 1.714em;
+  overflow-x: auto;
+}
+.tiptap .tableWrapper > table {
+  margin-block: 0;
+}
+.tiptap :is(h1, h2, h3, h4) + .tableWrapper {
+  margin-top: 0;
+}
+/* On a phone, where most tables scroll, a sentence keeps a readable width instead of one word a line. */
+@media (width < 48rem) {
+  .tiptap :is(th, td) > p {
+    width: max-content;
+    max-width: 14rem;
+  }
+}
+.tiptap th {
+  padding: 0 1em 0.667em;
+  vertical-align: bottom;
+}
+.tiptap th:first-child {
+  padding-left: 0;
+}
+.tiptap th:last-child {
+  padding-right: 0;
+}
 
 /*
  * What a link's #anchor landed on (src/lib/reveal.ts sets the attribute for 3 s): tinted with a halo
- * around it, fading back to its own look. Without motion it just stays tinted while marked.
+ * around it, fading back to its own look. Without motion it just stays tinted while marked. A section with no
+ * frame of its own (Lanes, the sections of Settings) takes a card's corners for it; what has corners keeps them.
  */
+:where([data-revealed]) {
+  border-radius: calc(var(--radius) * 1.4);
+}
 [data-revealed] {
   animation: revealed 2.5s ease-in;
 }
@@ -423,14 +571,14 @@
   0%,
   30% {
     background-color: var(--revealed);
-    box-shadow: 0 0 0 4px var(--revealed);
+    box-shadow: 0 0 0 8px var(--revealed);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-revealed] {
     animation: none;
     background-color: var(--revealed);
-    box-shadow: 0 0 0 4px var(--revealed);
+    box-shadow: 0 0 0 8px var(--revealed);
   }
 }
 

@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { InfoTip } from '#/components/InfoTip'
+import { Checkbox } from '#/components/ui/checkbox'
 import { KINDS, type Kind, principalOf, toggleKind } from '#/lib/kinds'
 
 /**
@@ -45,12 +46,11 @@ export function KindPicker({
             key={kind}
             className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-accent"
           >
-            <input
-              type="checkbox"
+            <Checkbox
               name={name}
               value={kind}
               checked={value.includes(kind)}
-              onChange={() => onChange(toggleKind(value, kind))}
+              onCheckedChange={() => onChange(toggleKind(value, kind))}
             />
             {t(`kinds.label.${kind}`)}
           </label>
@@ -80,6 +80,7 @@ export function KindPicker({
                   value={kind}
                   checked={lead === kind}
                   onChange={() => onPrincipalChange(kind)}
+                  className="size-4 accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 />
                 {t(`kinds.label.${kind}`)}
               </label>

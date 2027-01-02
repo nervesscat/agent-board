@@ -4,8 +4,8 @@ import { z } from 'zod'
 
 import { CombinedDailyView } from '#/components/CombinedDailyView'
 import { DailyView } from '#/components/DailyView'
+import { useBoardZone, wallClock } from '#/lib/boardClock'
 import { isCombined } from '#/lib/combined'
-import { localDate } from '#/lib/format'
 import { useNow } from '#/lib/useNow'
 
 // ?date=YYYY-MM-DD is the day shown; absent (or not a day), today. Today is left out of the URL.
@@ -32,7 +32,8 @@ function ProjectDaily() {
   const { date, focus } = Route.useSearch()
   const navigate = Route.useNavigate()
   // Read again each minute: a page left open past midnight moves on to the new day, as its address has no date.
-  const today = localDate(new Date(useNow(60_000)))
+  // Today is the board's: in another time zone than this device's, its day can be another one.
+  const today = wallClock(useNow(60_000), useBoardZone()).day
   // Dropped once used, so Back and a reload do not move focus again.
   const dropFocus = useCallback(
     () => void navigate({ search: (s) => ({ ...s, focus: undefined }), replace: true }),

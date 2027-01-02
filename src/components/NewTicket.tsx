@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { FolderGit2, Plus } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -18,6 +18,7 @@ import { TagsInput, useTagChoices, useTagExample } from '#/components/TagsInput'
 import { ProjectField } from '#/components/ProjectField'
 import { ListInput } from '#/components/ListInput'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
+import { SubmitButton } from '#/components/SubmitButton'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -41,6 +42,7 @@ import { useProject, useProjects } from '#/lib/project'
 import { recall, remember, useRemembered } from '#/lib/remembered'
 import { parseScope, projectsIn } from '#/lib/scope'
 import { newTicketStage, nextTicketStage } from '#/lib/stages'
+import { submitKey } from '#/lib/submitKey'
 import { addTags, overTagLimits } from '#/lib/tags'
 import { addTasks } from '#/lib/tasks'
 import { ticketsKey } from '#/lib/tickets'
@@ -318,8 +320,16 @@ export function NewTicket({
         <form
           // Locked while it is on its way: what is typed then would be in neither the ticket nor the next one.
           inert={create.isPending}
+          onKeyDownCapture={submitKey}
           className="max-h-[calc(100dvh-2rem)] space-y-4 overflow-y-auto p-4"
-          style={{ scrollPaddingTop: caretRoom.top, scrollPaddingBottom: caretRoom.bottom }}
+          style={
+            {
+              scrollPaddingTop: caretRoom.top,
+              scrollPaddingBottom: caretRoom.bottom,
+              // The editor's buttons stay right under the heading, which is pinned into the form's padding.
+              '--editor-top': `${headHeight - 16}px`,
+            } as CSSProperties
+          }
           onSubmit={(e) => {
             e.preventDefault()
             if (!files.uploading && ready && !tagsOver) create.mutate()
@@ -563,13 +573,17 @@ export function NewTicket({
                 {aside.label}
               </Button>
             )}
-            <Button
-              type="submit"
+            <SubmitButton
               className={cn(aside && 'max-sm:flex-1')}
+              missing={[!title.trim() && { label: t('newTicket.title'), field: 't' }]}
               disabled={create.isPending || files.uploading || !ready || tagsOver}
             >
-              {files.uploading ? t('newTicket.uploading') : t('newTicket.create')}
-            </Button>
+              {files.uploading
+                ? t('newTicket.uploading')
+                : create.isPending
+                  ? t('common.creating')
+                  : t('newTicket.create')}
+            </SubmitButton>
           </DialogFooter>
         </form>
         {/* Beside the form, not in it: its own submit must not send the ticket. */}

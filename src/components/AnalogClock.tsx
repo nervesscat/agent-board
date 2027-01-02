@@ -178,7 +178,7 @@ export function AnalogClock({
         aria-valuetext={text}
         data-mode={mode}
         onKeyDown={onKeyDown}
-        className="aspect-square w-full max-w-56 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="aspect-square w-full max-w-56 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <svg
           viewBox={`0 0 ${SIZE} ${SIZE}`}

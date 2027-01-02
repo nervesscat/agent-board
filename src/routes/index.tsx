@@ -1,8 +1,10 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { cn } from 'cn'
 
 import { DelayedLoading } from '#/components/Loading'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { ProjectShell } from '#/components/ProjectSidebar'
 import { PhoneGettingStarted, Summary, SummarySkeleton } from '#/components/Summary'
 import {
@@ -16,6 +18,7 @@ import {
 } from '#/lib/project'
 import { forget, whenArrived } from '#/lib/remembered'
 import { LAST_MODULE } from '#/lib/lastModule'
+import { anyProject } from '#/lib/projectFrame'
 import { type Scope, formatScope, onlyProject, parseScope } from '#/lib/scope'
 import { useHydrated } from '#/lib/useHydrated'
 
@@ -30,6 +33,7 @@ export const Route = createFileRoute('/')({
     const scope = parseScope(search.project)
     return scope ? { project: addressOf(scope) } : {}
   },
+  loader: ({ context }) => anyProject(context.queryClient),
 })
 
 function Home() {
@@ -37,6 +41,7 @@ function Home() {
   const router = useRouter()
   const navigate = Route.useNavigate()
   const { project: named } = Route.useSearch()
+  const any = Route.useLoaderData()
   const hydrated = useHydrated()
   const remembered = useRememberedProject()
   const choice = useProjectChoice()
@@ -73,7 +78,7 @@ function Home() {
   const scope = scopeOfChoice(choice)
   const body = (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold tracking-tight">{t('shell.home')}</h1>
+      <h1 className={cn(PAGE_TITLE, 'mb-4')}>{t('shell.home')}</h1>
       {choice.kind === 'pending' ? (
         <DelayedLoading label={t('loading.tickets')}>
           <SummarySkeleton />
@@ -88,8 +93,8 @@ function Home() {
       )}
     </div>
   )
-  // A board with no project has no pages to go to.
-  if (hydrated && projects?.length === 0) return body
+  // A board with no project has no pages to go to: the server says so for the first paint.
+  if (hydrated && projects ? projects.length === 0 : !any) return body
   return (
     <ProjectShell id={picked ?? (named === undefined ? ALL_PROJECTS : String(named))}>{body}</ProjectShell>
   )

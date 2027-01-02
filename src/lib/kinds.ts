@@ -110,6 +110,13 @@ export function visibleNavPages<T extends string>(
   return pages.filter((page) => !hidden.has(page))
 }
 
+/** The sections of a ticket's page that only a project with software has: what is run, and the branch. */
+const GIT_SIDE_SECTIONS: readonly string[] = ['ticket.runs', 'ticket.branch', 'ticket.workspaces']
+
+/** Whether a project of these kinds has this part of a page or of the menu at all, whatever its layout shows. */
+export const kindHas = (part: string, kinds: readonly string[] | null | undefined): boolean =>
+  GIT_SIDE_SECTIONS.includes(part) ? hasGitSide(kinds) : visibleNavPages([part], kinds).length > 0
+
 /**
  * The kinds after a click on one of them: added in KINDS order, or removed. The last one can go too: who picks another
  * kind may take the first one off before. A project needs one, so the form that asks does not send none.

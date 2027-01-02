@@ -71,7 +71,7 @@ test('what is typed while a reply is sent stays in the reply box', async ({ page
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const card = page.locator('article').filter({ hasText: 'A question for the reply' })
   const reply = card.getByRole('textbox', { name: 'Reply' })
-  await card.getByRole('button', { name: 'reply', exact: true }).first().click()
+  await card.getByRole('button', { name: 'Reply', exact: true }).first().click()
   await reply.click()
   await reply.pressSequentially('The answer')
   await reply.press('ControlOrMeta+Enter')

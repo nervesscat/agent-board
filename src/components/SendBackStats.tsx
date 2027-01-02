@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
-import { Button } from '#/components/ui/button'
-import { errorMessage, get } from '#/lib/api'
+import { PartFailed } from '#/components/LoadProblem'
+import { get } from '#/lib/api'
 import { dayName, formatNumber } from '#/lib/format'
 import type { SendBackStats } from '#/server/sendBackStats'
 
@@ -16,7 +17,7 @@ import type { SendBackStats } from '#/server/sendBackStats'
  */
 export function SendBackStatsPanel({ projectId }: { projectId: string }) {
   const { t } = useTranslation()
-  const { data, error, isPending, refetch, isFetching } = useQuery({
+  const { data, error, isPending, refetch } = useQuery({
     queryKey: ['send-back-stats', projectId],
     queryFn: () => get<SendBackStats>(`/api/projects/${projectId}/send-back-stats?weeks=8`),
     refetchInterval: 60_000,
@@ -24,6 +25,12 @@ export function SendBackStatsPanel({ projectId }: { projectId: string }) {
   // Newest first, back to the first week with anything in it: the ones before the project began say nothing.
   const active = (data?.weeks ?? []).map((week) => week.handedOff > 0 || week.sentBack.total > 0)
   const weeks = data?.weeks.slice(0, active.lastIndexOf(true) + 1) ?? []
+  const reasons = [
+    { key: 'defect', name: t('sendBackStats.defect') },
+    { key: 'misread', name: t('sendBackStats.misread') },
+    { key: 'new-ask', name: t('sendBackStats.newAsk') },
+    { key: 'none', name: t('sendBackStats.none') },
+  ] as const
   // Before the first hand-off there is nothing to count.
   if (data !== undefined && weeks.length === 0) return null
   return (
@@ -32,28 +39,21 @@ export function SendBackStatsPanel({ projectId }: { projectId: string }) {
       aria-label={t('sendBackStats.title')}
       data-testid="send-back-stats"
     >
-      <div className="flex flex-wrap items-start gap-x-1.5 gap-y-1">
+      <div className="flex items-center gap-1">
         <h2 className="text-sm font-medium">{t('sendBackStats.title')}</h2>
         <InfoTip
           label={t('infoTip.about', { name: t('sendBackStats.title') })}
           text={t('sendBackStats.info')}
         />
       </div>
-      {error ? (
-        <div className="mt-3 space-y-2">
-          <p role="alert" className="text-sm break-words text-destructive">
-            {errorMessage(error)}
-          </p>
-          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
-            {t('sendBackStats.retry')}
-          </Button>
-        </div>
+      {error && !data ? (
+        <PartFailed error={error} onRetry={refetch} className="mt-3" />
       ) : isPending ? (
         <DelayedLoading label={t('loading.sendBackStats')} className="mt-3">
           <SkeletonCard lines={4} />
         </DelayedLoading>
       ) : (
-        <div className="mt-3 overflow-x-auto">
+        <div className="edge-fade mt-3 overflow-x-auto">
           <table className="w-full min-w-[36rem] text-left text-sm">
             <thead className="text-xs text-muted-foreground">
               <tr>
@@ -90,24 +90,19 @@ export function SendBackStatsPanel({ projectId }: { projectId: string }) {
                   <td className="py-1.5 pr-3 tabular-nums">{formatNumber(week.handedOff)}</td>
                   <td className="py-1.5 pr-3">
                     <span className="tabular-nums">{formatNumber(week.sentBack.total)}</span>
-                    {/* The reasons of none are none. */}
                     {week.sentBack.total > 0 && (
                       <span className="block text-xs leading-snug text-muted-foreground">
-                        <span className="whitespace-nowrap">
-                          {t('sendBackStats.defect')} {formatNumber(week.sentBack.defect)}
-                        </span>{' '}
-                        ·{' '}
-                        <span className="whitespace-nowrap">
-                          {t('sendBackStats.misread')} {formatNumber(week.sentBack.misread)}
-                        </span>{' '}
-                        ·{' '}
-                        <span className="whitespace-nowrap">
-                          {t('sendBackStats.newAsk')} {formatNumber(week.sentBack['new-ask'])}
-                        </span>{' '}
-                        ·{' '}
-                        <span className="whitespace-nowrap">
-                          {t('sendBackStats.none')} {formatNumber(week.sentBack.none)}
-                        </span>
+                        {/* The reasons there were: one with none says nothing. */}
+                        {reasons
+                          .filter(({ key }) => week.sentBack[key] > 0)
+                          .map(({ key, name }, i) => (
+                            <Fragment key={key}>
+                              {i > 0 && ' · '}
+                              <span className="whitespace-nowrap">
+                                {name} {formatNumber(week.sentBack[key])}
+                              </span>
+                            </Fragment>
+                          ))}
                       </span>
                     )}
                   </td>

@@ -412,7 +412,7 @@ test('a new project’s kinds are picked in any order: Software can go before an
 
   // Its settings save none either.
   await page.goto(`/settings?tab=project&project=${made.id}`)
-  const kinds = page.getByRole('region', { name: 'Kinds' })
+  const kinds = page.getByRole('region', { name: 'What the project is for' })
   await kinds.getByRole('checkbox', { name: 'Music' }).click()
   await expect(kinds.getByRole('status')).toHaveText('Pick at least one.')
   await expect(kinds.getByRole('button', { name: 'Save' })).toBeDisabled()

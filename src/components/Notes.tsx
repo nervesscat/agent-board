@@ -1,26 +1,33 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Pencil, Pin, PinOff, Plus, StickyNote, X } from 'lucide-react'
-import { useContext, useEffect, useState } from 'react'
+import { Pencil, Pin, PinOff, Plus, StickyNote } from 'lucide-react'
+import { useContext, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { CardHeading } from '#/components/CardHeading'
 import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
+import { PartFailed } from '#/components/LoadProblem'
 import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
+import { TitleCount } from '#/components/ui/badge'
+import { SubmitButton } from '#/components/SubmitButton'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
+import { cn } from '#/lib/utils'
 import { errorMessage, get, patch, post, type ProjectNote, type ProjectSummary } from '#/lib/api'
 import { type Listing, itemsOf } from '#/lib/combined'
+import { useInlineForm } from '#/lib/inlineForm'
 import { hasGitSide } from '#/lib/kinds'
 import { usePending } from '#/lib/pending'
 import { BlocksOf, useProjects } from '#/lib/project'
 import { wasChangedMeanwhile } from '#/lib/sharedText'
+import { submitKey } from '#/lib/submitKey'
 import { undoableDelete } from '#/lib/undoable'
 
 /**
@@ -66,7 +73,9 @@ export function Notes({
     setWriting((now) => ({ ...now, [note]: fields }))
   const stop = (note: string | number) =>
     setWriting((now) => Object.fromEntries(Object.entries(now).filter(([id]) => id !== String(note))))
-  const { data, error, isLoading } = useQuery({
+  // What was just written stays on the card, also past the few it shows: else it seems not to have been kept.
+  const [added, setAdded] = useState<number[]>([])
+  const { data, error, isLoading, refetch } = useQuery({
     queryKey: scope ? notesKey(scope) : key,
     queryFn: () => get<Listing<ProjectNote>>(`/api/projects/${scope ?? projectId}/notes`),
     select: (list) => itemsOf(list).filter((note) => note.projectId === projectId),
@@ -80,8 +89,9 @@ export function Notes({
     mutationFn: (input: { label: string; body: string }) =>
       post<ProjectNote>(`/api/projects/${projectId}/notes`, input),
     // The form goes once the list has what it held.
-    onSuccess: async () => {
+    onSuccess: async (note) => {
       await changed()
+      setAdded((ids) => [...ids, note.id])
       stop(NEW)
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -117,7 +127,7 @@ export function Notes({
 
   const adding = writing[NEW] !== undefined
   if (onlyFilled && !notes.length && !adding && !error) return null
-  const shown = notes.filter((note, i) => i < SHOWN || writing[note.id])
+  const shown = notes.filter((note, i) => i < SHOWN || writing[note.id] || added.includes(note.id))
   // One form per note: the dialog's while it is open, else the card's.
   const row = (note: ProjectNote, inDialog: boolean) => (
     <NoteRow
@@ -150,12 +160,9 @@ export function Notes({
     <Card size="sm" className="lg:order-6 lg:col-span-full">
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          <StickyNote className="size-4 text-muted-foreground" /> {t('notes.title')}
-          {notes.length > 0 && (
-            <span className="rounded-full bg-muted px-1.5 text-xs font-normal tabular-nums text-muted-foreground">
-              {notes.length}
-            </span>
-          )}
+          <StickyNote className="size-4 text-muted-foreground" />{' '}
+          <CardHeading>{t('notes.title')}</CardHeading>
+          {notes.length > 0 && <TitleCount>{notes.length}</TitleCount>}
           <span className="ml-auto flex items-center gap-1">
             {notes.length > SHOWN && (
               <Button type="button" variant="ghost" size="sm" onClick={() => setManaging(true)}>
@@ -163,7 +170,7 @@ export function Notes({
               </Button>
             )}
             {!adding && (
-              <Button type="button" variant="ghost" size="sm" onClick={() => write(NEW, EMPTY)}>
+              <Button type="button" variant="outline" size="sm" onClick={() => write(NEW, EMPTY)}>
                 <Plus /> {t('notes.add')}
               </Button>
             )}
@@ -177,7 +184,7 @@ export function Notes({
           </DelayedLoading>
         ) : error && !data ? (
           // A first load that failed says so; a later failed refetch keeps the notes already shown.
-          <p className="text-sm text-destructive">{errorMessage(error)}</p>
+          <PartFailed error={error} onRetry={refetch} />
         ) : !notes.length && !adding ? (
           <EmptyNotes />
         ) : (
@@ -188,7 +195,9 @@ export function Notes({
       <Dialog open={managing} onOpenChange={setManaging}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{t('notes.dialogTitle', { count: notes.length })}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              {t('notes.title')} <TitleCount>{notes.length}</TitleCount>
+            </DialogTitle>
           </DialogHeader>
           <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
             <ul className="space-y-2">{notes.map((note) => row(note, true))}</ul>
@@ -251,9 +260,7 @@ function NoteRow({
           {pinned(note) && <Pin className="size-3 shrink-0 text-muted-foreground" />}
           <span className="break-words">{note.label}</span>
         </div>
-        <p className="break-words text-sm text-muted-foreground">
-          <Markdown inline>{note.body}</Markdown>
-        </p>
+        <NoteBody>{note.body}</NoteBody>
       </div>
       <div className="flex shrink-0 items-center">
         <Tip content={pinned(note) ? t('notes.unpinTip') : t('notes.pinTip')}>
@@ -268,7 +275,7 @@ function NoteRow({
             {pinned(note) ? <PinOff /> : <Pin />}
           </Button>
         </Tip>
-        <Tip content={t('notes.editTip')}>
+        <Tip content={t('postTools.edit')}>
           <Button
             type="button"
             variant="ghost"
@@ -280,7 +287,7 @@ function NoteRow({
             <Pencil />
           </Button>
         </Tip>
-        <Tip content={t('notes.deleteTip')}>
+        <Tip content={t('common.delete')}>
           <Button
             type="button"
             variant="ghost"
@@ -294,6 +301,34 @@ function NoteRow({
         </Tip>
       </div>
     </li>
+  )
+}
+
+/** The start of a line of a list, as it is typed. */
+const POINT = /^\s*(?:[-*+]|(\d{1,3}[.)]))\s+/
+
+/** What a block of code stands between: its lines are lines like the others here. */
+const FENCE = /^\s*(```|~~~)/
+
+/** A note's text, line by line as it was typed: a note holds steps and commands as often as a sentence. */
+function NoteBody({ children }: { children: string }) {
+  return (
+    <div className="text-sm break-words text-muted-foreground">
+      {children
+        .split('\n')
+        .filter((line) => !FENCE.test(line))
+        .map((line, i) => {
+          const point = POINT.exec(line)
+          return (
+            <p key={i} className={cn(!line.trim() && 'h-2', point && 'flex gap-1.5')}>
+              {point && <span className="shrink-0">{point[1] ?? '•'}</span>}
+              <span className="min-w-0">
+                <Markdown inline>{point ? line.slice(point[0].length) : line}</Markdown>
+              </span>
+            </p>
+          )
+        })}
+    </div>
   )
 }
 
@@ -321,6 +356,7 @@ function NoteForm({
   onCancel: () => void
 }) {
   const { t } = useTranslation()
+  const id = useId()
   const valid = label.trim().length > 0 && body.trim().length > 0
   const changed = label !== saved.label || body !== saved.body
   // An agent may change the note while it is open here: until something is typed the form follows it, then it says so.
@@ -333,8 +369,11 @@ function NoteForm({
     onChange({ label: saved.label, body: saved.body })
   }, [now, from, mine, saved.label, saved.body, onChange])
   const { cancel, question } = useDiscardChanges(changed && !busy, onCancel)
+  const onKeyDown = useInlineForm(cancel)
   return (
     <form
+      onKeyDown={onKeyDown}
+      onKeyDownCapture={submitKey}
       className="space-y-2 rounded-md border p-2"
       onSubmit={(e) => {
         e.preventDefault()
@@ -343,6 +382,7 @@ function NoteForm({
     >
       <div className="space-y-1">
         <Input
+          id={`${id}-label`}
           value={label}
           autoFocus
           maxLength={LABEL_MAX}
@@ -355,6 +395,7 @@ function NoteForm({
       </div>
       <div className="space-y-1">
         <Textarea
+          id={`${id}-body`}
           value={body}
           maxLength={BODY_MAX}
           aria-label={t('notes.bodyAria')}
@@ -365,13 +406,20 @@ function NoteForm({
         <Room used={body.length} of={BODY_MAX} />
       </div>
       <ChangedMeanwhile from={from} saved={now} mine={mine} />
-      <div className="flex items-center gap-1">
-        <Button type="submit" size="sm" disabled={!valid || busy}>
-          <Check /> {t('notes.save')}
-        </Button>
+      <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={cancel}>
-          <X /> {t('notes.cancel')}
+          {t('common.cancel')}
         </Button>
+        <SubmitButton
+          size="sm"
+          missing={[
+            !label.trim() && { label: t('notes.labelAria'), field: `${id}-label` },
+            !body.trim() && { label: t('notes.bodyAria'), field: `${id}-body` },
+          ]}
+          disabled={busy || (saved !== EMPTY && !changed)}
+        >
+          {busy ? t('postTools.saving') : t('postTools.save')}
+        </SubmitButton>
       </div>
       {question}
     </form>

@@ -152,7 +152,7 @@ function Node({
       onClick={(e) => onSelect(view.id, e.detail === 0)}
       className={cn(
         // Brought into view, it stands below the top bar with the step before it still showing.
-        'relative z-[1] flex w-full min-w-0 scroll-mt-[calc(var(--top-bar)+8rem)] flex-col gap-2 rounded-xl border bg-card text-left shadow-xs transition-colors outline-none hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50',
+        'relative z-[1] flex w-full min-w-0 scroll-mt-[calc(var(--top-bar)+8rem)] flex-col gap-2 rounded-xl border bg-card text-left shadow-xs transition-colors outline-none hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring',
         compact ? 'p-2.5' : 'p-3',
         off && 'border-dashed bg-card/60 opacity-70 shadow-none',
         on && 'border-primary shadow-md ring-2 ring-primary/60',
@@ -188,7 +188,7 @@ function Node({
               role="img"
               aria-label={view.lockReason ?? t('workflowChips.locked')}
               data-lock={view.lock}
-              className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
+              className="mt-0.5 shrink-0 text-muted-foreground"
             >
               <Lock className="size-3.5" aria-hidden />
             </span>

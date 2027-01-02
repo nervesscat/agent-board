@@ -38,8 +38,7 @@ export default {
   didNotStart: '看板没有启动。',
   didNotAnswer: '它在一分钟内没有在 {{url}} 上响应。',
   unreachableHeading: '无法连接到 <code>{{address}}</code> 上的看板。',
-  unreachableBody:
-    '看板运行在另一台设备上：请确认这台设备已联网，且看板正在那里运行。应用会自动重试，点击“{{retry}}”可立即重试。',
+  unreachableBody: '看板运行在另一台设备上：请确认这台设备已联网，且看板正在那里运行。应用会自动重试。',
   updateAvailable: '{{name}} {{version}} 已发布',
   updateNotifyLocal: '打开查看更新内容,并在“设置”的“更新”中安装。',
   updateNotifyDownload: '此副本无法自行安装更新：请从发布页面下载新版本。',

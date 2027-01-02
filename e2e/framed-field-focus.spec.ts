@@ -81,7 +81,7 @@ for (const look of LOOKS) {
     await page.getByRole('button', { name: 'New ticket' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByLabel('Title')).toBeFocused()
-    const tags = dialog.getByLabel('Tags (optional)')
+    const tags = dialog.getByLabel('Tags', { exact: true })
     await expectFocusOnBox(tags, tags.locator('xpath=..'), 'the Tags field in its box')
     const text = dialog.getByRole('textbox', { name: 'Instructions' })
     await expectFocusOnBox(

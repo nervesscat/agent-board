@@ -7,10 +7,11 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Empty } from '#/components/Empty'
+import { HostToolFix } from '#/components/HostToolFix'
 import { NewTicket } from '#/components/NewTicket'
 import { CopyPath } from '#/components/PathText'
 import { NewProject } from '#/components/ProjectSwitcher'
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
@@ -163,9 +164,9 @@ export function GettingStartedEntry() {
         >
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-sm font-medium">
+              <h2 className="text-sm font-medium">
                 {t('gettingStarted.title', { done: o.done, total: o.steps.length })}
-              </p>
+              </h2>
             </div>
             <DismissButton
               onClick={() => {
@@ -307,7 +308,10 @@ function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o:
               <Trans
                 i18nKey="gettingStarted.tools.missing"
                 values={hostToolText(tool, t)}
-                components={{ problem: <span className="font-medium text-foreground" /> }}
+                components={{
+                  problem: <span className="font-medium text-foreground" />,
+                  fix: <HostToolFix />,
+                }}
               />
             </Hint>
           ))}
@@ -345,9 +349,9 @@ function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o:
         <>
           <Hint>{t('gettingStarted.agent.hint')}</Hint>
           <Failed step={step} o={o} />
-          <Button variant="outline" size="sm" render={<Link to="/agents" onClick={onGo} />}>
+          <Link to="/agents" onClick={onGo} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
             {t('gettingStarted.titles.agent')}
-          </Button>
+          </Link>
         </>
       )
     case 'ticket':

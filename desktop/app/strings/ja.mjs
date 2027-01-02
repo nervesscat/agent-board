@@ -40,7 +40,7 @@ export default {
   didNotAnswer: '1分以内に {{url}} で応答がありませんでした。',
   unreachableHeading: '<code>{{address}}</code> のボードに接続できません。',
   unreachableBody:
-    'ボードは別のマシンで動いています。このマシンがオンラインで、そちらでボードが動いているか確認してください。アプリは自動で再試行します。{{retry}}で今すぐ再試行できます。',
+    'ボードは別のマシンで動いています。このマシンがオンラインで、そちらでボードが動いているか確認してください。アプリは自動で再試行します。',
   updateAvailable: '{{name}} {{version}} が利用できます',
   updateNotifyLocal: '開いて変更点を確認し、「設定」の「アップデート」からインストールしてください。',
   updateNotifyDownload:

@@ -27,7 +27,7 @@ test('an agent of the team being written is not lost to Cancel or to another pag
   const card = page
     .getByRole('listitem')
     .filter({ has: page.getByRole('button', { name: `Remove ${first!.name}`, exact: true }) })
-  await card.getByRole('button', { name: 'Edit', exact: true }).click()
+  await card.getByRole('button', { name: `Edit ${first!.name}`, exact: true }).click()
   const name = page.getByLabel('Name', { exact: true })
   await expect(name).toHaveValue(first!.name)
   await page.getByRole('button', { name: 'Cancel' }).click()
@@ -140,11 +140,11 @@ test('the report template asks before Escape drops a change, and folding the set
   await fold.click()
   const template = settings.getByRole('group', { name: 'Template' })
   const text = template.getByRole('textbox')
-  await template.getByRole('button', { name: 'edit' }).click()
+  await template.getByRole('button', { name: 'Edit' }).click()
   await page.keyboard.press('Escape')
   await expect(text).toHaveCount(0)
 
-  await template.getByRole('button', { name: 'edit' }).click()
+  await template.getByRole('button', { name: 'Edit' }).click()
   await text.fill('## Lost boxes')
   await fold.click()
   await expect(text).toBeHidden()
@@ -183,7 +183,7 @@ test('a note being written outlives its window and a save the board refuses, and
       ? route.fulfill({ status: 500, json: { error: 'the disk is full' } })
       : route.fallback(),
   )
-  await card.getByRole('button', { name: 'Save note' }).click()
+  await card.getByRole('button', { name: 'Save' }).click()
   await expect(page.locator('[data-sonner-toast]')).toHaveText('the disk is full')
   await expect(body).toHaveValue('Ring the depot first')
 
@@ -193,7 +193,7 @@ test('a note being written outlives its window and a save the board refuses, and
   await expect(question(page)).toBeVisible()
   await keepEditing(page)
   await page.unroute('**/notes/*')
-  await card.getByRole('button', { name: 'Save note' }).click()
+  await card.getByRole('button', { name: 'Save' }).click()
   await expect(body).toHaveCount(0)
   const saved = await ok<ProjectNote[]>(human.get(`/api/projects/${project.id}/notes`))
   expect(saved.map((n) => n.body)).toContain('Ring the depot first')

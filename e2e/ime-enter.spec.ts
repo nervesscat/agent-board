@@ -114,7 +114,7 @@ test('an Enter that Safari sends for an IME word adds no tag to the Tags field',
   await page.goto(`/projects/${project.id}/features`)
   await page.getByRole('button', { name: 'New ticket' }).click()
   const dialog = page.getByRole('dialog')
-  const input = dialog.getByLabel('Tags (optional)')
+  const input = dialog.getByLabel('Tags', { exact: true })
   await expect(dialog.getByLabel('Stage')).toBeVisible()
   const chips = input.locator('..').locator(':scope > span')
 

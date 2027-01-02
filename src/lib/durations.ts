@@ -36,6 +36,6 @@ export function longDuration(ms: number, tr: TFunction = shared.t): string {
  * minutes, `2 d 19 h`. Never a count of minutes to divide by 60.
  */
 export function minutesInWords(minutes: number, tr: TFunction = shared.t): string {
-  if (minutes < 60) return tr('workStatus.minutes', { count: minutes })
+  if (minutes < 60) return tr('workTimeline.spoken.minutes', { count: minutes })
   return longDuration((minutes < DAY ? minutes : Math.floor(minutes / 60) * 60) * MIN, tr)
 }

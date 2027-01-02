@@ -2,14 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeftToLine,
   ArrowRightToLine,
-  ChevronDown,
-  ChevronUp,
-  EyeOff,
+  ArrowDown,
+  ArrowUp,
   GripVertical,
   LayoutDashboard,
   Lock,
   PanelLeft,
-  RotateCcw,
   SquareKanban,
 } from 'lucide-react'
 import { type DragEvent, type ReactNode, useEffect, useRef, useState } from 'react'
@@ -17,13 +15,14 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { LAYOUT_ICONS } from '#/components/layoutIcons'
+import { ResetToDefault, toastSaved } from '#/components/ResetToDefault'
 import { SaveState } from '#/components/SaveState'
-import { TitleTip } from '#/components/TitleTip'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, type Me, patch } from '#/lib/api'
-import type { Kind } from '#/lib/kinds'
+import { type Kind, kindHas } from '#/lib/kinds'
 import {
   type Layout,
   type LayoutArea,
@@ -62,9 +61,20 @@ type DropPoint = { area: LayoutArea; index: number }
  * Overview's cards and a ticket page's two columns. Each element is a tile: its switch shows or hides
  * it, dragging it (or its arrows) moves it, and a ticket section goes to the other column by drag or
  * by its column button. Locked elements move but always show. Nothing applies until Save; Reset to
- * default saves the defaults at once, as the other sections of this page do.
+ * default saves the defaults at once, as the other sections of this page do. A page or a section the
+ * project's kinds do not have has no tile: its place is kept for the day they do.
  */
-export function LayoutEditor({ projectId, saved, lead }: { projectId: string; saved: Layout; lead: Kind }) {
+export function LayoutEditor({
+  projectId,
+  saved,
+  kinds,
+  lead,
+}: {
+  projectId: string
+  saved: Layout
+  kinds: readonly Kind[]
+  lead: Kind
+}) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [items, setItems] = useEdited(saved, sameLayout)
@@ -74,7 +84,7 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
     // `from`: the editor's tiles as they were when Save or Reset was pressed; `was`: the layout saved before.
     mutationFn: ({ layout }: { layout: Layout | null; from: Layout; was: Layout }) =>
       patch<{ layout: Layout }>(`/api/projects/${projectId}`, { layout }),
-    onSuccess: async (row, { from, was }) => {
+    onSuccess: async (row, { layout, from, was }) => {
       // The tiles take the saved layout only if nothing was edited while it saved: an edit made
       // meanwhile stays, as an unsaved change against the layout now saved (the `saved` the refetch
       // below brings).
@@ -95,7 +105,12 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
         qc.invalidateQueries({ queryKey: ['report-due'] }),
         qc.invalidateQueries({ queryKey: ['notifications'] }),
       ])
-      toast.success(t('common.saved'))
+      // A reset replaces what was made by hand: its toast offers that back.
+      const replaced = layout === null && !sameLayout(was, row.layout)
+      toastSaved(
+        t,
+        replaced ? () => save.mutate({ layout: was, from: row.layout, was: row.layout }) : undefined,
+      )
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -119,8 +134,18 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
   const [dragging, setDragging] = useState<LayoutId | null>(null)
   const [drop, setDrop] = useState<DropPoint | null>(null)
 
+  const tilesOf = (layout: Layout, area: LayoutArea) =>
+    inArea(layout, area).filter((it) => kindHas(it.id, kinds))
+  // `index` counts the tiles: the layout has the elements without one between them.
   const move = (id: LayoutId, area: LayoutArea, index: number, control?: Control) => {
-    setItems((now) => moveInLayout(now, id, area, index))
+    setItems((now) => {
+      const all = inArea(now, area)
+      const shown = tilesOf(now, area)
+      const next = shown[index]
+      const last = shown.at(-1)
+      const at = next ? all.indexOf(next) : last ? all.indexOf(last) + 1 : all.length
+      return moveInLayout(now, id, area, at)
+    })
     if (control) setFocusAfterMove({ id, control })
   }
   const setHidden = (id: LayoutId, hidden: boolean) =>
@@ -129,7 +154,7 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
   const area = (a: LayoutArea, grid = false) => (
     <Area
       area={a}
-      items={inArea(items, a)}
+      items={tilesOf(items, a)}
       grid={grid}
       dragging={dragging}
       drop={drop?.area === a ? drop.index : null}
@@ -156,7 +181,7 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
             allowedAreas(it.id).length > 1
               ? () => {
                   const other = allowedAreas(it.id).find((x) => x !== a)!
-                  move(it.id, other, inArea(items, other).length, 'column')
+                  move(it.id, other, tilesOf(items, other).length, 'column')
                 }
               : undefined
           }
@@ -180,20 +205,20 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
             components={{ lock: <Lock className="inline size-3 align-[-1px]" aria-hidden /> }}
           />
         }
-        className="text-xl font-semibold tracking-tight"
+        className={SECTION_TITLE}
       />
       <div ref={root} className="grid gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">
-        <Panel icon={PanelLeft} name={t('layoutEditor.menu')} items={inArea(items, 'nav')}>
+        <Panel icon={PanelLeft} name={t('layoutEditor.menu')} items={tilesOf(items, 'nav')}>
           {area('nav')}
         </Panel>
         <div className="min-w-0 space-y-4">
-          <Panel icon={LayoutDashboard} name={t('layoutEditor.overview')} items={inArea(items, 'overview')}>
+          <Panel icon={LayoutDashboard} name={t('layoutEditor.overview')} items={tilesOf(items, 'overview')}>
             {area('overview', true)}
           </Panel>
           <Panel
             icon={SquareKanban}
             name={t('layoutEditor.ticketPage')}
-            items={[...inArea(items, 'ticket.main'), ...inArea(items, 'ticket.side')]}
+            items={[...tilesOf(items, 'ticket.main'), ...tilesOf(items, 'ticket.side')]}
           >
             {/* The ticket's title and controls stay where they are: a still bar above the columns. */}
             <div
@@ -213,15 +238,10 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
         <SaveState dirty={dirty} className="mr-auto" />
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
+        <ResetToDefault
           disabled={save.isPending}
           onClick={() => save.mutate({ layout: null, from: items, was: saved })}
-        >
-          <RotateCcw data-icon="inline-start" /> {t('layoutEditor.reset')}
-        </Button>
+        />
         <Button
           type="button"
           size="sm"
@@ -347,7 +367,7 @@ function Area({
 }
 
 const iconButton =
-  'inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-30'
+  'inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30'
 
 /** One element: drag it by itself, move it with its arrows, show or hide it with its switch. */
 function Tile({
@@ -424,7 +444,8 @@ function Tile({
       {dropAfter && line(true)}
       <span
         className={cn(
-          'flex min-w-[7rem] flex-1 items-center gap-1.5',
+          // As wide as the name: beside a longer one the controls go to a line of their own, and the name is whole.
+          'flex max-w-full min-w-[7rem] flex-auto items-center gap-1.5',
           item.hidden && 'text-muted-foreground',
         )}
       >
@@ -433,10 +454,14 @@ function Tile({
           aria-hidden
           className={cn('size-4 shrink-0', item.hidden ? 'opacity-50' : 'text-muted-foreground')}
         />
-        <span className={cn('truncate', item.hidden && 'line-through decoration-muted-foreground/60')}>
+        <span
+          className={cn(
+            'min-w-0 wrap-break-word',
+            item.hidden && 'line-through decoration-muted-foreground/60',
+          )}
+        >
           {name}
         </span>
-        {item.hidden && <EyeOff aria-hidden className="size-3 shrink-0" />}
         {locked && (
           <Tip content={locked}>
             <span className="inline-flex shrink-0">
@@ -447,28 +472,32 @@ function Tile({
       </span>
       <span className="ml-auto flex shrink-0 items-center gap-0.5">
         <Tip content={t('layoutEditor.moveUp')}>
-          <button
-            type="button"
-            data-control={`up:${item.id}`}
-            className={iconButton}
-            disabled={index === 0}
-            onClick={() => onMove('up')}
-            aria-label={t('layoutEditor.moveUpIn', { name, where })}
-          >
-            <ChevronUp className="size-3.5" />
-          </button>
+          <span className="inline-flex">
+            <button
+              type="button"
+              data-control={`up:${item.id}`}
+              className={iconButton}
+              disabled={index === 0}
+              onClick={() => onMove('up')}
+              aria-label={t('layoutEditor.moveUpIn', { name, where })}
+            >
+              <ArrowUp className="size-3.5" />
+            </button>
+          </span>
         </Tip>
         <Tip content={t('layoutEditor.moveDown')}>
-          <button
-            type="button"
-            data-control={`down:${item.id}`}
-            className={iconButton}
-            disabled={index === count - 1}
-            onClick={() => onMove('down')}
-            aria-label={t('layoutEditor.moveDownIn', { name, where })}
-          >
-            <ChevronDown className="size-3.5" />
-          </button>
+          <span className="inline-flex">
+            <button
+              type="button"
+              data-control={`down:${item.id}`}
+              className={iconButton}
+              disabled={index === count - 1}
+              onClick={() => onMove('down')}
+              aria-label={t('layoutEditor.moveDownIn', { name, where })}
+            >
+              <ArrowDown className="size-3.5" />
+            </button>
+          </span>
         </Tip>
         {onColumn && (
           <Tip content={toSide ? t('layoutEditor.toSideTip') : t('layoutEditor.toMainTip')}>

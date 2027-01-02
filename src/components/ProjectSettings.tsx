@@ -7,6 +7,8 @@ import { toast } from 'sonner'
 import { InfoTip } from '#/components/InfoTip'
 import { LayoutEditor } from '#/components/LayoutEditor'
 import { ListInput } from '#/components/ListInput'
+import { SettingsLoading } from '#/components/Loading'
+import { LoadFailed } from '#/components/LoadProblem'
 import { NotificationSettings } from '#/components/NotificationSettings'
 import { ResumeSettings } from '#/components/ResumeSettings'
 import { RunsSettings } from '#/components/RunsSettings'
@@ -15,26 +17,25 @@ import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { KindPicker } from '#/components/KindPicker'
+import { ResetToDefault, toastSaved } from '#/components/ResetToDefault'
 import { SaveState } from '#/components/SaveState'
-import { TitleTip } from '#/components/TitleTip'
-import { errorMessage, patch } from '#/lib/api'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
+import { errorMessage, get, patch } from '#/lib/api'
 import { STALL_MINUTES, WAITING_LONG_DAYS } from '#/lib/constants'
 import { defaultTagSuggestionsFor, leadKindOf } from '#/lib/kindWords'
 import { type Kind, principalOf } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
-import { DEFAULT_TAG_SUGGESTIONS, cleanSuggestions } from '#/lib/tags'
+import { wasChangedMeanwhile } from '#/lib/sharedText'
+import { DEFAULT_TAG_SUGGESTIONS, cleanSuggestions, joinSuggestions } from '#/lib/tags'
 import { addTasks } from '#/lib/tasks'
 import { useUnsaved } from '#/lib/unsaved'
 import { useEdited } from '#/lib/useEdited'
 
-/** How the title of each of this page's sections is drawn. */
-const SECTION_TITLE = 'text-xl font-semibold tracking-tight'
-
 /** One project's settings: the project tab of the Settings page. */
 export function ProjectSettings({ id }: { id: string }) {
   const navigate = useNavigate()
-  const { data: p } = useProject(id)
+  const { data: p, error } = useProject(id)
   const anchor = useAnchor()
   // A link into a section (#layout) lands on it on an in-app navigation too.
   useReveal(anchor, { page: id, ready: p !== undefined })
@@ -50,11 +51,12 @@ export function ProjectSettings({ id }: { id: string }) {
         replace: true,
       })
   }, [oldHistory, navigate, id])
-  if (!p || oldHistory) return null
+  if (oldHistory) return null
+  if (!p) return error ? <LoadFailed error={error} /> : <SettingsLoading />
   // The lead kind names the words the sections below use (the board, the tags a reset offers).
   const lead = leadKindOf(p.kinds, p.principalKind)
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <ProjectKinds key={`kinds-${id}`} projectId={id} saved={p.kinds} principal={p.principalKind} />
       <DefaultPhases key={id} projectId={id} saved={p.defaultPhases} />
       <TagSuggestions
@@ -69,7 +71,7 @@ export function ProjectSettings({ id }: { id: string }) {
       <StagesEditor projectId={id} lead={lead} />
       <RunsSettings projectId={id} />
       <ResumeSettings key={`resume-${id}`} projectId={id} />
-      <LayoutEditor key={`layout-${id}`} projectId={id} saved={p.layout} lead={lead} />
+      <LayoutEditor key={`layout-${id}`} projectId={id} saved={p.layout} kinds={p.kinds} lead={lead} />
     </div>
   )
 }
@@ -105,15 +107,11 @@ function ProjectKinds({
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
-  useUnsaved(t('projectSettings.kinds.title'), dirty && !save.isPending)
+  useUnsaved(t('kinds.legend'), dirty && !save.isPending)
   return (
-    <section
-      id="kinds"
-      aria-label={t('projectSettings.kinds.title')}
-      className="max-w-3xl scroll-mt-16 space-y-3"
-    >
+    <section id="kinds" aria-label={t('kinds.legend')} className="max-w-3xl scroll-mt-16 space-y-3">
       <TitleTip
-        heading={t('projectSettings.kinds.title')}
+        heading={t('kinds.legend')}
         about={t('projectSettings.kinds.description')}
         className={SECTION_TITLE}
       />
@@ -124,7 +122,8 @@ function ProjectKinds({
         onPrincipalChange={setLead}
         titled
       />
-      <div className="flex items-center gap-2">
+      <div className="flex items-center justify-end gap-2">
+        <SaveState dirty={dirty} className="mr-auto" />
         <Button
           type="button"
           size="sm"
@@ -133,7 +132,6 @@ function ProjectKinds({
         >
           {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
         </Button>
-        <SaveState dirty={dirty} />
       </div>
     </section>
   )
@@ -154,13 +152,15 @@ function DefaultPhases({ projectId, saved }: { projectId: string; saved: string[
   const phases = addTasks(items, text)
   const dirty = phases.join('\n') !== saved.join('\n')
   const save = useMutation({
-    mutationFn: (defaultPhases: string[] | null) =>
+    // `was`: the list a reset replaces, which its toast offers back.
+    mutationFn: ({ defaultPhases }: { defaultPhases: string[] | null; was?: string[] }) =>
       patch<{ defaultPhases: string[] }>(`/api/projects/${projectId}`, { defaultPhases }),
-    onSuccess: async (row) => {
+    onSuccess: async (row, { was }) => {
       setItems(row.defaultPhases)
       setText('')
       await qc.invalidateQueries({ queryKey: ['project', projectId] })
-      toast.success(t('common.saved'))
+      const replaced = was && was.join('\n') !== row.defaultPhases.join('\n')
+      toastSaved(t, replaced ? () => save.mutate({ defaultPhases: was }) : undefined)
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -180,7 +180,7 @@ function DefaultPhases({ projectId, saved }: { projectId: string; saved: string[
         className="space-y-2"
         onSubmit={(e) => {
           e.preventDefault()
-          if (dirty && !save.isPending) save.mutate(phases)
+          if (dirty && !save.isPending) save.mutate({ defaultPhases: phases })
         }}
       >
         {items.length === 0 && (
@@ -202,15 +202,10 @@ function DefaultPhases({ projectId, saved }: { projectId: string; saved: string[
         />
         <div className="flex flex-wrap items-center justify-end gap-2">
           <SaveState dirty={dirty} className="mr-auto" />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
+          <ResetToDefault
             disabled={save.isPending}
-            onClick={() => save.mutate(null)}
-          >
-            {t('projectSettings.phases.useBuiltIn')}
-          </Button>
+            onClick={() => save.mutate({ defaultPhases: null, was: saved })}
+          />
           <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
             {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
           </Button>
@@ -235,19 +230,43 @@ function TagSuggestions({
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const [items, setItems] = useEdited(saved)
+  // Agents change this list too (set_tag_suggestions): what they add or remove meanwhile stays, beside the edit.
+  const [items, setItems] = useEdited(saved, undefined, joinSuggestions)
   const [text, setText] = useState('')
   // What Save would store: the list with what is typed and not yet added, trimmed, repeats left out.
   const tags = cleanSuggestions(addTasks(items, text))
   const dirty = tags.join('\n') !== saved.join('\n')
   const save = useMutation({
-    mutationFn: (tagSuggestions: string[]) =>
-      patch<{ tagSuggestions: string[] }>(`/api/projects/${projectId}`, { tagSuggestions }),
-    onSuccess: async (row) => {
+    // `was`: the list a reset replaces, which its toast offers back.
+    mutationFn: async ({
+      tagSuggestions,
+      replace,
+    }: {
+      tagSuggestions: string[]
+      was?: string[]
+      replace?: boolean
+    }) => {
+      const send = (list: string[], tagSuggestionsWas?: string[]) =>
+        patch<{ tagSuggestions: string[] }>(`/api/projects/${projectId}`, {
+          tagSuggestions: list,
+          tagSuggestionsWas,
+        })
+      // A reset, and its undo, replace the list whatever it holds.
+      if (replace) return send(tagSuggestions)
+      try {
+        return await send(tagSuggestions, saved)
+      } catch (err) {
+        if (!wasChangedMeanwhile(err)) throw err
+        const now = (await get<{ tagSuggestions: string[] }>(`/api/projects/${projectId}`)).tagSuggestions
+        return send(joinSuggestions(saved, tagSuggestions, now), now)
+      }
+    },
+    onSuccess: async (row, { was }) => {
       setItems(row.tagSuggestions)
       setText('')
       await qc.invalidateQueries({ queryKey: ['project', projectId] })
-      toast.success(t('common.saved'))
+      const replaced = was && was.join('\n') !== row.tagSuggestions.join('\n')
+      toastSaved(t, replaced ? () => save.mutate({ tagSuggestions: was, replace: true }) : undefined)
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -267,7 +286,7 @@ function TagSuggestions({
         className="space-y-2"
         onSubmit={(e) => {
           e.preventDefault()
-          if (dirty && !save.isPending) save.mutate(tags)
+          if (dirty && !save.isPending) save.mutate({ tagSuggestions: tags })
         }}
       >
         {items.length === 0 && (
@@ -288,15 +307,10 @@ function TagSuggestions({
         />
         <div className="flex flex-wrap items-center justify-end gap-2">
           <SaveState dirty={dirty} className="mr-auto" />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
+          <ResetToDefault
             disabled={save.isPending}
-            onClick={() => save.mutate(defaults)}
-          >
-            {t('projectSettings.tags.useDefaults')}
-          </Button>
+            onClick={() => save.mutate({ tagSuggestions: defaults, was: saved, replace: true })}
+          />
           <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
             {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
           </Button>
@@ -336,7 +350,7 @@ function WaitingLong({ projectId, saved }: { projectId: string; saved: number })
     >
       <h2 className={SECTION_TITLE}>{t('projectSettings.waitingLong.title')}</h2>
       <form
-        className="space-y-1"
+        className="space-y-2"
         onSubmit={(e) => {
           e.preventDefault()
           if (dirty && !save.isPending) save.mutate(days)
@@ -365,7 +379,10 @@ function WaitingLong({ projectId, saved }: { projectId: string; saved: number })
           <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
             {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
           </Button>
-          <span className="text-xs text-muted-foreground" aria-live="polite">
+          <span
+            className={`text-xs ${valid ? 'text-muted-foreground' : 'text-destructive'}`}
+            aria-live="polite"
+          >
             {valid
               ? dirty && t('projectSettings.unsaved')
               : t('projectSettings.stall.invalid', {
@@ -409,7 +426,7 @@ function StallMinutes({ projectId, saved }: { projectId: string; saved: number }
     >
       <h2 className={SECTION_TITLE}>{t('projectSettings.stall.title')}</h2>
       <form
-        className="space-y-1"
+        className="space-y-2"
         onSubmit={(e) => {
           e.preventDefault()
           if (dirty && !save.isPending) save.mutate(minutes)
@@ -438,7 +455,10 @@ function StallMinutes({ projectId, saved }: { projectId: string; saved: number }
           <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
             {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
           </Button>
-          <span className="text-xs text-muted-foreground" aria-live="polite">
+          <span
+            className={`text-xs ${valid ? 'text-muted-foreground' : 'text-destructive'}`}
+            aria-live="polite"
+          >
             {valid
               ? dirty && t('projectSettings.unsaved')
               : t('projectSettings.stall.invalid', { min: STALL_MINUTES.min, max: STALL_MINUTES.max })}

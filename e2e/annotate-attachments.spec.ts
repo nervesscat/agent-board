@@ -322,7 +322,7 @@ test('a picture in a post and in a reply opens the canvas, and an agent reads th
 
   // A reply under the post opens the canvas too, and its comment carries the notes.
   await post.getByRole('group', { name: 'Post actions' }).hover()
-  await post.getByRole('button', { name: 'reply', exact: true }).click()
+  await post.getByRole('button', { name: 'Reply', exact: true }).click()
   const reply = page.getByRole('textbox', { name: 'Reply', exact: true })
   await sendFile(page, 'form:has([role="textbox"][aria-label="Reply"]) [role="textbox"]', 'paste', {
     name: 'second.png',

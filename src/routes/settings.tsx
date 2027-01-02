@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 
 import { BackToModule } from '#/components/BackToModule'
 import { BoardSettings } from '#/components/BoardSettings'
+import { SettingsLoading } from '#/components/Loading'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { ProjectSettings } from '#/components/ProjectSettings'
 import { SectionList, SectionPicker, useSections } from '#/components/SectionIndex'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
@@ -98,7 +100,7 @@ function Settings() {
       <div ref={page} className="w-full max-w-3xl min-w-0 space-y-6">
         <div className="space-y-2">
           <BackToModule />
-          <h1 className="text-xl font-semibold tracking-tight">{t('settings.title')}</h1>
+          <h1 className={PAGE_TITLE}>{t('settings.title')}</h1>
         </div>
         <Tabs
           value={tab ?? 'board'}
@@ -129,6 +131,8 @@ function Settings() {
               <BoardSettings />
             </TabsContent>
           )}
+          {/* The project's tab, before the board has said which project that is. */}
+          {(tab === null || (tab === 'project' && !project)) && <SettingsLoading />}
           {tab === 'project' && project && (
             <TabsContent value="project" className="lg:pt-4">
               <ProjectSettings id={String(project.id)} />

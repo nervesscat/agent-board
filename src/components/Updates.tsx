@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Copy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { CopyButton } from '#/components/CopyButton'
 import { InfoTip } from '#/components/InfoTip'
+import { SECTION_TITLE } from '#/components/TitleTip'
 import { Markdown } from '#/components/Markdown'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
@@ -100,7 +101,7 @@ export function Updates() {
   return (
     <section id="updates" className="scroll-mt-16 space-y-3" aria-labelledby="updates-title">
       <div className="flex items-center gap-1">
-        <h2 id="updates-title" className="text-sm font-medium">
+        <h2 id="updates-title" className={SECTION_TITLE}>
           {t('updates.title')}
         </h2>
         {about && <InfoTip label={t('infoTip.about', { name: t('updates.title') })} text={about} />}
@@ -197,6 +198,8 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
     onSuccess: onState,
     onError,
   })
+  // The switches show what was picked while the board is told, and go back if it refuses.
+  const chosen = { ...state.settings, ...(settings.isPending ? settings.variables : {}) }
   const busy = UPDATE_IN_PROGRESS.includes(state.status)
   // Not from a run from source: nothing to check against (the app is not packaged).
   const unsupported = state.status === 'unsupported'
@@ -310,7 +313,7 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
           <div className="flex items-center gap-2">
             <Switch
               id="updates-auto-check"
-              checked={state.settings.autoCheck}
+              checked={chosen.autoCheck}
               onCheckedChange={(autoCheck) => settings.mutate({ autoCheck })}
               disabled={settings.isPending}
             />
@@ -319,7 +322,7 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
           <div className="flex items-center gap-2">
             <Switch
               id="updates-prereleases"
-              checked={state.settings.prereleases}
+              checked={chosen.prereleases}
               onCheckedChange={(prereleases) => settings.mutate({ prereleases })}
               disabled={settings.isPending}
             />
@@ -375,21 +378,7 @@ function ManualCommand({ command }: { command: string }) {
         >
           {command}
         </code>
-        <Tip content={t('updates.copyCommand')}>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={t('updates.copyCommand')}
-            onClick={() =>
-              navigator.clipboard.writeText(command).then(
-                () => toast.success(t('connect.copied')),
-                () => toast.error(t('connect.couldNotCopy')),
-              )
-            }
-          >
-            <Copy />
-          </Button>
-        </Tip>
+        <CopyButton text={command} label={t('updates.copyCommand')} />
       </div>
     </div>
   )

@@ -67,7 +67,8 @@ async function page(target: string): Promise<Page> {
 
 const MANY = Array.from({ length: 50 }, (_, i) => `Module ${i + 1}`)
 /** Tags by name, case-insensitive: the order of those no ticket used lately. */
-const byName = (tags: string[]) => [...tags].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))
+const byName = (tags: string[]) =>
+  [...tags].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase(), undefined, { numeric: true }))
 const NAMED = byName(MANY)
 
 function newProject(name: string, tagSuggestions: string[]) {

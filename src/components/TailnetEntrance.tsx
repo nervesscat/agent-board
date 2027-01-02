@@ -1,6 +1,6 @@
-import { Tip } from '#/components/ui/tooltip'
+import { CopyButton } from '#/components/CopyButton'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, Copy, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -16,10 +16,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import { FoldSummary } from '#/components/FoldSummary'
+import { HostToolFix } from '#/components/HostToolFix'
 import { InfoTip } from '#/components/InfoTip'
+import { SECTION_TITLE } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
+import { CODE_FIELD } from '#/lib/codeField'
 import { errorMessage, get, patch, post } from '#/lib/api'
 import { useUnsaved } from '#/lib/unsaved'
 import type { EntranceCheck, EntranceState } from '#/server/tailnetEntrance'
@@ -72,7 +76,7 @@ export function TailnetEntrance() {
     <section className="min-w-0 space-y-3" aria-labelledby="tailnet-title">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1">
-          <h2 id="tailnet-title" className="text-sm font-medium">
+          <h2 id="tailnet-title" className={SECTION_TITLE}>
             {t('tailnet.title')}
           </h2>
           <InfoTip label={t('infoTip.about', { name: t('tailnet.title') })} text={t('tailnet.text')} />
@@ -110,11 +114,8 @@ export function TailnetEntrance() {
       <ServeStatus state={s} />
 
       {/* What to do is said above; each reading behind it is here for whoever has to look further. */}
-      <details className="group text-sm">
-        <summary className="flex w-fit cursor-pointer items-center gap-1 rounded-sm text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-          <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
-          {t('ticketPage.details')}
-        </summary>
+      <details className="text-sm">
+        <FoldSummary>{t('ticketPage.details')}</FoldSummary>
         <div className="mt-2 space-y-2">
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md border p-3 text-sm">
             <dt className="text-muted-foreground">{t('tailnet.tailscale')}</dt>
@@ -169,7 +170,14 @@ export function TailnetEntrance() {
           <Label htmlFor="tailnet-origin">{t('tailnet.entrance')}</Label>
           <InfoTip label={t('infoTip.about', { name: t('tailnet.entrance') })} text={t('tailnet.hint')} />
         </div>
-        <div className="flex min-w-0 flex-wrap gap-2">
+        <form
+          noValidate
+          className="flex min-w-0 items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            save.mutate(value.trim())
+          }}
+        >
           <Input
             id="tailnet-origin"
             className="min-w-0 flex-1"
@@ -178,23 +186,22 @@ export function TailnetEntrance() {
             value={value}
             disabled={locked}
             onChange={(e) => setDraft(e.target.value)}
-            autoComplete="off"
-            spellCheck={false}
+            {...CODE_FIELD}
           />
-        </div>
-        <div className="flex flex-wrap gap-2">
+          <Button
+            type="submit"
+            size="sm"
+            disabled={locked || save.isPending || value.trim() === (s.saved ?? '')}
+          >
+            {save.isPending ? t('postTools.saving') : t('postTools.save')}
+          </Button>
+        </form>
+        <div className="flex flex-wrap gap-2 empty:hidden">
           {name && !locked && (
             <Button variant="outline" size="sm" onClick={() => setDraft(`https://${name}`)}>
               {t('tailnet.use', { name })}
             </Button>
           )}
-          <Button
-            size="sm"
-            onClick={() => save.mutate(value.trim())}
-            disabled={locked || save.isPending || value.trim() === (s.saved ?? '')}
-          >
-            {t('connect.save')}
-          </Button>
           {s.saved && (
             <AlertDialog>
               <AlertDialogTrigger
@@ -210,7 +217,7 @@ export function TailnetEntrance() {
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>{t('connect.keep')}</AlertDialogCancel>
+                  <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                   <AlertDialogAction onClick={() => save.mutate(null)}>
                     {t('connect.turnOff')}
                   </AlertDialogAction>
@@ -254,7 +261,11 @@ function NextStep({ state }: { state: EntranceState }) {
             ? t('tailnet.next.ready', { name: ts.name })
             : null
   if (!text) return null
-  return <p className="text-sm">{text}</p>
+  return (
+    <p className="text-sm">
+      <HostToolFix>{text}</HostToolFix>
+    </p>
+  )
 }
 
 /** Whether `tailscale serve` sends 443 to the board, and the command to run when it does not. */
@@ -272,21 +283,7 @@ function ServeStatus({ state }: { state: EntranceState }) {
       </p>
       <div className="flex min-w-0 items-start gap-2">
         <code className="min-w-0 flex-1 break-words rounded bg-muted px-2 py-1 text-xs">{state.command}</code>
-        <Tip content={t('tailnet.copyServe')}>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={t('tailnet.copyServe')}
-            onClick={() =>
-              navigator.clipboard.writeText(state.command).then(
-                () => toast.success(t('connect.copied')),
-                () => toast.error(t('connect.couldNotCopy')),
-              )
-            }
-          >
-            <Copy />
-          </Button>
-        </Tip>
+        <CopyButton text={state.command} label={t('tailnet.copyServe')} />
       </div>
       <p className="text-xs text-muted-foreground">
         <Trans i18nKey="tailnet.neverRuns" components={{ code: <code /> }} />

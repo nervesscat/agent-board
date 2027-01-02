@@ -1,9 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, ChevronRight, Download, RefreshCw, TriangleAlert } from 'lucide-react'
+import { CheckCircle2, Download, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { FoldSummary } from '#/components/FoldSummary'
+import { WholePath } from '#/components/PathText'
+import { TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { ApiError, errorMessage, post } from '#/lib/api'
 import type { AgentClient } from '#/lib/constants'
@@ -58,16 +61,22 @@ export function useSkillToken() {
 /** The text of each kind's result: its success, its failure and the name of the failure's box. */
 const MESSAGES = {
   skill: {
+    install: 'skills.install',
+    update: 'skills.update',
     installed: 'skills.installedBoardAria',
     failed: 'skills.failedBoard',
     failedAria: 'skills.failedBoardAria',
   },
   'review-skills': {
+    install: 'skills.installAll',
+    update: 'skills.updateAll',
     installed: 'skills.installedReviewAria',
     failed: 'skills.failedReview',
     failedAria: 'skills.failedReviewAria',
   },
   all: {
+    install: 'skills.installAll',
+    update: 'skills.updateAll',
     installed: 'skills.installedAllAria',
     failed: 'skills.failedAll',
     failedAria: 'skills.failedAllAria',
@@ -78,7 +87,7 @@ const MESSAGES = {
  * Installs a skill on the board's machine, where the board runs: the board skill for `client` under the home
  * the board runs as, or the review bundle into CLAUDE_HOME, or `all` of them at once (the board skill, the
  * session skill and the review bundle, `client` needed). `installed` says whether a copy is there
- * already (the review skills' status), so the button reads Install skill or Update skill; a press of the
+ * already (the review skills' status), so the button reads Install or Update; a press of the
  * board skill's own flips it after the first success. Its card says it is done, with where each file went and what
  * changed folded under it, or why it could not and how to try again.
  */
@@ -149,8 +158,7 @@ export function SkillInstallButton({
   return (
     <div className="space-y-2">
       <Button variant="outline" size="sm" disabled={install.isPending} onClick={press}>
-        <Download data-icon="inline-start" />{' '}
-        {installed || pressed ? t('skills.update') : t('skills.install')}
+        <Download data-icon="inline-start" /> {t(installed || pressed ? keys.update : keys.install)}
       </Button>
       {result && (
         <div
@@ -167,18 +175,18 @@ export function SkillInstallButton({
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-sm font-medium">{t(keys.installed)}</p>
             {result.files.length > 0 && (
-              <details className="group/files text-xs">
-                <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-                  <ChevronRight className="size-3.5 group-open/files:rotate-90" aria-hidden />
-                  {t('skills.installedFiles')} · {result.files.length}
-                </summary>
+              <details className="text-xs">
+                <FoldSummary>
+                  {t('skills.installedFiles')} <TitleCount>{result.files.length}</TitleCount>
+                </FoldSummary>
                 <ul
                   className="mt-1.5 space-y-0.5 font-mono [overflow-wrap:anywhere]"
                   aria-label={t('skills.installedFiles')}
                 >
                   {result.files.map((f) => (
                     <li key={f.path}>
-                      {f.path} <span className="opacity-80">· {t(`skills.action.${f.action}`)}</span>
+                      <WholePath path={f.path} />{' '}
+                      <span className="opacity-80">· {t(`skills.action.${f.action}`)}</span>
                     </li>
                   ))}
                 </ul>
@@ -202,7 +210,7 @@ export function SkillInstallButton({
             <p className="text-xs">{t('skills.failedHint')}</p>
             <Button variant="outline" size="sm" disabled={install.isPending} onClick={press}>
               <RefreshCw data-icon="inline-start" className={install.isPending ? 'animate-spin' : ''} />{' '}
-              {t('skills.retry')}
+              {t('loading.retry')}
             </Button>
           </div>
         </div>

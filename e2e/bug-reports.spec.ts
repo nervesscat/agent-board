@@ -21,7 +21,7 @@ test.describe('bug and crash reports in Settings', () => {
     const sw = page.getByRole('switch', { name: SWITCH })
     await expect(sw).toBeDisabled()
     await expect(sw).not.toBeChecked()
-    await expect(page.getByRole('alert').filter({ hasText: 'REPORTS_URL' })).toBeVisible()
+    await expect(page.getByText('this board has no REPORTS_URL')).toBeVisible()
   })
 
   test('Preview shows the exact body with nothing sent', async ({ page }) => {
@@ -108,8 +108,13 @@ test.describe('bug and crash reports in Settings', () => {
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    await dialog.getByRole('button', { name: 'Send report' }).click()
-    await expect(dialog.getByRole('alert')).toContainText('Write what happened first.')
+    // Nothing written: Send looks off, says what is missing, and a press goes to it.
+    const send = dialog.getByRole('button', { name: 'Send report' })
+    await expect(send).toBeDisabled()
+    await send.focus()
+    await expect(page.locator('[data-slot="tooltip-content"]')).toContainText('Fill in first: What happened')
+    await page.keyboard.press('Enter')
+    await expect(dialog.getByRole('textbox', { name: 'What happened' })).toBeFocused()
     expect(sends).toBe(0)
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
@@ -214,7 +219,7 @@ test.describe('bug and crash reports: the Settings states', () => {
     const section = page.locator('#reports')
     await expect(section.getByRole('alert')).toContainText('the settings could not be read')
     failing = false
-    await section.getByRole('button', { name: 'Try again' }).click()
+    await section.getByRole('button', { name: 'Retry' }).click()
     await expect(page.getByRole('switch', { name: SWITCH })).toBeVisible()
   })
 

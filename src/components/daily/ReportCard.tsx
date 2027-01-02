@@ -149,7 +149,7 @@ function PeriodReport({
   format: ReportFormat
 }) {
   const { t } = useTranslation()
-  const label = periodLabel(cadence, period.period, t)
+  const label = periodLabel(cadence, period.period, undefined, t)
   const qc = useQueryClient()
   const draft = `report.${projectId}.${period.period}`
   // A report left half written is open again on the next visit, with no focus of its own.
@@ -170,7 +170,8 @@ function PeriodReport({
         <span className={cn('text-xs', status.text)}>{statusLabel(period.status, t)}</span>
         {!report && (
           <span className="text-xs text-muted-foreground">
-            {t('reportCard.due', { date: clockOn(period.due) })}
+            {/* Beside its own day the hour is enough; a week's report is due on one of its days. */}
+            {t('reportCard.due', { date: clockOn(period.due, `${period.period}T00:00:00`) })}
           </span>
         )}
         {!writing && (
@@ -188,13 +189,13 @@ function PeriodReport({
       {report && <ReportBody report={report} />}
       {period.versions > 1 && (
         <div>
-          {/* The card's section is the positioned ancestor: it floats in the card's top-right. */}
+          {/* The card's section is the positioned ancestor: it floats in the card's top-right, on the header's line. */}
           <Tip content={t('reportCard.history', { count: period.versions - 1 })}>
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="absolute top-2 right-2 text-muted-foreground"
+              className="absolute top-6 right-2.5 text-muted-foreground"
               aria-expanded={history}
               aria-label={t('reportCard.history', { count: period.versions - 1 })}
               onClick={() => setHistory(!history)}
@@ -240,7 +241,7 @@ function ReportBody({ report, note }: { report: ReportView; note?: string }) {
         <Actor name={report.author} /> · {stamp(report.createdAt)}
         {note && ` · ${note}`}
       </div>
-      {report.body && <Markdown className="mt-1">{report.body}</Markdown>}
+      {report.body && <Markdown className="mt-2.5">{report.body}</Markdown>}
       <Attachments items={report.attachments} />
     </div>
   )
@@ -308,6 +309,7 @@ function PostReport({
         value={body}
         onChange={setBody}
         onFiles={(added) => setFiles((prev) => [...prev, ...added])}
+        onAttach={() => fileInput.current?.click()}
         onSubmit={submit}
         onCancel={cancel}
         autoFocus={autoFocus}
@@ -325,14 +327,17 @@ function PostReport({
             e.target.value = ''
           }}
         />
-        <Button type="button" variant="ghost" size="sm" onClick={() => fileInput.current?.click()}>
-          <Paperclip data-icon="inline-start" /> {t('reportCard.attach')}
-        </Button>
+        {/* A project whose reports are files: picking one is the task, so it is a button with a word. */}
+        {format === 'file' && (
+          <Button type="button" variant="ghost" size="sm" onClick={() => fileInput.current?.click()}>
+            <Paperclip data-icon="inline-start" /> {t('reportCard.attach')}
+          </Button>
+        )}
         <PendingFiles files={files} onChange={setFiles} />
         <UnsentFiles files={send.isPending ? [] : files} drop={() => setFiles([])} />
         <div className="ml-auto flex gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-            {t('reportCard.cancel')}
+            {t('common.cancel')}
           </Button>
           {/* On a wrapper: without the file the button is disabled, and its tooltip says why. */}
           <Tip content={format === 'file' && !files.length ? t('reportCard.attachFirst') : undefined}>

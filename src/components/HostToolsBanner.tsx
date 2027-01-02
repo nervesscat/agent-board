@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { HostToolFix } from '#/components/HostToolFix'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, type HostTools, post } from '#/lib/api'
@@ -67,18 +68,18 @@ export function HostToolsBanner() {
       className="border-b border-rose-300/60 bg-rose-50 text-rose-950 dark:border-rose-400/20 dark:bg-rose-950/40 dark:text-rose-100"
     >
       <div className="mx-auto flex max-w-7xl flex-col items-start gap-1.5 px-4 py-2 text-sm sm:flex-row sm:gap-4">
-        <ul className="flex w-full min-w-0 flex-1 flex-col gap-1">
+        <ul className="flex w-full min-w-0 flex-1 flex-col gap-1 sm:pt-0.5 sm:leading-6">
           {shown.map((tool) => (
             <li key={tool.name} className="flex min-w-0 items-start gap-1.5">
               <TriangleAlert
-                className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400"
+                className="mt-0.5 size-4 shrink-0 text-rose-600 sm:mt-1 dark:text-rose-400"
                 aria-hidden
               />
               <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 <Trans
                   i18nKey="hostTools.line"
                   values={hostToolText(tool, t)}
-                  components={{ strong: <span className="font-medium" /> }}
+                  components={{ strong: <span className="font-medium" />, fix: <HostToolFix /> }}
                 />
               </p>
               <Tip content={t('hostTools.dismissTip', { name: tool.name })}>

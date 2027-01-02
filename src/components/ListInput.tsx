@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Plus, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -91,28 +91,32 @@ export function ListInput({
                 {reorderable && (
                   <>
                     <Tip content={t('lists.moveUp')}>
-                      <button
-                        type="button"
-                        data-move={`up-${i}`}
-                        className={iconButton}
-                        disabled={i === 0}
-                        onClick={() => move(i, 'up')}
-                        aria-label={t('lists.moveItemUp', { item })}
-                      >
-                        <ChevronUp className="size-3.5" />
-                      </button>
+                      <span className="inline-flex">
+                        <button
+                          type="button"
+                          data-move={`up-${i}`}
+                          className={iconButton}
+                          disabled={i === 0}
+                          onClick={() => move(i, 'up')}
+                          aria-label={t('lists.moveItemUp', { item })}
+                        >
+                          <ArrowUp className="size-3.5" />
+                        </button>
+                      </span>
                     </Tip>
                     <Tip content={t('lists.moveDown')}>
-                      <button
-                        type="button"
-                        data-move={`down-${i}`}
-                        className={iconButton}
-                        disabled={i === value.length - 1}
-                        onClick={() => move(i, 'down')}
-                        aria-label={t('lists.moveItemDown', { item })}
-                      >
-                        <ChevronDown className="size-3.5" />
-                      </button>
+                      <span className="inline-flex">
+                        <button
+                          type="button"
+                          data-move={`down-${i}`}
+                          className={iconButton}
+                          disabled={i === value.length - 1}
+                          onClick={() => move(i, 'down')}
+                          aria-label={t('lists.moveItemDown', { item })}
+                        >
+                          <ArrowDown className="size-3.5" />
+                        </button>
+                      </span>
                     </Tip>
                   </>
                 )}
@@ -158,27 +162,49 @@ export function ListInput({
           }}
           placeholder={placeholder}
         />
-        <Tip content={addLabel}>
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            // Off only to the eye and to assistive tech while there is no text: a disabled button drops
-            // the focus out of the dialog, both when it turns off under the focus and when it is pressed
-            // (the second click of a double-click). A press on it adds what there is, which may be
-            // nothing, and puts the focus back in the text, where the next item is typed.
-            aria-disabled={!text.trim() || undefined}
-            className="aria-disabled:opacity-50 aria-disabled:hover:bg-background dark:aria-disabled:hover:bg-input/30"
-            onClick={() => {
-              add()
-              input.current?.focus()
-            }}
-            aria-label={addLabel}
-          >
-            <Plus />
-          </Button>
-        </Tip>
+        <AddButton
+          label={addLabel}
+          empty={!text.trim()}
+          onClick={() => {
+            add()
+            input.current?.focus()
+          }}
+        />
       </div>
     </div>
+  )
+}
+
+/** The + beside a field that adds what is typed in it: a list here, a ticket's phases and steps. */
+export function AddButton({
+  label,
+  empty,
+  type = 'button',
+  onClick,
+}: {
+  label: string
+  /** Nothing typed yet. */
+  empty: boolean
+  type?: 'button' | 'submit'
+  onClick?: () => void
+}) {
+  return (
+    <Tip content={label}>
+      <Button
+        type={type}
+        size="icon"
+        variant="outline"
+        // Off only to the eye and to assistive tech while there is no text: a disabled button drops
+        // the focus out of the dialog, both when it turns off under the focus and when it is pressed
+        // (the second click of a double-click). A press on it adds what there is, which may be
+        // nothing, and puts the focus back in the text, where the next item is typed.
+        aria-disabled={empty || undefined}
+        className="aria-disabled:opacity-50 aria-disabled:hover:bg-background dark:aria-disabled:hover:bg-input/30"
+        onClick={onClick}
+        aria-label={label}
+      >
+        <Plus />
+      </Button>
+    </Tip>
   )
 }

@@ -9,8 +9,10 @@ import { z } from 'zod'
 import { BackToModule } from '#/components/BackToModule'
 import { AgentPicker, CopyBlock } from '#/components/AgentPicker'
 import { AgentNameField, AgentTokenList, useAgentToken } from '#/components/AgentTokens'
+import { FoldSummary } from '#/components/FoldSummary'
 import { InfoTip } from '#/components/InfoTip'
-import { TitleTip } from '#/components/TitleTip'
+import { PAGE_TITLE } from '#/components/PageTitle'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { SkillInstallButton, useSkillToken } from '#/components/SkillInstall'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
@@ -201,7 +203,7 @@ function ConnectAgents() {
     <div className="max-w-3xl space-y-6">
       <div className="space-y-2">
         <BackToModule />
-        <h1 className="text-xl font-semibold tracking-tight">{t('connect.title')}</h1>
+        <h1 className={PAGE_TITLE}>{t('connect.title')}</h1>
       </div>
 
       <AgentPicker
@@ -241,7 +243,7 @@ function ConnectAgents() {
       </div>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-medium">{t('connect.step1.title')}</h2>
+        <h2 className={SECTION_TITLE}>{t('connect.step1.title')}</h2>
         {mode === 'automatic' ? (
           <>
             <McpStatusLine
@@ -290,7 +292,7 @@ function ConnectAgents() {
                 components={{ code: <code /> }}
               />
             }
-            className="text-sm font-medium"
+            className={SECTION_TITLE}
           />
           <p className="text-xs text-muted-foreground">{t('connect.install.replaces')}</p>
           {/* Keyed by the CLI and the address: the install answer is reset when the address choice changes. */}
@@ -309,7 +311,7 @@ function ConnectAgents() {
           <section className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <TitleTip
-                heading={t('connect.step2.title')}
+                heading={t('connect.install.title')}
                 about={
                   <Trans
                     i18nKey={
@@ -326,7 +328,7 @@ function ConnectAgents() {
                     components={{ code: <code /> }}
                   />
                 }
-                className="text-sm font-medium"
+                className={SECTION_TITLE}
               />
               <Tabs value={shell} onValueChange={(v) => pickShell(v as Shell)}>
                 <TabsList>
@@ -371,9 +373,9 @@ function ConnectAgents() {
             </div>
             {skill.data && (
               <details className="rounded-md border">
-                <summary className="cursor-pointer px-3 py-2 text-xs text-muted-foreground">
+                <FoldSummary className="w-full px-3 py-2 text-xs">
                   {t('connect.step2.previewSkill')}
-                </summary>
+                </FoldSummary>
                 <pre className="max-h-96 overflow-auto border-t p-3 font-mono text-xs whitespace-pre-wrap">
                   {skill.data}
                 </pre>
@@ -435,7 +437,7 @@ function ConnectAgents() {
                     )}
                   </>
                 }
-                className="text-sm font-medium"
+                className={SECTION_TITLE}
               />
               <SkillInstallButton
                 kind="review-skills"

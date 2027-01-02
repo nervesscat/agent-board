@@ -371,11 +371,11 @@ test('the instructions of a project deleted since this browser kept them are not
   await ok(human.put(`/api/projects/${gone.id}/instructions`, { data: { instructions: 'Rules of old.' } }))
   await page.goto(`/projects/${gone.id}/instructions`)
   // The text itself: the page's history says the same words.
-  await expect(page.getByRole('button', { name: 'Rules of old.' })).toBeVisible()
+  await expect(page.getByText('Rules of old.')).toBeVisible()
   await page.waitForLoadState('networkidle')
   await ok(human.delete(`/api/projects/${gone.id}`))
   await page.goto(`/projects/${gone.id}/instructions`)
-  await expect(page.getByText('project not found')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'This project does not exist' })).toBeVisible()
   await expect(page.getByText('Rules of old.')).toHaveCount(0)
 })
 
@@ -576,7 +576,7 @@ test("Retry asks for the ticket with its lanes' posts when the page shows them",
   for (const t of [first, second])
     await ok(human.post(`/api/projects/${project.id}/tickets`, { data: { title: 'A lane', parentId: t.id } }))
   await page.goto(`/projects/${project.id}/features/${first.id}`)
-  await page.getByRole('switch', { name: 'include lane posts' }).click()
+  await page.getByRole('switch', { name: 'Include lane posts' }).click()
   await expect(step(page)).toBeVisible()
   let broken = true
   await page.route(`**/api/tickets/${second.id}?lanes=1`, (route) =>
@@ -731,4 +731,27 @@ test.describe('on a phone', () => {
     expect(box.x).toBeGreaterThanOrEqual(0)
     expect(box.x + box.width).toBeLessThanOrEqual(390)
   })
+})
+
+test('a page whose code is still on its way says at once that the press was taken', async ({
+  page,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}`)
+  await page.waitForLoadState('networkidle')
+  const line = await page.context().newCDPSession(page)
+  await line.send('Network.enable')
+  await line.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 2_500,
+    downloadThroughput: -1,
+    uploadThroughput: -1,
+  })
+  const coming = page.locator('[data-slot="coming-page"]')
+  await expect(coming).toBeHidden()
+  await page.getByRole('link', { name: 'Roadmap', exact: true }).click()
+  await expect(coming).toHaveJSProperty('hidden', false)
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Roadmap' })).toBeVisible({ timeout: 20_000 })
+  await expect(coming).toBeHidden()
 })

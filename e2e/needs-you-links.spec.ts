@@ -118,6 +118,26 @@ test('a decision lands on its post, marked for a moment; Back is the Overview ag
   await expectInView(post(page, decision), ticketHeader(page))
 })
 
+test('an entry opens wherever it is pressed, also under its title and at its end', async ({
+  page,
+  project,
+  api,
+  agent,
+}) => {
+  for (const end of [0.97, 0.5]) {
+    const ticket = await api.ticket({ title: 'Press me anywhere' })
+    const asked = await askDecision(agent, ticket.id, `Which way, at ${end}?`)
+    await overview(page, project)
+    const row = needsYou(page)
+      .getByRole('listitem')
+      .filter({ hasText: `at ${end}?` })
+    await expect(row).toBeVisible()
+    const { width, height } = await box(row)
+    await row.click({ position: { x: width * end, y: height - 3 } })
+    await expect(page).toHaveURL(new RegExp(`/features/${ticket.id}#post-${asked.id}$`))
+  }
+})
+
 test('a question on the ticket lands on the post that asks it, also opened fresh from the link', async ({
   page,
   project,
@@ -596,7 +616,7 @@ test("a lane's post linked on its parent shows with the lanes' posts folded in",
     ).id
   })
   await page.goto(`/projects/${project.id}/features/${t.id}#post-${lanePost}`)
-  await expect(page.getByRole('switch', { name: 'include lane posts' })).toBeChecked()
+  await expect(page.getByRole('switch', { name: 'Include lane posts' })).toBeChecked()
   await expectRevealed(page, post(page, lanePost))
   await expect(post(page, lanePost)).toContainText('Found in the lane.')
 })
@@ -612,7 +632,7 @@ test('an anchor that matches nothing leaves the page as it is', async ({ page, p
   await page.goto(`/projects/${project.id}/features/${t.id}#post-999999999`)
   await feedDrawn(page)
   // Not among the ticket's posts, so the lanes' posts are folded in once to look there; still nothing.
-  const lanes = page.getByRole('switch', { name: 'include lane posts' })
+  const lanes = page.getByRole('switch', { name: 'Include lane posts' })
   await expect(lanes).toBeChecked()
   await page.waitForTimeout(3_000)
   await expect(lanes).toBeChecked()

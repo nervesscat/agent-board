@@ -1,5 +1,4 @@
 import {
-  AlertTriangle,
   Bot,
   BrushCleaning,
   CalendarDays,
@@ -24,6 +23,7 @@ import {
   ScrollText,
   SquareCheckBig,
   StickyNote,
+  Unplug,
   Workflow,
 } from 'lucide-react'
 
@@ -48,7 +48,7 @@ export const LAYOUT_ICONS: Record<LayoutId, typeof Home> = {
   'overview.agents': Bot,
   'overview.inProgress': Play,
   'overview.doneToday': CheckCircle2,
-  'overview.lostContact': AlertTriangle,
+  'overview.lostContact': Unplug,
   'overview.carryingOver': Clock,
   'overview.notes': StickyNote,
   'ticket.instructions': ScrollText,

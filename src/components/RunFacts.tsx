@@ -66,7 +66,7 @@ export function RunFactsLine({
           )}
         >
           <span data-fact="requested">{t('runFacts.requested')}</span>
-          <InfoTip label={t('runFacts.requestedAbout')} text={t('runFacts.requestedInfo')} />
+          <InfoTip label={t('runFacts.requestedAbout')} text={t('runFacts.requestedInfo')} className="my-0" />
         </span>
       )}
       {effort && <span data-fact="effort">{t('runReport.effort', { effort: effortWord })}</span>}

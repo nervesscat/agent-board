@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading } from '#/components/Loading'
+import { PathInput } from '#/components/PathInput'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '#/components/ui/dialog'
@@ -14,6 +15,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { ApiError, errorMessage, get, post, type DirListing } from '#/lib/api'
 import { composing } from '#/lib/composing'
+import { hasWords } from '#/lib/findText'
 import { crumbsOf } from '#/lib/folderCrumbs'
 import { lastFolder, nativeFolderPicker, rememberFolder } from '#/lib/folderPick'
 
@@ -160,8 +162,7 @@ export function FolderPicker({
   // picks the folder before it.
   const listing = isPlaceholderData || error ? undefined : data
   const entries = error ? [] : (data?.entries ?? [])
-  const needle = filter.trim().toLowerCase()
-  const shown = needle ? entries.filter((e) => e.name.toLowerCase().includes(needle)) : entries
+  const shown = entries.filter((e) => hasWords(filter, e.name))
   const canChoose = !!listing && (mode === 'folder' || listing.isRepo)
   // The address field holds a path the human has not opened with Enter: Choose takes the folder on screen, so
   // it waits until the field's path is opened, and says why.
@@ -258,7 +259,7 @@ export function FolderPicker({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         ref={dialogRef}
-        className="max-sm:inset-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:overflow-y-auto sm:max-w-xl focus-visible:outline-solid focus-visible:outline-2 max-sm:outline-offset-[-2px] focus-visible:outline-ring"
+        className="max-sm:inset-0 max-sm:flex max-sm:h-dvh max-sm:flex-col max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:overflow-y-auto sm:max-w-xl focus-visible:outline-solid focus-visible:outline-2 max-sm:outline-offset-[-2px] focus-visible:outline-ring"
         // The picker takes the focus itself on open: not the filter, whose field would raise a phone's keyboard,
         // nor Up or Home, whose tooltips would open with it. Tab from there reaches Up, then the rest.
         initialFocus={() => dialogRef.current}
@@ -344,13 +345,13 @@ export function FolderPicker({
               <Home />
             </Button>
           </Tip>
-          <Input
+          <PathInput
             value={typed}
             onChange={(e) => {
               humanTyped.current = true
               setTyped(e.target.value)
             }}
-            className="h-7 min-w-0 flex-1 font-mono text-xs"
+            className="h-7 flex-1 text-xs"
             aria-label={t('folderPicker.path')}
           />
         </form>
@@ -406,7 +407,8 @@ export function FolderPicker({
         <ul
           ref={listRef}
           onKeyDown={onListKey}
-          className={`h-72 overflow-y-auto rounded-md border p-1 ${isFetching ? 'opacity-60' : ''}`}
+          // On a phone the window is the whole screen, and the list takes what the rest leaves.
+          className={`h-72 overflow-y-auto max-sm:h-auto max-sm:min-h-48 max-sm:flex-1 rounded-md border p-1 ${isFetching ? 'opacity-60' : ''}`}
           aria-label={t('folderPicker.folders')}
         >
           {isPending && !error && (
@@ -434,7 +436,7 @@ export function FolderPicker({
                   openedFromList.current = true
                   goTo(e.path)
                 }}
-                className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 {e.isRepo ? (
                   <FolderGit2 className="size-4 shrink-0 text-primary" />
@@ -494,7 +496,7 @@ export function FolderPicker({
                   setCreateError('')
                 }}
               >
-                {t('projectSettings.folders.cancel')}
+                {t('common.cancel')}
               </Button>
             </form>
           ) : (
@@ -515,8 +517,8 @@ export function FolderPicker({
             </div>
           )}
         </div>
-        <DialogFooter className="items-center">
-          <span className="mr-auto text-xs text-muted-foreground">
+        <DialogFooter className="max-sm:flex-col sm:items-center">
+          <span className="mr-auto text-xs text-muted-foreground empty:hidden">
             {mode === 'checkout' &&
               listing &&
               (listing.isRepo ? t('folderPicker.isRepo') : t('folderPicker.notRepo'))}

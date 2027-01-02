@@ -7,7 +7,7 @@ import { expect, ok, test } from './fixtures'
 async function openDialog(page: Page, button = 'New ticket') {
   await page.getByRole('button', { name: button }).click()
   const dialog = page.getByRole('dialog')
-  const input = dialog.getByLabel('Tags (optional)')
+  const input = dialog.getByLabel('Tags', { exact: true })
   const field = input.locator('..')
   // The Stage field shows once the project has loaded, and moves the Tags field (and Create) to their
   // place: what is measured is measured after that.
@@ -279,6 +279,8 @@ test('over 20 tags the Tags field turns red and says so, and Create waits until 
   await empty(again.input, again.chips)
   await again.input.focus()
   await valid(again.input, again.field, normal)
+  // Create waits for the title alone.
+  await again.dialog.getByLabel('Title').fill('Tags that fit')
   await expect(again.dialog.getByRole('button', { name: 'Create' })).toBeEnabled()
 })
 

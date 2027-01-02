@@ -17,10 +17,12 @@ import {
 } from '#/components/ui/alert-dialog'
 import { RoleBadge } from '#/components/Actor'
 import { InfoTip } from '#/components/InfoTip'
+import { SECTION_TITLE } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { Tip } from '#/components/ui/tooltip'
+import { CODE_FIELD } from '#/lib/codeField'
 import { AGENT_TOKEN_NAME, agentNameOf } from '#/lib/agents'
 import { del, errorMessage, get, post } from '#/lib/api'
 import { ago, stamp } from '#/lib/format'
@@ -117,12 +119,11 @@ export function AgentNameField({
       </div>
       <Input
         id="agent-token-name"
-        autoComplete="off"
-        spellCheck={false}
+        {...CODE_FIELD}
         value={name}
         maxLength={40}
         onChange={(e) => onName(e.target.value)}
-        className="max-w-48 font-mono text-xs"
+        className="max-w-48 font-mono md:text-xs"
         aria-invalid={!valid}
       />
       <p className="text-xs text-muted-foreground empty:hidden" role="status">
@@ -157,13 +158,13 @@ export function AgentTokenList() {
   const now = Date.now()
   return (
     <section id="agent-tokens" className="scroll-mt-16 space-y-2" aria-labelledby="agent-tokens-title">
-      <h2 id="agent-tokens-title" className="text-sm font-medium">
+      <h2 id="agent-tokens-title" className={SECTION_TITLE}>
         {t('tokens.title')}
       </h2>
       {tokens.error && <p className="text-xs text-destructive">{errorMessage(tokens.error)}</p>}
       {tokens.data?.length === 0 && <p className="text-xs text-muted-foreground">{t('tokens.none')}</p>}
       {!!tokens.data?.length && (
-        <ul className="divide-y rounded-md border text-sm" aria-label={t('tokens.title')}>
+        <ul className="divide-y rounded-lg border text-sm" aria-label={t('tokens.title')}>
           {tokens.data.map((tk) => {
             const expired = Date.parse(tk.expiresAt) <= now
             const used = tk.lastUsedAt
@@ -215,7 +216,7 @@ export function AgentTokenList() {
                       <AlertDialogDescription>{t('tokens.revokeText')}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>{t('connect.keep')}</AlertDialogCancel>
+                      <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                       <AlertDialogAction variant="destructive" onClick={() => revoke.mutate(tk.id)}>
                         {t('connect.revoke')}
                       </AlertDialogAction>

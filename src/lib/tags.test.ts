@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addTags,
   cleanSuggestions,
+  joinSuggestions,
   matchTags,
   MAX_TAG_LENGTH,
   MAX_TAGS,
@@ -180,6 +181,16 @@ describe('tagChoices', () => {
 
   it('leaves out the tags already added, in any casing', () => {
     expect(tagChoices(['Bug', 'UI'], ['Forms'], ['ui', 'FORMS'])).toEqual(['Bug'])
+  })
+})
+
+describe('joinSuggestions', () => {
+  it('keeps what both sides did to the list', () => {
+    expect(joinSuggestions(['Bug', 'UI', 'Docs'], ['bug', 'Docs', 'Mine'], ['Bug', 'UI', 'Theirs'])).toEqual([
+      'Bug',
+      'Theirs',
+      'Mine',
+    ])
   })
 })
 

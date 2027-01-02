@@ -317,12 +317,18 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
       }
     })
     .sort((a, b) => Date.parse(b.lastHeardAt) - Date.parse(a.lastHeardAt))
-    .slice(0, RECENT_TICKETS)
-  // The lines are read for the tickets shown: the quiet ones above and the blocked ones below.
-  const states = stateLines([
-    ...recentlyActive.map((r) => r.ticketId),
-    ...tickets.filter((t) => kindOf(t.status) === 'blocked' && !closed(t)).map((t) => t.id),
-  ])
+    // One whose agent went silent stays however many tickets were written or changed since: nobody else tells of it.
+    .filter((t, i) => i < RECENT_TICKETS || t.stalled || t.phase !== null)
+  // The lines are read for the last few quiet tickets and the blocked ones below. A silent one past them has the line
+  // of its summary, which is there to be read, and no post parsed for it.
+  const quiet = recentlyActive.map((r) => r.ticketId)
+  const states = stateLines(
+    [
+      ...quiet.slice(0, RECENT_TICKETS),
+      ...tickets.filter((t) => kindOf(t.status) === 'blocked' && !closed(t)).map((t) => t.id),
+    ],
+    quiet.slice(RECENT_TICKETS),
+  )
   for (const r of recentlyActive) r.state = states.get(r.ticketId) ?? ''
 
   // --- waiting on the human: cards, blocked next steps and blocked tickets, a ticket once ---
@@ -570,10 +576,14 @@ function firstLine(body: string) {
   )
 }
 
-/** Each ticket's newest summary's first line, else its newest progress post's gist, in one query set. */
-function stateLines(ids: number[]): Map<number, string> {
+/**
+ * Each ticket's newest summary's first line, else its newest progress post's gist, in one query set. `rest` get the
+ * first alone: a post has to be parsed for the second.
+ */
+function stateLines(ids: number[], rest: number[]): Map<number, string> {
   const out = new Map<number, string>()
-  if (ids.length)
+  const all = [...ids, ...rest]
+  if (all.length)
     for (const r of db
       .select({
         ticketId: schema.updates.ticketId,
@@ -581,7 +591,7 @@ function stateLines(ids: number[]): Map<number, string> {
         createdAt: schema.updates.createdAt,
       })
       .from(schema.updates)
-      .where(and(inArray(schema.updates.ticketId, ids), eq(schema.updates.summary, true)))
+      .where(and(inArray(schema.updates.ticketId, all), eq(schema.updates.summary, true)))
       .orderBy(desc(schema.updates.createdAt), desc(schema.updates.id))
       .all())
       if (!out.has(r.ticketId)) out.set(r.ticketId, firstLine(r.body))

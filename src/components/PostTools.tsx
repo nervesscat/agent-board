@@ -17,8 +17,9 @@ import {
 } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
-import { RichEditor } from '#/components/RichEditor'
+import { RichEditor, SAVE_BAR, SAVE_BAR_ROOM } from '#/components/RichEditor'
 import { stamp } from '#/lib/format'
+import { useFocusBack } from '#/lib/inlineForm'
 import { cn } from '#/lib/utils'
 
 /** The text of a post or reply, being edited in place: Ctrl/⌘+Enter saves, Esc cancels, asking first when it changed. */
@@ -35,6 +36,7 @@ export function EditBox({
 }) {
   const { t } = useTranslation()
   const [body, setBody] = useState(value)
+  useFocusBack()
   const { cancel, question } = useDiscardChanges(body !== value && !pending, onCancel)
   const save = () => body.trim() && !pending && onSave(body)
   return (
@@ -45,13 +47,14 @@ export function EditBox({
         onSubmit={save}
         onCancel={cancel}
         autoFocus
+        caretRoom={SAVE_BAR_ROOM}
         label={t('postTools.editText')}
       />
-      <div className="flex justify-end gap-2">
+      <div className={SAVE_BAR}>
         <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-          {t('postTools.cancel')}
+          {t('common.cancel')}
         </Button>
-        <Button type="button" size="sm" onClick={save} disabled={!body.trim() || pending}>
+        <Button type="button" size="sm" onClick={save} disabled={!body.trim() || body === value || pending}>
           {pending ? t('postTools.saving') : t('postTools.save')}
         </Button>
       </div>
@@ -127,12 +130,12 @@ export function PostActions({
       )}
     >
       {children}
-      <ActionButton label={t('postTools.editLabel')} tip={t('postTools.edit')} onClick={onEdit}>
+      <ActionButton label={t('postTools.edit')} tip={t('postTools.edit')} onClick={onEdit}>
         <Pencil />
       </ActionButton>
       <AlertDialog>
         <AlertDialogTrigger
-          render={<ActionButton label={t('postTools.deleteLabel')} tip={t('postTools.delete')} />}
+          render={<ActionButton label={t('postTools.delete')} tip={t('postTools.delete')} />}
         >
           <TrashIcon />
         </AlertDialogTrigger>
@@ -144,7 +147,7 @@ export function PostActions({
             <AlertDialogDescription>{t('postTools.deleteText')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t('postTools.keep')}</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={onDelete}>
               {t('postTools.delete')}
             </AlertDialogAction>

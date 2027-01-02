@@ -1,9 +1,14 @@
 {
   "common": {
     "saved": "Đã lưu",
+    "creating": "Đang tạo…",
     "close": "Đóng",
     "cancel": "Hủy",
-    "delete": "Xóa"
+    "delete": "Xóa",
+    "resetToDefault": "Về mặc định",
+    "resetFilters": "Đặt lại bộ lọc",
+    "fillFirst": "Điền trước: {{fields}}",
+    "tooLong": "Quá dài: tối đa {{max}} ký tự, văn bản này có {{length}}."
   },
   "loading": {
     "ticket": "Đang tải ticket…",
@@ -46,7 +51,10 @@
     "slow": "Kết nối chậm, vẫn đang tải",
     "retry": "Thử lại",
     "ticketFailed": "Không tải được ticket này",
-    "projects": "Đang tải dự án…"
+    "failed": "Không tải được trang này: {{error}}",
+    "partFailed": "Không tải được phần này: {{error}}",
+    "projects": "Đang tải dự án…",
+    "page": "Đang tải…"
   },
   "shell": {
     "home": "Trang chủ",
@@ -64,12 +72,7 @@
     "justNow": "vừa xong",
     "minutesAgo": "{{count}} phút trước",
     "hoursAgo": "{{count}} giờ trước",
-    "daysAgo": "{{count}} ngày trước",
-    "minutesAgoLong_other": "{{count}} phút trước",
-    "hoursAgoLong_other": "{{count}} giờ trước",
-    "yesterday": "hôm qua",
-    "daysAgoLong_other": "{{count}} ngày trước",
-    "weeksAgoLong_other": "{{count}} tuần trước"
+    "daysAgo": "{{count}} ngày trước"
   },
   "settings": {
     "title": "Cài đặt",
@@ -127,11 +130,9 @@
         "bugMessage": "Chuyện gì đã xảy ra",
         "bugTitleField": "Tiêu đề (không bắt buộc)",
         "bugPreview": "Những gì được gửi",
-        "bugEmpty": "Hãy viết chuyện gì đã xảy ra trước.",
-        "retry": "Thử lại",
         "bugTooLong": "Báo cáo vượt quá giới hạn {{max}} ký tự. Hãy rút ngắn để gửi.",
         "bugSend": "Gửi báo cáo",
-        "bugSending": "Đang gửi",
+        "bugSending": "Đang gửi…",
         "bugFailed": "Báo cáo chưa được gửi: {{error}}",
         "sent": "Đã gửi báo cáo. Cảm ơn bạn.",
         "queued": "Bộ thu không nhận báo cáo. Báo cáo chờ ở đây và sẽ được gửi khi bật báo cáo và thiết lập xong bộ thu."
@@ -140,12 +141,10 @@
   },
   "connect": {
     "copied": "Đã sao chép",
-    "couldNotCopy": "Không sao chép được",
     "browserNoCopy": "Trình duyệt không cho phép sao chép; hãy chọn văn bản rồi sao chép thủ công",
     "copy": "Sao chép",
     "save": "Lưu",
     "revoke": "Thu hồi",
-    "keep": "Giữ",
     "turnOff": "Tắt",
     "checkAgain": "Kiểm tra lại",
     "title": "Kết nối agent",
@@ -156,7 +155,6 @@
       "configOpencode": "Thêm vào <code>{{file}}</code> (gộp mục board vào \"mcp\" nếu tệp đã có)."
     },
     "step2": {
-      "title": "2. Cài skill",
       "text": "Tải skill hiện tại của board về <code>{{path}}</code>, nơi {{agent}} tìm thấy ở mọi repo.",
       "textCodex": "Tải skill hiện tại của board về <code>{{path}}</code>, nơi {{agent}} tìm thấy ở mọi repo. OpenCode cũng đọc thư mục này.",
       "textOpencode": "Tải skill hiện tại của board về <code>{{path}}</code>, nơi {{agent}} tìm thấy ở mọi repo. OpenCode cũng đọc ~/.claude/skills: bỏ qua bước này nếu Claude Code đã có.",
@@ -210,7 +208,6 @@
       "failed": "Không thể kết nối máy chủ MCP",
       "failedAria": "Không thể kết nối máy chủ MCP",
       "failedHint": "Sửa nguyên nhân ở trên, rồi bấm Thử lại.",
-      "retry": "Thử lại",
       "restart": "Hãy mở một phiên {{agent}} mới để nạp nó."
     },
     "install": {
@@ -361,7 +358,6 @@
     "manual": "Chạy lệnh này trong terminal để cài, rồi khởi động lại ứng dụng:",
     "copyCommand": "Sao chép lệnh",
     "card": {
-      "artwork": "Ảnh phát hành",
       "available": "CrossBoard {{version}} đã có",
       "skip": "Bỏ qua phiên bản này",
       "installNow": "Cài ngay",
@@ -374,6 +370,8 @@
   "skills": {
     "install": "Cài skill",
     "update": "Cập nhật skill",
+    "installAll": "Cài các skill",
+    "updateAll": "Cập nhật các skill",
     "installedBoardAria": "Đã cài skill của board",
     "installedReviewAria": "Đã cài các skill review",
     "installedFiles": "Tệp đã cài",
@@ -382,7 +380,6 @@
     "failedBoardAria": "Không cài được skill của board",
     "failedReviewAria": "Không cài được các skill review",
     "failedHint": "Hãy kiểm tra thư mục thuộc về người dùng chạy board và có thể ghi vào.",
-    "retry": "Thử lại",
     "action": {
       "created": "đã tạo",
       "updated": "đã cập nhật",
@@ -435,7 +432,7 @@
   },
   "hostTools": {
     "section": "Công cụ còn thiếu",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} sẽ không hoạt động. Cách sửa: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>: {{breaks}} sẽ không hoạt động. Cách sửa: <fix>{{fix}}</fix>.",
     "dismissTip": "Ẩn cho đến lần kiểm tra tới nếu {{name}} vẫn thiếu",
     "dismissAria": "Bỏ qua cảnh báo {{name}}",
     "recheckTip": "Tìm lại git, gh, claude, node và pnpm trên PATH của board",
@@ -501,8 +498,7 @@
     "saving": "Đang lưu…",
     "unsaved": "Có thay đổi chưa lưu.",
     "kinds": {
-      "title": "Loại",
-      "description": "Dự án dùng để làm gì. Dự án không thuộc loại phần mềm sẽ ẩn repo, PR, CI, preview và Dọn dẹp; repo và PR của nó vẫn được lưu."
+      "description": "Dự án không thuộc loại phần mềm sẽ ẩn repo, PR, CI, preview và Dọn dẹp; repo và PR của nó vẫn được lưu."
     },
     "phases": {
       "title": "Giai đoạn mặc định",
@@ -511,8 +507,7 @@
       "new": "Giai đoạn mới",
       "list": "Giai đoạn mặc định",
       "placeholder": "Thêm giai đoạn",
-      "add": "Thêm giai đoạn",
-      "useBuiltIn": "Dùng danh sách có sẵn"
+      "add": "Thêm giai đoạn"
     },
     "tags": {
       "title": "Gợi ý tag",
@@ -520,8 +515,7 @@
       "empty": "Không có gợi ý: chỉ các tag đang dùng được gợi ý.",
       "new": "Tag mới",
       "placeholder": "Thêm tag",
-      "add": "Thêm tag",
-      "useDefaults": "Dùng mặc định"
+      "add": "Thêm tag"
     },
     "stall": {
       "title": "Ticket đình trệ",
@@ -549,8 +543,6 @@
       "deleteFolder": "Gỡ {{name}}",
       "deleteTitle": "Gỡ thư mục {{name}}?",
       "deleteDescription": "Thư mục rời khỏi danh sách. Các ticket từng nêu nó sẽ không nêu nữa. Các tệp bên trong vẫn ở nguyên chỗ.",
-      "cancel": "Hủy",
-      "removed": "Đã gỡ",
       "copyPath": "Sao chép đường dẫn"
     }
   },
@@ -613,9 +605,6 @@
   },
   "stagesEditor": {
     "title": "Cột",
-    "description": "Các cột của board tính năng, từ trái sang phải. Loại cho board biết một cột nghĩa là gì: đang chờ bạn, đang review, đã xong.",
-    "moveEarlier": "Chuyển {{name}} lên trước",
-    "moveLater": "Chuyển {{name}} ra sau",
     "newPlaceholder": "Cột mới, ví dụ QA",
     "add": "Thêm cột",
     "moveAnyway": "Vẫn chuyển",
@@ -629,27 +618,27 @@
       "approved": "Đã duyệt"
     },
     "hint": {
-      "open": "chờ được nhận; khi nhận sẽ chuyển sang cột bắt đầu làm việc",
-      "active": "đang được làm",
-      "blocked": "đang chờ bạn",
-      "review": "đã bàn giao để review",
-      "done": "đã xong; không thể nhận",
-      "cancelled": "đã bỏ; không duyệt sẽ chuyển ticket về đây, và các tác vụ của nó rời khỏi tiến độ",
-      "approved": "sự đồng ý của bạn để merge; không agent nào chuyển ticket vào đây"
+      "open": "Chờ được nhận; khi nhận sẽ chuyển sang cột bắt đầu làm việc.",
+      "active": "Đang được làm.",
+      "blocked": "Đang chờ bạn.",
+      "review": "Đã bàn giao để review.",
+      "done": "Đã xong; không thể nhận.",
+      "cancelled": "Đã bỏ; không duyệt sẽ chuyển ticket về đây, và các tác vụ của nó rời khỏi tiến độ.",
+      "approved": "Sự đồng ý của bạn để merge; không agent nào chuyển ticket vào đây."
     },
     "color": {
-      "gray": "xám",
-      "slate": "xám đá",
-      "sky": "xanh trời",
-      "blue": "xanh dương",
-      "teal": "xanh ngọc",
-      "emerald": "xanh lục bảo",
-      "lime": "xanh chanh",
-      "amber": "hổ phách",
-      "orange": "cam",
-      "rose": "hồng đậm",
-      "pink": "hồng",
-      "violet": "tím"
+      "gray": "Xám",
+      "slate": "Xám đá",
+      "sky": "Xanh trời",
+      "blue": "Xanh dương",
+      "teal": "Xanh ngọc",
+      "emerald": "Xanh lục bảo",
+      "lime": "Xanh chanh",
+      "amber": "Hổ phách",
+      "orange": "Cam",
+      "rose": "Hồng đậm",
+      "pink": "Hồng",
+      "violet": "Tím"
     },
     "colour": "Màu",
     "stageName": "Tên cột",
@@ -662,7 +651,6 @@
     "holds_other": "Cột đang chứa {{count}} ticket (gồm cả lane). Hãy chọn cột để chuyển chúng đến.",
     "holdsNone": "Không có ticket nào trong cột.",
     "moveTo": "Chuyển chúng đến…",
-    "cancel": "Hủy",
     "deleteConfirm": "Xóa",
     "kindName": "Loại",
     "keyTip": "Agent gọi nó là {{key}}"
@@ -671,22 +659,18 @@
     "title": "Lượt chạy",
     "description": "Những gì board có thể chạy cho một ticket: <strong>bản xem trước</strong> có liên kết để mở, <strong>job</strong> chạy nền.",
     "noRepos": "Dự án chưa có repo nào.",
-    "removed": "Đã gỡ",
     "groupLabel": "Lượt chạy của {{name}}",
     "add": "Thêm lượt chạy",
     "none": "Không có lượt chạy.",
     "typePreview": "Preview",
     "typeJob": "Job",
     "portAuto": "tự động",
-    "moveUp": "Chuyển lên",
-    "moveDown": "Chuyển xuống",
     "edit": "Sửa",
     "editRun": "Sửa {{name}}",
     "delete": "Xóa",
     "deleteRun": "Xóa {{name}}",
     "deleteTitle": "Xóa lượt chạy {{name}}?",
     "deleteDescription": "Chỗ nào nó đang chạy sẽ bị dừng, và ticket của {{repo}} không còn cung cấp nó.",
-    "cancel": "Hủy",
     "newRun": "Lượt chạy mới",
     "portProblem": "cổng: tự động, hoặc một cổng từ {{from}} đến {{to}}",
     "name": "Tên",
@@ -736,7 +720,6 @@
     "mainColumn": "Cột chính",
     "sideColumn": "Cột bên",
     "hiddenCount_other": "{{count}} đang ẩn.",
-    "reset": "Về mặc định",
     "dropHere": "Thả vào đây",
     "empty": "Trống: kéo các phần vào đây",
     "moveUp": "Chuyển lên",
@@ -804,7 +787,6 @@
   "repoDialog": {
     "newProject": "Dự án mới…",
     "editTitle": "Sửa {{name}}",
-    "newTitle": "Repo mới",
     "description": "Một checkout git cục bộ. Board đọc nó bằng git và gh; không bao giờ ghi vào.",
     "project": "Dự án",
     "projectName": "Tên dự án",
@@ -817,7 +799,6 @@
     "removeRepo": "Gỡ repo",
     "removeTitle": "Gỡ {{name}}?",
     "removeDescription": "Các mục hàng đợi PR của nó đi theo. Ticket và kết quả review vẫn ở trong dự án, nhưng các ticket PR của nó đi theo. Checkout trên đĩa không bị động đến.",
-    "keep": "Giữ",
     "remove": "Gỡ",
     "saving": "Đang lưu…",
     "save": "Lưu",
@@ -888,7 +869,6 @@
     "sectionLabel": "Hướng dẫn của dự án",
     "edit": "Sửa",
     "placeholder": "Cách chạy các repo, quy ước cần theo, điều không bao giờ được làm.",
-    "cancel": "Hủy",
     "save": "Lưu",
     "saving": "Đang lưu…",
     "clickToEdit": "Bấm để sửa",
@@ -902,7 +882,6 @@
   },
   "repositories": {
     "title": "Repo",
-    "new": "Repo mới",
     "empty": "Dự án này chưa có repo. Hãy thêm một repo: đường dẫn của một checkout git cục bộ."
   },
   "folders": {
@@ -945,7 +924,9 @@
     "previousDay": "Ngày trước",
     "nextDay": "Ngày sau",
     "opening": "Đang mở Hằng ngày…",
-    "loadError": "Không tải được ngày này: {{error}}"
+    "loadError": "Không tải được ngày này: {{error}}",
+    "boardTime": "Giờ của board {{time}}",
+    "boardTimeTip": "Board ở múi giờ khác ({{zone}}). Ngày và giờ trên trang này là của board."
   },
   "reportDue": {
     "region": "Báo cáo đến hạn",
@@ -1032,7 +1013,6 @@
     "placeholderFile": "Đính kèm tệp báo cáo; thêm một dòng ghi chú là tùy chọn.",
     "placeholderText": "Báo cáo, theo yêu cầu của prompt. Dán hoặc thả tệp để đính kèm.",
     "attach": "Đính kèm",
-    "cancel": "Hủy",
     "attachFirst": "Hãy đính kèm tệp báo cáo trước",
     "posting": "Đang đăng…",
     "replaceButton": "Thay thế",
@@ -1044,7 +1024,6 @@
     "off": "Tắt",
     "failedOn": "Không bật được báo cáo.",
     "failedOff": "Không tắt được báo cáo.",
-    "retry": "Thử lại",
     "turnedOff": "Đã tắt báo cáo",
     "undo": "Hoàn tác",
     "turnOn": "Bật",
@@ -1066,19 +1045,17 @@
     "promptLabel": "Prompt báo cáo",
     "promptPlaceholder": "Báo cáo phải nói gì và thế nào.",
     "as": "Dạng",
-    "cancel": "Hủy",
     "save": "Lưu",
     "saving": "Đang lưu…",
     "noHeadings": "Không có tiêu đề: báo cáo được tạo không bị kiểm tra theo mẫu.",
     "template": "Mẫu",
     "theDefault": "mặc định",
     "templateLabel": "Mẫu báo cáo",
-    "useDefault": "Dùng mặc định",
     "diffGroup": "Những gì đã đổi trong {{field}} của báo cáo",
     "bothEmpty": "Cả hai đều trống.",
     "state": {
       "pending": "chờ bạn",
-      "accepted": "đã giữ",
+      "accepted": "đã xem",
       "reverted": "đã hoàn tác"
     },
     "dialogTitle": "Thay đổi {{field}} của báo cáo",
@@ -1086,17 +1063,13 @@
     "loading": "Đang tải…",
     "byAgent": "bởi <who>{{name}}</who> (một agent)",
     "by": "bởi <who>{{name}}</who>",
-    "keptBy": "được {{name}} giữ",
-    "revertedBy": "được {{name}} hoàn tác",
     "showChange": "Hiện những gì đã đổi",
     "noticesRegion": "Thay đổi của agent cần xem",
-    "keptToast": "Đã giữ {{field}} mới của báo cáo",
     "revertedToast": "Đã hoàn tác {{field}} của báo cáo",
     "noticeLabel": "{{field}} của báo cáo đã bị {{name}} đổi",
     "noticeText": "{{field}} của báo cáo đã bị <who>{{name}}</who> đổi, hoàn tác?",
     "hideChange": "Ẩn thay đổi",
     "showTheChange": "Hiện thay đổi",
-    "accept": "Chấp nhận",
     "revert": "Hoàn tác",
     "laterChange": "{{field}} đã đổi lại từ đó: hãy hoàn tác thay đổi đó trước",
     "templateAbout": "Báo cáo được tạo có các tiêu đề của mẫu, theo thứ tự này."
@@ -1145,7 +1118,7 @@
     "noReasonGiven": "không nêu lý do",
     "title": "Dọn dẹp",
     "refresh": "Làm mới",
-    "agentsNote": "Agent có thể xóa các branch cục bộ đã vào gốc (<tool>cleanup_delete</tool>). Mọi thứ khác chỉ bạn xóa, từ trang này.",
+    "agentsNote": "Agent có thể xóa các branch cục bộ đã vào gốc. Mọi thứ khác chỉ bạn xóa, từ trang này.",
     "deleteOff": "Xóa đang tắt: {{reason}}.",
     "repoError": "{{name}}: {{error}}. Không biết các branch và worktree của nó, nên không thể xóa gì trong đó.",
     "progress": {
@@ -1170,7 +1143,6 @@
     "deleteBranch": "Xóa {{name}}",
     "deleteAll": "Xóa tất cả ({{n}})",
     "include": "Đưa {{name}} vào Xóa tất cả",
-    "retry": "Thử lại",
     "trust": "Sao chép lệnh cho phép git đọc nó (chạy bằng người dùng của board)",
     "at": {
       "here": "tại đây {{sha}}",
@@ -1211,7 +1183,6 @@
       "confirmTitle": "Xóa các tệp tải lên chưa gắn?",
       "confirmText_other": "{{count}} tệp ({{size}}) mà không bài đăng, phản hồi, ticket hay ảnh agent nào dùng, tải lên hơn một ngày trước. Không thể hoàn tác."
     },
-    "keep": "Giữ",
     "delete": "Xóa",
     "checking": "Đang xác định những gì đã được gộp. Lần đầu có thể mất vài phút.",
     "why": {
@@ -1277,11 +1248,11 @@
       "sort": "Sắp xếp",
       "archivedTip": "Gồm cả tệp của ticket đã lưu trữ",
       "includeArchived": "Gồm đã lưu trữ",
-      "clearFilters": "Xóa bộ lọc",
       "loadError": "Không tải được các tệp: {{error}}",
       "noMatch": "Không có tệp nào khớp các bộ lọc này.",
       "none": "Dự án này chưa có tệp.",
-      "loadingMore": "Đang tải thêm tệp…"
+      "loadingMore": "Đang tải thêm tệp…",
+      "files_other": "{{count}} tệp"
     }
   },
   "files": {
@@ -1322,7 +1293,8 @@
       "empty": "(tệp trống)",
       "cut": "Đang hiện {{limit}} ký tự đầu. Hãy tải tệp xuống để xem phần còn lại."
     },
-    "dropOnPage": "Thả ra để đính kèm vào bài đăng của bạn"
+    "dropOnPage": "Thả ra để đính kèm vào bài đăng của bạn",
+    "notHere": "Không thể thêm tệp vào văn bản này"
   },
   "annotate": {
     "cannotDraw": "trình duyệt này không vẽ được ảnh",
@@ -1402,14 +1374,13 @@
   "runsCard": {
     "step": {
       "install": "đang cài phụ thuộc",
-      "build": "đang build",
-      "copy": "đang sao chép dữ liệu thật",
-      "server": "đang khởi động"
+      "copy": "đang sao chép dữ liệu thật"
     },
     "status": {
       "stopped": "Đã dừng",
       "building": "Đang build",
       "buildingStep": "Đang build · {{step}}",
+      "starting": "Đang khởi động",
       "running": "Đang chạy",
       "failed": "Thất bại"
     },
@@ -1447,15 +1418,10 @@
     "logAria": "Log của {{name}}",
     "noWorktree": "Chưa có gì để khởi động",
     "badWorktree": "Không dùng được worktree: {{reason}}.",
+    "worktreeGone": "Thư mục của worktree không còn nữa: {{path}}",
     "noWorktreeTip": "Chưa agent nào thêm worktree, bản sao mã của nó, cho ticket này."
   },
   "previews": {
-    "step": {
-      "install": "đang cài phụ thuộc",
-      "build": "đang build",
-      "copy": "đang sao chép dữ liệu thật",
-      "server": "đang khởi động máy chủ"
-    },
     "group": {
       "running": "Đang chạy",
       "stopped": "Không chạy"
@@ -1472,7 +1438,6 @@
     "bar": "{{inUse}} trên {{limit}} đang dùng",
     "stopAllTitle": "Dừng mọi preview đang chạy của dự án này?",
     "stopAllDescription": "Liên kết mà board không dừng được máy chủ thì vẫn chạy.",
-    "keepThem": "Giữ chúng",
     "uncheckedLink": "Board chỉ kiểm tra các liên kết trên máy này",
     "linkNotStopped": "Board sẽ không dừng nó: {{reason}}",
     "stoppedStillListening": "Đã dừng, nhưng vẫn có gì đó lắng nghe trên :{{port}}",
@@ -1483,10 +1448,6 @@
     "notChecked": "Chưa kiểm tra",
     "checking": "Đang kiểm tra…",
     "checkingTitle": "Đang kiểm tra xem nó có trả lời không",
-    "fullLog": "log đầy đủ",
-    "log": "log",
-    "building": "Đang build…",
-    "buildingStep": "Đang build… {{step}}",
     "failed": "Thất bại: {{reason}}",
     "stoppedReason": "Đã dừng: {{reason}}",
     "stopAllRuns": "Dừng tất cả"
@@ -1501,7 +1462,6 @@
     "stoppedDirect": "Preview không trả lời trên máy này. Hãy khởi động lại máy chủ của nó ở nơi nó chạy.",
     "frameTitle": "Preview của {{title}}",
     "copied": "Đã sao chép liên kết",
-    "couldNotCopy": "Không sao chép được liên kết",
     "window": "Cửa sổ preview",
     "openPreviews": "Mở các preview",
     "reloadTip": "Tải lại preview",
@@ -1513,7 +1473,6 @@
     "closeTip": "Đóng preview (lượt chạy vẫn tiếp tục)",
     "close": "Đóng cửa sổ preview",
     "url": "URL preview",
-    "copyTip": "Sao chép liên kết của preview",
     "copy": "Sao chép liên kết preview",
     "sizeLabel": "Kích thước màn hình",
     "sizeTip": "Kích thước màn hình: {{size}}",
@@ -1558,7 +1517,7 @@
       "candidates": "Cách tạo ứng viên, và những gì đã bị loại",
       "disproof": "Cách cố bác bỏ từng phát hiện",
       "unsettled": "Các phát hiện không kết luận được, và vì sao",
-      "asked": "Điều con người yêu cầu, bằng lời của họ",
+      "asked": "Điều bạn yêu cầu, bằng lời của bạn",
       "compared": "Cách so từng yêu cầu với kết quả",
       "pushbacks": "Những điểm có thể bị phản đối",
       "conflicts": "Lần merge, các xung đột, và cách đọc chúng"
@@ -1603,7 +1562,7 @@
     "added": "Đã thêm {{names}}",
     "defaults": {
       "title": "Agent mặc định",
-      "files": "Maker tạo các tệp của công việc trong thư mục của dự án và đính kèm vào ticket; con người duyệt chúng hoặc trả ticket lại. Agent làm dự án này kết nối tới <code>{{path}}</code> trên địa chỉ của board.",
+      "files": "Maker tạo các tệp của công việc trong thư mục của dự án và đính kèm vào ticket; bạn duyệt chúng hoặc trả ticket lại. Agent làm dự án này kết nối tới <code>{{path}}</code> trên địa chỉ của board.",
       "software": "Họ viết spec, làm thay đổi, review và đối chiếu với lời của bạn. Các skill chạy họ được cài ở Kết nối agent.",
       "addAll": "Thêm các agent mặc định",
       "addNames": "Thêm {{names}}"
@@ -1612,7 +1571,6 @@
     "removeTitle": "Gỡ {{name}}?",
     "removeReserved_other": "{{count}} ticket dành riêng cho nó trở thành dùng chung và chưa giao.",
     "removeKept": "Hướng dẫn của nó cũng bị xóa. Những gì nó đã đăng vẫn còn.",
-    "keep": "Giữ",
     "removeAction": "Gỡ",
     "instructions": "Hướng dẫn",
     "delegate": "Khi nào giao việc",
@@ -1638,7 +1596,6 @@
     "templateLabel": "Mẫu báo cáo lượt chạy",
     "templateText": "Điều một lượt chạy của agent này điền trước khi bàn giao lại, mỗi lượt chạy một báo cáo.",
     "templatePlaceholder": "## Quy tắc …",
-    "add": "Thêm agent",
     "called": "Sẽ có tên là {{name}}"
   },
   "characters": {
@@ -1688,7 +1645,7 @@
     },
     "couldNotCheck": "Không kiểm tra được bước này: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>. Cách sửa: {{fix}}."
+      "missing": "<problem>{{problem}}</problem>. Cách sửa: <fix>{{fix}}</fix>."
     },
     "project": {
       "hint": "Dự án phần mềm còn cần một repo: thư mục trên máy này chứa mã của nó.",
@@ -1725,7 +1682,6 @@
     "deleteName": "Xóa {{name}}",
     "deleteTitle": "Xóa {{name}}?",
     "deleteText": "Đi theo nó: {{repos}}, {{tickets}}, {{openPrs}}, cùng các review và nhật ký hằng ngày. Các checkout trên đĩa không bị động đến. Để giữ một repo, hãy chuyển nó sang dự án khác trước.",
-    "keep": "Giữ",
     "delete": "Xóa",
     "search": "Tìm dự án",
     "include": "Gồm {{name}}",
@@ -1742,8 +1698,8 @@
     "stage": "Cột",
     "complexity": "Độ phức tạp",
     "repository": "Repo",
-    "assignee": "Người được giao (tùy chọn)",
-    "tags": "Tag (tùy chọn)",
+    "assignee": "Người được giao",
+    "tags": "Tag",
     "tagsPlaceholder": "High, Forms",
     "branchesOff": "Tách từ <branch>{{branch}}</branch> khi cùng repo.",
     "uploading": "Đang tải lên…",
@@ -1751,32 +1707,27 @@
     "workflow": "Quy trình",
     "needsRepo": "Hãy thêm repo trước: thư mục chứa mã của dự án này. Ở đây không có mã? <kinds>Đổi mục đích của dự án</kinds>.",
     "startOver": "Làm lại từ đầu",
-    "partOf": "Một phần của <parent>{{title}}</parent>."
+    "partOf": "Một phần của <parent>{{title}}</parent>"
   },
   "notes": {
     "title": "Ghi chú",
     "manageAll": "Quản lý tất cả ({{count}})",
     "add": "Thêm ghi chú",
-    "dialogTitle": "Ghi chú ({{count}})",
     "empty": "Ghi chú là một sự việc ngắn mà mọi agent đọc trước khi làm việc ở đây: một ngày, một đường dẫn, một quy tắc, một lời nhắc.",
     "exampleLabel": "Lệnh phát hành",
     "unpinTip": "Bỏ ghim ghi chú này",
     "pinTip": "Ghim ghi chú này lên trên các ghi chú khác",
     "unpin": "Bỏ ghim {{label}}",
     "pin": "Ghim {{label}}",
-    "editTip": "Sửa ghi chú này",
     "edit": "Sửa {{label}}",
-    "deleteTip": "Xóa ghi chú này",
     "delete": "Xóa {{label}}",
     "labelAria": "Nhãn ghi chú",
-    "bodyAria": "Nội dung ghi chú",
-    "save": "Lưu ghi chú",
-    "cancel": "Hủy"
+    "bodyAria": "Nội dung ghi chú"
   },
   "actor": {
     "howBoard": "board, được ghi tự động",
     "howHuman": "bạn, đăng nhập bằng passkey",
-    "howOrchestrator": "một agent, đăng nhập bằng token mà con người đã đặt làm orchestrator: nó cũng đổi được hướng dẫn của dự án",
+    "howOrchestrator": "một agent, đăng nhập bằng token mà bạn đã đặt làm orchestrator: nó cũng đổi được hướng dẫn của dự án",
     "howWorkerUnder": "một agent, worker dưới {{parent}}",
     "howAgent": "một agent, đăng nhập bằng token",
     "projectAgent": "{{name}} (một agent của dự án)",
@@ -1787,19 +1738,15 @@
   },
   "postTools": {
     "editText": "Sửa nội dung",
-    "cancel": "Hủy",
     "saving": "Đang lưu…",
     "save": "Lưu",
     "edited": "đã sửa",
     "editedAt": "đã sửa {{when}}",
-    "editLabel": "sửa",
     "edit": "Sửa",
-    "deleteLabel": "xóa",
     "delete": "Xóa",
     "deletePostTitle": "Xóa bài đăng này?",
     "deleteReplyTitle": "Xóa phản hồi này?",
     "deleteText": "Các phản hồi và tệp của nó đi theo. Không thể hoàn tác.",
-    "keep": "Giữ",
     "unsaved": "Văn bản này có thay đổi chưa lưu."
   },
   "pickers": {
@@ -1807,7 +1754,8 @@
     "reserved": "{{name}} (dành riêng)",
     "projectAgents": "Agent của dự án: chỉ họ làm",
     "connectedAgents": "Agent đã kết nối: dùng chung",
-    "noBranchYet": "— chưa có —",
+    "noBranchYet": "Chưa có",
+    "searchBranches": "Tìm branch",
     "clear": "Xóa {{what}}"
   },
   "prState": {
@@ -1933,12 +1881,7 @@
       "prs": {
         "title": "Hàng đợi PR",
         "subtitle": "PR cần review và PR đang chờ người khác",
-        "keywords": "pr, pull request, review, merge"
-      },
-      "reviews": {
-        "title": "Review",
-        "subtitle": "Kết quả review, trong hàng đợi PR",
-        "keywords": "kết luận, phát hiện, kết quả review, pr, verdict"
+        "keywords": "pr, pull request, review, merge, kết luận, phát hiện, kết quả review, verdict"
       },
       "previews": {
         "title": "Preview",
@@ -1972,7 +1915,7 @@
       },
       "instructions": {
         "title": "Hướng dẫn",
-        "subtitle": "Cài đặt: điều mọi agent đọc",
+        "subtitle": "Điều mọi agent đọc",
         "keywords": "cài đặt, cài đặt dự án, quy tắc, bố cục, giai đoạn, cột, lượt chạy, settings"
       },
       "home": {
@@ -2033,9 +1976,9 @@
         "keywords": "agent, token, orchestrator, worker, quyền"
       },
       "tailnet": {
-        "title": "Lối vào tailnet",
+        "title": "Thiết bị khác (tailnet)",
         "subtitle": "Truy cập board từ thiết bị khác",
-        "keywords": "tailscale, mạng, từ xa, công khai, network"
+        "keywords": "tailscale, mạng, từ xa, công khai, network, Lối vào tailnet"
       },
       "reports": {
         "title": "Báo cáo lỗi và sự cố",
@@ -2043,12 +1986,12 @@
         "keywords": "Báo lỗi, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "Thiết bị và passkey",
+        "title": "Thiết bị",
         "subtitle": "Các thiết bị đăng nhập",
-        "keywords": "passkey, phiên, đăng nhập, bảo mật, sessions, security"
+        "keywords": "passkey, phiên, đăng nhập, bảo mật, sessions, security, Thiết bị và passkey"
       },
       "instructions": {
-        "title": "Hướng dẫn dự án",
+        "title": "Hướng dẫn của dự án",
         "subtitle": "Điều mọi agent đọc",
         "keywords": "quy tắc, agent, prompt"
       },
@@ -2175,7 +2118,6 @@
     "archiveAll": "Lưu trữ tất cả",
     "archiveTitle_other": "Lưu trữ {{count}} ticket?",
     "archiveDescription": "Mọi ticket đang hiển thị trong {{stage}}, cùng các lane của nó. Mỗi ticket có thể khôi phục từ Đã lưu trữ.",
-    "cancel": "Hủy",
     "archive": "Lưu trữ",
     "decisions_other": "cần {{count}} quyết định",
     "tasksBlocked_other": "{{count}} tác vụ bị chặn",
@@ -2188,7 +2130,7 @@
     "hitReply": "Phản hồi",
     "nothingArchived": "Chưa lưu trữ gì.",
     "restore": "Khôi phục",
-    "noStage": "Dự án của nó không có giai đoạn này",
+    "noStage": "Dự án của nó không có cột này",
     "noneMatch": "Không có ticket nào khớp với bộ lọc.",
     "empty": "Chưa có ticket nào. Hãy viết việc bạn muốn làm bằng “{{button}}”, rồi một agent có thể nhận."
   },
@@ -2199,8 +2141,7 @@
     "list": "Danh sách",
     "archived": "Đã lưu trữ",
     "noMatch": "Không có ticket nào khớp “{{query}}”.",
-    "clearSearch": "Xóa tìm kiếm",
-    "state": "Trạng thái",
+    "allStates": "Mọi trạng thái",
     "clearState": "Xóa bộ lọc trạng thái",
     "allTags": "Mọi tag",
     "filterByTag": "Lọc theo tag",
@@ -2210,11 +2151,9 @@
     "tickets_other": "{{count}} ticket",
     "showEveryTag": "Hiện mọi tag",
     "clearTag": "Xóa bộ lọc tag",
-    "resetFilters": "Đặt lại bộ lọc",
     "resetFiltersTip": "Xóa tag, trạng thái và tìm kiếm, và không nhớ chúng cho dự án này",
     "loadingTags": "Đang tải tag…",
     "couldNotLoadTags": "Không tải được tag.",
-    "retry": "Thử lại",
     "searchTickets": "Tìm ticket",
     "searchPlaceholder": "Tìm theo tên hoặc luồng",
     "laneTagHint": "Chỉ các lane có “{{tag}}”. Các lane hiển thị trong danh sách.",
@@ -2254,12 +2193,10 @@
   },
   "thread": {
     "replyActions": "Hành động phản hồi",
-    "replyLabel": "phản hồi",
     "reply": "Phản hồi",
     "ask": " · @{{name}} hỏi agent đó",
     "empty": "Chưa có bình luận.",
     "replyingTo": "đang phản hồi {{name}}",
-    "cancel": "hủy",
     "placeholderCompact": "Phản hồi…{{ask}}",
     "placeholder": "Để lại phản hồi{{ask}}",
     "sending": "Đang gửi…"
@@ -2334,19 +2271,13 @@
     },
     "line": {
       "yourTurn": "Đến lượt bạn · chờ {{duration}}",
-      "lost": "Mất liên lạc · {{duration}}",
+      "lost": "Mất liên lạc {{duration}}",
       "noWord": "Không tin tức {{duration}}",
       "quiet": "Im lặng {{duration}}",
       "working": "Đang làm · tin cuối {{duration}}",
       "approved": "Không có gì mở · đã duyệt, chờ merge"
     },
-    "unit": {
-      "m": "{{count}}ph",
-      "h": "{{count}}g",
-      "d": "{{count}}ng"
-    },
     "since": "từ {{time}}",
-    "minutes": "{{count}} phút",
     "lastWord": "tin cuối {{duration}} trước",
     "noWordYet": "chưa có tin",
     "why": {
@@ -2389,13 +2320,8 @@
     "created": "tạo {{duration}} trước khi làm",
     "notToScaleNote": "Khoảng thời gian này được hiển thị bằng một khối ngắn, không theo độ dài thật.",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}}s",
-      "minutes": "{{count}}ph",
-      "hours": "{{count}}g",
-      "hoursMinutes": "{{h}}g {{m}}ph"
-    },
     "spoken": {
+      "seconds": "{{count}} s",
       "underMinute": "dưới một phút",
       "days": "{{count}} ngày",
       "minutes": "{{count}} phút",
@@ -2470,7 +2396,6 @@
       "pushed": "đã push",
       "openedPr": "đã mở PR{{note}}",
       "merged": "đã merge",
-      "preview": "preview {{note}}",
       "somethingElse": "việc khác",
       "lockNote": "khóa ({{note}})",
       "lock": "khóa",
@@ -2537,10 +2462,7 @@
       "searchPeople": "Tìm người được giao",
       "searchRepos": "Tìm repo",
       "noOptions": "Không có kết quả",
-      "noMatch": "Không có ticket nào khớp với bộ lọc này.",
-      "reset": "Đặt lại bộ lọc",
-      "removeFilter": "Bỏ bộ lọc: {{field}} {{value}}",
-      "showing_other": "Đang hiện {{shown}} trên {{total}} ticket"
+      "removeFilter": "Bỏ bộ lọc: {{field}} {{value}}"
     },
     "empty": {
       "all": "Không có ticket nào đang làm, bị chặn hoặc đang review.",
@@ -2619,7 +2541,7 @@
   "notifications": {
     "title": "Thông báo",
     "clearFinished": "Xóa mục đã xong",
-    "empty": "Không có thông báo",
+    "empty": "Không có thông báo.",
     "dismiss": "Đóng {{label}}",
     "of": "{{done}} trên {{total}}",
     "starting": "Đang bắt đầu…",
@@ -2638,14 +2560,6 @@
     "snooze": "Hoãn",
     "snoozeFor": "Hoãn trong",
     "mute": "Tắt loại này trong dự án này",
-    "copied": "Đã sao chép",
-    "copyFailed": "Không sao chép được: hãy chọn văn bản",
-    "unit": {
-      "s": "{{value}} giây",
-      "min": "{{value}} phút",
-      "h": "{{value}} giờ",
-      "d": "{{value}} ngày"
-    },
     "severity": {
       "info": "Thông tin",
       "warning": "Cảnh báo",
@@ -2661,7 +2575,6 @@
     "archivedByLane": "Được {{name}} lưu trữ {{when}}, cùng ticket mà nó là lane",
     "someone": "ai đó",
     "archivedBadge": "Đã lưu trữ",
-    "archiveTip": "Đưa nó khỏi board, cùng các lane; Đã lưu trữ trên trang tính năng sẽ đưa nó về",
     "deleteTitle": "Xóa ticket này?",
     "deleteBody": "Các tác vụ, cập nhật, tệp đính kèm và luồng đi theo. Không thể hoàn tác.",
     "deleteLanes_other": "Nó có {{count}} lane: xóa chúng luôn, hoặc giữ lại và chuyển lên một cấp.",
@@ -2672,14 +2585,11 @@
     "tagsAria": "Tag, phân cách bằng dấu phẩy",
     "tagsPlaceholder": "High, Forms",
     "editTagsTip": "Bấm để sửa tag",
-    "addTags": "+ tag",
+    "addTags": "Thêm tag",
     "instructions": "Hướng dẫn",
-    "attaching": "đang đính kèm…",
-    "attach": "đính kèm",
-    "edit": "sửa",
+    "attaching": "Đang đính kèm…",
+    "attach": "Đính kèm",
     "instructionsPlaceholder": "Việc cần làm, cách biết là xong, điều không bao giờ được làm.",
-    "showLess": "Hiện ít hơn",
-    "showFull": "Hiện đầy đủ hướng dẫn",
     "removeNamed": "Gỡ {{name}}",
     "otherReposTip": "Công việc của ticket ở các repo khác của dự án, mỗi repo một branch: hiện trong Branch và Lượt chạy",
     "otherRepos": "Các repo khác",
@@ -2696,7 +2606,7 @@
     "repository": "Repo",
     "branch": "Branch",
     "baseBranch": "Branch gốc",
-    "needsTip": "Các ticket mà branch của chúng phải được merge vào branch gốc của ticket này trước khi nó xong",
+    "needsTip": "Các ticket mà branch của chúng phải được merge vào branch gốc của ticket này trước khi nó xong.",
     "needs": "Cần",
     "neededBy": "được cần bởi",
     "autoTip": {
@@ -2714,8 +2624,7 @@
     "markBlockedNamed": "Đánh dấu {{name}} bị chặn",
     "addSubtask": "Thêm tác vụ con",
     "addSubtaskTo": "Thêm tác vụ con cho {{name}}",
-    "removeTask": "gỡ",
-    "removeTaskSubtasks": "gỡ, cùng các tác vụ con",
+    "removeTaskSubtasks": "Gỡ, cùng các tác vụ con",
     "blockedPlaceholder": "Bạn phải làm gì (tùy chọn)",
     "whyBlocked": "Vì sao {{name}} bị chặn",
     "markBlocked": "Đánh dấu bị chặn",
@@ -2723,8 +2632,7 @@
     "noTasks": "Chưa có tác vụ.",
     "subtasksOf": "Tác vụ con của {{name}}",
     "newSubtaskOf": "Tác vụ con mới của {{name}}",
-    "add": "Thêm",
-    "addPhase": "Thêm giai đoạn…",
+    "addPhase": "Thêm giai đoạn",
     "all": "Tất cả",
     "nounLane": "lane",
     "laneOf": "lane {{n}} trên {{count}}",
@@ -2738,15 +2646,13 @@
     "allTasks": "mọi tác vụ {{done}}/{{total}}",
     "filterStage": "Cột",
     "filterTags": "Tag",
-    "showing": "hiện {{shown}} trên {{total}}",
-    "clearFilters": "xóa bộ lọc",
     "activity": "Hoạt động",
     "feed": "Dòng tin",
     "mainTip": "Cho bạn: các bài đăng của bạn kèm phản hồi bên dưới, quyết định và câu hỏi",
     "main": "Chính",
     "agentsTip": "Sổ ghi công việc của agent: tiến độ, các giai đoạn review, ghi chú của builder",
     "agents": "Agent",
-    "includeLanePosts": "gồm bài đăng của lane",
+    "includeLanePosts": "Gồm bài đăng của lane",
     "newCount_other": "{{count}} mới",
     "newPost": "Bài đăng mới",
     "postPlaceholder": "Viết bài đăng…",
@@ -2767,8 +2673,7 @@
     "firstVersion": "phiên bản đầu tiên",
     "replies_other": "{{count}} phản hồi",
     "summaryActions": "Hành động của tóm tắt",
-    "hideRepliesLabel": "ẩn phản hồi",
-    "replyLabel": "phản hồi",
+    "hideRepliesLabel": "Ẩn phản hồi",
     "hideReplies": "Ẩn phản hồi",
     "showReplies": "Hiện {{replies}}",
     "replySummary": "Phản hồi tóm tắt",
@@ -2776,8 +2681,8 @@
     "summaryChip": "tóm tắt",
     "progress": "tiến độ",
     "postActions": "Hành động của bài đăng",
-    "notProgressLabel": "không phải tiến độ",
-    "markProgressLabel": "đánh dấu tiến độ",
+    "notProgressLabel": "Không phải tiến độ",
+    "markProgressLabel": "Đánh dấu tiến độ",
     "notProgressTip": "Không phải tiến độ: biến thành bài đăng thường",
     "markProgressTip": "Đánh dấu là tiến độ",
     "decisionArchived": "Đã lưu trữ {{ids}}: rời board, nằm trong Đã lưu trữ",
@@ -2828,15 +2733,16 @@
   "agentsAtWork": {
     "title": "Agent đang làm việc",
     "error": "Không đọc được ai đang làm việc.",
-    "empty": "Không có agent nào đang làm",
+    "empty": "Không có agent nào đang làm.",
     "more_other": "+{{count}} nữa",
     "round": "{{phase}} vòng {{round}}",
     "waiting": "Đang chờ: {{what}}",
     "blocked": "Bị chặn",
-    "quiet": "im lặng",
     "lastHeard": "tin cuối {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agent {{agent}}, {{phase}}, {{since}}, {{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — agent {{agent}}, {{since}}",
     "state": {
       "working": "đang làm",
       "waiting": "đang chờ",
@@ -2870,9 +2776,8 @@
     "agentMissing": "thiếu agent",
     "missingTip": "Đội không còn {{picked}}: agent mặc định chạy bước này.",
     "locked": "Cố định",
-    "lockedAboveLow": "Cố định từ mức vừa",
     "skippedOnLow": "Bỏ qua ở mức thấp",
-    "changed": "đã đổi",
+    "changed": "Đã đổi",
     "changedTip": "Khác với preset: {{what}}"
   },
   "workflowCustom": {
@@ -2880,14 +2785,13 @@
     "new": "Quy trình mới",
     "newDescription": "Một bản sao bạn có thể thay đổi: thêm, bỏ và di chuyển các bước.",
     "startFrom": "Bắt đầu từ",
-    "create": "Tạo quy trình",
     "rename": "Đổi tên",
     "renameTitle": "Đổi tên quy trình",
     "deleteTitle": "Xóa quy trình {{name}}?",
     "deleteDescription": "Nếu dự án đang theo nó, dự án trở về {{standard}}. Ticket chọn nó sẽ theo quy trình của dự án. Không thể hoàn tác.",
     "deleteWorkflow": "Xóa quy trình",
     "addStep": "Thêm bước",
-    "allIn": "Đã có đủ mọi loại"
+    "allIn": "Đã có đủ mọi bước"
   },
   "workflowGraph": {
     "label": "Quy trình {{label}} cho ticket mức {{complexity}}",
@@ -2936,7 +2840,6 @@
     "resetThis": "Đặt lại quy trình này",
     "resetTitle": "Đặt lại quy trình {{label}}?",
     "resetBody": "Mọi thay đổi trong đó sẽ được hoàn tác: thứ tự, công tắc, nỗ lực, agent và số vòng review.",
-    "cancel": "Hủy",
     "reset": "Đặt lại",
     "sectionLabel": "Quy trình {{label}}",
     "summary_other": "{{count}} bước · review: {{rounds}}",
@@ -2954,7 +2857,7 @@
   "workflowPresets": {
     "group": "Preset quy trình",
     "active": "Đang dùng",
-    "tweaked": "Đã chỉnh",
+    "tweaked": "Đã đổi",
     "complexity": "Độ phức tạp",
     "stats_other": "{{count}} bước · vòng review {{rounds}}",
     "light": {
@@ -3051,8 +2954,8 @@
       "claim": "Cố định: không gì bắt đầu được trước khi ticket được đọc và nhận.",
       "build": "Cố định: không có gì được giao nếu thay đổi chưa được build.",
       "gate": "Cố định: không thay đổi nào đi tiếp mà chưa được kiểm tra.",
-      "intent": "Cố định từ mức vừa: mọi ticket trên mức thấp đều được đối chiếu với lời của chính con người trước khi bàn giao.",
-      "rounds": "Đã khóa: người duyệt xem bản nháp trước khi bàn giao.",
+      "intent": "Cố định từ mức vừa: mọi ticket trên mức thấp đều được đối chiếu với lời của chính bạn trước khi bàn giao.",
+      "rounds": "Đã khóa: bạn xem bản nháp trước khi bàn giao.",
       "always": "Cố định: không có nó thì ticket không thể bàn giao."
     },
     "move": {
@@ -3082,7 +2985,6 @@
     "save": "Lưu",
     "saving": "Đang lưu…",
     "timeoutProblem": "Một số nguyên từ {{min}} đến {{max}}.",
-    "unsaved": "Có thay đổi chưa lưu.",
     "off": "Tiếp tục tự động đang tắt.",
     "templateTitle": "Mẫu",
     "templateIntro": "Mẫu là một dòng lệnh cố định do board cung cấp. Lệnh ở trên được ưu tiên hơn mẫu.",
@@ -3093,7 +2995,6 @@
   "resumeCard": {
     "title": "Tiếp tục",
     "resume": "Tiếp tục",
-    "retry": "Thử lại",
     "started": "Board đã bắt đầu lại công việc",
     "failed": "Board không tiếp tục được: {{reason}}",
     "log": "Nhật ký",
@@ -3116,7 +3017,8 @@
     "pendingStopped": "đã dừng, phiên đã lưu: {{id}}",
     "template": "Mẫu: {{name}}",
     "off": "Dự án này đang tắt tính năng đó: <settings>bật</settings>.",
-    "about": "Board có thể khởi động lại agent khi bạn trả lời."
+    "about": "Board có thể khởi động lại agent khi bạn trả lời.",
+    "noAssignee": "Chưa giao cho ai: không có agent nào để khởi động lại"
   },
   "runReportsWindow": {
     "reports": "Báo cáo",
@@ -3126,8 +3028,6 @@
     "back": "Quay lại báo cáo",
     "none": "Chưa có báo cáo lượt chạy.",
     "noMatch": "Không có báo cáo nào khớp các bộ lọc này.",
-    "count_other": "{{shown}} trên {{count}} báo cáo",
-    "clearFilters": "Xóa bộ lọc",
     "filter": {
       "agent": "Agent",
       "round": "Vòng",
@@ -3166,8 +3066,8 @@
     "noneText": "Mỗi agent làm một phần của ticket viết một báo cáo khi xong."
   },
   "stageHistory": {
-    "title": "Lịch sử giai đoạn",
-    "moves": "Chuyển giữa các giai đoạn",
+    "title": "Lịch sử cột",
+    "moves": "Chuyển giữa các cột",
     "sendBacks": "Lần trả lại: {{count}}",
     "merged": "Đã hợp nhất {{at}}",
     "moved": "{{from}} → {{to}}",
@@ -3213,8 +3113,7 @@
     "newAsk": "Yêu cầu mới",
     "defectHint": "Thấy ngay từ đầu",
     "misreadHint": "Yêu cầu bị hiểu quá hẹp",
-    "newAskHint": "Yêu cầu sau khi xem kết quả",
-    "cancel": "Hủy"
+    "newAskHint": "Yêu cầu sau khi xem kết quả"
   },
   "sendBackStats": {
     "title": "Gửi trả theo tuần",
@@ -3229,8 +3128,7 @@
     "flagged": "Đã đánh dấu",
     "flaggedShare": "{{flagged}} trên {{recorded}}",
     "rounds": "Vòng/ticket",
-    "hours": "Giờ/ticket",
-    "retry": "Thử lại"
+    "hours": "Giờ/ticket"
   },
   "scope": {
     "leftOutTitle": "Dự án không được đưa vào",
@@ -3289,5 +3187,11 @@
     "text": "Hãy tải lại trang này. Nếu lại xảy ra, hãy sao chép chi tiết cho một agent hoặc người phụ trách board.",
     "reload": "Tải lại",
     "details": "Chi tiết"
+  },
+  "runReason": {
+    "restarted": "Đã dừng khi board khởi động lại",
+    "by": "{{name}} đã dừng",
+    "exited": "Tự kết thúc (exit {{code}})",
+    "silent": "Không phản hồi sau {{count}} giây"
   }
 }

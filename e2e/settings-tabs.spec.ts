@@ -338,14 +338,14 @@ test('the list of a tab’s sections goes straight to one, says which is being r
   await expect(page.getByRole('heading', { level: 2, name: 'Stages' })).toBeVisible()
   // Every section of the page and no other, in its order.
   await expect(list.getByRole('link')).toHaveText(await headings.allInnerTexts())
-  await expect(list.locator('[aria-current]')).toHaveText('Kinds')
+  await expect(list.locator('[aria-current]')).toHaveText('What the project is for')
   await list.getByRole('link', { name: 'Layout' }).click()
   await expect(page).toHaveURL(new RegExp(`tab=project&project=${project.id}#layout$`))
   await expect(page.getByRole('heading', { level: 2, name: 'Layout' })).toBeInViewport()
   await expect(list.locator('[aria-current]')).toHaveText('Layout')
   // Scrolled away, the same link goes back to it.
   await page.evaluate(() => window.scrollTo(0, 0))
-  await expect(list.locator('[aria-current]')).toHaveText('Kinds')
+  await expect(list.locator('[aria-current]')).toHaveText('What the project is for')
   await list.getByRole('link', { name: 'Layout' }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'Layout' })).toBeInViewport()
 
@@ -356,4 +356,53 @@ test('the list of a tab’s sections goes straight to one, says which is being r
   await page.getByRole('option', { name: 'Language' }).click()
   await expect(page).toHaveURL(/\/settings#language$/)
   await expect(page.getByRole('heading', { level: 2, name: 'Language' })).toBeInViewport()
+})
+
+test('a link to a section lands on it when a section above it gets its content late, and leaves the reader alone after that', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 420 })
+  // Updates, above the section the link names, is long and comes after the page has landed.
+  let answer = () => {}
+  const late = new Promise<void>((resolve) => (answer = resolve))
+  await page.route(/\/api\/updates$/, async (route) => {
+    await late
+    await route.fulfill({
+      json: {
+        mode: 'desktop',
+        installed: '0.2.9',
+        packageType: 'deb',
+        canInstall: true,
+        status: 'available',
+        newest: {
+          version: '0.3.0',
+          notes: 'New',
+          notesMarkdown: 'New',
+          date: null,
+          download: 'https://example.test/d',
+        },
+        progress: null,
+        error: null,
+        checkFailed: false,
+        manual: null,
+        checkedAt: new Date().toISOString(),
+        settings: { autoCheck: true, prereleases: false },
+      },
+    })
+  })
+  await page.addInitScript(() => localStorage.setItem('update-card', '{"seen":"0.3.0"}'))
+  await page.goto('/settings#tailnet')
+  const target = page.locator('#tailnet')
+  const top = () => target.evaluate((el) => Math.round(el.getBoundingClientRect().top))
+  await expect(target).toHaveAttribute('data-revealed')
+  // Past the moment a landing is held for when nothing is loading.
+  await page.waitForTimeout(2_500)
+  answer()
+  await expect(page.getByTestId('updates-newest')).toContainText('0.3.0')
+  await expect.poll(top).toBeLessThan(80)
+  // The reader's own scroll is not taken back.
+  await page.mouse.wheel(0, -300)
+  await expect.poll(top).toBeGreaterThan(200)
+  await page.waitForTimeout(500)
+  expect(await top()).toBeGreaterThan(200)
 })

@@ -118,7 +118,8 @@ export async function expectTooltip(target: Locator, text: string | RegExp) {
     await target.page().mouse.move(0, 0)
     await target.hover()
     await expect(tip).toBeVisible({ timeout: 2000 })
-    const shown = await tip.innerText()
+    // Closed again by the scroll that brought the target into view: enter once more, do not wait for it.
+    const shown = await tip.innerText({ timeout: 2000 })
     if (typeof text === 'string') expect(shown).toBe(text)
     else expect(shown).toMatch(text)
   }).toPass({ timeout: 10_000 })

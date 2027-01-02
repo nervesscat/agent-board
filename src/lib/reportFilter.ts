@@ -1,3 +1,5 @@
+import { nameParts } from '#/lib/actorName'
+import { byName } from '#/lib/byName'
 import type { RunReport } from '#/lib/runReports'
 
 /** How far back a report's run may be: any time, or since a point `now` fixes. */
@@ -47,13 +49,16 @@ function since(time: Exclude<ReportTime, 'any'>, now: number): number {
 const rated = (want: RatingFilter, have: number | null) =>
   want === null || (want === 'unrated' ? have === null : have === want)
 
+/** What an agent works as, whoever it works under: `orch/verify` and `verify` are one choice of the filter. */
+const kindOf = (agent: string) => nameParts(agent).leaf.toLowerCase()
+
 /** The reports every filter admits, in their order. `now` is the clock the time presets count from. */
 export function filterReports(reports: RunReport[], f: ReportFilters, now: number): RunReport[] {
-  const agent = f.agent?.toLowerCase()
+  const agent = f.agent === null ? undefined : kindOf(f.agent)
   const from = f.time === 'any' ? null : since(f.time, now)
   return reports.filter(
     (r) =>
-      (agent === undefined || r.agent.toLowerCase() === agent) &&
+      (agent === undefined || kindOf(r.agent) === agent) &&
       (f.round === null || (f.round === 'none' ? r.round === null : r.round === f.round)) &&
       (from === null || reportRanAt(r) >= from) &&
       rated(f.difficulty, r.difficulty) &&
@@ -84,8 +89,8 @@ export function sortReports(reports: RunReport[], sort: ReportSort): RunReport[]
 /** The agent names present, each once (first spelling), sorted. */
 export function agentOptions(reports: RunReport[]): string[] {
   const seen = new Map<string, string>()
-  for (const r of reports) if (!seen.has(r.agent.toLowerCase())) seen.set(r.agent.toLowerCase(), r.agent)
-  return [...seen.values()].sort((a, b) => a.localeCompare(b))
+  for (const r of reports) if (!seen.has(kindOf(r.agent))) seen.set(kindOf(r.agent), nameParts(r.agent).leaf)
+  return [...seen.values()].sort(byName)
 }
 
 /** The review rounds present, ascending. */

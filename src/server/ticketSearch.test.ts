@@ -45,6 +45,15 @@ describe('searching tickets', () => {
     expect(features.listTickets(pid, { q: 'webhook' })[0]).toMatchObject({ match: 'title', snippet: null })
   })
 
+  it('finds a title by its words in any order, and without the accents left out while typing', () => {
+    const pid = newProject('words')
+    const cart = ticket(pid, 'Keep the cart when the session expires')
+    const cafe = ticket(pid, 'Página de búsqueda')
+    ticket(pid, 'A cart for two')
+    expect(ids(pid, { q: 'session cart' })).toEqual([cart.id])
+    expect(ids(pid, { q: 'pagina busqueda' })).toEqual([cafe.id])
+  })
+
   it('finds a ticket by its number, with or without #, as a name match', () => {
     const pid = newProject('number')
     const a = ticket(pid, 'alpha')

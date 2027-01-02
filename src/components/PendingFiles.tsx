@@ -8,6 +8,7 @@ import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
 import { annotationsOf, keepAnnotations } from '#/lib/annotations'
 import { errorMessage, upload } from '#/lib/api'
+import { isPicture } from '#/lib/fileKinds'
 import { fileSize } from '#/lib/format'
 import { cn } from '#/lib/utils'
 
@@ -45,7 +46,7 @@ export function PendingFiles({
   return (
     <>
       {files.map((f, i) =>
-        thumbnails && f.type.startsWith('image/') ? (
+        thumbnails && isPicture({ mime: f.type }) ? (
           <Tip key={`${f.name}-${f.size}-${f.lastModified}-${i}`} content={f.name}>
             <span className="relative inline-block">
               <button
@@ -93,7 +94,7 @@ export function PendingFiles({
                   group,
                 )}
               >
-                {f.type.startsWith('image/') ? (
+                {isPicture({ mime: f.type }) ? (
                   <img src={urls.get(f)} alt="" className="size-5 shrink-0 rounded-sm object-cover" />
                 ) : (
                   <FileText className="size-3.5 shrink-0 text-muted-foreground" />

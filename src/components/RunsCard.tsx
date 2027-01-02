@@ -14,6 +14,7 @@ import {
   RunAction,
 } from '#/components/Preview'
 import { InfoTip } from '#/components/InfoTip'
+import { LogTail } from '#/components/LogTail'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
@@ -36,6 +37,7 @@ import { clockOn } from '#/lib/format'
 import { previewOpenLinks } from '#/lib/previewLinks'
 import { previewBrowserUrl, previewTab } from '#/lib/previewWindow'
 import { projectTabSearch } from '#/lib/settingsTabs'
+import { buildingWords, failedReason, stoppedLine, worktreeProblem } from '#/lib/runReason'
 import { cn } from '#/lib/utils'
 import type { TFunction } from 'i18next'
 
@@ -51,21 +53,12 @@ import type { TFunction } from 'i18next'
 const ACTIVE = new Set(['building', 'starting', 'running'])
 export const runActive = (s: RunState | null | undefined) => !!s && ACTIVE.has(s.status)
 
-const STEP = {
-  install: 'runsCard.step.install',
-  build: 'runsCard.step.build',
-  copy: 'runsCard.step.copy',
-  server: 'runsCard.step.server',
-} as const satisfies Record<NonNullable<RunState['step']>, string>
-
 /** A run's state in a few words: stopped, building with its step, running, failed. */
 function statusOf(s: RunState | null, t: TFunction): { label: string; className: string } {
   if (!s) return { label: t('runsCard.status.stopped'), className: 'bg-muted text-muted-foreground' }
   if (s.status === 'building' || s.status === 'starting')
     return {
-      label: s.step
-        ? t('runsCard.status.buildingStep', { step: t(STEP[s.step]) })
-        : t('runsCard.status.building'),
+      label: buildingWords(s.step, t),
       className: 'bg-sky-500/15 text-sky-700 dark:text-sky-400',
     }
   if (s.status === 'running')
@@ -167,7 +160,7 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
   const primary = repos.find((r) => r.primary)?.repoId
   const added = (repoId: number) => t.workspaces.some((w) => (w.repoId ?? primary) === repoId)
   return (
-    <section className="rounded-lg border p-3" aria-label={tr('runsSettings.title')}>
+    <section className="rounded-lg border p-4" aria-label={tr('runsSettings.title')}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-medium">{tr('runsSettings.title')}</h2>
         {/* Each while there is something for it to do. */}
@@ -245,9 +238,9 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
                 </p>
               ) : repo.workspace ? (
                 <RepoRuns runs={repo.runs} t={t} onChange={changed} />
-              ) : added(repo.repoId) ? (
+              ) : added(repo.repoId) && worktreeProblem(repo.workspaceProblem, tr) ? (
                 <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
-                  {tr('runsCard.badWorktree', { reason: repo.workspaceProblem })}
+                  {worktreeProblem(repo.workspaceProblem, tr)}
                 </p>
               ) : (
                 <p className="flex items-center gap-0.5 text-xs text-muted-foreground">
@@ -379,7 +372,7 @@ function RunRow({
       href={`/api/workspaces/${run.workspaceId}/runs/${run.id}/log?name=${name}`}
       target="_blank"
       rel="noreferrer"
-      className="underline hover:text-foreground"
+      className="whitespace-nowrap underline hover:text-foreground"
     >
       {label}
     </a>
@@ -503,10 +496,12 @@ function RunRow({
       )}
       {s && (
         <div className="text-xs text-muted-foreground">
-          {s.status === 'failed' && <span className="text-destructive">{s.reason} · </span>}
+          {s.status === 'failed' && (
+            <span className="text-destructive">{failedReason(s.reason ?? '', t)} · </span>
+          )}
           {s.status === 'stopped' && s.reason && (
             <>
-              {s.reason.charAt(0).toUpperCase() + s.reason.slice(1)}
+              {stoppedLine(s.reason, t)}
               {s.stoppedAt && ` (${clockOn(s.stoppedAt)})`} ·{' '}
             </>
           )}
@@ -515,12 +510,7 @@ function RunRow({
       )}
       {/* The log's last lines where they are what there is to see: why it failed, and what a job is doing. */}
       {s && s.tail.length > 0 && (s.status === 'failed' || run.type !== 'preview') && (
-        <pre
-          className="max-h-40 overflow-auto rounded bg-muted p-2 font-mono text-[11px] whitespace-pre-wrap"
-          aria-label={t('runsCard.logAria', { name: run.name })}
-        >
-          {s.tail.join('\n')}
-        </pre>
+        <LogTail lines={s.tail} label={t('runsCard.logAria', { name: run.name })} />
       )}
     </li>
   )

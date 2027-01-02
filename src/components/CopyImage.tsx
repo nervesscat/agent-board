@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import { copyImage } from '#/lib/clipboardImage'
+import { named } from '#/lib/named'
 import { cn } from 'cn'
 
 const SHOWN_FOR = 1500
@@ -73,7 +74,7 @@ export function CopyImageButton({
         type="button"
         variant="secondary"
         size="icon-sm"
-        aria-label={t('files.copyImage.copy')}
+        aria-label={named(t('files.copyImage.copy'), name)}
         data-slot="copy-image"
         data-state={state}
         onClick={copy}

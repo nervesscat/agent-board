@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { Copy, Paperclip, RefreshCw, X } from 'lucide-react'
+import { Paperclip, RefreshCw, X } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import {
@@ -15,11 +15,14 @@ import {
   type RowView,
   whyText,
 } from '#/components/CleanupRows'
+import { CopyButton } from '#/components/CopyButton'
 import { Empty } from '#/components/Empty'
+import { LoadFailed } from '#/components/LoadProblem'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { TitleTip } from '#/components/TitleTip'
 import { DelayedLoading } from '#/components/Loading'
 import { RefreshButton } from '#/components/RefreshButton'
-import { LeftOut, ScopeErrors } from '#/components/Scope'
+import { leftOutText, ScopeErrors } from '#/components/Scope'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -60,7 +63,6 @@ import {
   ticketItem,
 } from '#/lib/cleanupCards'
 import { CLEANUP_DELETE_JOB, countsOf, deleteResults } from '#/lib/cleanupResults'
-import { copyText } from '#/lib/copyText'
 import { fileSize } from '#/lib/format'
 import { headOf, isCombined } from '#/lib/combined'
 import { useScopeView } from '#/lib/scopeView'
@@ -350,21 +352,27 @@ function Cleanup() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-1.5">
           <TitleTip
             as="h1"
             heading={tr('cleanup.title')}
             about={
-              <Trans i18nKey="cleanup.agentsNote" components={{ tool: <span className="font-mono" /> }} />
+              <>
+                {tr('cleanup.agentsNote')}
+                {/* One icon beside the title: a second one that looks the same says nothing about which is which. */}
+                {head && head.leftOut.length > 0 && (
+                  <span className="mt-1.5 block">{leftOutText(head, tr)}</span>
+                )}
+              </>
             }
-            className="text-xl font-semibold tracking-tight"
+            className={PAGE_TITLE}
           />
-          <LeftOut head={head} />
         </div>
         <RefreshButton busy={isFetching} spinning={spinning} onClick={() => void refetch()} />
       </div>
-      {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
+      {error && !data && <LoadFailed error={error} />}
+      {error && data && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
       <ScopeErrors head={head} />
       {combined && full.isLoading && (
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -534,7 +542,7 @@ function Cleanup() {
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>{tr('cleanup.keep')}</AlertDialogCancel>
+                  <AlertDialogCancel>{tr('common.cancel')}</AlertDialogCancel>
                   <AlertDialogAction
                     variant="destructive"
                     onClick={() => {
@@ -619,7 +627,7 @@ function ConfirmDelete({
         <ul
           aria-label={tr('cleanup.toDelete')}
           tabIndex={0}
-          className="max-h-[50vh] min-w-0 divide-y overflow-y-auto rounded-md border px-3 py-2.5 text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="max-h-[50vh] min-w-0 divide-y overflow-y-auto rounded-md border px-3 py-2.5 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           {offers.map((o) => (
             <Row key={o.key} ticket={o.row.ticket} projectId={o.row.ticket.projectId} view={view}>
@@ -628,7 +636,7 @@ function ConfirmDelete({
           ))}
         </ul>
         <AlertDialogFooter>
-          <AlertDialogCancel>{tr('cleanup.keep')}</AlertDialogCancel>
+          <AlertDialogCancel>{tr('common.cancel')}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={() => asking && onConfirm(asking.offers)}>
             {tr('cleanup.delete')}
           </AlertDialogAction>
@@ -641,19 +649,12 @@ function ConfirmDelete({
 /** Copies commands: the ones that bring back what went, unless `label` says another. */
 function CopyAll({ commands, label }: { commands: string[]; label?: string }) {
   const { t: tr } = useTranslation()
-  const name = label ?? tr('cleanup.results.copyAll')
   return (
-    <Tip content={name}>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        className="max-sm:size-11"
-        aria-label={name}
-        onClick={() => void copyText(commands.join('\n'))}
-      >
-        <Copy />
-      </Button>
-    </Tip>
+    <CopyButton
+      text={commands.join('\n')}
+      label={label ?? tr('cleanup.results.copyAll')}
+      className="max-sm:size-11"
+    />
   )
 }
 
@@ -744,16 +745,12 @@ function LastDeletion({
                       <code className="min-w-0 flex-1 overflow-x-auto font-mono whitespace-nowrap">
                         {cmd}
                       </code>
-                      <Tip content={tr('cleanup.copyCommand', { command: cmd })}>
-                        <button
-                          type="button"
-                          aria-label={tr('cleanup.copyCommand', { command: cmd })}
-                          onClick={() => void copyText(cmd)}
-                          className="relative shrink-0 text-muted-foreground after:absolute after:-inset-2 hover:text-foreground"
-                        >
-                          <Copy className="size-3.5" />
-                        </button>
-                      </Tip>
+                      <CopyButton
+                        text={cmd}
+                        label={tr('cleanup.copyCommand', { command: cmd })}
+                        size="icon-xs"
+                        className="shrink-0 text-muted-foreground"
+                      />
                     </div>
                   ))}
                 </div>

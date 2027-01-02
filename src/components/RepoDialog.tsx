@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -17,6 +17,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import { PathInput } from '#/components/PathInput'
+import { SubmitButton } from '#/components/SubmitButton'
 import { Button } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
@@ -48,8 +50,13 @@ export function RepoDialog({
   const [name, setName] = useState('')
   const [repoPath, setRepoPath] = useState('')
   const [baseBranch, setBaseBranch] = useState('main')
+  /** The last one was saved: the next one starts empty. */
+  const saved = useRef(false)
   useEffect(() => {
     if (!open) return
+    // What was typed for a new one is still there after the window was closed, as in New ticket and New project.
+    if (!repo && !saved.current && (projectName || name || repoPath)) return
+    saved.current = false
     setProjectId(String(repo?.projectId ?? defaultProjectId ?? projects?.[0]?.id ?? NEW))
     setProjectName('')
     setName(repo?.name ?? '')
@@ -64,7 +71,14 @@ export function RepoDialog({
   useEffect(() => setRefused(''), [open, projectId, projectName, name, repoPath, baseBranch])
   const aboutPath = repoPath.trim() !== '' && refused.includes(repoPath.trim())
   const isNew = projectId === NEW || !projects?.length
+  const unchanged =
+    repo !== undefined &&
+    projectId === String(repo.projectId) &&
+    name === repo.name &&
+    repoPath === repo.repoPath &&
+    baseBranch === repo.baseBranch
   const done = () => {
+    saved.current = true
     qc.invalidateQueries({ queryKey: ['repos'] })
     qc.invalidateQueries({ queryKey: ['projects'] })
     qc.invalidateQueries({ queryKey: ['project'] })
@@ -106,7 +120,7 @@ export function RepoDialog({
         >
           <DialogHeader>
             <DialogTitle>
-              {repo ? t('repoDialog.editTitle', { name: repo.name }) : t('repoDialog.newTitle')}
+              {repo ? t('repoDialog.editTitle', { name: repo.name }) : t('repoDialog.add')}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-2">
@@ -128,6 +142,7 @@ export function RepoDialog({
             ) : null}
             {isNew && (
               <Input
+                id="project-name"
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
                 placeholder={t('repoDialog.projectName')}
@@ -147,15 +162,16 @@ export function RepoDialog({
               />
             </div>
             <div className="flex gap-2">
-              <Input
+              <PathInput
                 id="path"
+                // The project is known already: the path is what a new one is about.
+                autoFocus={!repo && !isNew}
                 value={repoPath}
                 onChange={(e) => setRepoPath(e.target.value)}
                 placeholder={t('repoDialog.pathPlaceholder')}
                 required
                 aria-invalid={aboutPath || undefined}
                 aria-describedby={aboutPath ? 'path-error' : undefined}
-                className="min-w-0 font-mono"
               />
               <BrowseButton
                 mode="checkout"
@@ -214,7 +230,7 @@ export function RepoDialog({
                     <AlertDialogDescription>{t('repoDialog.removeDescription')}</AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>{t('repoDialog.keep')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                     <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
                       {t('repoDialog.remove')}
                     </AlertDialogAction>
@@ -222,9 +238,15 @@ export function RepoDialog({
                 </AlertDialogContent>
               </AlertDialog>
             )}
-            <Button type="submit" disabled={save.isPending}>
+            <SubmitButton
+              missing={[
+                isNew && !projectName.trim() && { label: t('repoDialog.projectName'), field: 'project-name' },
+                !repoPath.trim() && { label: t('repoDialog.path'), field: 'path' },
+              ]}
+              disabled={save.isPending || unchanged}
+            >
               {save.isPending ? t('repoDialog.saving') : repo ? t('repoDialog.save') : t('repoDialog.add')}
-            </Button>
+            </SubmitButton>
           </DialogFooter>
         </form>
       </DialogContent>

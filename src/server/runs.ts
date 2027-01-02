@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
-import { Readable } from 'node:stream'
+import { pipeline, Readable } from 'node:stream'
 
 import Database from 'better-sqlite3'
 import { and, asc, eq, inArray } from 'drizzle-orm'
@@ -14,6 +14,7 @@ import { DEFAULT_RUN, RUN_PORTS, type RunType, runSlug } from '#/lib/runs'
 import { logActivity } from './activity'
 import { authMode, config, uploadsDir } from './config'
 import { toolProblem } from './hostTools'
+import { logLines, withoutCodes } from './logText'
 import { listeningAddresses, loopbackOf } from './listeners'
 import { HttpError, notFound } from './http'
 import { endedWithTheBoard, killProcessTreeSync, processStart } from './runsLeftBehind'
@@ -511,9 +512,7 @@ function tailOf(file: string, lines = 30): string[] {
     } finally {
       fs.closeSync(fd)
     }
-    return text
-      .split(/\r?\n/)
-      .filter((l) => l.trim())
+    return logLines(text)
       .slice(-lines)
       .map((l) => (l.length > 400 ? `${l.slice(0, 400)}…` : l))
   } catch {
@@ -524,7 +523,8 @@ function tailOf(file: string, lines = 30): string[] {
 /** The state as reads hand it out; one that builds or runs carries the tail of the log it writes. */
 function view({ dataDir: _dataDir, pidStart: _pidStart, ...e }: Entry): RunState {
   const links = previewLinksOf(e)
-  if (!isActive(e)) return { ...e, tail: [...e.tail], ...links }
+  // Cleaned here too: a failure kept from before the codes were taken out.
+  if (!isActive(e)) return { ...e, tail: logLines(e.tail.join('\n')), ...links }
   const log = e.status === 'building' && e.step !== 'server' ? 'build' : 'server'
   return { ...e, tail: tailOf(e.logs[log]), tailLog: log, ...links }
 }
@@ -573,7 +573,7 @@ function log(e: Pick<RunState, 'ticketId' | 'workspaceId' | 'runName'>, actor: s
     projectId: ticket.projectId,
     actor,
     kind: 'workspace',
-    text: `${escapeMarkdown(text)} of workspace ${ws?.name ? escapeMarkdown(ws.name) : e.workspaceId} on #${ticket.id} (run ${escapeMarkdown(e.runName)})`,
+    text: `${escapeMarkdown(text)} of workspace ${ws?.name ? escapeMarkdown(ws.name) : e.workspaceId} on #${ticket.id} ${escapeMarkdown(ticket.title)} (run ${escapeMarkdown(e.runName)})`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -1160,7 +1160,8 @@ export async function stopRun(workspaceId: number, runId: number, reason: string
   e.port = null
   if (url) clearUrl(workspaceId, url)
   save()
-  log(e, actor, `stopped the ${e.runType} (${reason})`)
+  // Who stopped it is the line's own actor: only another reason is said.
+  log(e, actor, `stopped the ${e.runType}${reason === `stopped by ${actor}` ? '' : ` (${reason})`}`)
   notePreview(e, `stopped: ${reason}`)
   return view(e)
 }
@@ -1359,7 +1360,9 @@ export function runLog(
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') throw new HttpError(404, `no ${name} log yet`)
     throw err
   }
-  return Readable.toWeb(fs.createReadStream(file, { fd })) as ReadableStream<Uint8Array>
+  return Readable.toWeb(
+    pipeline(fs.createReadStream(file, { fd }), withoutCodes(), () => {}),
+  ) as ReadableStream<Uint8Array>
 }
 
 /** The board is going down: every run goes with it (synchronously, there is no later). */

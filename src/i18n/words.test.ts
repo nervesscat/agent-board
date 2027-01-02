@@ -109,3 +109,28 @@ describe('texts still in English', () => {
     expect(left).toEqual([])
   })
 })
+
+/** The form of address a language's glossary (docs/translations) leaves out: one interface speaks one way. */
+const NOT_OUR_ADDRESS: Record<string, RegExp> = {
+  de: /[a-zäöüß]en Sie\b/,
+  es: /\busted(es)?\b|\b(Instale|Elija|Escriba|Abra|Compruebe|Seleccione|Descargue)\b/,
+  id: /\bkamu\b|\p{L}+-?\p{L}*katamu\b/iu,
+  ko: /(?<!감사합)니다/,
+  ta: /ுங்கள்/,
+  tr: /\b(siz(in|i|e)?|açın|kurun|seçin|yazın|verin|indirin|bağlayın|kullanın)\b/i,
+}
+
+describe('the reader is addressed one way', () => {
+  it.each(Object.keys(NOT_OUR_ADDRESS))('in %s, on the board and in the desktop app', async (language) => {
+    const here = (file: string) => fileURLToPath(new URL(file, import.meta.url))
+    const board = texts(JSON.parse(fs.readFileSync(here(`./locales/${language}.json`), 'utf8')))
+    const desktop = texts(
+      ((await import(here(`../../desktop/app/strings/${language}.mjs`))) as { default: unknown }).default,
+    )
+    // A placeholder that shows how to brief an agent speaks to the agent.
+    const found = [...board, ...desktop].filter(
+      ([key, text]) => !key.endsWith('Placeholder') && NOT_OUR_ADDRESS[language]!.test(said(text)),
+    )
+    expect(found).toEqual([])
+  })
+})

@@ -345,6 +345,23 @@ test('a clicked tab stays selected once its smooth scroll settles', async ({ pag
   await expectLanded(page, page.locator('#lanes'))
 })
 
+test('a tab pressed while the ticket is still being drawn is landed on, and stays selected', async ({
+  page,
+  api,
+  human,
+}) => {
+  const t = await longTicket(api, human, 'Pressed before it was drawn')
+  // The cards go up one after the other: on a slow machine the press comes long before the last one.
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 })
+  await page.goto(`/projects/${t.projectId}/features/${t.id}`, { waitUntil: 'commit' })
+  await sectionTab(page, 'Activity').click()
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+
+  await expectLanded(page, page.locator('#activity'))
+  await expect(selectedTab(page)).toHaveText('Activity')
+})
+
 test('a tab order that changes during a click leaves the spy reading the page again', async ({
   page,
   api,

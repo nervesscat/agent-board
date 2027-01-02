@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 
 import { localDate } from '#/lib/format'
 import { inDatabase } from './db'
-import { expect, expectTooltip, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 const scrollsSideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
@@ -70,7 +70,7 @@ test('every hour starts closed under the day’s counts; each opens on its own, 
   await expect(hour(page, '11:00')).toHaveAttribute('aria-expanded', 'false')
 
   // Open all, then close all: one button, by what is left to do.
-  const triggers = activity.getByRole('button', { name: /^\d\d:00/ })
+  const triggers = activity.getByRole('button', { name: /^\d{1,2}:00/ })
   await expect(triggers).toHaveCount(2)
   await activity.getByRole('button', { name: 'Open all' }).click()
   for (const t of await triggers.all()) await expect(t).toHaveAttribute('aria-expanded', 'true')
@@ -81,6 +81,71 @@ test('every hour starts closed under the day’s counts; each opens on its own, 
   await expect(activity.getByText('created ticket #1 Parser')).toBeHidden()
   await expect(activity.getByRole('button', { name: 'Close all' })).toHaveCount(0)
   await expect(activity.getByRole('button', { name: 'Open all' })).toBeVisible()
+})
+
+test('a line about a ticket opens it, and Back returns to the hour left open', async ({
+  page,
+  project,
+  human,
+}) => {
+  const res = await human.post(`/api/projects/${project.id}/tickets`, {
+    data: { title: 'Say what happened' },
+  })
+  expect(res.ok()).toBe(true)
+  const { id } = (await res.json()) as { id: number }
+  await ok(human.patch(`/api/tickets/${id}`, { data: { status: 'in_progress' } }))
+  await page.goto(`/projects/${project.id}/daily`)
+  await activityOf(page).getByRole('button', { name: 'Open all' }).click()
+  // What follows the ticket's name stands beside the link, with its space.
+  const moved = activityOf(page)
+    .getByRole('listitem')
+    .filter({ hasText: `#${id} Say what happened (status` })
+  await expect(moved.last()).toBeVisible()
+  await activityOf(page)
+    .getByRole('link', { name: `created ticket #${id} Say what happened` })
+    .click()
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${id}`))
+  await page.goBack()
+  await expect(
+    activityOf(page).getByRole('link', { name: `created ticket #${id} Say what happened` }),
+  ).toBeVisible()
+})
+
+test('Back from a ticket lands where the reader was among the open hours, not further up', async ({
+  page,
+  project,
+  api,
+}) => {
+  const { id } = await api.ticket({ title: 'Say what happened' })
+  inDatabase((db) => {
+    const add = db.prepare(
+      'insert into activity (project_id, actor, kind, text, "createdAt") values (?, ?, ?, ?, ?)',
+    )
+    const first = new Date(`${localDate()}T00:00:00`).toISOString()
+    for (let i = 0; i < 80; i++) add.run(project.id, 'claude', 'comment', `wrote line ${i}`, first)
+  })
+  await page.goto(`/projects/${project.id}/daily`)
+  await activityOf(page).getByRole('button', { name: 'Open all' }).click()
+  const line = activityOf(page).getByRole('link', { name: `created ticket #${id} Say what happened` })
+  await line.scrollIntoViewIfNeeded()
+  await expect(activityOf(page).getByRole('button', { name: 'Close all' })).toBeVisible()
+  // The hours have unfolded: the page stays as tall as it is.
+  let tall = 0
+  await expect
+    .poll(async () => {
+      const before = tall
+      tall = await page.evaluate(() => document.documentElement.scrollHeight)
+      return tall === before
+    })
+    .toBe(true)
+  await line.scrollIntoViewIfNeeded()
+  const at = await page.evaluate(() => Math.round(scrollY))
+  expect(at).toBeGreaterThan(500)
+  await line.click()
+  await expect(page).toHaveURL(new RegExp(`/features/${id}`))
+  await page.goBack()
+  await expect(line).toBeVisible()
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(at)
 })
 
 test.describe('on a phone', () => {

@@ -1,9 +1,14 @@
 {
   "common": {
     "saved": "जतन केले",
+    "creating": "तयार होत आहे…",
     "close": "बंद करा",
     "cancel": "रद्द करा",
-    "delete": "हटवा"
+    "delete": "हटवा",
+    "resetToDefault": "डिफॉल्टवर आणा",
+    "resetFilters": "फिल्टर रीसेट करा",
+    "fillFirst": "आधी भरा: {{fields}}",
+    "tooLong": "खूप लांब: जास्तीत जास्त {{max}} अक्षरे, यात {{length}} आहेत."
   },
   "loading": {
     "ticket": "ticket लोड होत आहे…",
@@ -46,7 +51,10 @@
     "slow": "कनेक्शन मंद आहे, अजून लोड होत आहे",
     "retry": "पुन्हा प्रयत्न करा",
     "ticketFailed": "हा ticket लोड करता आला नाही",
-    "projects": "प्रोजेक्ट लोड होत आहेत…"
+    "failed": "हे पान लोड करता आले नाही: {{error}}",
+    "partFailed": "हे लोड करता आले नाही: {{error}}",
+    "projects": "प्रोजेक्ट लोड होत आहेत…",
+    "page": "लोड होत आहे…"
   },
   "shell": {
     "home": "मुख्यपृष्ठ",
@@ -64,16 +72,7 @@
     "justNow": "आत्ताच",
     "minutesAgo": "{{count}} मि. पूर्वी",
     "hoursAgo": "{{count}} तास पूर्वी",
-    "daysAgo": "{{count}} दिवसापूर्वी",
-    "minutesAgoLong_one": "{{count}} मिनिटापूर्वी",
-    "minutesAgoLong_other": "{{count}} मिनिटांपूर्वी",
-    "hoursAgoLong_one": "{{count}} तासापूर्वी",
-    "hoursAgoLong_other": "{{count}} तासांपूर्वी",
-    "yesterday": "काल",
-    "daysAgoLong_one": "{{count}} दिवसापूर्वी",
-    "daysAgoLong_other": "{{count}} दिवसांपूर्वी",
-    "weeksAgoLong_one": "{{count}} आठवड्यापूर्वी",
-    "weeksAgoLong_other": "{{count}} आठवड्यांपूर्वी"
+    "daysAgo": "{{count}} दिवसापूर्वी"
   },
   "settings": {
     "title": "सेटिंग्ज",
@@ -131,11 +130,9 @@
         "bugMessage": "काय झाले",
         "bugTitleField": "शीर्षक (ऐच्छिक)",
         "bugPreview": "काय पाठवले जाते",
-        "bugEmpty": "आधी काय झाले ते लिहा.",
-        "retry": "पुन्हा प्रयत्न करा",
         "bugTooLong": "अहवाल {{max}} अक्षरांच्या मर्यादेपेक्षा मोठा आहे. पाठवण्यासाठी तो लहान करा.",
         "bugSend": "अहवाल पाठवा",
-        "bugSending": "पाठवत आहे",
+        "bugSending": "पाठवत आहे…",
         "bugFailed": "अहवाल पाठवला गेला नाही: {{error}}",
         "sent": "अहवाल पाठवला. धन्यवाद.",
         "queued": "संकलकाने अहवाल स्वीकारला नाही. तो येथे थांबतो आणि अहवाल चालू असतील आणि संकलक सेट केलेला असेल तेव्हा पाठवला जातो."
@@ -144,12 +141,10 @@
   },
   "connect": {
     "copied": "कॉपी केले",
-    "couldNotCopy": "कॉपी करता आले नाही",
     "browserNoCopy": "ब्राउझरने कॉपी करू दिले नाही; त्याऐवजी मजकूर निवडा",
     "copy": "कॉपी करा",
     "save": "जतन करा",
     "revoke": "रिव्होक करा",
-    "keep": "ठेवा",
     "turnOff": "बंद करा",
     "checkAgain": "पुन्हा तपासा",
     "title": "एजंट कनेक्ट करा",
@@ -160,7 +155,6 @@
       "configOpencode": "<code>{{file}}</code> मध्ये जोडा (फाइलमध्ये आधीच \"mcp\" असेल तर बोर्डची नोंद त्यात मिसळा)."
     },
     "step2": {
-      "title": "2. skill इन्स्टॉल करा",
       "text": "बोर्डची सध्याची skill <code>{{path}}</code> मध्ये डाउनलोड करते, जिथे {{agent}} ला ती प्रत्येक रेपोत सापडते.",
       "textCodex": "बोर्डची सध्याची skill <code>{{path}}</code> मध्ये डाउनलोड करते, जिथे {{agent}} ला ती प्रत्येक रेपोत सापडते. OpenCode हा फोल्डरही वाचते.",
       "textOpencode": "बोर्डची सध्याची skill <code>{{path}}</code> मध्ये डाउनलोड करते, जिथे {{agent}} ला ती प्रत्येक रेपोत सापडते. OpenCode ~/.claude/skills देखील वाचते: Claude Code कडे ती आधीच असेल तर हे वगळा.",
@@ -214,7 +208,6 @@
       "failed": "MCP सर्व्हर जोडता आला नाही",
       "failedAria": "MCP सर्व्हर जोडता आला नाही",
       "failedHint": "वरील कारण दुरुस्त करा, मग पुन्हा प्रयत्न दाबा.",
-      "retry": "पुन्हा प्रयत्न करा",
       "restart": "तो लोड करण्यासाठी {{agent}} चे नवीन सत्र सुरू करा."
     },
     "install": {
@@ -367,7 +360,6 @@
     "manual": "ती इन्स्टॉल करण्यासाठी हे टर्मिनलमध्ये चालवा, मग अॅप पुन्हा सुरू करा:",
     "copyCommand": "कमांड कॉपी करा",
     "card": {
-      "artwork": "रिलीज चित्र",
       "available": "CrossBoard {{version}} उपलब्ध आहे",
       "skip": "ही आवृत्ती वगळा",
       "installNow": "आता इन्स्टॉल करा",
@@ -380,6 +372,8 @@
   "skills": {
     "install": "skill इन्स्टॉल करा",
     "update": "skill अपडेट करा",
+    "installAll": "सर्व skill इन्स्टॉल करा",
+    "updateAll": "सर्व skill अपडेट करा",
     "installedBoardAria": "बोर्ड skill इन्स्टॉल केली",
     "installedReviewAria": "रिव्ह्यू skills इन्स्टॉल केल्या",
     "installedFiles": "इन्स्टॉल केलेल्या फाइली",
@@ -388,7 +382,6 @@
     "failedBoardAria": "बोर्ड skill इन्स्टॉल करता आली नाही",
     "failedReviewAria": "रिव्ह्यू skills इन्स्टॉल करता आल्या नाहीत",
     "failedHint": "फोल्डर बोर्ड ज्या युजरने चालते त्याचा आहे आणि त्यात लिहिता येते हे तपासा.",
-    "retry": "पुन्हा प्रयत्न करा",
     "action": {
       "created": "तयार केली",
       "updated": "अपडेट केली",
@@ -443,7 +436,7 @@
   },
   "hostTools": {
     "section": "गहाळ टूल्स",
-    "line": "<strong>{{problem}}</strong>. उपलब्ध नाही: {{breaks}}. उपाय: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. उपलब्ध नाही: {{breaks}}. उपाय: <fix>{{fix}}</fix>.",
     "dismissTip": "पुढच्या तपासणीत {{name}} अजूनही गहाळ आढळेपर्यंत हे लपवा",
     "dismissAria": "{{name}} चा इशारा बंद करा",
     "recheckTip": "बोर्डच्या PATH वर git, gh, claude, node आणि pnpm पुन्हा शोधा",
@@ -513,8 +506,7 @@
     "saving": "जतन होत आहे…",
     "unsaved": "न जतन केलेले बदल.",
     "kinds": {
-      "title": "प्रकार",
-      "description": "प्रोजेक्ट कशासाठी आहे. software प्रकार नसलेला प्रोजेक्ट त्याचे रिपॉझिटरी, PR, CI, preview आणि साफसफाई लपवतो; त्याचे रेपो आणि PR साठवलेले राहतात."
+      "description": "software प्रकार नसलेला प्रोजेक्ट त्याचे रिपॉझिटरी, PR, CI, preview आणि साफसफाई लपवतो; त्याचे रेपो आणि PR साठवलेले राहतात."
     },
     "phases": {
       "title": "डिफॉल्ट फेज",
@@ -523,8 +515,7 @@
       "new": "नवीन फेज",
       "list": "डिफॉल्ट फेज",
       "placeholder": "फेज जोडा",
-      "add": "फेज जोडा",
-      "useBuiltIn": "अंगभूत यादी वापरा"
+      "add": "फेज जोडा"
     },
     "tags": {
       "title": "टॅग सुचवणी",
@@ -532,8 +523,7 @@
       "empty": "सुचवणी नाहीत: फक्त वापरातील टॅग दिले जातात.",
       "new": "नवीन टॅग",
       "placeholder": "टॅग जोडा",
-      "add": "टॅग जोडा",
-      "useDefaults": "डिफॉल्ट वापरा"
+      "add": "टॅग जोडा"
     },
     "stall": {
       "title": "रखडलेले ticket",
@@ -555,14 +545,12 @@
       "namePlaceholder": "Masters",
       "path": "पूर्ण मार्ग",
       "pathPlaceholder": "/home/me/Music/album",
-      "edit": "संपादित करा",
-      "editFolder": "{{name}} संपादित करा",
+      "edit": "बदला",
+      "editFolder": "{{name}} बदला",
       "delete": "काढा",
       "deleteFolder": "{{name}} काढा",
       "deleteTitle": "फोल्डर {{name}} काढायचा?",
       "deleteDescription": "तो यादीतून निघून जातो. ज्या ticket नी त्याचे नाव दिले होते ती ते देणे थांबवतात. त्यातील फाइल्स जिथे आहेत तिथेच राहतात.",
-      "cancel": "रद्द करा",
-      "removed": "काढले",
       "copyPath": "मार्ग कॉपी करा"
     }
   },
@@ -625,9 +613,6 @@
   },
   "stagesEditor": {
     "title": "टप्पे",
-    "description": "features बोर्डचे स्तंभ, डावीकडून उजवीकडे. प्रकार बोर्डला सांगतो की टप्प्याचा अर्थ काय: तुमची वाट पाहत आहे, रिव्ह्यूमध्ये, पूर्ण.",
-    "moveEarlier": "{{name}} आधी हलवा",
-    "moveLater": "{{name}} नंतर हलवा",
     "newPlaceholder": "नवीन टप्पा, उदा. QA",
     "add": "टप्पा जोडा",
     "moveAnyway": "तरीही हलवा",
@@ -641,13 +626,13 @@
       "approved": "मंजूर"
     },
     "hint": {
-      "open": "उचलण्याची वाट पाहतो; claim केल्यावर तो काम सुरू होणाऱ्या टप्प्यात जातो",
-      "active": "त्यावर काम चालू आहे",
-      "blocked": "तुमची वाट पाहतो",
-      "review": "रिव्ह्यूसाठी सोपवला",
-      "done": "संपला; claim करता येत नाही",
-      "cancelled": "सोडून दिला; नामंजूर केल्यावर ticket इथे जातो, आणि त्याचे टास्क प्रगतीतून जातात",
-      "approved": "merge करण्यासाठी तुमची मंजुरी; कोणताही एजंट ticket इथे हलवत नाही"
+      "open": "उचलण्याची वाट पाहतो; claim केल्यावर तो काम सुरू होणाऱ्या टप्प्यात जातो.",
+      "active": "त्यावर काम चालू आहे.",
+      "blocked": "तुमची वाट पाहतो.",
+      "review": "रिव्ह्यूसाठी सोपवला.",
+      "done": "संपला; claim करता येत नाही.",
+      "cancelled": "सोडून दिला; नामंजूर केल्यावर ticket इथे जातो, आणि त्याचे टास्क प्रगतीतून जातात.",
+      "approved": "Merge करण्यासाठी तुमची मंजुरी; कोणताही एजंट ticket इथे हलवत नाही."
     },
     "color": {
       "gray": "राखाडी",
@@ -675,7 +660,6 @@
     "holds_other": "त्यात {{count}} ticket आहेत (lane धरून). ते कोणत्या टप्प्यात जातील ते निवडा.",
     "holdsNone": "त्यात एकही ticket नाही.",
     "moveTo": "इथे हलवा…",
-    "cancel": "रद्द करा",
     "deleteConfirm": "हटवा",
     "kindName": "प्रकार",
     "keyTip": "एजंट याला {{key}} म्हणतात"
@@ -684,22 +668,18 @@
     "title": "रन",
     "description": "बोर्ड ticket साठी जे सुरू करू शकतो: <strong>प्रीव्ह्यू</strong> ला उघडण्यासाठी दुवा मिळतो, <strong>जॉब</strong> पार्श्वभूमीत चालतो.",
     "noRepos": "प्रोजेक्टमध्ये अजून रेपो नाहीत.",
-    "removed": "काढले",
     "groupLabel": "{{name}} चे रन",
     "add": "रन जोडा",
     "none": "रन नाहीत.",
     "typePreview": "Preview",
     "typeJob": "Job",
     "portAuto": "ऑटो",
-    "moveUp": "वर हलवा",
-    "moveDown": "खाली हलवा",
     "edit": "बदला",
     "editRun": "{{name}} बदला",
     "delete": "हटवा",
     "deleteRun": "{{name}} हटवा",
     "deleteTitle": "रन {{name}} हटवायचा?",
     "deleteDescription": "तो आता जिथे चालतो तिथे थांबवला जातो, आणि {{repo}} चे ticket त्याला यापुढे देत नाहीत.",
-    "cancel": "रद्द करा",
     "newRun": "नवीन रन",
     "portProblem": "पोर्ट: ऑटो, किंवा {{from}} ते {{to}} मधील पोर्ट",
     "name": "नाव",
@@ -750,7 +730,6 @@
     "sideColumn": "बाजूचा स्तंभ",
     "hiddenCount_one": "{{count}} लपवले.",
     "hiddenCount_other": "{{count}} लपवले.",
-    "reset": "डिफॉल्टवर आणा",
     "dropHere": "इथे सोडा",
     "empty": "रिकामे: विभाग इथे ओढा",
     "moveUp": "वर हलवा",
@@ -818,7 +797,6 @@
   "repoDialog": {
     "newProject": "नवीन प्रोजेक्ट…",
     "editTitle": "{{name}} बदला",
-    "newTitle": "नवीन रिपॉझिटरी",
     "description": "स्थानिक git checkout. बोर्ड ती git आणि gh ने वाचते; त्यात कधीच लिहीत नाही.",
     "project": "प्रोजेक्ट",
     "projectName": "प्रोजेक्टचे नाव",
@@ -831,7 +809,6 @@
     "removeRepo": "रेपो काढा",
     "removeTitle": "{{name}} काढायचा?",
     "removeDescription": "त्याच्या PR रांगेतील नोंदी त्यासोबत जातात. ticket आणि रिव्ह्यू निकाल प्रोजेक्टमध्ये राहतात, पण त्याचे PR ticket त्यासोबत जातात. डिस्कवरील checkout ला हात लागत नाही.",
-    "keep": "ठेवा",
     "remove": "काढा",
     "saving": "जतन होत आहे…",
     "save": "जतन करा",
@@ -902,7 +879,6 @@
     "sectionLabel": "प्रोजेक्ट निर्देश",
     "edit": "बदला",
     "placeholder": "रेपो कसे चालवायचे, पाळायचे नियम, कधीही काय करायचे नाही.",
-    "cancel": "रद्द करा",
     "save": "जतन करा",
     "saving": "जतन होत आहे…",
     "clickToEdit": "बदलण्यासाठी क्लिक करा",
@@ -916,7 +892,6 @@
   },
   "repositories": {
     "title": "रिपॉझिटरी",
-    "new": "नवीन रिपॉझिटरी",
     "empty": "या प्रोजेक्टमध्ये अजून रिपॉझिटरी नाहीत. एक जोडा: स्थानिक git checkout चा पाथ."
   },
   "folders": {
@@ -959,7 +934,9 @@
     "previousDay": "मागील दिवस",
     "nextDay": "पुढील दिवस",
     "opening": "दैनिक उघडत आहे…",
-    "loadError": "हा दिवस लोड करता आला नाही: {{error}}"
+    "loadError": "हा दिवस लोड करता आला नाही: {{error}}",
+    "boardTime": "बोर्डची वेळ {{time}}",
+    "boardTimeTip": "बोर्ड दुसऱ्या टाइम झोनमध्ये ({{zone}}) आहे. या पेजवरील दिवस आणि तास बोर्डचे आहेत."
   },
   "reportDue": {
     "region": "देय अहवाल",
@@ -1061,7 +1038,6 @@
     "placeholderFile": "अहवाल फाइल जोडा; त्याबद्दल एक ओळ ऐच्छिक.",
     "placeholderText": "अहवाल, prompt सांगते तसा. फाइली जोडण्यासाठी पेस्ट करा किंवा टाका.",
     "attach": "जोडा",
-    "cancel": "रद्द करा",
     "attachFirst": "आधी अहवाल फाइल जोडा",
     "posting": "पोस्ट होत आहे…",
     "replaceButton": "बदला",
@@ -1073,7 +1049,6 @@
     "off": "बंद",
     "failedOn": "अहवाल चालू करता आला नाही.",
     "failedOff": "अहवाल बंद करता आला नाही.",
-    "retry": "पुन्हा प्रयत्न करा",
     "turnedOff": "अहवाल बंद केला",
     "undo": "पूर्ववत करा",
     "turnOn": "चालू करा",
@@ -1095,19 +1070,17 @@
     "promptLabel": "अहवाल prompt",
     "promptPlaceholder": "अहवालात काय आणि कसे सांगायचे.",
     "as": "स्वरूप",
-    "cancel": "रद्द करा",
     "save": "जतन करा",
     "saving": "जतन होत आहे…",
     "noHeadings": "शीर्षके नाहीत: तयार केलेला अहवाल त्याविरुद्ध तपासला जात नाही.",
     "template": "टेम्पलेट",
     "theDefault": "डिफॉल्ट",
     "templateLabel": "अहवाल टेम्पलेट",
-    "useDefault": "डिफॉल्ट वापरा",
     "diffGroup": "अहवाल {{field}} मध्ये काय बदलले",
     "bothEmpty": "दोन्ही रिकामे आहेत.",
     "state": {
       "pending": "तुमच्यासाठी",
-      "accepted": "ठेवले",
+      "accepted": "रिव्ह्यू केले",
       "reverted": "रिव्हर्ट केले"
     },
     "dialogTitle": "अहवाल {{field}} चा बदल",
@@ -1115,17 +1088,13 @@
     "loading": "लोड होत आहे…",
     "byAgent": "<who>{{name}}</who> कडून (एजंट)",
     "by": "<who>{{name}}</who> कडून",
-    "keptBy": "{{name}} ने ठेवले",
-    "revertedBy": "{{name}} ने रिव्हर्ट केले",
     "showChange": "काय बदलले ते दाखवा",
     "noticesRegion": "रिव्ह्यू करायचे एजंटचे बदल",
-    "keptToast": "नवीन अहवाल {{field}} ठेवले",
     "revertedToast": "अहवाल {{field}} रिव्हर्ट केले",
     "noticeLabel": "अहवाल {{field}} {{name}} ने बदलले",
     "noticeText": "अहवाल {{field}} <who>{{name}}</who> ने बदलले, रिव्हर्ट करायचे?",
     "hideChange": "बदल लपवा",
     "showTheChange": "बदल दाखवा",
-    "accept": "स्वीकारा",
     "revert": "रिव्हर्ट",
     "laterChange": "{{field}} त्यानंतर पुन्हा बदलले: आधी तो बदल रिव्हर्ट करा",
     "templateAbout": "तयार केलेल्या अहवालात टेम्पलेटची शीर्षके याच क्रमाने असतात."
@@ -1179,7 +1148,7 @@
     "noReasonGiven": "कारण दिले नाही",
     "title": "साफसफाई",
     "refresh": "रिफ्रेश",
-    "agentsNote": "एजंट land झालेल्या स्थानिक branch हटवू शकतात (<tool>cleanup_delete</tool>). बाकी सर्व फक्त तुम्ही हटवता, या पानावरून.",
+    "agentsNote": "एजंट land झालेल्या स्थानिक branch हटवू शकतात. बाकी सर्व फक्त तुम्ही हटवता, या पानावरून.",
     "deleteOff": "हटवणे बंद आहे: {{reason}}.",
     "repoError": "{{name}}: {{error}}. त्याच्या branch आणि worktree ची माहिती नाही, म्हणून त्यातले काहीही हटवता येत नाही.",
     "progress": {
@@ -1204,7 +1173,6 @@
     "deleteBranch": "{{name}} हटवा",
     "deleteAll": "सर्व हटवा ({{n}})",
     "include": "{{name}} ला सर्व हटवा मध्ये घ्या",
-    "retry": "पुन्हा प्रयत्न करा",
     "trust": "git ला ते वाचता येईल अशी कमांड कॉपी करा (बोर्डच्या वापरकर्त्याने चालवा)",
     "at": {
       "here": "येथे {{sha}}",
@@ -1253,7 +1221,6 @@
       "confirmText_one": "{{count}} फाइल ({{size}}) जी कोणतीही पोस्ट, उत्तर, ticket किंवा एजंट चित्र वापरत नाही, एका दिवसापेक्षा जुनी अपलोड. हे पूर्ववत करता येत नाही.",
       "confirmText_other": "{{count}} फाइली ({{size}}) ज्या कोणतीही पोस्ट, उत्तर, ticket किंवा एजंट चित्र वापरत नाही, एका दिवसापेक्षा जुन्या अपलोड. हे पूर्ववत करता येत नाही."
     },
-    "keep": "ठेवा",
     "delete": "हटवा",
     "checking": "काय मर्ज झाले आहे ते शोधत आहे. पहिल्यांदा काही मिनिटे लागू शकतात.",
     "why": {
@@ -1319,11 +1286,12 @@
       "sort": "क्रम",
       "archivedTip": "संग्रहित ticket च्या फाइलीही",
       "includeArchived": "संग्रहित धरा",
-      "clearFilters": "फिल्टर साफ करा",
       "loadError": "फाइली लोड करता आल्या नाहीत: {{error}}",
       "noMatch": "या फिल्टरशी कोणतीही फाइल जुळत नाही.",
       "none": "या प्रोजेक्टवर अजून फाइली नाहीत.",
-      "loadingMore": "आणखी फाइली लोड होत आहेत…"
+      "loadingMore": "आणखी फाइली लोड होत आहेत…",
+      "files_one": "{{count}} फाइल",
+      "files_other": "{{count}} फाइली"
     }
   },
   "files": {
@@ -1364,7 +1332,8 @@
       "empty": "(रिकामी फाइल)",
       "cut": "पहिली {{limit}} अक्षरे दाखवत आहे. बाकीच्यासाठी फाइल डाउनलोड करा."
     },
-    "dropOnPage": "सोडा, तुमच्या पोस्टला जोडले जाईल"
+    "dropOnPage": "सोडा, तुमच्या पोस्टला जोडले जाईल",
+    "notHere": "या मजकुरात फाइल जोडता येत नाहीत"
   },
   "annotate": {
     "cannotDraw": "हा ब्राउझर चित्र काढू शकत नाही",
@@ -1409,7 +1378,7 @@
     "strokeWidth": "रेषेची जाडी",
     "fill": "भरणे",
     "textToPlace": "ठेवायचा मजकूर",
-    "undo": "पूर्ववत",
+    "undo": "पूर्ववत करा",
     "redo": "पुन्हा करा",
     "clear": "साफ करा",
     "notePlaceholder": "या खुणेचा अर्थ काय?",
@@ -1445,14 +1414,13 @@
   "runsCard": {
     "step": {
       "install": "dependencies इन्स्टॉल होत आहेत",
-      "build": "बिल्ड होत आहे",
-      "copy": "लाइव्ह डेटा कॉपी होत आहे",
-      "server": "सुरू होत आहे"
+      "copy": "लाइव्ह डेटा कॉपी होत आहे"
     },
     "status": {
       "stopped": "थांबले",
       "building": "बिल्ड होत आहे",
       "buildingStep": "बिल्ड · {{step}}",
+      "starting": "सुरू होत आहे",
       "running": "चालू",
       "failed": "अयशस्वी"
     },
@@ -1491,15 +1459,10 @@
     "logAria": "{{name}} लॉग",
     "noWorktree": "अजून सुरू करण्यासारखे काही नाही",
     "badWorktree": "worktree वापरता येत नाही: {{reason}}.",
+    "worktreeGone": "worktree चा फोल्डर आता नाही: {{path}}",
     "noWorktreeTip": "कोणत्याही एजंटने या ticket साठी worktree (कोडची स्वतःची प्रत) जोडलेली नाही."
   },
   "previews": {
-    "step": {
-      "install": "dependencies इन्स्टॉल होत आहेत",
-      "build": "बिल्ड होत आहे",
-      "copy": "लाइव्ह डेटा कॉपी होत आहे",
-      "server": "सर्व्हर सुरू होत आहे"
-    },
     "group": {
       "running": "चालू",
       "stopped": "चालू नाही"
@@ -1518,7 +1481,6 @@
     "bar": "{{limit}} पैकी {{inUse}} वापरात",
     "stopAllTitle": "या प्रोजेक्टचे चालू सर्व preview थांबवायचे?",
     "stopAllDescription": "ज्या लिंकचा सर्व्हर बोर्ड थांबवू शकत नाही, ती चालू राहते.",
-    "keepThem": "ठेवा",
     "uncheckedLink": "बोर्ड फक्त या मशीनवरील लिंक तपासते",
     "linkNotStopped": "बोर्ड तो थांबवणार नाही: {{reason}}",
     "stoppedStillListening": "थांबवले, पण :{{port}} वर अजूनही काहीतरी ऐकत आहे",
@@ -1529,10 +1491,6 @@
     "notChecked": "तपासले नाही",
     "checking": "तपासत आहे…",
     "checkingTitle": "उत्तर देतो का ते तपासत आहे",
-    "fullLog": "पूर्ण लॉग",
-    "log": "लॉग",
-    "building": "बिल्ड होत आहे…",
-    "buildingStep": "बिल्ड होत आहे… {{step}}",
     "failed": "अयशस्वी: {{reason}}",
     "stoppedReason": "थांबले: {{reason}}",
     "stopAllRuns": "सर्व थांबवा"
@@ -1547,7 +1505,6 @@
     "stoppedDirect": "preview या मशीनवर उत्तर देत नाही. त्याचा सर्व्हर तो जिथे चालतो तिथे पुन्हा सुरू करा.",
     "frameTitle": "{{title}} चा preview",
     "copied": "लिंक कॉपी केली",
-    "couldNotCopy": "लिंक कॉपी करता आली नाही",
     "window": "Preview विंडो",
     "openPreviews": "Preview उघडा",
     "reloadTip": "preview पुन्हा लोड करा",
@@ -1559,7 +1516,6 @@
     "closeTip": "preview बंद करा (रन चालूच राहतो)",
     "close": "preview विंडो बंद करा",
     "url": "Preview URL",
-    "copyTip": "preview ची लिंक कॉपी करा",
     "copy": "preview लिंक कॉपी करा",
     "sizeLabel": "स्क्रीनचा आकार",
     "sizeTip": "स्क्रीनचा आकार: {{size}}",
@@ -1604,7 +1560,7 @@
       "candidates": "उमेदवार कसे तयार झाले, आणि काय वगळले",
       "disproof": "प्रत्येक निष्कर्ष खोडण्याचा प्रयत्न कसा केला",
       "unsettled": "ज्या निष्कर्षांचा निकाल लावता आला नाही, आणि का",
-      "asked": "माणसाने काय मागितले, त्याच्या शब्दांत",
+      "asked": "तुम्ही काय मागितले, तुमच्या शब्दांत",
       "compared": "प्रत्येक मागणीची निकालाशी तुलना कशी केली",
       "pushbacks": "संभाव्य आक्षेप",
       "conflicts": "merge, त्यातील conflict, आणि ते कसे समजले"
@@ -1649,7 +1605,7 @@
     "added": "{{names}} जोडले",
     "defaults": {
       "title": "डिफॉल्ट एजंट",
-      "files": "maker कामाच्या फाइली प्रोजेक्टच्या फोल्डरमध्ये बनवतो आणि ticket ला जोडतो; माणूस त्या मंजूर करतो किंवा ticket परत पाठवतो. हा प्रोजेक्ट चालवणारा एजंट बोर्डच्या पत्त्यावरील <code>{{path}}</code> शी कनेक्ट होतो.",
+      "files": "maker कामाच्या फाइली प्रोजेक्टच्या फोल्डरमध्ये बनवतो आणि ticket ला जोडतो; तुम्ही त्या मंजूर करता किंवा ticket परत पाठवता. हा प्रोजेक्ट चालवणारा एजंट बोर्डच्या पत्त्यावरील <code>{{path}}</code> शी कनेक्ट होतो.",
       "software": "ते spec लिहितात, बदल तयार करतात, त्याचा रिव्ह्यू करतात आणि तुमच्या शब्दांशी ताडून पाहतात. ते चालवणारी skills ‘एजंट कनेक्ट करा’ मध्ये इंस्टॉल होतात.",
       "addAll": "डिफॉल्ट एजंट जोडा",
       "addNames": "{{names}} जोडा"
@@ -1659,7 +1615,6 @@
     "removeReserved_one": "त्याचा {{count}} राखीव ticket सामायिक आणि नियुक्ती नसलेला होतो.",
     "removeReserved_other": "त्याचे {{count}} राखीव ticket सामायिक आणि नियुक्ती नसलेले होतात.",
     "removeKept": "त्याच्या सूचनाही जातील. त्याने पोस्ट केलेले राहील.",
-    "keep": "ठेवा",
     "removeAction": "काढा",
     "instructions": "निर्देश",
     "delegate": "केव्हा सोपवायचे",
@@ -1685,7 +1640,6 @@
     "templateLabel": "रन अहवाल टेम्पलेट",
     "templateText": "या एजंटचा रन परत देण्याआधी जे भरतो, प्रत्येक रनचा एक अहवाल.",
     "templatePlaceholder": "## नियम …",
-    "add": "एजंट जोडा",
     "called": "नाव {{name}} असेल"
   },
   "characters": {
@@ -1735,7 +1689,7 @@
     },
     "couldNotCheck": "ही पायरी तपासता आली नाही: {{error}}",
     "tools": {
-      "missing": "<problem>{{problem}}</problem>. उपाय: {{fix}}."
+      "missing": "<problem>{{problem}}</problem>. उपाय: <fix>{{fix}}</fix>."
     },
     "project": {
       "hint": "सॉफ्टवेअर प्रोजेक्टला रिपॉझिटरीही लागते: या मशीनवरील त्याचा कोड असलेले फोल्डर.",
@@ -1775,7 +1729,6 @@
     "deleteName": "{{name}} हटवा",
     "deleteTitle": "{{name}} हटवायचा?",
     "deleteText": "त्यासोबत जाते: {{repos}}, {{tickets}}, {{openPrs}}, आणि त्याचे रिव्ह्यू व दैनिक लॉग. डिस्कवरील checkout ला हात लागत नाही. रेपो ठेवायचा असेल तर आधी तो दुसऱ्या प्रोजेक्टमध्ये हलवा.",
-    "keep": "ठेवा",
     "delete": "हटवा",
     "search": "प्रोजेक्ट शोधा",
     "include": "{{name}} समाविष्ट करा",
@@ -1792,8 +1745,8 @@
     "stage": "टप्पा",
     "complexity": "गुंतागुंत",
     "repository": "रिपॉझिटरी",
-    "assignee": "नियुक्त (ऐच्छिक)",
-    "tags": "टॅग (ऐच्छिक)",
+    "assignee": "नियुक्त",
+    "tags": "टॅग",
     "tagsPlaceholder": "High, Forms",
     "branchesOff": "त्याच रेपोत असेल तर <branch>{{branch}}</branch> वरून branch निघते.",
     "uploading": "अपलोड होत आहे…",
@@ -1801,32 +1754,27 @@
     "workflow": "वर्कफ्लो",
     "needsRepo": "आधी एक रिपॉझिटरी जोडा: या प्रोजेक्टचा कोड असलेले फोल्डर. इथे कोड नाही? <kinds>प्रोजेक्ट कशासाठी आहे ते बदला</kinds>.",
     "startOver": "नव्याने सुरू करा",
-    "partOf": "<parent>{{title}}</parent> चा एक भाग."
+    "partOf": "<parent>{{title}}</parent> चा एक भाग"
   },
   "notes": {
     "title": "नोट्स",
     "manageAll": "सर्व व्यवस्थापित करा ({{count}})",
     "add": "नोट जोडा",
-    "dialogTitle": "नोट्स ({{count}})",
     "empty": "नोट म्हणजे प्रत्येक एजंट इथे काम सुरू करण्याआधी वाचतो असे एक छोटे तथ्य: तारीख, पाथ, नियम, आठवण.",
     "exampleLabel": "रिलीज कमांड",
     "unpinTip": "ही नोट अनपिन करा",
     "pinTip": "ही नोट इतरांच्या वर पिन करा",
     "unpin": "{{label}} अनपिन करा",
     "pin": "{{label}} पिन करा",
-    "editTip": "ही नोट बदला",
     "edit": "{{label}} बदला",
-    "deleteTip": "ही नोट हटवा",
     "delete": "{{label}} हटवा",
     "labelAria": "नोटचे लेबल",
-    "bodyAria": "नोटचा मजकूर",
-    "save": "नोट जतन करा",
-    "cancel": "रद्द करा"
+    "bodyAria": "नोटचा मजकूर"
   },
   "actor": {
     "howBoard": "बोर्ड, आपोआप नोंदवलेले",
     "howHuman": "तुम्ही, passkey ने साइन इन केलेले",
-    "howOrchestrator": "एजंट, माणसाने ऑर्केस्ट्रेटर केलेल्या token ने साइन इन केलेला: तो प्रोजेक्टच्या निर्देशही बदलतो",
+    "howOrchestrator": "एजंट, तुम्ही ऑर्केस्ट्रेटर केलेल्या token ने साइन इन केलेला: तो प्रोजेक्टच्या निर्देशही बदलतो",
     "howWorkerUnder": "एजंट, {{parent}} खालील वर्कर",
     "howAgent": "एजंट, token ने साइन इन केलेला",
     "projectAgent": "{{name}} (प्रोजेक्टच्या एजंटपैकी एक)",
@@ -1837,19 +1785,15 @@
   },
   "postTools": {
     "editText": "मजकूर बदला",
-    "cancel": "रद्द करा",
     "saving": "जतन होत आहे…",
     "save": "जतन करा",
     "edited": "बदललेले",
     "editedAt": "{{when}} बदलले",
-    "editLabel": "बदला",
     "edit": "बदला",
-    "deleteLabel": "हटवा",
     "delete": "हटवा",
     "deletePostTitle": "ही पोस्ट हटवायची?",
     "deleteReplyTitle": "हे उत्तर हटवायचे?",
     "deleteText": "त्याची उत्तरे आणि फाइली त्यासोबत जातात. हे पूर्ववत करता येत नाही.",
-    "keep": "ठेवा",
     "unsaved": "या मजकुरात न जतन केलेले बदल आहेत."
   },
   "pickers": {
@@ -1857,7 +1801,8 @@
     "reserved": "{{name}} (राखीव)",
     "projectAgents": "प्रोजेक्ट एजंट: फक्त तेच करतात",
     "connectedAgents": "कनेक्ट केलेले एजंट: सामायिक",
-    "noBranchYet": "— अजून नाही —",
+    "noBranchYet": "अजून नाही",
+    "searchBranches": "branch शोधा",
     "clear": "{{what}} साफ करा"
   },
   "prState": {
@@ -1988,12 +1933,7 @@
       "prs": {
         "title": "PR रांग",
         "subtitle": "रिव्ह्यू करायचे आणि इतरांची वाट पाहणारे pull request",
-        "keywords": "prs, pull requests, reviews, merge, रिव्ह्यू"
-      },
-      "reviews": {
-        "title": "रिव्ह्यू",
-        "subtitle": "रिव्ह्यू निकाल, PR रांगेत",
-        "keywords": "verdict, findings, review results, prs, निकाल, निष्कर्ष"
+        "keywords": "prs, pull requests, reviews, merge, रिव्ह्यू, verdict, findings, review results, निकाल, निष्कर्ष"
       },
       "previews": {
         "title": "Previews",
@@ -2027,7 +1967,7 @@
       },
       "instructions": {
         "title": "निर्देश",
-        "subtitle": "सेटिंग्ज: प्रत्येक एजंट जे वाचतो",
+        "subtitle": "प्रत्येक एजंट जे वाचतो",
         "keywords": "settings, project settings, rules, layout, phases, stages, runs, सेटिंग्ज, नियम"
       },
       "home": {
@@ -2073,9 +2013,9 @@
         "keywords": "agent, claude, codex, opencode, connect, एजंट"
       },
       "previewsLimit": {
-        "title": "Previews मर्यादा",
+        "title": "Preview मर्यादा",
         "subtitle": "एकावेळी किती preview चालतात",
-        "keywords": "previews, runs, limit, ports, मर्यादा, पोर्ट"
+        "keywords": "previews, runs, limit, ports, मर्यादा, पोर्ट, Previews मर्यादा"
       },
       "updates": {
         "title": "अपडेट्स",
@@ -2088,9 +2028,9 @@
         "keywords": "agents, tokens, orchestrator, worker, permissions, परवानग्या, भूमिका"
       },
       "tailnet": {
-        "title": "Tailnet प्रवेशद्वार",
+        "title": "इतर डिव्हाइसेस (tailnet)",
         "subtitle": "दुसऱ्या डिव्हाइसवरून बोर्डपर्यंत पोहोचा",
-        "keywords": "tailscale, tailnet, network, remote, public, नेटवर्क"
+        "keywords": "tailscale, tailnet, network, remote, public, नेटवर्क, Tailnet प्रवेशद्वार"
       },
       "reports": {
         "title": "बग आणि क्रॅश अहवाल",
@@ -2098,9 +2038,9 @@
         "keywords": "बग कळवा, report a bug, crash, error, feedback, reports"
       },
       "devices": {
-        "title": "डिव्हाइसेस आणि passkeys",
+        "title": "डिव्हाइसेस",
         "subtitle": "साइन इन करणारी डिव्हाइसेस",
-        "keywords": "devices, passkeys, sessions, sign in, security, साइन इन, सुरक्षा"
+        "keywords": "devices, passkeys, sessions, sign in, security, साइन इन, सुरक्षा, डिव्हाइसेस आणि passkeys"
       },
       "instructions": {
         "title": "प्रोजेक्ट निर्देश",
@@ -2160,7 +2100,7 @@
     },
     "kinds": {
       "ticket": "Ticket",
-      "page": "पाने",
+      "page": "पृष्ठे",
       "setting": "सेटिंग्ज",
       "action": "कृती"
     },
@@ -2234,7 +2174,6 @@
     "archiveTitle_one": "{{count}} ticket संग्रहित करायचा?",
     "archiveTitle_other": "{{count}} ticket संग्रहित करायचे?",
     "archiveDescription": "{{stage}} मध्ये दिसणारा प्रत्येक ticket, त्याच्या lane सह. प्रत्येक “संग्रहित” मधून परत आणता येतो.",
-    "cancel": "रद्द करा",
     "archive": "संग्रहित करा",
     "decisions_one": "निर्णय हवा",
     "decisions_other": "{{count}} निर्णय हवेत",
@@ -2262,8 +2201,7 @@
     "list": "यादी",
     "archived": "संग्रहित",
     "noMatch": "“{{query}}” शी कोणताही ticket जुळत नाही.",
-    "clearSearch": "शोध साफ करा",
-    "state": "स्थिती",
+    "allStates": "सर्व स्थिती",
     "clearState": "स्थिती फिल्टर साफ करा",
     "allTags": "सर्व टॅग",
     "filterByTag": "टॅगनुसार फिल्टर करा",
@@ -2274,11 +2212,9 @@
     "tickets_other": "{{count}} ticket",
     "showEveryTag": "प्रत्येक टॅग दाखवा",
     "clearTag": "टॅग फिल्टर साफ करा",
-    "resetFilters": "फिल्टर रीसेट करा",
     "resetFiltersTip": "टॅग, स्थिती आणि शोध काढते आणि या प्रोजेक्टसाठी ते लक्षात ठेवत नाही",
     "loadingTags": "टॅग लोड होत आहेत…",
     "couldNotLoadTags": "टॅग लोड करता आले नाहीत.",
-    "retry": "पुन्हा प्रयत्न करा",
     "searchTickets": "ticket शोधा",
     "searchPlaceholder": "नावाने किंवा थ्रेडने शोधा",
     "laneTagHint": "“{{tag}}” फक्त lane वर आहे. Lane यादीत दिसतात.",
@@ -2318,12 +2254,10 @@
   },
   "thread": {
     "replyActions": "उत्तर कृती",
-    "replyLabel": "उत्तर",
     "reply": "उत्तर द्या",
     "ask": " · @{{name}} त्या एजंटला विचारतो",
     "empty": "अजून टिप्पण्या नाहीत.",
     "replyingTo": "{{name}} ला उत्तर",
-    "cancel": "रद्द करा",
     "placeholderCompact": "उत्तर…{{ask}}",
     "placeholder": "उत्तर लिहा{{ask}}",
     "sending": "पाठवत आहे…"
@@ -2398,19 +2332,13 @@
     },
     "line": {
       "yourTurn": "तुमची पाळी · {{duration}} वाट",
-      "lost": "संपर्क तुटला · {{duration}}",
+      "lost": "संपर्क तुटला {{duration}}",
       "noWord": "निरोप नाही {{duration}}",
       "quiet": "शांत {{duration}}",
       "working": "आता काम सुरू · शेवटचा निरोप {{duration}}",
       "approved": "काही खुले नाही · मंजूर, merge ची वाट"
     },
-    "unit": {
-      "m": "{{count}} मि",
-      "h": "{{count}} तास",
-      "d": "{{count}} दि"
-    },
     "since": "{{time}} पासून",
-    "minutes": "{{count}} मि.",
     "lastWord": "शेवटचा निरोप {{duration}} पूर्वी",
     "noWordYet": "अजून निरोप नाही",
     "why": {
@@ -2453,13 +2381,8 @@
     "created": "कामाच्या {{duration}} आधी तयार केले",
     "notToScaleNote": "ही वेळ लहान ब्लॉकमध्ये दाखवली आहे, खऱ्या लांबीत नाही.",
     "alsoThenItem": "{{name}}, {{time}}",
-    "duration": {
-      "seconds": "{{count}}से",
-      "minutes": "{{count}}मि",
-      "hours": "{{count}}तास",
-      "hoursMinutes": "{{h}}तास {{m}}मि"
-    },
     "spoken": {
+      "seconds": "{{count}} से",
       "underMinute": "एका मिनिटापेक्षा कमी",
       "days": "{{count}} दि.",
       "minutes": "{{count}} मिनिटे",
@@ -2536,7 +2459,6 @@
       "pushed": "push केले",
       "openedPr": "PR उघडला{{note}}",
       "merged": "merge केले",
-      "preview": "preview {{note}}",
       "somethingElse": "आणखी काहीतरी",
       "lockNote": "लॉक ({{note}})",
       "lock": "लॉक",
@@ -2603,11 +2525,7 @@
       "searchPeople": "नियुक्त व्यक्ती शोधा",
       "searchRepos": "रिपॉझिटरी शोधा",
       "noOptions": "जुळणारे नाही",
-      "noMatch": "या फिल्टरशी जुळणारा ticket नाही.",
-      "reset": "फिल्टर रीसेट करा",
-      "removeFilter": "फिल्टर काढा: {{field}} {{value}}",
-      "showing_one": "{{total}} पैकी {{shown}} ticket दाखवत आहे",
-      "showing_other": "{{total}} पैकी {{shown}} ticket दाखवत आहे"
+      "removeFilter": "फिल्टर काढा: {{field}} {{value}}"
     },
     "empty": {
       "all": "कोणताही ticket सुरू, अडकलेला किंवा रिव्ह्यूमध्ये नाही.",
@@ -2688,7 +2606,7 @@
   "notifications": {
     "title": "सूचना",
     "clearFinished": "संपलेले साफ करा",
-    "empty": "कोणतीही सूचना नाही",
+    "empty": "कोणतीही सूचना नाही.",
     "dismiss": "{{label}} बंद करा",
     "of": "{{total}} पैकी {{done}}",
     "starting": "सुरू होत आहे…",
@@ -2707,14 +2625,6 @@
     "snooze": "स्नूझ करा",
     "snoozeFor": "स्नूझ करा:",
     "mute": "या प्रोजेक्टमध्ये हा प्रकार म्यूट करा",
-    "copied": "कॉपी केले",
-    "copyFailed": "कॉपी करता आले नाही: त्याऐवजी मजकूर निवडा",
-    "unit": {
-      "s": "{{value}} से.",
-      "min": "{{value}} मि.",
-      "h": "{{value}} तास",
-      "d": "{{value}} दि."
-    },
     "severity": {
       "info": "माहिती",
       "warning": "इशारा",
@@ -2730,7 +2640,6 @@
     "archivedByLane": "{{name}} ने {{when}} संग्रहित केला, ज्याचा हा lane आहे त्या ticket सोबत",
     "someone": "कोणीतरी",
     "archivedBadge": "संग्रहित",
-    "archiveTip": "त्याला त्याच्या lane सह बोर्डवरून काढा; features पानावरील संग्रहित तो परत आणते",
     "deleteTitle": "हा ticket हटवायचा?",
     "deleteBody": "टास्क, अपडेट, संलग्नक आणि थ्रेड त्यासोबत जातात. हे पूर्ववत करता येत नाही.",
     "deleteLanes_one": "त्याला {{count}} lane आहे: तोही हटवा, किंवा ठेवून एक स्तर वर हलवा.",
@@ -2742,14 +2651,11 @@
     "tagsAria": "टॅग, स्वल्पविरामाने वेगळे",
     "tagsPlaceholder": "High, Forms",
     "editTagsTip": "टॅग बदलण्यासाठी क्लिक करा",
-    "addTags": "+ टॅग",
+    "addTags": "टॅग जोडा",
     "instructions": "निर्देश",
     "attaching": "जोडत आहे…",
     "attach": "जोडा",
-    "edit": "बदला",
     "instructionsPlaceholder": "काय करायचे, ते पूर्ण झाले हे कसे कळते, कधीही काय करायचे नाही.",
-    "showLess": "कमी दाखवा",
-    "showFull": "पूर्ण निर्देश दाखवा",
     "removeNamed": "{{name}} काढा",
     "otherReposTip": "प्रोजेक्टच्या इतर रेपोंमधील ticket चे काम, प्रत्येक स्वतःच्या branch वर: ते Branch आणि रन मध्ये दिसते",
     "otherRepos": "इतर रिपॉझिटरी",
@@ -2766,7 +2672,7 @@
     "repository": "रिपॉझिटरी",
     "branch": "Branch",
     "baseBranch": "Base branch",
-    "needsTip": "हा पूर्ण होण्याआधी ज्यांच्या branch याच्या base मध्ये merge व्हायला हव्यात ते ticket",
+    "needsTip": "हा पूर्ण होण्याआधी ज्यांच्या branch याच्या base मध्ये merge व्हायला हव्यात ते ticket.",
     "needs": "हवे",
     "neededBy": "यांना हवा",
     "autoTip": {
@@ -2785,7 +2691,6 @@
     "markBlockedNamed": "{{name}} अडकला म्हणून चिन्हांकित करा",
     "addSubtask": "उप-टास्क जोडा",
     "addSubtaskTo": "{{name}} मध्ये उप-टास्क जोडा",
-    "removeTask": "काढा",
     "removeTaskSubtasks": "काढा, त्याच्या उप-टास्कसह",
     "blockedPlaceholder": "तुम्हाला काय करायचे आहे (ऐच्छिक)",
     "whyBlocked": "{{name}} का अडकला आहे",
@@ -2794,8 +2699,7 @@
     "noTasks": "अजून टास्क नाहीत.",
     "subtasksOf": "{{name}} चे उप-टास्क",
     "newSubtaskOf": "{{name}} चा नवीन उप-टास्क",
-    "add": "जोडा",
-    "addPhase": "फेज जोडा…",
+    "addPhase": "फेज जोडा",
     "all": "सर्व",
     "nounLane": "lane",
     "laneOf": "{{count}} पैकी lane {{n}}",
@@ -2809,15 +2713,13 @@
     "allTasks": "सर्व टास्क {{done}}/{{total}}",
     "filterStage": "टप्पा",
     "filterTags": "टॅग",
-    "showing": "{{total}} पैकी {{shown}} दाखवत आहे",
-    "clearFilters": "फिल्टर साफ करा",
     "activity": "अॅक्टिव्हिटी",
     "feed": "फीड",
     "mainTip": "तुमच्यासाठी: तुमच्या पोस्ट आणि त्याखालील उत्तरे, निर्णय आणि प्रश्न",
     "main": "मुख्य",
     "agentsTip": "एजंटची कामाची नोंद: प्रगती, रिव्ह्यू फेज, builder नोट्स",
     "agents": "एजंट",
-    "includeLanePosts": "lane च्या पोस्टही धरा",
+    "includeLanePosts": "Lane च्या पोस्टही धरा",
     "newCount_one": "{{count}} नवीन",
     "newCount_other": "{{count}} नवीन",
     "newPost": "नवीन पोस्ट",
@@ -2841,7 +2743,6 @@
     "replies_other": "{{count}} उत्तरे",
     "summaryActions": "सारांश कृती",
     "hideRepliesLabel": "उत्तरे लपवा",
-    "replyLabel": "उत्तर",
     "hideReplies": "उत्तरे लपवा",
     "showReplies": "{{replies}} दाखवा",
     "replySummary": "सारांशाला उत्तर द्या",
@@ -2901,16 +2802,17 @@
   "agentsAtWork": {
     "title": "कामावरचे एजंट",
     "error": "कोण काम करत आहे ते वाचता आले नाही.",
-    "empty": "कोणताही एजंट काम करत नाही",
+    "empty": "कोणताही एजंट काम करत नाही.",
     "more_one": "+आणखी {{count}}",
     "more_other": "+आणखी {{count}}",
     "round": "{{phase}} फेरी {{round}}",
     "waiting": "वाट: {{what}}",
     "blocked": "अडकलेले",
-    "quiet": "शांत",
     "lastHeard": "शेवटचा निरोप {{time}}",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — एजंट {{agent}}, {{phase}}, {{since}}, {{state}}",
+    "heard": "#{{id}} {{title}} — {{since}}",
+    "heardAgent": "#{{id}} {{title}} — एजंट {{agent}}, {{since}}",
     "state": {
       "working": "काम करत आहे",
       "waiting": "वाट पाहत आहे",
@@ -2927,7 +2829,7 @@
     "group": {
       "setup": "सेटअप आणि आवृत्त्या",
       "work": "काम",
-      "machine": "हा संगणक",
+      "machine": "हे मशीन",
       "housekeeping": "साफसफाई"
     },
     "snooze": {
@@ -2947,7 +2849,6 @@
     "agentMissing": "एजंट नाही",
     "missingTip": "टीममध्ये आता {{picked}} नाही: ही पायरी डीफॉल्ट एजंट चालवतो.",
     "locked": "लॉक",
-    "lockedAboveLow": "कमीच्या वर लॉक",
     "skippedOnLow": "कमी वर वगळले",
     "changed": "बदलले",
     "changedTip": "प्रीसेटपासून बदलले: {{what}}"
@@ -2957,14 +2858,13 @@
     "new": "नवीन वर्कफ्लो",
     "newDescription": "तुम्ही बदलू शकता अशी प्रत: टप्पे जोडा, काढा आणि हलवा.",
     "startFrom": "यावरून सुरू करा",
-    "create": "वर्कफ्लो तयार करा",
     "rename": "नाव बदला",
     "renameTitle": "वर्कफ्लोचे नाव बदला",
     "deleteTitle": "{{name}} वर्कफ्लो हटवायचा का?",
     "deleteDescription": "प्रोजेक्ट तो पाळत असेल तर {{standard}} वर परत जातो. तो निवडलेली ticket प्रोजेक्टचा पाळतात. हे मागे घेता येत नाही.",
     "deleteWorkflow": "वर्कफ्लो हटवा",
     "addStep": "पायरी जोडा",
-    "allIn": "सर्व प्रकार आधीच आहेत"
+    "allIn": "सर्व पायऱ्या आधीच आहेत"
   },
   "workflowGraph": {
     "label": "{{complexity}} ticket साठी {{label}} वर्कफ्लो",
@@ -3013,7 +2913,6 @@
     "resetThis": "हा वर्कफ्लो रीसेट करा",
     "resetTitle": "{{label}} वर्कफ्लो रीसेट करायचा?",
     "resetBody": "त्यात केलेला प्रत्येक बदल मागे घेतला जाईल: क्रम, स्विच, प्रयत्न, एजंट आणि रिव्ह्यू फेऱ्या.",
-    "cancel": "रद्द करा",
     "reset": "रीसेट करा",
     "sectionLabel": "{{label}} वर्कफ्लो",
     "summary_one": "{{count}} टप्पा · रिव्ह्यू: {{rounds}}",
@@ -3132,8 +3031,8 @@
       "claim": "लॉक: ticket वाचून claim केल्याशिवाय काहीही सुरू होऊ शकत नाही.",
       "build": "लॉक: बदल बनवल्याशिवाय काहीही दिले जात नाही.",
       "gate": "लॉक: कोणताही बदल न तपासता पुढे जात नाही.",
-      "intent": "कमीच्या वर लॉक: कमीच्या वरील प्रत्येक ticket हँड-ऑफ करण्याआधी माणसाच्या स्वतःच्या शब्दांशी तपासला जातो.",
-      "rounds": "लॉक केलेले: हँड-ऑफ आधी माणूस मसुदा तपासतो.",
+      "intent": "कमीच्या वर लॉक: कमीच्या वरील प्रत्येक ticket हँड-ऑफ करण्याआधी तुमच्या स्वतःच्या शब्दांशी तपासला जातो.",
+      "rounds": "लॉक केलेले: हँड-ऑफ आधी तुम्ही मसुदा तपासता.",
       "always": "लॉक: त्याशिवाय ticket हँड-ऑफ करता येत नाही."
     },
     "move": {
@@ -3163,7 +3062,6 @@
     "save": "जतन करा",
     "saving": "जतन होत आहे…",
     "timeoutProblem": "{{min}} ते {{max}} मधील पूर्ण संख्या.",
-    "unsaved": "बदल जतन केलेले नाहीत.",
     "off": "पुन्हा सुरू करणे बंद आहे.",
     "templateTitle": "टेम्पलेट",
     "templateIntro": "टेम्पलेट म्हणजे बोर्डने दिलेली निश्चित कमांड-लाइन. वरील कमांड टेम्पलेटपेक्षा आधी चालते.",
@@ -3174,7 +3072,6 @@
   "resumeCard": {
     "title": "पुन्हा सुरू करा",
     "resume": "पुन्हा सुरू करा",
-    "retry": "पुन्हा प्रयत्न करा",
     "started": "बोर्डने काम पुन्हा सुरू केले",
     "failed": "बोर्डला पुन्हा सुरू करता आले नाही: {{reason}}",
     "log": "लॉग",
@@ -3197,7 +3094,8 @@
     "pendingStopped": "थांबले, सत्र जतन: {{id}}",
     "template": "टेम्पलेट: {{name}}",
     "off": "या प्रोजेक्टमध्ये ते बंद आहे: <settings>सुरू करा</settings>.",
-    "about": "तुम्ही उत्तर दिल्यावर बोर्ड एजंटला पुन्हा सुरू करू शकतो."
+    "about": "तुम्ही उत्तर दिल्यावर बोर्ड एजंटला पुन्हा सुरू करू शकतो.",
+    "noAssignee": "अजून कोणाला दिलेले नाही: पुन्हा सुरू करायला एजंट नाही"
   },
   "runReportsWindow": {
     "reports": "अहवाल",
@@ -3207,9 +3105,6 @@
     "back": "अहवालांकडे परत",
     "none": "अजून रन अहवाल नाहीत.",
     "noMatch": "या फिल्टरशी जुळणारा अहवाल नाही.",
-    "count_one": "{{count}} अहवालापैकी {{shown}}",
-    "count_other": "{{count}} अहवालांपैकी {{shown}}",
-    "clearFilters": "फिल्टर साफ करा",
     "filter": {
       "agent": "एजंट",
       "round": "फेरी",
@@ -3228,7 +3123,7 @@
       "any": "कधीही",
       "hour": "शेवटचा तास",
       "today": "आज",
-      "week": "शेवटचे 7 दिवस"
+      "week": "गेले 7 दिवस"
     },
     "duration": {
       "any": "कोणताही",
@@ -3295,8 +3190,7 @@
     "newAsk": "नवीन मागणी",
     "defectHint": "पहिल्या नजरेतच दिसते",
     "misreadHint": "विनंती खूप अरुंदपणे वाचली गेली",
-    "newAskHint": "निकाल पाहिल्यानंतर मागितले",
-    "cancel": "रद्द करा"
+    "newAskHint": "निकाल पाहिल्यानंतर मागितले"
   },
   "sendBackStats": {
     "title": "आठवड्यानुसार परत पाठवलेले",
@@ -3311,8 +3205,7 @@
     "flagged": "चिन्हांकित",
     "flaggedShare": "{{recorded}} पैकी {{flagged}}",
     "rounds": "राउंड/ticket",
-    "hours": "तास/ticket",
-    "retry": "पुन्हा प्रयत्न करा"
+    "hours": "तास/ticket"
   },
   "scope": {
     "leftOutTitle": "वगळलेले प्रोजेक्ट",
@@ -3371,5 +3264,11 @@
     "text": "हे पृष्ठ पुन्हा लोड करा. पुन्हा थांबल्यास तपशील कॉपी करून एखाद्या एजंटला किंवा बोर्डची काळजी घेणाऱ्या व्यक्तीला द्या.",
     "reload": "पुन्हा लोड करा",
     "details": "तपशील"
+  },
+  "runReason": {
+    "restarted": "बोर्ड पुन्हा सुरू झाल्यावर थांबले",
+    "by": "{{name}} यांनी थांबवले",
+    "exited": "आपोआप बंद झाले (exit {{code}})",
+    "silent": "{{count}} सेकंदांनंतरही उत्तर नाही"
   }
 }

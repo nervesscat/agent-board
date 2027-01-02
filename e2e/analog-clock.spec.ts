@@ -148,7 +148,7 @@ test.describe('on a 12-hour locale', () => {
     human,
   }) => {
     await daily(human, project)
-    let schedule = await openSchedule(page, project)
+    const schedule = await openSchedule(page, project)
     const start = schedule.getByRole('slider', { name: 'Shift start' })
     const end = schedule.getByRole('slider', { name: 'Shift end' })
     // Start at 8:30: the 8, then the 6 for :30.
@@ -184,8 +184,8 @@ test.describe('on a 12-hour locale', () => {
       alertMinutes: 45,
     })
 
+    // The settings are still open: what was unfolded stays so through a reload.
     await page.reload()
-    schedule = await openSchedule(page, project)
     await expect(schedule.getByRole('slider', { name: 'Shift start' })).toHaveAttribute(
       'aria-valuetext',
       '8:30 AM',

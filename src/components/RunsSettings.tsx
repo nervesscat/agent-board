@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, FolderGit2, Pencil, Plus, X } from 'lucide-react'
+import { FolderGit2, Pencil, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { useDiscardChanges } from '#/components/DiscardChanges'
-import { TitleTip } from '#/components/TitleTip'
+import { MoveButtons } from '#/components/MoveButtons'
+import { SubmitButton } from '#/components/SubmitButton'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -26,10 +28,13 @@ import { Label } from '#/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
+import { CODE_FIELD } from '#/lib/codeField'
 import { del, errorMessage, get, patch, post, put, type Repo, type RunConfig } from '#/lib/api'
+import { useInlineForm } from '#/lib/inlineForm'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { RUN_PORTS, type RunConfigInput, type RunType, runConfigProblem } from '#/lib/runs'
+import { useReorder } from '#/lib/useReorder'
 
 /**
  * The project's runs, per repo: what the board starts from a ticket's worktree of each repo. A preview
@@ -47,7 +52,7 @@ export function RunsSettings({ projectId }: { projectId: string }) {
       <TitleTip
         heading={t('runsSettings.title')}
         about={<Trans i18nKey="runsSettings.description" components={{ strong: <strong /> }} />}
-        className="text-xl font-semibold tracking-tight"
+        className={SECTION_TITLE}
       />
       {p.repos.length === 0 && <p className="text-sm text-muted-foreground">{t('runsSettings.noRepos')}</p>}
       {p.repos.map((r) => (
@@ -72,23 +77,10 @@ function RepoRuns({ repo }: { repo: Repo }) {
   }
   const remove = useMutation({
     mutationFn: (id: number) => del(`/api/runs/${id}`),
-    onSuccess: () => {
-      refresh()
-      toast.success(t('runsSettings.removed'))
-    },
+    onSuccess: refresh,
     onError: (err) => toast.error(errorMessage(err)),
   })
-  const reorder = useMutation({
-    mutationFn: (ids: number[]) => put<RunConfig[]>(`/api/repos/${repo.id}/runs/order`, { ids }),
-    onSuccess: (rows) => qc.setQueryData(key, rows),
-    onError: (err) => toast.error(errorMessage(err)),
-  })
-  const move = (i: number, by: -1 | 1) => {
-    if (!runs) return
-    const ids = runs.map((r) => r.id)
-    ;[ids[i], ids[i + by]] = [ids[i + by]!, ids[i]!]
-    reorder.mutate(ids)
-  }
+  const move = useReorder<RunConfig>(key, (ids) => put(`/api/repos/${repo.id}/runs/order`, { ids }), refresh)
   return (
     <div
       className="space-y-2 rounded-lg border p-3"
@@ -147,28 +139,7 @@ function RepoRuns({ repo }: { repo: Repo }) {
                   {[r.install, r.build, r.start].filter(Boolean).join(' && ')}
                 </div>
               </div>
-              <Tip content={t('runsSettings.moveUp')}>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={t('runsSettings.moveUp')}
-                  disabled={i === 0}
-                  onClick={() => move(i, -1)}
-                >
-                  <ArrowUp />
-                </Button>
-              </Tip>
-              <Tip content={t('runsSettings.moveDown')}>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={t('runsSettings.moveDown')}
-                  disabled={i === runs.length - 1}
-                  onClick={() => move(i, 1)}
-                >
-                  <ArrowDown />
-                </Button>
-              </Tip>
+              <MoveButtons item={r.name} index={i} count={runs.length} onMove={(by) => move(i, by)} />
               <Tip content={t('runsSettings.edit')}>
                 <Button
                   variant="ghost"
@@ -202,7 +173,7 @@ function RepoRuns({ repo }: { repo: Repo }) {
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>{t('runsSettings.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                     <AlertDialogAction variant="destructive" onClick={() => remove.mutate(r.id)}>
                       {t('runsSettings.delete')}
                     </AlertDialogAction>
@@ -279,11 +250,11 @@ function RunForm({
     // The board's own refusal, said where the form is.
     onError: (err) => setProblem(errorMessage(err)),
   })
-  const { cancel, question } = useDiscardChanges(
-    JSON.stringify(input()) !== initial && !save.isPending,
-    onDone,
-    { why: t('discardChanges.form') },
-  )
+  const changed = JSON.stringify(input()) !== initial
+  const { cancel, question } = useDiscardChanges(changed && !save.isPending, onDone, {
+    why: t('discardChanges.form'),
+  })
+  const onKeyDown = useInlineForm(cancel)
   const id = (field: string) => `run-${run?.id ?? 'new'}-${repoId}-${field}`
   // `slug` names the field's input (its id); `label` is what is shown.
   const field = (
@@ -294,25 +265,26 @@ function RunForm({
     placeholder = '',
     about = '',
   ) => (
-    <div className="space-y-1">
+    <div className="space-y-2">
       <span className="flex items-center gap-1">
-        <Label htmlFor={id(slug)} className="text-xs text-muted-foreground">
-          {label}
-        </Label>
-        {about && <InfoTip label={t('infoTip.about', { name: label })} text={about} className="-my-1.5" />}
+        <Label htmlFor={id(slug)}>{label}</Label>
+        {about && <InfoTip label={t('infoTip.about', { name: label })} text={about} />}
       </span>
       <Input
         id={id(slug)}
+        autoFocus={slug === 'Name'}
         value={value}
         onChange={(e) => set(e.target.value)}
         placeholder={placeholder}
-        className="font-mono text-xs"
+        className="font-mono md:text-xs"
+        {...CODE_FIELD}
       />
     </div>
   )
   return (
     <form
       noValidate
+      onKeyDown={onKeyDown}
       className="space-y-3 rounded-md border bg-muted/30 p-3"
       aria-label={run ? t('runsSettings.editRun', { name: run.name }) : t('runsSettings.newRun')}
       onSubmit={(e) => {
@@ -329,10 +301,8 @@ function RunForm({
     >
       <div className="grid gap-3 sm:grid-cols-2">
         {field('Name', t('runsSettings.name'), name, setName, 'Web')}
-        <div className="space-y-1">
-          <Label htmlFor={id('Type')} className="text-xs text-muted-foreground">
-            {t('runsSettings.type')}
-          </Label>
+        <div className="space-y-2">
+          <Label htmlFor={id('Type')}>{t('runsSettings.type')}</Label>
           <Select
             value={type}
             onValueChange={(v) => v && setType(v as RunType)}
@@ -370,13 +340,12 @@ function RunForm({
           )}
         </div>
       )}
-      <div className="space-y-1.5">
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+      <div className="space-y-2">
+        <div className="flex items-center gap-1 text-sm leading-none font-medium">
           {t('runsSettings.variables')}
           <InfoTip
             label={t('infoTip.about', { name: t('runsSettings.variables') })}
             text={preview ? t('runsSettings.envPreview') : t('runsSettings.env')}
-            className="-my-1.5"
           />
         </div>
         {env.map((e, i) => (
@@ -387,14 +356,16 @@ function RunForm({
               onChange={(ev) => setEnv(env.map((x, j) => (j === i ? { ...x, key: ev.target.value } : x)))}
               // i18n-ignore: an environment variable name
               placeholder="NAME"
-              className="w-40 font-mono text-xs"
+              className="w-40 font-mono md:text-xs"
+              {...CODE_FIELD}
             />
             <Input
               aria-label={t('runsSettings.varValue', { n: i + 1 })}
               value={e.value}
               onChange={(ev) => setEnv(env.map((x, j) => (j === i ? { ...x, value: ev.target.value } : x)))}
               placeholder={t('runsSettings.valuePlaceholder')}
-              className="flex-1 font-mono text-xs"
+              className="flex-1 font-mono md:text-xs"
+              {...CODE_FIELD}
             />
             <Tip content={t('runsSettings.removeVar', { n: i + 1 })}>
               <Button
@@ -421,13 +392,10 @@ function RunForm({
       <div className="flex items-center gap-2">
         <Switch id={id('copy')} checked={copyData} onCheckedChange={(v) => setCopyData(v)} />
         <span className="flex items-center gap-1">
-          <Label htmlFor={id('copy')} className="text-xs">
-            {t('runsSettings.withData')}
-          </Label>
+          <Label htmlFor={id('copy')}>{t('runsSettings.withData')}</Label>
           <InfoTip
             label={t('infoTip.about', { name: t('runsSettings.withData') })}
             text={t('runsSettings.copyData')}
-            className="-my-1.5"
           />
         </span>
       </div>
@@ -438,11 +406,18 @@ function RunForm({
       )}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-          {t('runsSettings.cancel')}
+          {t('common.cancel')}
         </Button>
-        <Button type="submit" size="sm" disabled={save.isPending}>
+        <SubmitButton
+          size="sm"
+          missing={[
+            !name.trim() && { label: t('runsSettings.name'), field: id('Name') },
+            !start.trim() && { label: t('runsSettings.start'), field: id('Start') },
+          ]}
+          disabled={save.isPending || (!!run && !changed)}
+        >
           {save.isPending ? t('runsSettings.saving') : t('runsSettings.save')}
-        </Button>
+        </SubmitButton>
       </div>
       {question}
     </form>

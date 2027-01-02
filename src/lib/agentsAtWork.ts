@@ -1,7 +1,9 @@
 import { shared } from '#/i18n'
 import type { LiveWorkPayload } from '#/lib/api'
+import { byName } from '#/lib/byName'
+import { LEASE_TTL_MINUTES } from '#/lib/constants'
 import { escapeMarkdown } from '#/lib/markdownPlain'
-import { gerund, workDuration } from '#/lib/workStatus'
+import { gerund, workDuration, workStateName } from '#/lib/workStatus'
 
 /**
  * The Overview's Agents at work card, as data: one character per agent on a ticket, from the live
@@ -24,9 +26,9 @@ export interface Pet {
   /** A subagent ("parent/child" whose parent is another character on the same ticket) is drawn smaller, after its parent. */
   size: 'normal' | 'small'
   state: PetState
-  /** What it is doing: "Building", "Reviewing round 2", "Waiting: human", "Building, quiet". */
+  /** What it is doing: "Building", "Reviewing round 2", "Waiting: human", "Building · No word". */
   phase: string
-  /** What the card says beside the name: the phase, or how long a sleeping one has been quiet ("Quiet 2h"). */
+  /** What the card says beside the name: the phase, or how long a sleeping one has been quiet ("No word 2h", "Lost contact 2h"). */
   doing: string
   /** When it was last heard, or when the ticket's work began while it has not been. */
   at: string
@@ -47,6 +49,12 @@ export interface Pets {
 export const MAX_PETS = 24
 
 const RANK: Record<PetState, number> = { waiting: 0, working: 1, asleep: 2 }
+
+/** The whole line's texts: with what the agent does, or only when it was heard from; with its name, or without one. */
+const LABEL = {
+  doing: { agent: 'agentsAtWork.labelAgent', none: 'agentsAtWork.label' },
+  heard: { agent: 'agentsAtWork.heardAgent', none: 'agentsAtWork.heard' },
+} as const
 
 type Live = LiveWorkPayload['liveNow'][number] | LiveWorkPayload['recentlyActive'][number]
 
@@ -83,14 +91,19 @@ export function petsOf(
   }
   const fromLive = (e: Live, state: PetState) => {
     if (hiddenStage(e.stage)) return
+    // The words of its ticket's card, its row and the Lost contact card, for the same silence.
+    const silence = e.stalled ? 'no-word' : 'lost'
     const phase =
       state === 'waiting' && 'waitingFor' in e && e.waitingFor
         ? shared.t('agentsAtWork.waiting', { what: e.waitingFor.note || e.waitingFor.reason })
         : state === 'waiting'
           ? shared.t('agentsAtWork.blocked')
           : state === 'asleep'
-            ? [phaseLabel(e.phase, e.round), shared.t('agentsAtWork.quiet')].filter(Boolean).join(', ')
+            ? [phaseLabel(e.phase, e.round), workStateName(silence)].filter(Boolean).join(' · ')
             : phaseLabel(e.phase, e.round) || shared.t('workStatus.verb.work')
+    // No run open and its lease over: its ticket's card says when it was last heard, not that it works, and so does this.
+    const unsaid =
+      state === 'working' && !e.phase && now - Date.parse(e.lastHeardAt) > LEASE_TTL_MINUTES * 60_000
     for (const agent of e.agents.length ? e.agents : [null]) {
       const since = e.heard
         ? shared.t('agentsAtWork.lastHeard', { time: heardAgo(e.lastHeardAt, now) })
@@ -106,11 +119,15 @@ export function petsOf(
         phase,
         doing:
           state === 'asleep'
-            ? shared.t('workStatus.line.quiet', { duration: workDuration(now - Date.parse(e.lastHeardAt)) })
-            : phase,
+            ? shared.t(silence === 'lost' ? 'workStatus.line.lost' : 'workStatus.line.noWord', {
+                duration: workDuration(now - Date.parse(e.lastHeardAt)),
+              })
+            : unsaid
+              ? shared.t('workStatus.lastWord', { duration: workDuration(now - Date.parse(e.lastHeardAt)) })
+              : phase,
         at: e.lastHeardAt,
         since,
-        label: shared.t(agent ? 'agentsAtWork.labelAgent' : 'agentsAtWork.label', {
+        label: shared.t(LABEL[unsaid ? 'heard' : 'doing'][agent ? 'agent' : 'none'], {
           id: e.ticketId,
           title: escapeMarkdown(e.title),
           agent: agent ? escapeMarkdown(agent) : agent,
@@ -145,7 +162,7 @@ export function petsOf(
 
   // Waiting, working, asleep; ties by ticket then name. A subagent follows its parent's character.
   const order = (a: Pet, b: Pet) =>
-    RANK[a.state] - RANK[b.state] || a.ticketId - b.ticketId || (a.agent ?? '').localeCompare(b.agent ?? '')
+    RANK[a.state] - RANK[b.state] || a.ticketId - b.ticketId || byName(a.agent ?? '', b.agent ?? '')
   const kids = all.filter((p) => parents.has(p))
   const ordered: Pet[] = []
   const place = (p: Pet) => {

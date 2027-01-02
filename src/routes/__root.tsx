@@ -23,6 +23,7 @@ import { Gallery } from '#/components/Gallery'
 import { GettingStartedEntry, GettingStartedMenuItem } from '#/components/GettingStarted'
 import { HostToolsBanner } from '#/components/HostToolsBanner'
 import { NotFound } from '#/components/NotFound'
+import { PageOnItsWay } from '#/components/Loading'
 import { NotificationCenter } from '#/components/NotificationCenter'
 import { PageError } from '#/components/PageError'
 import { PageTitle } from '#/components/PageTitle'
@@ -41,6 +42,7 @@ import { useLanguageOf } from '#/i18n/react'
 import { LanguageSync } from '#/i18n/LanguageSync'
 import { get, type Me } from '#/lib/api'
 import { initialBoardLook } from '#/lib/boardLook'
+import { KEEP_EARLY, replayEarly } from '#/lib/early'
 import { LOOK_BOOT, lookAttributes } from '#/lib/look'
 import { focusOnce } from '#/lib/focusOnce'
 import { usePageArrive } from '#/lib/motion'
@@ -90,7 +92,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   // The page's own language, which follows the choice at once (the shell is above the provider).
   const language = useLanguageOf(Route.useRouteContext().i18n)
   // The app has the page: the bar that stood for it since the first paint goes (src/styles.css, first-paint).
-  useEffect(() => document.documentElement.setAttribute('data-ready', ''), [])
+  useEffect(() => {
+    document.documentElement.setAttribute('data-ready', '')
+    replayEarly()
+  }, [])
   // The look this board starts in is in the HTML itself: right from the first paint, before any script. What this
   // browser picked replaces it in LOOK_BOOT, so it is read once: a later render must not put the board's back.
   const [look] = useState(initialBoardLook)
@@ -103,6 +108,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             the head. Without one, the link stays where it is written. TanStack Start's own dev stylesheet
             would come first too: vite.config.ts turns it off. */}
         <ScriptOnce>{KEY_ENTRIES}</ScriptOnce>
+        <ScriptOnce>{KEEP_EARLY}</ScriptOnce>
         {/* The stored scheme, look and primary colour go on <html> here, before the stylesheet paints: no flash of
             another look or of the light scheme. src/lib/look.ts. */}
         <ScriptOnce>{LOOK_BOOT}</ScriptOnce>
@@ -209,6 +215,7 @@ const Board = memo(function Board() {
           </div>
           <PagesMenu />
         </nav>
+        <PageOnItsWay />
       </header>
       <HostToolsBanner />
       <ReportDueBanner />
@@ -245,7 +252,7 @@ function SkipLink() {
   return (
     <button
       type="button"
-      className="sr-only rounded-lg bg-primary text-sm font-medium text-primary-foreground outline-none focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:px-2.5 focus-visible:py-1.5 focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="sr-only rounded-lg bg-primary text-sm font-medium text-primary-foreground outline-none focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:px-2.5 focus-visible:py-1.5 focus-visible:ring-2 focus-visible:ring-ring"
       onClick={() => {
         const heading = document.querySelector<HTMLElement>('main h1') ?? document.querySelector('main')
         if (heading) focusOnce(heading)

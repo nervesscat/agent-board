@@ -48,9 +48,16 @@ export function prTicketStage(stages: Stage[], status: PrTicketStatus): Stage | 
   return status === 'done' ? lastOfKind(stages, 'done') : firstOfKind(stages, STAGE_KIND[status])
 }
 
-/** The title a PR's ticket starts with: its number and title, cut to 80 characters. */
-export const prTicketTitle = (pr: Pick<schema.Pr, 'number' | 'title'>) =>
-  `PR #${pr.number}: ${pr.title}`.slice(0, 80)
+/** The most a ticket's title holds (api.ts). */
+const MAX_TITLE = 200
+
+/** The title a PR's ticket starts with: its number and its whole title, which GitHub lets run past a ticket's. */
+export const prTicketTitle = (pr: Pick<schema.Pr, 'number' | 'title'>) => {
+  const title = `PR #${pr.number}: ${pr.title}`
+  return title.length <= MAX_TITLE
+    ? title
+    : `${title.slice(0, MAX_TITLE - 1).replace(/[\uD800-\uDBFF]$|\s+$/, '')}…`
+}
 
 type Pr = Pick<schema.Pr, 'id' | 'projectId' | 'repoId' | 'number' | 'headRef'>
 type Named = Pick<schema.Ticket, 'id' | 'repoId' | 'prNumber' | 'branch' | 'prId'>

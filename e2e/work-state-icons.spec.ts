@@ -37,7 +37,7 @@ test('the State filter keeps the Board to the states picked, counts them, and ke
   await expect(card(page, review.id, 'Review the copy')).toBeVisible()
   await expect(card(page, open.id, 'Not started yet')).toBeVisible()
 
-  await page.getByRole('button', { name: /^State/ }).click()
+  await page.getByRole('button', { name: /^(All states|Waiting on you)/ }).click()
   await expect(stateBox(page, 'Your turn').locator('..')).toContainText('1')
   await stateBox(page, 'Your turn').click()
   expect(stateParam(page)).toBe('your-turn')
@@ -54,7 +54,7 @@ test('the State filter keeps the Board to the states picked, counts them, and ke
 
   // Reloaded, the same states are picked and the same rows shown.
   await page.reload()
-  await page.getByRole('button', { name: /^State/ }).click()
+  await page.getByRole('button', { name: /^(All states|Waiting on you)/ }).click()
   await expect(stateBox(page, 'Waiting on you')).toBeChecked()
   await expect(stateBox(page, 'Your turn')).toBeChecked()
   await expect(card(page, review.id, 'Review the copy')).toBeVisible()
@@ -103,12 +103,12 @@ test('the work-state icon on the ticket page is named by its line and its toolti
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const line = page.getByRole('region', { name: 'Timeline' }).getByTestId('work-line')
   await expect(line).toHaveAttribute('data-state', 'lost')
-  await expect(line).toHaveAccessibleName(/Lost contact · \d+m/)
+  await expect(line).toHaveAccessibleName(/Lost contact \d+ min/)
   await expect(line.locator('svg')).toHaveCount(1)
 
   await line.focus()
   await expect(tooltip(page)).toBeVisible()
-  await expect(tooltip(page)).toContainText(/Lost contact · \d+m/)
+  await expect(tooltip(page)).toContainText(/Lost contact \d+ min/)
   await expect(tooltip(page)).toContainText(/claude · build · \d+ min/)
 })
 
@@ -121,7 +121,7 @@ test.describe('on a touch screen', () => {
     const line = page.getByRole('region', { name: 'Timeline' }).getByTestId('work-line')
     await line.tap()
     await expect(tooltip(page)).toBeVisible()
-    await expect(tooltip(page)).toContainText(/Lost contact · \d+m/)
+    await expect(tooltip(page)).toContainText(/Lost contact \d+ min/)
   })
 
   test('a tap on a Board card icon opens its tooltip and does not follow the card', async ({
@@ -135,7 +135,7 @@ test.describe('on a touch screen', () => {
     const url = page.url()
     await card(page, t.id, 'Ship the importer').getByTestId('work-line').tap()
     await expect(tooltip(page)).toBeVisible()
-    await expect(tooltip(page)).toContainText(/Lost contact · \d+m/)
+    await expect(tooltip(page)).toContainText(/Lost contact \d+ min/)
     expect(page.url()).toBe(url)
   })
 
@@ -150,7 +150,7 @@ test.describe('on a touch screen', () => {
     const url = page.url()
     await card(page, t.id, 'Ship the importer').getByTestId('work-line').tap()
     await expect(tooltip(page)).toBeVisible()
-    await expect(tooltip(page)).toContainText(/Lost contact · \d+m/)
+    await expect(tooltip(page)).toContainText(/Lost contact \d+ min/)
     expect(page.url()).toBe(url)
   })
 
@@ -163,10 +163,10 @@ test.describe('on a touch screen', () => {
     const { t } = await stalledTicket(human, agent, project)
     await page.goto(`/projects/${project.id}`)
     const url = page.url()
-    const row = page.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Ship the importer`) })
+    const row = page.getByRole('link', { name: new RegExp(`No word \\d+ min: #${t.id} Ship the importer`) })
     await row.getByTestId('work-line').tap()
     await expect(tooltip(page)).toBeVisible()
-    await expect(tooltip(page)).toContainText(/No word \d+m/)
+    await expect(tooltip(page)).toContainText(/No word \d+ min/)
     expect(page.url()).toBe(url)
     await expect(row).toBeVisible()
   })

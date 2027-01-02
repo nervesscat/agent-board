@@ -13,7 +13,7 @@ test('the suggested tags put the ones used this week first, and the typed text n
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByLabel('Stage')).toBeVisible()
   const chips = dialog.getByRole('group', { name: 'Suggested tags' }).getByRole('button')
-  const field = dialog.getByLabel('Tags (optional)')
+  const field = dialog.getByLabel('Tags', { exact: true })
 
   // Roadmap on two tickets this week, Ongoing features on one, then the rest by name.
   await expect(chips).toHaveText(['Roadmap', 'Ongoing features', 'Bug', 'Implementation', 'Report', 'UI'])

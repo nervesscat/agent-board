@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { InfoTip } from '#/components/InfoTip'
-import { TitleTip } from '#/components/TitleTip'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { Switch } from '#/components/ui/switch'
 import { ALERT_GROUPS } from '#/lib/alerts'
 import { alertGroupLabel } from '#/lib/alertText'
@@ -22,16 +22,31 @@ export function NotificationSettings({ projectId }: { projectId: string }) {
     queryKey: key,
     queryFn: () => get<AlertTypeView[]>(`/api/projects/${projectId}/alert-types`),
   })
+  const turn = (type: string, muted: boolean) =>
+    qc.setQueryData<AlertTypeView[]>(key, (rows) => rows?.map((r) => (r.type === type ? { ...r, muted } : r)))
   const toggle = useMutation({
     mutationFn: ({ type, muted }: { type: string; muted: boolean }) =>
       muted
         ? put(`/api/projects/${projectId}/alert-mutes/${type}`)
         : del(`/api/projects/${projectId}/alert-mutes/${type}`),
-    onSuccess: async () => {
+    mutationKey: ['alert-mutes', projectId],
+    // One after the other: on and off again reach the board in that order.
+    scope: { id: `alert-mutes ${projectId}` },
+    // The switch turns at once, and goes back if the board refuses it. The others stay on, to be pressed too.
+    onMutate: async ({ type, muted }) => {
+      await qc.cancelQueries({ queryKey: key })
+      turn(type, muted)
+    },
+    onError: (err, { type, muted }) => {
+      turn(type, !muted)
+      toast.error(errorMessage(err))
+    },
+    // Read again after the last of them: an answer before that would turn a switch back for a moment.
+    onSettled: async () => {
+      if (qc.isMutating({ mutationKey: ['alert-mutes', projectId] }) > 1) return
       await qc.invalidateQueries({ queryKey: key })
       await qc.invalidateQueries({ queryKey: ['notifications', projectId] })
     },
-    onError: (err) => toast.error(errorMessage(err)),
   })
   const types = (data ?? []).filter((t) => t.applies)
   return (
@@ -43,7 +58,7 @@ export function NotificationSettings({ projectId }: { projectId: string }) {
       <TitleTip
         heading={tr('notificationSettings.title')}
         about={tr('notificationSettings.intro')}
-        className="text-xl font-semibold tracking-tight"
+        className={SECTION_TITLE}
       />
       {data === undefined ? null : (
         <div className="space-y-4">
@@ -53,7 +68,7 @@ export function NotificationSettings({ projectId }: { projectId: string }) {
             return (
               <div key={group} role="group" aria-label={alertGroupLabel(group)} className="space-y-1">
                 <h3 className="text-sm font-medium">{alertGroupLabel(group)}</h3>
-                <div className="divide-y rounded-md border">
+                <div className="divide-y rounded-lg border">
                   {inGroup.map((t) => (
                     <div
                       key={t.type}
@@ -61,11 +76,7 @@ export function NotificationSettings({ projectId }: { projectId: string }) {
                       // The whole row is one target, as it was: a click on its blank space or its title turns the
                       // switch, and a click on the switch or the info icon does what those do.
                       onClick={(event) => {
-                        if (
-                          (event.target as HTMLElement).closest('[role="switch"], button') ||
-                          toggle.isPending
-                        )
-                          return
+                        if ((event.target as HTMLElement).closest('[role="switch"], button')) return
                         toggle.mutate({ type: t.type, muted: !t.muted })
                       }}
                     >
@@ -78,7 +89,6 @@ export function NotificationSettings({ projectId }: { projectId: string }) {
                       </span>
                       <Switch
                         checked={!t.muted}
-                        disabled={toggle.isPending}
                         aria-label={tr('notificationSettings.show', { label: t.label })}
                         onCheckedChange={(on) => toggle.mutate({ type: t.type, muted: !on })}
                       />

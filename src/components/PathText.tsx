@@ -1,11 +1,30 @@
-import { Copy } from 'lucide-react'
-import type { ComponentProps } from 'react'
+import { type ComponentProps, Fragment } from 'react'
 import { cn } from 'cn'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '#/components/ui/button'
+import { CopyButton } from '#/components/CopyButton'
 import { Tip } from '#/components/ui/tooltip'
-import { copyText } from '#/lib/copyText'
+
+/** As long as a folder's name may be to stay on one line: the narrowest place a whole path stands in holds it. */
+const KEPT_WHOLE = 24
+
+/**
+ * A whole path on as many lines as it takes, each ending after a slash: a name is broken only where it is long. All of
+ * it is inline, so it is read and copied as one word.
+ */
+export function WholePath({ path }: { path: string }) {
+  return (
+    // One element: a tooltip sets its children side by side.
+    <span className="min-w-0">
+      {path.split(/(?<=[/\\])/).map((part, i) => (
+        <Fragment key={i}>
+          <span className={part.length <= KEPT_WHOLE ? 'whitespace-nowrap' : undefined}>{part}</span>
+          <wbr />
+        </Fragment>
+      ))}
+    </span>
+  )
+}
 
 type Path = Omit<ComponentProps<'span'>, 'children' | 'dir'> & { path: string }
 
@@ -25,7 +44,7 @@ export function CutPath({ path, className, ...props }: Path) {
 /** The same with the whole path in its tooltip. */
 export function PathText(props: Path) {
   return (
-    <Tip content={props.path}>
+    <Tip content={<WholePath path={props.path} />}>
       <CutPath {...props} />
     </Tip>
   )
@@ -37,18 +56,11 @@ export function CopyPath({ path, className, ...props }: Path) {
   return (
     <span className="flex min-w-0 items-center gap-1">
       <PathText path={path} className={cn('font-mono text-xs', className)} {...props} />
-      <Tip content={t('projectSettings.folders.copyPath')}>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="shrink-0 text-muted-foreground"
-          aria-label={t('projectSettings.folders.copyPath')}
-          onClick={() => void copyText(path)}
-        >
-          <Copy />
-        </Button>
-      </Tip>
+      <CopyButton
+        text={path}
+        label={t('projectSettings.folders.copyPath')}
+        className="shrink-0 text-muted-foreground"
+      />
     </span>
   )
 }

@@ -40,7 +40,7 @@ test('a Roadmap row shows no work-state line, work timeline or summary, and the 
   await record(agent, project, t.id, { kind: 'span_start', phase: 'build' })
   await record(agent, project, t.id, { kind: 'span_end' })
   age(t.id, 40)
-  // A task done, so the progress pill reads 1/3.
+  // One of its four tasks and subtasks done: 1/4, as its card and its page count them.
   const own = await ok<{ tasks: { id: number; text: string }[] }>(human.get(`/api/tickets/${t.id}`))
   await ok(
     agent.patch(`/api/tasks/${own.tasks.find((x) => x.text === 'Parse')!.id}`, { data: { done: true } }),
@@ -62,7 +62,7 @@ test('a Roadmap row shows no work-state line, work timeline or summary, and the 
   await expect(ticket.locator('li[data-state="done"]', { hasText: 'Parse' })).toBeVisible()
   await expect(ticket.locator('li[data-state="now"]', { hasText: 'Store' })).toBeVisible()
   await expect(ticket.locator('li[data-state="next"]', { hasText: 'Pushed' })).toBeVisible()
-  await expect(ticket.getByText('1/3')).toBeVisible()
+  await expect(ticket.getByText('1/4')).toBeVisible()
   await expect(ticket).toContainText('Importer docs')
   await expect(ticket).toContainText('Blocked')
 

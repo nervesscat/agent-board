@@ -287,12 +287,11 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
       // Start: the board builds it, and the row says so once the page asked again.
       await expectTooltip(
         row.getByRole('button', { name: 'Start', exact: true }),
-        'Build it and run it on a free port, from the ticket’s worktree',
+        "Build it and run it on a free port, from the ticket's worktree",
       )
       await row.getByRole('button', { name: 'Start', exact: true }).click()
       const building = running.getByRole('listitem').filter({ hasText: 'Run it from here' })
-      await expect(building).toContainText('Building…')
-      await expect(building).toContainText('building')
+      await expect(building).toContainText('Building · build log')
       await expect(building.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0)
       await expect(row).toHaveCount(0)
       await expect.poll(async () => (await managed())?.step).toBe('build')
@@ -312,7 +311,7 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
           return m && m.startedAt !== first.startedAt && m.status === 'building'
         })
         .toBe(true)
-      await expect(building).toContainText('Building…')
+      await expect(building).toContainText('Building')
 
       // Stop: back with the rest, with who stopped it, and Start offered again.
       await building.getByRole('button', { name: 'Stop' }).click()
@@ -374,10 +373,11 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
         .click()
       await expect(inUse(page)).toHaveText('1 of 3 in use')
 
-      // 0 is refused: a toast, and the limit stays.
+      // 0 cannot be saved, with the button or with Enter: the line beside it says what can, and the limit stays.
       await limit.fill('0')
-      await page.getByRole('button', { name: 'Save', exact: true }).click()
-      await expect(page.locator('[data-sonner-toast][data-type="error"]')).toBeVisible()
+      await expect(page.getByText('A whole number from 1 to 32.')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+      await limit.press('Enter')
       expect(await ok<{ previewLimit: number }>(human.get('/api/settings'))).toMatchObject({
         previewLimit: 3,
       })
@@ -422,7 +422,7 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
         .filter({ hasText: 'One too many' })
       await row.getByRole('button', { name: 'Start', exact: true }).click()
       await expect(toast(page, 'at most 1')).toBeVisible()
-      await expect(row).not.toContainText('Building…')
+      await expect(row).not.toContainText('Building')
       const managed = await ok<{ managed: ManagedPreview | null }>(
         human.get(`/api/workspaces/${b.id}/preview`),
       )
@@ -449,9 +449,9 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
       await expect(page.getByLabel('Preview limit', { exact: true })).toHaveValue('4')
       // Out of range there too.
       await page.goto('/settings')
-      await page.getByLabel('Preview limit', { exact: true }).fill('33')
-      await save(page, page.getByLabel('Preview limit', { exact: true })).click()
-      await expect(page.locator('[data-sonner-toast][data-type="error"]')).toBeVisible()
+      await limit.fill('33')
+      await expect(page.getByText('A whole number from 1 to 32.')).toBeVisible()
+      await expect(save(page, limit)).toBeDisabled()
       expect(await ok<{ previewLimit: number }>(human.get('/api/settings'))).toMatchObject({
         previewLimit: 4,
       })
@@ -505,7 +505,7 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
       const dialog = page.getByRole('alertdialog')
       await expect(dialog).toContainText('Stop every running preview of this project?')
       // Keep them: nothing stops.
-      await dialog.getByRole('button', { name: 'Keep them' }).click()
+      await dialog.getByRole('button', { name: 'Cancel' }).click()
       await expect(dialog).toHaveCount(0)
       expect(server.running()).toBe(true)
 
@@ -527,7 +527,8 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
       await expect(
         state(stopped.getByRole('listitem').filter({ hasText: 'Started by an agent' }), 'Not running'),
       ).toBeVisible()
-      // The one it could not stop still runs.
+      // The one it could not stop still runs, and there is nothing left for Stop all.
+      await expect(page.getByRole('button', { name: 'Stop all' })).toHaveCount(0)
       await expect(running.getByRole('listitem')).toHaveCount(1)
       await expect(running.getByRole('listitem')).toContainText('Not from its worktree')
       expect(await listens(Number(new URL(stranger.url).port))).toBe(true)
@@ -714,10 +715,11 @@ test('the Stage filter starts on In review, offers every stage in board order wi
     await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/previews$`))
     await expect(previewRows(page)).toHaveCount(1)
     await expect(group(page, 'Not running').getByRole('listitem')).toContainText('Waiting for review')
-    await expect(group(page, 'Not running').getByRole('heading')).toHaveText('Not running · 1')
+    await expect(group(page, 'Not running').getByRole('heading')).toHaveText('Not running 1')
     await expect(group(page, 'Running')).toHaveCount(0)
-    // The usage bar and Stop all are the project's: a preview runs, if not in this stage.
-    await expect(page.getByRole('button', { name: 'Stop all' })).toBeVisible()
+    // The usage bar is the project's. What runs is a link the board may not stop: Stop all would stop nothing.
+    await expect(page.getByLabel('Preview limit')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Stop all' })).toHaveCount(0)
 
     // Every stage of the project, in board order, each with its previews; All stages with all of them.
     await stageFilter(page).click()
@@ -734,7 +736,7 @@ test('the Stage filter starts on In review, offers every stage in board order wi
     await expect(shownStage(page)).toHaveText(/^Done\s*2$/)
     await expect(previewRows(page)).toHaveCount(2)
     await expect(previewRows(page).filter({ hasText: 'Waiting for review' })).toHaveCount(0)
-    await expect(group(page, 'Not running').getByRole('heading')).toHaveText('Not running · 2')
+    await expect(group(page, 'Not running').getByRole('heading')).toHaveText('Not running 2')
     await stageFilter(page).click()
     await expect(page.getByRole('option', { selected: true })).toHaveCount(1)
     await expect(stageOption(page, 'Done')).toHaveAttribute('aria-selected', 'true')
@@ -742,8 +744,8 @@ test('the Stage filter starts on In review, offers every stage in board order wi
 
     await pickStage(page, 'All stages')
     await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/previews\\?stage=_all$`))
-    await expect(group(page, 'Running').getByRole('heading')).toHaveText('Running · 1')
-    await expect(group(page, 'Not running').getByRole('heading')).toHaveText('Not running · 3')
+    await expect(group(page, 'Running').getByRole('heading')).toHaveText('Running 1')
+    await expect(group(page, 'Not running').getByRole('heading')).toHaveText('Not running 3')
     // A reload keeps it.
     await page.reload()
     await expect(shownStage(page)).toHaveText(/^All stages\s*4$/)

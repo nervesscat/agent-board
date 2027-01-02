@@ -20,11 +20,13 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
-import { Empty } from '#/components/Empty'
+import { Empty, NothingFound } from '#/components/Empty'
 import { FilterCount } from '#/components/FilterCount'
+import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
 import { NewTicket } from '#/components/NewTicket'
 import { toastRefusal } from '#/components/Needs'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { ScopeErrors } from '#/components/Scope'
 import { tagTextClass } from '#/components/Tag'
 import { WORK_STATE_ICON } from '#/components/WorkStatus'
@@ -336,7 +338,13 @@ function Features() {
   // The Tags and State filters of the List reach the lanes too, unsearched: every ticket not archived, lanes
   // included, each row saying whose lane it is. With neither filter the List is the top level, as the board is.
   const filtering = Boolean(tag || parseWorkStates(state).length)
-  const everyTicket = useQuery({ ...ticketsQuery(id, 'all'), enabled: filtering, refetchInterval: 10_000 })
+  // The State filter's own numbers count them as well, from the moment it is opened.
+  const [counting, setCounting] = useState(false)
+  const everyTicket = useQuery({
+    ...ticketsQuery(id, 'all'),
+    enabled: filtering || (view === 'list' && counting),
+    refetchInterval: 10_000,
+  })
   // The List and the Board both know the lanes' tags: a tag only a lane carries is kept (the Board says
   // where its lanes are), and a tag nobody carries is dropped. The archive applies no tags, so it is left alone. The lane-wide list may be a cached copy: before
   // a picked tag is judged unknown, that list is fetched afresh (once per tag), and a failed load keeps the tag.
@@ -385,7 +393,8 @@ function Features() {
   ])
   // Reset clears the tag, the states and the search, and what the project remembers of them.
   // A state the page does not know is no filter: the list shows every ticket, and Reset is not offered.
-  const filtered = Boolean(tag || parseWorkStates(state).length || searching)
+  // The archive is only searched: a tag or a state chosen on the Board narrows nothing there.
+  const filtered = Boolean(searching || (view !== 'archived' && (tag || parseWorkStates(state).length)))
   const resetFilters = () => {
     forget(filtersKey(id))
     navigate({ search: (s) => ({ ...s, tag: undefined, state: undefined, q: undefined }), replace: true })
@@ -406,8 +415,10 @@ function Features() {
   // The error of the list on show while none of it was read: said in its place, since "no tickets" is an answer.
   const unread =
     view === 'archived' ? !archived && archiveError : !data && !(laneWide && everyTicket.data) && error
-  // How many of the rows the Tags filter leaves are in each state, so the State filter can say.
-  const inTag = (searching ? (found.data ?? []) : unsearched).filter(tagged)
+  // How many of the rows the Tags filter leaves are in each state, so the State filter can say: what a pick shows, which
+  // on the List is the lanes too.
+  const pickable = view === 'list' ? (everyTicket.data ?? unsearched) : unsearched
+  const inTag = (searching ? (found.data ?? []) : pickable).filter(tagged)
   const counts = Object.fromEntries(
     WORK_LINE_STATES.map((s) => [s, inTag.filter((t) => stateOf(t) === s).length]),
   ) as Record<WorkLineState, number>
@@ -419,58 +430,80 @@ function Features() {
   const empty = filtered
     ? t('ticketBoard.noneMatch')
     : t('ticketBoard.empty', { button: t('newTicket.newTicket') })
+  // With nothing found, the box in the place of the rows offers the way back: Reset filters, or, where a search is all
+  // that narrows, Clear search. The Board keeps its columns, and has no box.
+  const narrowed = view !== 'archived' && Boolean(tag || chosen.length)
+  const boxResets =
+    listed.length === 0 &&
+    (searching
+      ? !narrowed && found.data !== undefined && !found.isPlaceholderData
+      : view === 'list' && narrowed && !unread && !(laneWide ? everyTicket.isLoading : isLoading))
+  const emptyList = filtered ? (
+    <NothingFound action={t('common.resetFilters')} onAction={resetFilters}>
+      {empty}
+    </NothingFound>
+  ) : (
+    <Empty>{empty}</Empty>
+  )
   // A view picked arrives like a page does. The List's rows already arrive one after the other, so the
   // List with rows to show is left to them; a filter, a search or tickets read again are no arrival.
   const content = useRef<HTMLDivElement>(null)
   usePageArrive(content, view, view === 'list' && listed.length > 0)
   return (
     <div className="space-y-4">
-      {/* Up to a small laptop New ticket sits beside the name, over the filters: at their end it took a row of
-            its own on a phone, and left the screen on a tablet. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-4 lg:flex lg:flex-wrap lg:justify-between lg:gap-4">
-        <div className="lg:min-w-32 lg:flex-1">
-          <h1 className="text-xl font-semibold tracking-tight">{boardLabel(lead, t)}</h1>
-        </div>
-        <div className="contents lg:ml-auto lg:flex lg:max-w-full lg:shrink-0 lg:flex-wrap lg:items-center lg:gap-1.5">
-          <div className="order-last col-span-full flex flex-wrap items-center gap-2 lg:contents">
-            {view !== 'archived' && <StateFilter value={chosen} counts={counts} onChange={filterStates} />}
-            {view !== 'archived' && (
-              <TagFilter
-                projectId={id}
-                // The rows on screen: those the search found, else the board's or the list's.
-                count={searching ? (found.data === undefined ? undefined : listed.length) : shown.length}
-                value={tag}
-                onChange={filterTag}
-              />
-            )}
-            {filtered && (
-              <Tip content={t('ticketList.resetFiltersTip')}>
-                {/* An icon beside the filters: with its words, one filter took the header past its one line. A
-                    phone, where the header wraps and nothing hovers, says them. */}
-                <Button variant="ghost" size="sm" className="sm:w-7 sm:px-0" onClick={resetFilters}>
-                  <FunnelX className="max-sm:hidden sm:size-4" />
-                  <span className="sm:sr-only">{t('ticketList.resetFilters')}</span>
-                </Button>
-              </Tip>
-            )}
-            <Tabs value={view} onValueChange={(v) => pickView(v as View)}>
-              <TabsList>
-                <TabsTrigger value="board" aria-label={t('ticketList.board')}>
-                  <Columns3 /> {t('ticketList.board')}
-                </TabsTrigger>
-                <TabsTrigger value="list" aria-label={t('ticketList.list')}>
-                  <List /> {t('ticketList.list')}
-                </TabsTrigger>
-                <TabsTrigger value="archived" aria-label={t('ticketList.archived')}>
-                  <Archive /> {t('ticketList.archived')}
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-            {/* The board's stage buttons: shown only while the board is on screen and scrolls sideways. */}
-            {view === 'board' &&
-              (isLoading ? <StageScrollPlaceholder /> : <StageScroll scroller={boardScroller} />)}
+      {/* One line where there is room for all of it. Below that New ticket sits beside the name, over the filters:
+            at their end it took a row of its own on a phone, left the screen on a tablet, and broke the name in
+            two on a small laptop. */}
+      <div className="@container">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-4 @min-[62rem]:flex @min-[62rem]:flex-wrap @min-[62rem]:justify-between @min-[62rem]:gap-4">
+          <div className="@min-[62rem]:min-w-32 @min-[62rem]:flex-1">
+            <h1 className={PAGE_TITLE}>{boardLabel(lead, t)}</h1>
           </div>
-          <NewTicket projectId={id} />
+          <div className="contents @min-[62rem]:ml-auto @min-[62rem]:flex @min-[62rem]:max-w-full @min-[62rem]:shrink-0 @min-[62rem]:flex-wrap @min-[62rem]:items-center @min-[62rem]:gap-1.5">
+            <div className="order-last col-span-full flex flex-wrap items-center gap-2 @min-[62rem]:contents">
+              {view !== 'archived' && (
+                <StateFilter
+                  value={chosen}
+                  counts={counts}
+                  brief={chosen.length > (tag ? 0 : 1)}
+                  onChange={filterStates}
+                  onOpen={setCounting}
+                />
+              )}
+              {view !== 'archived' && <TagFilter projectId={id} value={tag} onChange={filterTag} />}
+              {/* The rows on screen, whatever narrows them; none while a search is still loading. */}
+              {filtered && !(searching && found.data === undefined) && <FilterCount count={listed.length} />}
+              {filtered && !boxResets && (
+                <Tip content={t('ticketList.resetFiltersTip')}>
+                  {/* An icon beside the filters: with its words, one filter took the header past its one line. A
+                    phone, where the header wraps and nothing hovers, says them. */}
+                  <Button variant="ghost" size="sm" className="sm:w-7 sm:px-0" onClick={resetFilters}>
+                    <FunnelX className="max-sm:hidden sm:size-4" />
+                    <span className="sm:sr-only">{t('common.resetFilters')}</span>
+                  </Button>
+                </Tip>
+              )}
+              <Tabs value={view} onValueChange={(v) => pickView(v as View)}>
+                <TabsList>
+                  <TabsTrigger value="board" aria-label={t('ticketList.board')}>
+                    <Columns3 /> {t('ticketList.board')}
+                  </TabsTrigger>
+                  <TabsTrigger value="list" aria-label={t('ticketList.list')}>
+                    <List /> {t('ticketList.list')}
+                  </TabsTrigger>
+                  <TabsTrigger value="archived" aria-label={t('ticketList.archived')}>
+                    <Archive /> {t('ticketList.archived')}
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+            <div className="flex items-center gap-2 @min-[62rem]:contents">
+              {/* The board's stage buttons: shown only while the board is on screen and scrolls sideways. */}
+              {view === 'board' &&
+                (isLoading ? <StageScrollPlaceholder /> : <StageScroll scroller={boardScroller} />)}
+              <NewTicket projectId={id} />
+            </div>
+          </div>
         </div>
       </div>
       <ListErrors
@@ -497,12 +530,9 @@ function Features() {
               <RowsLoading />
             )
           ) : listed.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t('ticketList.noMatch', { query: searching })}{' '}
-              <button type="button" className="underline hover:text-foreground" onClick={() => search('')}>
-                {t('ticketList.clearSearch')}
-              </button>
-            </p>
+            <NothingFound action={t('ticketList.clearSearchAria')} onAction={() => search('')}>
+              {t('ticketList.noMatch', { query: searching })}
+            </NothingFound>
           ) : (
             <div className={found.isPlaceholderData ? 'opacity-60 transition-opacity' : undefined}>
               {view === 'archived' ? (
@@ -513,12 +543,12 @@ function Features() {
                   restoring={restore.isPending ? restore.variables : undefined}
                 />
               ) : (
-                <TicketList scopeId={id} view={scoped} items={listed} empty={empty} />
+                <TicketList scopeId={id} view={scoped} items={listed} empty={emptyList} />
               )}
             </div>
           )
         ) : unread ? (
-          <Empty>{t('ticketList.loadError', { error: errorMessage(unread) })}</Empty>
+          <LoadFailed error={unread} text={t('ticketList.loadError', { error: errorMessage(unread) })} />
         ) : view === 'archived' ? (
           archiveLoading ? (
             <RowsLoading />
@@ -537,7 +567,7 @@ function Features() {
             <BoardLoading view={scoped} />
           )
         ) : view === 'list' ? (
-          <TicketList scopeId={id} view={scoped} items={shown} empty={empty} />
+          <TicketList scopeId={id} view={scoped} items={shown} empty={emptyList} />
         ) : (
           <>
             {laneTagName && (
@@ -629,7 +659,10 @@ function BoardLoading({ view }: { view: ScopeView }) {
             </div>
             <div className="space-y-2">
               {Array.from({ length: 6 }, (_, j) => (
-                <Skeleton key={j} className="h-20 w-full" />
+                <div key={j} className="h-20 space-y-2 rounded-md border bg-card p-2.5">
+                  <Skeleton className="h-4 w-4/5" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
               ))}
             </div>
           </div>
@@ -644,7 +677,7 @@ function RowsLoading() {
   const { t } = useTranslation()
   return (
     <DelayedLoading label={t('loading.tickets')}>
-      <ul className="divide-y rounded-md border" aria-hidden>
+      <ul className="divide-y rounded-lg border" aria-hidden>
         {Array.from({ length: 6 }, (_, i) => (
           <li key={i} className="flex h-[46px] items-center gap-3 px-3">
             <Skeleton className="h-5 w-20 shrink-0" />
@@ -664,27 +697,48 @@ function RowsLoading() {
 function StateFilter({
   value,
   counts,
+  brief,
   onChange,
+  onOpen,
 }: {
   value: WorkLineState[]
   counts: Record<WorkLineState, number>
+  /** With a tag picked too, or several states: on a computer their icons say them, so the header keeps its one line. */
+  brief: boolean
   onChange: (states: WorkLineState[]) => void
+  onOpen: (open: boolean) => void
 }) {
   const { t } = useTranslation()
   const toggle = (s: WorkLineState, on: boolean) =>
     onChange(WORK_LINE_STATES.filter((x) => (x === s ? on : value.includes(x))))
+  // What it is narrowed to, as the Tags one beside it says.
+  const names = value.map((s) => workStateName(s, t)).join(', ')
+  const icons = brief ? value.slice(0, 3) : value.slice(0, 1)
+  const more = (shown: number) => (value.length > shown ? `+${value.length - shown}` : '')
   return (
     <div className="flex items-center gap-1">
-      <Popover>
-        <PopoverTrigger
-          data-size="sm"
-          className={cn(comboboxTriggerClass, 'min-w-0', value.length === 0 && 'text-muted-foreground')}
-        >
-          <CircleDot className="text-muted-foreground" />
-          {t('ticketList.state')}
-          {value.length > 0 && <span className="tabular-nums text-muted-foreground">{value.length}</span>}
-          <ChevronDown className="pointer-events-none size-4 text-muted-foreground" />
-        </PopoverTrigger>
+      <Popover onOpenChange={onOpen}>
+        <Tip content={brief ? names : ''}>
+          <PopoverTrigger
+            // A picker as the Tags one beside it: a look that draws its fields and arrows its own way does it here too.
+            data-slot="combobox-trigger"
+            data-size="sm"
+            aria-label={names || undefined}
+            className={cn(comboboxTriggerClass, 'min-w-0', value.length === 0 && 'text-muted-foreground')}
+          >
+            {value.length === 0 && <CircleDot className="text-muted-foreground" />}
+            {icons.map((s, i) => {
+              const { Icon, tone } = WORK_STATE_ICON[s]
+              return <Icon key={s} aria-hidden className={cn(tone, i > 0 && 'max-lg:hidden')} />
+            })}
+            <span className={brief ? 'lg:hidden' : undefined}>
+              {value[0] ? workStateName(value[0], t) : t('ticketList.allStates')}
+            </span>
+            <span className="tabular-nums text-muted-foreground empty:hidden lg:hidden">{more(1)}</span>
+            <span className="tabular-nums text-muted-foreground empty:hidden max-lg:hidden">{more(3)}</span>
+            <ChevronDown className="pointer-events-none size-4 text-muted-foreground" />
+          </PopoverTrigger>
+        </Tip>
         <PopoverContent align="end" className="w-56 gap-0.5 p-1">
           {WORK_LINE_STATES.map((s) => {
             const { Icon, tone } = WORK_STATE_ICON[s]
@@ -732,20 +786,17 @@ const tagsKey = (projectId: string) => ['projectTags', projectId] as const
 
 /**
  * The tag the Board and the List are narrowed to (`?tag=`): the project's suggestions and the tags its
- * tickets carry, most used first. A tag from a link that none of them has is offered too. `count` is how
- * many tickets the view shows with it (none while a search is still loading).
+ * tickets carry, most used first. A tag from a link that none of them has is offered too.
  *
  * Its popup lists them a page at a time from the server (GET /api/projects/:id/tags), the next one when
  * the end of the list comes into view, and searches them all there. Each is written in its chip's colour.
  */
 function TagFilter({
   projectId,
-  count,
   value,
   onChange,
 }: {
   projectId: string
-  count: number | undefined
   value: string
   onChange: (tag: string) => void
 }) {
@@ -904,7 +955,6 @@ function TagFilter({
       </Combobox>
       {value && (
         <>
-          {count !== undefined && <FilterCount count={count} />}
           <Tip content={tr('ticketList.showEveryTag')}>
             <Button
               variant="ghost"
@@ -961,7 +1011,7 @@ function TagsError({ onRetry }: { onRetry: () => void }) {
     <p className="flex items-center gap-2 px-1.5 py-1 text-xs text-muted-foreground" role="status">
       {t('ticketList.couldNotLoadTags')}
       <button type="button" className="underline hover:text-foreground" onClick={onRetry}>
-        {t('ticketList.retry')}
+        {t('loading.retry')}
       </button>
     </p>
   )

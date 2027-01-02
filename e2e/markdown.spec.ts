@@ -52,9 +52,12 @@ test('inline code renders as a tinted chip without backticks; a code block keeps
   expect(code.after).toMatch(NO_CONTENT)
   expect(code.background).toBe('rgba(0, 0, 0, 0)')
   expect(code.padding).toBe('0px')
+  // As large as the chip: small prose does not shrink it twice.
+  const size = (el: Element) => getComputedStyle(el).fontSize
+  expect(await block.evaluate(size)).toBe(await inline.evaluate(size))
 
   // The editor shows inline code the same way.
-  await instructions.getByRole('button', { name: 'edit' }).click()
+  await instructions.getByRole('button', { name: 'Edit' }).click()
   const edited = instructions.getByRole('textbox', { name: 'Instructions' }).locator('p code')
   await expect(edited).toHaveText('pnpm dev')
   const inEditor = await look(edited)
@@ -143,7 +146,7 @@ test('lines typed with Enter sit a line apart in the editor, are saved as paragr
   expectSameSpacing(typed, rendered, 'rendered as typed')
 
   // Edited again, the editor sets them as they render.
-  await instructions.getByRole('button', { name: 'edit' }).click()
+  await instructions.getByRole('button', { name: 'Edit' }).click()
   const edited = instructions.getByRole('textbox', { name: 'Instructions' })
   await expect(edited.locator('p')).toHaveText(['line 1', 'line 2', 'line 3'])
   expectSameSpacing(rendered, await paragraphs(edited), 'in the editor on the ticket')
@@ -272,6 +275,29 @@ test('a wide table keeps readable columns and scrolls sideways; the page does no
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280)
 })
 
+test('a table whose words can wrap fits its box; a word or two stay on one line', async ({ page, api }) => {
+  const body = [
+    '| | Page | What was wrong |',
+    '|---|---|---|',
+    '| **Did nothing, or misled** | | |',
+    '| C47 | Every button that sends | Pressed twice very fast, it made two orders or two messages |',
+    '| C48 | Notifications, Account | Switches stood still until the shop had answered |',
+  ].join('\n')
+  const t = await api.ticket({ title: 'Three columns', body })
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(`/projects/${t.projectId}/features/${t.id}`)
+  const box = page.getByRole('region', { name: 'Instructions' }).locator('[data-md-table-scroll]')
+  await expect(box).toBeVisible()
+  const room = () => box.evaluate((el) => el.scrollWidth - el.clientWidth)
+  expect(await room()).toBe(0)
+  // On a phone it may scroll, but its sentences are not squeezed to a word a line.
+  await page.setViewportSize({ width: 390, height: 844 })
+  const line = await box.evaluate((el) => parseFloat(getComputedStyle(el.querySelector('td')!).lineHeight))
+  const sentence = await box.getByRole('cell', { name: 'Pressed twice very fast' }).boundingBox()
+  expect(sentence!.height).toBeLessThan(line * 5)
+  expect((await box.getByRole('cell', { name: 'C47' }).boundingBox())!.height).toBe(sentence!.height)
+})
+
 test('a short table still fills its column as before', async ({ page, api }) => {
   const t = await api.ticket({ title: 'Short table', body: '| A | B |\n| - | - |\n| 1 | 2 |' })
   await page.goto(`/projects/${t.projectId}/features/${t.id}`)
@@ -283,4 +309,35 @@ test('a short table still fills its column as before', async ({ page, api }) => 
   }))
   expect(m.scroll).toBe(m.box)
   expect(Math.abs(m.table - m.box)).toBeLessThanOrEqual(1)
+})
+
+test('a table in the editor stands as it does in the text, and a wide one scrolls in its own box on a phone', async ({
+  page,
+  api,
+}) => {
+  const row = (...cells: string[]) => `| ${cells.join(' | ')} |`
+  const body = [
+    row('File', 'Why it changed', 'Who asked', 'Since'),
+    row('---', '---', '---', '---'),
+    row('src/features/checkout/cart.ts', 'It keeps the cart for 30 days', 'the owner', 'December'),
+  ].join('\n')
+  const t = await api.ticket({ title: 'A table to edit', body })
+  await page.goto(`/projects/${t.projectId}/features/${t.id}`)
+  const instructions = page.getByRole('region', { name: 'Instructions' })
+  const height = async () => (await instructions.getByRole('table').boundingBox())!.height
+  await expect(instructions.getByRole('table')).toBeVisible()
+  const read = await height()
+  await instructions.getByRole('button', { name: 'Edit' }).click()
+  const editor = instructions.getByRole('textbox', { name: 'Instructions' })
+  await expect(editor).toBeVisible()
+  expect(Math.abs((await height()) - read)).toBeLessThanOrEqual(1)
+  const lefts = (cell: string) =>
+    editor.locator(`${cell} p`).evaluateAll((cells) => cells.map((c) => c.getBoundingClientRect().left))
+  expect(await lefts('th')).toEqual(await lefts('td'))
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect
+    .poll(() => editor.locator('.tableWrapper').evaluate((box) => box.scrollWidth > box.clientWidth))
+    .toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })

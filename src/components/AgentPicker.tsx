@@ -3,12 +3,12 @@ import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AgentIcon } from '#/components/AgentIcon'
+import { useCopied } from '#/components/CopyButton'
 import { Button } from '#/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Tip } from '#/components/ui/tooltip'
 import { AGENTS } from '#/lib/agents'
 import { AGENT_CLIENTS, type AgentClient } from '#/lib/constants'
-import { copyText } from '#/lib/copyText'
 
 /** One icon per agent CLI; only the picked one's setup shows. */
 export function AgentPicker({
@@ -23,7 +23,8 @@ export function AgentPicker({
 }) {
   return (
     <Tabs value={value} onValueChange={(v) => onChange(v as AgentClient)}>
-      <TabsList>
+      {/* With the browser's text made larger they do not fit a phone: the row scrolls, not the page. */}
+      <TabsList className="edge-fade max-w-full justify-start overflow-x-auto">
         {AGENT_CLIENTS.map((c) => (
           <Tip key={c} content={AGENTS[c].label}>
             {/* At 320 px (a small phone, or 400 % zoom) the three fit only with less room around them. */}
@@ -57,7 +58,7 @@ export function CopyBlock({
   onCopy?: () => Promise<string | null>
 }) {
   const { t } = useTranslation()
-  const [done, setDone] = useState(false)
+  const { copied, copy } = useCopied()
   const [busy, setBusy] = useState(false)
   return (
     <div className="space-y-1">
@@ -73,16 +74,13 @@ export function CopyBlock({
             try {
               const toCopy = onCopy ? await onCopy() : text
               if (toCopy === null) return
-              if (await copyText(toCopy)) {
-                setDone(true)
-                setTimeout(() => setDone(false), 1500)
-              }
+              await copy(toCopy)
             } finally {
               setBusy(false)
             }
           }}
         >
-          {done ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}{' '}
+          {copied ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}{' '}
           {label ?? t('connect.copy')}
         </Button>
       </div>

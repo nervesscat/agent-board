@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 
 import { AgentIdentities } from '#/components/AgentIdentities'
 import { AgentPicker } from '#/components/AgentPicker'
-import { TitleTip } from '#/components/TitleTip'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
 import { Devices } from '#/components/Devices'
 import { TailnetEntrance } from '#/components/TailnetEntrance'
 import { PreviewLimitEditor } from '#/components/Preview'
@@ -25,6 +25,7 @@ import { LANGUAGES, LANGUAGE_ENGLISH_NAME, LANGUAGE_NAME, setLanguage, shared, t
 import { loadTranslation } from '#/i18n/locales'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { errorMessage, get, type Me, patch } from '#/lib/api'
+import { hasWords } from '#/lib/findText'
 import { useAnchor, useReveal } from '#/lib/reveal'
 import { THEMES, readTheme, setTheme, type Theme } from '#/lib/theme'
 import type { Settings } from '#/server/agents'
@@ -49,20 +50,20 @@ export function BoardSettings() {
   })
   if (!data) return null
   return (
-    <div className="max-w-3xl space-y-6">
-      <section id="default-agent" className="scroll-mt-16 space-y-2">
+    <div className="max-w-3xl space-y-8">
+      <section id="default-agent" className="scroll-mt-16 space-y-3">
         <TitleTip
           heading={t('settings.board.defaultAgent.title')}
           about={<Trans i18nKey="settings.board.defaultAgent.text" components={{ goto: <span /> }} />}
-          className="text-sm font-medium"
+          className={SECTION_TITLE}
         />
         <AgentPicker value={data.defaultAgent} onChange={(defaultAgent) => save.mutate({ defaultAgent })} />
       </section>
       <Theme />
       <LookPicker />
       <LanguagePicker />
-      <section id="previews" className="scroll-mt-16 space-y-2">
-        <h2 className="text-sm font-medium">{t('settings.board.previews.title')}</h2>
+      <section id="previews" className="scroll-mt-16 space-y-3">
+        <h2 className={SECTION_TITLE}>{t('settings.board.previews.title')}</h2>
         <PreviewLimitEditor
           key={data.previewLimit}
           id="settings-preview-limit"
@@ -109,8 +110,8 @@ function Theme() {
     setTheme(saved)
   }, [])
   return (
-    <section id="theme" className="scroll-mt-16 space-y-2">
-      <h2 className="text-sm font-medium">{t('settings.board.theme.title')}</h2>
+    <section id="theme" className="scroll-mt-16 space-y-3">
+      <h2 className={SECTION_TITLE}>{t('settings.board.theme.title')}</h2>
       <Tabs
         value={theme}
         onValueChange={(value) => {
@@ -185,11 +186,11 @@ function LanguagePicker() {
   const [query, setQuery] = useState('')
   const shown = LANGUAGES.filter((code) => languageMatches(code, query))
   return (
-    <section id="language" className="scroll-mt-16 space-y-2">
+    <section id="language" className="scroll-mt-16 space-y-3">
       <TitleTip
         heading={t('settings.board.language.title')}
         about={t('settings.board.language.text')}
-        className="text-sm font-medium"
+        className={SECTION_TITLE}
       />
       <Combobox<Language>
         value={picked}
@@ -242,11 +243,7 @@ function LanguagePicker() {
   )
 }
 
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-
 /** Whether a language answers a search: by its own name, its English name or its code ("deutsch", "german", "de"). */
 export function languageMatches(code: Language, query: string): boolean {
-  const q = plain(query.trim())
-  if (!q) return true
-  return [LANGUAGE_NAME[code], LANGUAGE_ENGLISH_NAME[code], code].some((name) => plain(name).includes(q))
+  return hasWords(query, LANGUAGE_NAME[code], LANGUAGE_ENGLISH_NAME[code], code)
 }

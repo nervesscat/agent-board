@@ -1,6 +1,6 @@
 import { useRouter } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
-import { type ComponentPropsWithoutRef, memo, useMemo } from 'react'
+import { type ComponentPropsWithoutRef, memo, type ReactNode, useMemo } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { useTranslation } from 'react-i18next'
 import remarkGfm from 'remark-gfm'
@@ -9,11 +9,14 @@ import { unified } from 'unified'
 
 import { AgentAvatar } from '#/components/AgentAvatar'
 import { CodeBlock } from '#/components/CodeBlock'
+import { FoldSummary } from '#/components/FoldSummary'
 import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
-import { cellBreaks } from '#/lib/markdownPlain'
-import { dropDownload, pictureUrl } from '#/lib/pictures'
+import { asShown } from '#/lib/markdownPlain'
+import { dropDownload, onceGone, pageUrl, pictureUrl } from '#/lib/pictures'
 import { type AgentFace, useProjectAgents } from '#/lib/project'
+import { useEntryChoice } from '#/lib/remembered'
+import { withoutTerminalCodes } from '#/lib/terminalCodes'
 
 const MENTION = '#agent:'
 
@@ -72,10 +75,46 @@ function linkMentions(md: string, agents: AgentFace[]): string {
   })
 }
 
-/** HTML is shown as written, but for the line break of a table cell. */
-const remarkCellBreaks = () => (tree: Parameters<typeof cellBreaks>[0]) => void cellBreaks(tree)
+/** HTML is shown as written, but for the line break of a table cell and a fold (`<details>`). */
+const remarkAsShown = () => (tree: Parameters<typeof asShown>[0]) => void asShown(tree)
 
-const remarkPlugins = [remarkGfm, remarkCellBreaks]
+const remarkPlugins = [remarkGfm, remarkAsShown]
+
+type Handlers = NonNullable<
+  NonNullable<ComponentPropsWithoutRef<typeof ReactMarkdown>['remarkRehypeOptions']>['handlers']
+>
+type Handler = NonNullable<Handlers['text']>
+
+/** A fold and its title as the elements `componentsFor` draws: no other elements of these names come from a text. */
+const fold: Handler = (state, node: { open?: boolean; place: number }) => ({
+  type: 'element',
+  tagName: 'details',
+  properties: { open: node.open, id: `${node.place}` },
+  children: state.wrap(state.all(node as never), true),
+})
+const foldTitle: Handler = (state, node) => ({
+  type: 'element',
+  tagName: 'summary',
+  properties: {},
+  children: state.all(node),
+})
+const handlers = { fold, foldTitle } as Handlers
+
+const OPEN_CLOSED = ['closed', 'open'] as const
+
+/** A fold of a text, left open when the reader comes back to the page. */
+function Fold({ name, open, children }: { name: string; open?: boolean; children: ReactNode }) {
+  const [shown, show] = useEntryChoice(`md.${name}`, open ? 'open' : 'closed', OPEN_CLOSED)
+  return (
+    <details
+      open={shown === 'open'}
+      onToggle={(e) => show(e.currentTarget.open ? 'open' : 'closed')}
+      className="my-3"
+    >
+      {children}
+    </details>
+  )
+}
 
 type MarkdownProps = {
   children: string
@@ -127,6 +166,26 @@ function MarkdownWithAgents(props: MarkdownProps) {
   return <MarkdownContent {...props} agents={agents} />
 }
 
+type HastNode = { type: string; tagName?: string; value?: string; children?: HastNode[] }
+
+/**
+ * The least room a cell of a table takes, by what it holds, so that the table fits its box where its words can wrap
+ * and only then scrolls sideways: a word or two stay on one line, a sentence gets half its length (up to 32
+ * characters), and a picture is not squeezed to nothing.
+ */
+function cellRoom(cell: HastNode | undefined): { minWidth?: string; whiteSpace?: 'nowrap' } {
+  let length = 0
+  let picture = false
+  const read = (n: HastNode) => {
+    if (n.type === 'text') length += (n.value ?? '').length
+    if (n.tagName === 'img') picture = true
+    n.children?.forEach(read)
+  }
+  if (cell) read(cell)
+  if (picture) return { minWidth: '24ch' }
+  return length <= 12 ? { whiteSpace: 'nowrap' } : { minWidth: `${Math.min(32, Math.max(12, length / 2))}ch` }
+}
+
 /** A short, stable key for a text: the same text gives the same key on every mount and reload (FNV-1a, base 36). */
 function contentKey(text: string): string {
   let hash = 0x811c9dc5
@@ -138,7 +197,8 @@ function contentKey(text: string): string {
 }
 
 /** Off the page, a picture still on its way stops coming (dropDownload). */
-const dropWhenGone = (img: HTMLImageElement | null) => (img ? () => dropDownload(img) : undefined)
+const dropWhenGone = (img: HTMLImageElement | null) =>
+  img ? () => onceGone(img, () => dropDownload(img)) : undefined
 
 /** How each part of a text is drawn: `inline` as one compact flow, else as prose. */
 function componentsFor(
@@ -146,6 +206,7 @@ function componentsFor(
   inline: boolean,
   links: 'anchors' | 'text',
   agents: AgentFace[],
+  name: string,
 ): Components {
   const anchor: Components['a'] = ({ node: _n, children: label, ...props }) => {
     const agent =
@@ -172,7 +233,13 @@ function componentsFor(
         </HashAnchor>
       )
     return (
-      <a {...props} className={linkClass} target="_blank" rel="noreferrer">
+      <a
+        {...props}
+        href={props.href && pageUrl(props.href)}
+        className={linkClass}
+        target="_blank"
+        rel="noreferrer"
+      >
         {label}
       </a>
     )
@@ -222,7 +289,7 @@ function componentsFor(
           className={
             Tag === 'span'
               ? 'inline-block max-w-full overflow-x-auto align-top'
-              : 'max-w-full overflow-x-auto'
+              : 'edge-fade my-6 max-w-full overflow-x-auto'
           }
         >
           <table {...props} className={tableClass} />
@@ -235,7 +302,19 @@ function componentsFor(
       a: anchor,
       img: image,
       table: table('div'),
+      th: ({ node, ...props }) => <th {...props} style={{ ...props.style, ...cellRoom(node) }} />,
+      td: ({ node, ...props }) => <td {...props} style={{ ...props.style, ...cellRoom(node) }} />,
       pre: ({ node: _n, ...props }) => <CodeBlock {...props} />,
+      details: ({ id, open, children: held }) => (
+        <Fold name={`${name}-${id}`} open={open}>
+          {held}
+        </Fold>
+      ),
+      summary: ({ children: label }) => (
+        <FoldSummary className="font-medium text-foreground">
+          <span className="min-w-0">{label}</span>
+        </FoldSummary>
+      ),
     }
   return {
     a: anchor,
@@ -251,6 +330,8 @@ function componentsFor(
     ol: List,
     li: ListItem,
     blockquote: Blockquote,
+    details: ({ children: held }) => <span>{held}</span>,
+    summary: ({ children: label }) => <span className="font-semibold">{label}</span>,
     code: ({ node: _n, ...props }) => (
       <code {...props} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em] break-words" />
     ),
@@ -291,8 +372,11 @@ function MarkdownContent({
   )
   // The same components as long as what they read is: new ones would make React take every link and picture
   // down and put it up again.
-  const components = useMemo(() => componentsFor(t, inline, links, agents), [t, inline, links, agents])
-  const text = useMemo(() => linkMentions(children, agents), [children, agents])
+  const components = useMemo(
+    () => componentsFor(t, inline, links, agents, footnotes),
+    [t, inline, links, agents, footnotes],
+  )
+  const text = useMemo(() => linkMentions(withoutTerminalCodes(children), agents), [children, agents])
 
   const Wrapper = inline ? 'span' : 'div'
   return (
@@ -300,13 +384,13 @@ function MarkdownContent({
       data-md-inline={inline ? '' : undefined}
       className={
         inline
-          ? `inline max-w-none break-words [overflow-wrap:anywhere] ${className}`
+          ? `inline max-w-none wrap-anywhere ${className}`
           : `prose prose-sm dark:prose-invert max-w-none break-words ${className}`
       }
     >
       <ReactMarkdown
         remarkPlugins={remarkPlugins}
-        remarkRehypeOptions={{ clobberPrefix: `md${footnotes}-` }}
+        remarkRehypeOptions={{ clobberPrefix: `md${footnotes}-`, handlers }}
         components={components}
       >
         {text}

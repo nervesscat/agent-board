@@ -1,13 +1,21 @@
 import { Link } from '@tanstack/react-router'
 import { Archive, ArchiveRestore, Ban, ChevronLeft, ChevronRight, Hand, Layers, Scale } from 'lucide-react'
-import { type DragEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  type DragEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Markdown } from '#/components/Markdown'
 import { ComplexityChip } from '#/components/Complexity'
 import { Empty } from '#/components/Empty'
 import { NeedsBadge } from '#/components/Needs'
-import { Tag, compareTags } from '#/components/Tag'
+import { ROOM, Tag, compareTags } from '#/components/Tag'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,7 +28,14 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectCount,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
 import { WorkLine } from '#/components/WorkStatus'
 import { RowProjectName } from '#/components/Scope'
@@ -29,6 +44,7 @@ import { hasWork, stallStage, timelineFromActivity } from '#/lib/activityTimelin
 import { DEFAULT_COMPLEXITY } from '#/lib/constants'
 import { ago, stamp } from '#/lib/format'
 import { type Dropped, useFlip, useStagger } from '#/lib/motion'
+import { named } from '#/lib/named'
 import { RowProject, useProject } from '#/lib/project'
 import { type MergedColumn, columnOf, mergedColumn, placeInMerged, stageIn } from '#/lib/scopeStages'
 import type { ScopeView } from '#/lib/scopeView'
@@ -93,9 +109,7 @@ export function TicketBoard({
     holding[0] ??
     stages[0]
   )?.key
-  const stageItems = Object.fromEntries(
-    stages.map((s) => [s.key, `${s.name} (${mergedColumn(items, s).length})`]),
-  )
+  const stageItems = stages.map((s) => ({ value: s.key, label: s.name }))
   const dragged = items.find((x) => x.id === dragging)
   const draggedFrom = dragged && columnOf(stages, dragged)?.key
   const endDrag = () => {
@@ -149,12 +163,25 @@ export function TicketBoard({
         <div className="mb-2 md:hidden">
           <Select value={activeStage} onValueChange={(v) => v && pickStage(v)} items={stageItems}>
             <SelectTrigger className="w-full" aria-label={tr('ticketBoard.stage')}>
-              <SelectValue />
+              <SelectValue>
+                {(key: string) => {
+                  const s = stages.find((stage) => stage.key === key)
+                  return (
+                    s && (
+                      <>
+                        <span className="truncate">{s.name}</span>
+                        <SelectCount>{mergedColumn(items, s).length}</SelectCount>
+                      </>
+                    )
+                  )
+                }}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {stages.map((s) => (
                 <SelectItem key={s.key} value={s.key}>
-                  {s.name} ({mergedColumn(items, s).length})
+                  <span className="truncate">{s.name}</span>
+                  <SelectCount>{mergedColumn(items, s).length}</SelectCount>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -217,7 +244,9 @@ export function TicketBoard({
               >
                 <span className="flex min-w-0 items-center gap-1 max-md:hidden">
                   {refuses && <Ban aria-label={tr('ticketBoard.noStage')} className="size-3.5 shrink-0" />}
-                  <span className="truncate">{name}</span>
+                  <span role="heading" aria-level={2} className="truncate">
+                    {name}
+                  </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {archives && (
@@ -254,7 +283,7 @@ export function TicketBoard({
                             }}
                             onDragEnd={endDrag}
                             // As tall as what it shows, up to a cap: a bare ticket stays small, a busy one stops growing.
-                            className={`flex max-h-40 cursor-grab flex-col overflow-hidden rounded-md border bg-card p-2.5 text-sm motion-state transition-colors hover:border-foreground/30 active:cursor-grabbing max-md:max-h-none ${
+                            className={`flex max-h-40 flex-col pointer-fine:cursor-grab overflow-hidden rounded-md border bg-card p-2.5 text-sm motion-state transition-colors hover:border-foreground/30 pointer-fine:active:cursor-grabbing max-md:max-h-none ${
                               dragging === t.id ? 'scale-(--motion-scale-from) opacity-40' : ''
                             }`}
                           >
@@ -372,6 +401,7 @@ function ArchiveAll({ stage, n, onConfirm }: { stage: string; n: number; onConfi
             <Button
               variant="ghost"
               size="xs"
+              aria-label={named(t('ticketBoard.archiveAll'), stage)}
               // Taller than the header's text, it must not push its column's cards below the other columns'.
               className="-my-0.5 h-5 px-1.5 font-normal tracking-normal normal-case"
             />
@@ -386,7 +416,7 @@ function ArchiveAll({ stage, n, onConfirm }: { stage: string; n: number; onConfi
           <AlertDialogDescription>{t('ticketBoard.archiveDescription', { stage })}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{t('ticketBoard.cancel')}</AlertDialogCancel>
+          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
           <AlertDialogAction onClick={onConfirm}>{t('ticketBoard.archive')}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -751,8 +781,8 @@ export function TicketList({
   scopeId: string
   view: ScopeView
   items: TicketRow[]
-  /** What it says with no ticket to list. */
-  empty: string
+  /** What stands in its place with no ticket to list. */
+  empty: ReactNode
 }) {
   const { t: tr } = useTranslation()
   useRememberedPageScroll(`features.list.${scopeId}`)
@@ -771,16 +801,19 @@ export function TicketList({
   const list = useRef<HTMLUListElement>(null)
   const stagger = useStagger(list, rows.length > 0)
   useFlip(list, rows.map((t) => t.id).join(','))
-  if (!rows.length) return <Empty>{empty}</Empty>
+  if (!rows.length) return empty
   return (
-    <ul ref={list} data-motion-stagger={stagger || undefined} className="divide-y rounded-md border">
+    <ul ref={list} data-motion-stagger={stagger || undefined} className="divide-y rounded-lg border">
       {rows.map((t) => {
         const stages = view.stagesOf(t.projectId)
         const stage = stageOf(stages, t.status)
         const work = timelineFromActivity(t.activity, t.stalled, hasWork(stage.kind))
         return (
           <RowProject key={t.id} value={t.projectId}>
-            <li data-flip={t.id} className="transition-colors hover:bg-muted/50">
+            <li
+              data-flip={t.id}
+              className="transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-muted/50"
+            >
               <Link
                 to="/projects/$id/features/$ticketId"
                 params={{ id: String(t.projectId), ticketId: String(t.id) }}
@@ -799,21 +832,22 @@ export function TicketList({
                     <span className={stage.kind === 'cancelled' ? 'text-muted-foreground line-through' : ''}>
                       {t.title}
                     </span>
+                    {ROOM}
                     <WorkLine
                       timeline={work}
                       stage={stallStage(stages, t.status)}
                       variant="badge"
                       told={stage.kind === 'blocked' || stage.kind === 'review'}
-                      className="ml-2 align-[1px]"
+                      className="mr-2 align-[1px]"
                     />
                     {t.tags.length > 0 && (
-                      <span className="ml-2 inline-flex flex-wrap gap-1 align-[1px]">
+                      <span className="mr-2 inline-flex flex-wrap gap-1 align-[1px]">
                         {[...t.tags].sort(compareTags).map((tag) => (
                           <Tag key={tag} tag={tag} />
                         ))}
                       </span>
                     )}
-                    <NeedsBadge needs={t.needs} className="ml-2 align-[1px]" />
+                    <NeedsBadge needs={t.needs} className="align-[1px]" />
                   </div>
                   <RowProjectName name={view.nameOf(t.projectId)} className="mt-0.5" />
                   {t.parent && (
@@ -865,61 +899,86 @@ export function ArchivedList({
   const rows = [...items].sort(
     (a, b) => nameFirst(a) - nameFirst(b) || (b.archivedAt ?? '').localeCompare(a.archivedAt ?? ''),
   )
-  if (!rows.length)
-    return <p className="text-sm text-muted-foreground">{tr('ticketBoard.nothingArchived')}</p>
+  if (!rows.length) return <Empty>{tr('ticketBoard.nothingArchived')}</Empty>
   return (
-    <ul className="divide-y rounded-md border">
+    <ul className="divide-y rounded-lg border">
       {rows.map((t) => {
         const stage = stageOf(view.stagesOf(t.projectId), t.status)
         return (
           <RowProject key={t.id} value={t.projectId}>
-            <li className="flex min-w-0 items-center gap-3 px-3 py-2.5">
-              <Tip content={stage.name}>
-                <span
-                  className={`w-20 shrink-0 truncate rounded px-1.5 py-0.5 text-center text-[11px] font-medium ${stageBadge(stage)}`}
-                >
-                  {stage.name}
-                </span>
-              </Tip>
-              <div className="min-w-0 flex-1">
+            <li className="relative flex min-w-0 items-center gap-3 pr-3 transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-muted/50">
+              <div className="min-w-0 flex-1 py-2.5 pl-3">
+                {/* The link lies over the whole row; what has a tooltip of its own stands above it, to be hovered or tapped. */}
                 <Link
                   to="/projects/$id/features/$ticketId"
                   params={{ id: String(t.projectId), ticketId: String(t.id) }}
-                  className="text-sm leading-snug wrap-anywhere hover:underline"
+                  className="flex items-start gap-3 after:absolute after:inset-0"
                 >
-                  <span className="text-muted-foreground">#{t.id}</span> {t.title}
-                </Link>
-                <RowProjectName name={view.nameOf(t.projectId)} className="mt-0.5 flex" />
-                {t.parent && (
-                  <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
-                  </div>
-                )}
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  {t.archivedAt && (
-                    <Tip
-                      content={
-                        t.archivedBy
-                          ? tr('ticketPage.summaryBy', { name: t.archivedBy, when: stamp(t.archivedAt) })
-                          : stamp(t.archivedAt)
-                      }
+                  <Tip content={stage.name}>
+                    <span
+                      className={`relative z-1 mt-px w-20 shrink-0 truncate rounded px-1.5 py-0.5 text-center text-[11px] font-medium ${stageBadge(stage)}`}
                     >
-                      <span>{ago(t.archivedAt)}</span>
-                    </Tip>
-                  )}
-                  {t.lanes.total > 0 && <LaneCount lanes={t.lanes} stages={view.stagesOf(t.projectId)} />}
+                      {stage.name}
+                    </span>
+                  </Tip>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm leading-snug wrap-anywhere">
+                      <span className="text-muted-foreground">#{t.id}</span>{' '}
+                      <span
+                        className={stage.kind === 'cancelled' ? 'text-muted-foreground line-through' : ''}
+                      >
+                        {t.title}
+                      </span>
+                      {ROOM}
+                      {t.tags.length > 0 && (
+                        <span className="mr-2 inline-flex flex-wrap gap-1 align-[1px]">
+                          {[...t.tags].sort(compareTags).map((tag) => (
+                            <Tag key={tag} tag={tag} />
+                          ))}
+                        </span>
+                      )}
+                    </div>
+                    <RowProjectName name={view.nameOf(t.projectId)} className="mt-0.5 flex" />
+                    {t.parent && (
+                      <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
+                      </div>
+                    )}
+                  </div>
+                </Link>
+                {/* Under the title: past the stage and the gap after it. */}
+                <div className="ml-23">
+                  <div className="relative z-1 mt-1 flex w-fit flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {t.archivedAt && (
+                      <Tip
+                        content={
+                          t.archivedBy
+                            ? tr('ticketPage.summaryBy', { name: t.archivedBy, when: stamp(t.archivedAt) })
+                            : stamp(t.archivedAt)
+                        }
+                      >
+                        <span>{ago(t.archivedAt)}</span>
+                      </Tip>
+                    )}
+                    {t.lanes.total > 0 && <LaneCount lanes={t.lanes} stages={view.stagesOf(t.projectId)} />}
+                  </div>
+                  <SearchHit ticket={t} />
                 </div>
-                <SearchHit ticket={t} />
               </div>
               {!t.parent && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={restoring === t.id}
-                  onClick={() => onRestore(t.id)}
-                >
-                  <ArchiveRestore /> {tr('ticketBoard.restore')}
-                </Button>
+                // On a phone only its icon: the word would take a quarter of the row from the title.
+                <Tip content={tr('ticketBoard.restore')}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="relative z-1 max-sm:w-8 max-sm:px-0"
+                    aria-label={named(tr('ticketBoard.restore'), `#${t.id}`)}
+                    disabled={restoring === t.id}
+                    onClick={() => onRestore(t.id)}
+                  >
+                    <ArchiveRestore /> <span className="max-sm:sr-only">{tr('ticketBoard.restore')}</span>
+                  </Button>
+                </Tip>
               )}
             </li>
           </RowProject>

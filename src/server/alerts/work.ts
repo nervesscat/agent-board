@@ -21,6 +21,7 @@ import {
   type AlertContext,
   type AlertType,
 } from './registry'
+import { span } from './times'
 
 /**
  * The alerts about work that waits on the human or is going wrong (ideas 6 to 9, 24 to 29 and 33). Each
@@ -65,15 +66,6 @@ const openTicket = (projectId: number, ticketId: number): AlertButton => ({
   kind: 'link',
   href: ticketHref(projectId, ticketId),
 })
-
-/** How long, in the words a card uses: minutes under an hour, hours under two days, else days. */
-export function span(ms: number): string {
-  const minutes = Math.max(1, Math.round(ms / 60_000))
-  if (minutes < 60) return plural(minutes, 'minute')
-  const hours = Math.round(minutes / 60)
-  if (hours < 48) return plural(hours, 'hour')
-  return plural(Math.round(hours / 24), 'day')
-}
 
 /** How long one evaluation's summary of a project is reused by the checks that read it. */
 export const SUMMARY_TTL_MS = 15_000
@@ -173,7 +165,7 @@ const ticketStalled: AlertType = {
   idea: 7,
   group: 'work',
   label: 'Ticket stalled',
-  description: "An active ticket is silent past the project's stall time, or its agent lost contact",
+  description: "An active ticket is silent past the project's stall time, or its agent lost contact.",
   scope: 'project',
   async check(ctx) {
     const projectId = projectOf(ctx)
@@ -231,7 +223,7 @@ const approvedNotMerged: AlertType = {
   idea: 8,
   group: 'work',
   label: 'Approved but not merged',
-  description: 'A ticket in Approved has a PR that cannot merge: conflicts or failing checks',
+  description: 'A ticket in Approved has a PR that cannot merge: conflicts or failing checks.',
   scope: 'project',
   check(ctx) {
     const projectId = projectOf(ctx)
@@ -262,7 +254,7 @@ const prChecksFailed: AlertType = {
   idea: 9,
   group: 'work',
   label: 'PR checks failed or branch out of date',
-  description: 'The PR of a ticket in review has failing checks, conflicts or fell behind its base',
+  description: 'The PR of a ticket in review has failing checks, conflicts or fell behind its base.',
   scope: 'project',
   check(ctx) {
     const projectId = projectOf(ctx)
@@ -320,7 +312,7 @@ const readyForYou: AlertType = {
           severity: waited > READY_WARNING_DAYS * DAY_MS ? 'warning' : 'info',
           title: `${label(ticket.id, ticket.title)} has been ready for your verdict for ${span(waited)}`,
           body: 'Checks are green and the branch is up to date.',
-          buttons: [{ ...openTicket(projectId, ticket.id), label: 'Open the PR page' }],
+          buttons: [openTicket(projectId, ticket.id)],
         },
       ]
     })
@@ -427,7 +419,7 @@ const archiveRequested: AlertType = {
   idea: 26,
   group: 'work',
   label: 'Archive requested',
-  description: 'An agent asked to archive finished tickets and the request is unanswered',
+  description: 'An agent asked to archive finished tickets and the request is unanswered.',
   scope: 'project',
   check(ctx) {
     const projectId = projectOf(ctx)
@@ -445,7 +437,7 @@ const archiveRequested: AlertType = {
         ),
         buttons: [
           { id: 'archive', label: 'Archive', kind: 'action', primary: true },
-          { id: 'keep', label: 'Keep it', kind: 'action' },
+          { id: 'keep', label: 'Keep', kind: 'action' },
           openTicket(projectId, first.id),
         ],
       }
@@ -556,7 +548,7 @@ const prWaiting: AlertType = {
             body: `${pr.hold ? 'On hold' : `By ${escapeMarkdown(pr.author)}`}. Nothing has happened on it for ${span(quiet)}.`,
             details: pr.hold && pr.holdNote ? [`Hold: ${escapeMarkdown(pr.holdNote)}`] : undefined,
             buttons: [
-              { id: 'open', label: 'Open the PR review', kind: 'link', href: `/projects/${projectId}/prs` },
+              { id: 'open', label: 'Open the PR queue', kind: 'link', href: `/projects/${projectId}/prs` },
               ...(pr.hold
                 ? [{ id: 'release', label: 'Release the hold', kind: 'action', primary: true } as const]
                 : []),

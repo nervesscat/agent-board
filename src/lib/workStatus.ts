@@ -318,7 +318,7 @@ export type WorkLineAnswer = {
   state: WorkLineState
   /** The line, exactly: `Working now · last word 12m`, `No word 47m`, `Your turn · waiting 2d`, … */
   text: string
-  /** The time in the line, by itself (`12m`, `2d`), for a surface that shows the state's icon beside it; '' for none. */
+  /** The time in the line, by itself (`12 min`, `2 d`), for a surface that shows the state's icon beside it; '' for none. */
   measure: string
   /** The per-agent lines under the word (one per open span), for a surface with room. */
   detail: string[]
@@ -327,15 +327,15 @@ export type WorkLineAnswer = {
 }
 
 /**
- * A duration in the line's units, whole and floored, never negative: `12m`, `0m` right after a heartbeat,
- * `5h` under a day and `2d` from it on.
+ * A duration in the line's units, whole and floored, never negative: `12 min`, `0 min` right after a heartbeat,
+ * `5 h` under a day and `2 d` from it on.
  */
 export function workDuration(ms: number, tr: TFunction = shared.t): string {
   const minutes = Math.max(0, Math.floor(ms / 60_000))
-  if (minutes < 60) return tr('workStatus.unit.m', { count: minutes })
+  if (minutes < 60) return tr('workTimeline.spoken.minutes', { count: minutes })
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return tr('workStatus.unit.h', { count: hours })
-  return tr('workStatus.unit.d', { count: Math.floor(hours / 24) })
+  if (hours < 24) return tr('workTimeline.spoken.hours', { count: hours })
+  return tr('workTimeline.spoken.days', { count: Math.floor(hours / 24) })
 }
 
 /**
@@ -364,7 +364,11 @@ export function workLine(
   const l = livenessOf(t)
   const detail = l ? livenessLines(l, n, tr) : []
   if (t.waitingOnHuman || t.stage?.kind === 'blocked') {
-    const since = t.waits.find((w) => w.open && w.reason === 'human')?.start ?? l?.since ?? null
+    // With no wait on record, a ticket moved to a blocked stage has waited since that move.
+    const since =
+      t.waits.find((w) => w.open && w.reason === 'human')?.start ??
+      l?.since ??
+      (t.stage?.kind === 'blocked' ? t.stage.since : null)
     return {
       state: 'waiting',
       text: workStateName('waiting', tr),
@@ -426,7 +430,17 @@ export function workLine(
       detail,
       why: detail.join('\n'),
     }
-  return { state: 'nothing', text: workStateName('nothing', tr), measure: '', detail, why: '' }
+  // Between the lease and the silence that is No word: whoever is on it was heard from a while ago, and the line says when.
+  const word = l?.lastWordAt
+    ? tr('workStatus.lastWord', { duration: workDuration(n - Date.parse(l.lastWordAt), tr) })
+    : ''
+  return {
+    state: 'nothing',
+    text: [workStateName('nothing', tr), word].filter(Boolean).join(' · '),
+    measure: '',
+    detail,
+    why: '',
+  }
 }
 
 export type WorkShares = {

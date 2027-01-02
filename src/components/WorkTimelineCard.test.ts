@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { TicketEvent } from '#/lib/api'
 
-import { groupRuns, sentence, waitRowText } from './WorkTimelineCard'
+import { actorOf, groupRuns, sentence, waitRowText } from './WorkTimelineCard'
 
 const at = (hhmm: string) => `2026-10-20T${hhmm}:00.000Z`
 const start = (more: Partial<TicketEvent> = {}) => ({ at: at('12:00'), reason: 'human', note: '', ...more })
@@ -34,6 +34,19 @@ describe('waitRowText', () => {
     )
     expect(row).toContain(': **Got** the [log](https://example.com)')
     expect(plainText(row)).toBe('waited for you · 5 min: Got the log')
+  })
+})
+
+describe('actorOf', () => {
+  const event = { agent: 'board', by: 'board', movedBy: '' }
+
+  it('names who moved the ticket, not the board that recorded it', () => {
+    expect(actorOf({ ...event, kind: 'stage', movedBy: 'ana' })).toEqual({ agent: 'ana', by: 'ana' })
+  })
+
+  it('names the board where it recorded no mover, and on what is no move', () => {
+    expect(actorOf({ ...event, kind: 'stage' })).toEqual({ agent: 'board', by: 'board' })
+    expect(actorOf({ ...event, kind: 'push' })).toEqual({ agent: 'board', by: 'board' })
   })
 })
 
@@ -72,6 +85,21 @@ describe('sentence', () => {
     const { plainText } = await import('#/lib/markdownPlain')
     const move = { at: at('12:00'), kind: 'stage', fromStage: 'todo', toStage: '*Ready*', note: '' } as never
     expect(plainText(sentence(move, (key) => key, shared.t))).toBe('moved to *Ready*')
+  })
+
+  it('says "PR" once where the note is the number of the pull request', async () => {
+    const { shared } = await import('#/i18n')
+    const opened = { at: at('12:00'), kind: 'pr', note: 'PR #205' } as never
+    expect(sentence(opened, (key) => key, shared.t)).toBe('opened the PR: #205')
+  })
+
+  it('says what happened to a preview in the words of its mark, and "Preview" once', async () => {
+    const { shared } = await import('#/i18n')
+    const said = (note: string) =>
+      sentence({ at: at('12:00'), kind: 'preview', note } as never, (key) => key, shared.t)
+    expect(said('Preview \\(new board\\) building')).toBe('Preview (new board): Building')
+    expect(said('building')).toBe('preview: Building')
+    expect(said('Storybook stopped: stopped by mara')).toBe('preview: Storybook: Stopped by mara')
   })
 
   it('reads a phase name and an agent name in the story as written', async () => {

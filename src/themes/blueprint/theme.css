@@ -1153,18 +1153,6 @@
   }
 }
 
-/*
- * Defaults a utility class may still override: a bordered box that sits straight on the sheet is
- * filled like a panel, so the grid does not run behind its text.
- */
-@layer base {
-  [data-theme='blueprint']
-    main
-    :is(ul, ol, div, section, table, details).border:where(.rounded-md, .rounded-lg, .rounded-xl) {
-    background-color: var(--card);
-  }
-}
-
 /* The logo (src/components/CrossBoardMark.tsx) in this look's own colours: they read on its top bar and on each
    other, whatever colour the person picked. */
 [data-theme='blueprint'] {

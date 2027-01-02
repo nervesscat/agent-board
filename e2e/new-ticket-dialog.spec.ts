@@ -159,7 +159,9 @@ async function expectBackspaceJoinUnderHeadingInSight(page: Page, dialog: Locato
       { message: `the caret is at the start of line ${n + 1}` },
     )
     .toEqual({ text: `Line ${n + 1} of the instructions`, offset: 0, collapsed: true })
-  await lines.nth(n).evaluate((next) => {
+  await lines.nth(n).evaluate(async (next) => {
+    // The editor brings the caret into sight in the frame after the key: the form is moved once that is done.
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
     const form = next.closest('form')!
     const head = form.querySelector('[data-slot="dialog-header"]')!
     form.scrollTop += next.getBoundingClientRect().top - head.getBoundingClientRect().bottom - 20
@@ -227,7 +229,7 @@ async function fillTall(page: Page, dialog: Locator, { files = true } = {}) {
     await task.fill(t)
     await task.press('Enter')
   }
-  await dialog.getByLabel('Tags (optional)').fill(TAGS.join(', '))
+  await dialog.getByLabel('Tags', { exact: true }).fill(TAGS.join(', '))
 }
 
 /** The fields scroll between the pinned ends, from the Title at the top to `last` at the end. */
@@ -269,7 +271,7 @@ test('the New ticket dialog with long content stays on screen, scrolls its field
   await expectInWindow(page, dialog, 'the dialog')
   await expectFieldsScroll(page, dialog, 'New ticket', [
     dialog.getByLabel('Stage'),
-    dialog.getByLabel('Tags (optional)'),
+    dialog.getByLabel('Tags', { exact: true }),
   ])
   await expectEndsInReach(page, dialog, 'New ticket')
   expect(await pageScroll(page)).toEqual({ y: 0, height: before.height })
@@ -410,6 +412,9 @@ test('the New ticket dialog with nothing in it does not scroll, and keeps its si
   expect(bottom.x).toBeCloseTo(d.x, 0)
   expect(bottom.width).toBeCloseTo(d.width, 0)
   expect(bottom.y + bottom.height).toBeCloseTo(d.y + d.height, 0)
+  // Create is off until the ticket has a title: with one, both ends of the form can be pressed.
+  await dialog.getByLabel('Title').fill('One')
+  expect(await box(dialog)).toEqual(d)
   await expectEndsInReach(page, dialog, 'New ticket')
 })
 
@@ -433,7 +438,7 @@ test('the New lane dialog with long content stays on screen, scrolls its fields 
   await expectEndsInReach(page, dialog, 'New lane')
   await expectFieldsScroll(page, dialog, 'New lane', [
     dialog.locator('#assignee'),
-    dialog.getByLabel('Tags (optional)'),
+    dialog.getByLabel('Tags', { exact: true }),
   ])
   expect((await pageScroll(page)).y).toBe(before.y)
 
@@ -543,7 +548,7 @@ test.describe('on a phone', () => {
     await fillTall(page, dialog)
 
     await expectInWindow(page, dialog, 'the dialog')
-    await expectFieldsScroll(page, dialog, 'New ticket', [dialog.getByLabel('Tags (optional)')])
+    await expectFieldsScroll(page, dialog, 'New ticket', [dialog.getByLabel('Tags', { exact: true })])
     await expectEndsInReach(page, dialog, 'New ticket')
     const fields = (await scrollFields(dialog, 'top'))!
     expect(fields.scrollWidth).toBeLessThanOrEqual(fields.clientWidth)
@@ -595,7 +600,7 @@ test('a software project with no repository says so as the dialog opens, adds on
     await expect(create).toBeDisabled()
 
     await dialog.getByRole('button', { name: 'Add repository' }).click()
-    const repo = page.getByRole('dialog', { name: 'New repository' })
+    const repo = page.getByRole('dialog', { name: 'Add repository' })
     await repo.getByLabel('Repository path', { exact: true }).fill(e2eEnv().repoPath)
     await repo.getByRole('button', { name: 'Add repository' }).click()
     await expect(repo).toBeHidden()

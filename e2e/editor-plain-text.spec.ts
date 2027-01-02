@@ -15,7 +15,7 @@ async function editing(page: Page, ticket: { projectId: number; id: number }) {
   const box = page.getByRole('region', { name: 'Instructions' })
   const text = box.getByRole('textbox', { name: 'Instructions' })
   const open = async () => {
-    await box.getByRole('button', { name: 'edit', exact: true }).click()
+    await box.getByRole('button', { name: 'Edit', exact: true }).click()
     // Not a click: the editor can hear of the place it was at after the key moved the caret.
     await text.focus()
     await page.keyboard.press('ControlOrMeta+End')
@@ -217,4 +217,38 @@ test('an address pasted over words with code among them links them', async ({
   await save()
   const { body } = await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))
   expect(body).toBe('[See the `config.ts` file](https://x.example/a_b)')
+})
+
+test('a text with wrapped lines reads on while it is edited, and a letter typed in it breaks none of them', async ({
+  page,
+  project,
+  api,
+  human,
+}) => {
+  const body =
+    'An agent wraps its lines and\ngoes on in the next one and\nends here.\n\n- a point that is\nwrapped too\n\n```\ncode\nstays\n```'
+  const ticket = await api.ticket({ title: 'Wrapped by an agent', body })
+  await page.goto(`/projects/${project.id}/features/${ticket.id}`)
+  const instructions = page.getByRole('region', { name: 'Instructions' })
+  const height = (within: Locator) =>
+    within
+      .locator('p')
+      .first()
+      .evaluate((p) => p.getBoundingClientRect().height)
+  await expect(instructions.getByText('An agent wraps')).toBeVisible()
+  const read = await height(instructions)
+  await instructions.getByRole('button', { name: 'Edit' }).click()
+  const text = instructions.getByRole('textbox', { name: 'Instructions' })
+  // One line in the text, one line in the editor.
+  expect(Math.abs((await height(text)) - read)).toBeLessThanOrEqual(1)
+
+  await text.getByText('An agent wraps').click()
+  await page.keyboard.press('ControlOrMeta+Home')
+  for (let i = 0; i < 'An'.length; i++) await page.keyboard.press('ArrowRight')
+  await page.keyboard.type('other')
+  await instructions.getByRole('button', { name: 'Save' }).click()
+  await expect(text).toBeHidden()
+  await expect(instructions.getByText('Another agent wraps')).toBeVisible()
+  const saved = (await ok<TicketFull>(human.get(`/api/tickets/${ticket.id}`))).body
+  expect(saved).toBe(body.replace('An ', 'Another '))
 })

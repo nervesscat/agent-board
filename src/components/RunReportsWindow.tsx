@@ -1,8 +1,10 @@
-import { ArrowLeft, ClipboardList } from 'lucide-react'
+import { ArrowLeft, ClipboardList, FunnelX } from 'lucide-react'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
+import { NothingFound } from '#/components/Empty'
+import { FilterCount } from '#/components/FilterCount'
 import { RunReportRowButton, RunReportView, runReportLabel } from '#/components/RunReport'
 import { Button } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '#/components/ui/dialog'
@@ -25,6 +27,7 @@ import { forget, recallJson, rememberJson } from '#/lib/remembered'
 import type { RunReport } from '#/lib/runReports'
 import { useNow, useServerOffset } from '#/lib/useNow'
 import { onServerClock } from '#/lib/workStatus'
+import { cn } from '#/lib/utils'
 
 const ANY = 'any'
 
@@ -72,7 +75,7 @@ function FilterSelect({
         <SelectTrigger id={id} size="sm" className="w-full">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent alignItemWithTrigger={false}>
+        <SelectContent>
           {Object.entries(items).map(([v, name]) => (
             <SelectItem key={v} value={v}>
               {name}
@@ -193,17 +196,18 @@ function ReportList({
           onChange={(v) => onSort(v as ReportSort)}
         />
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {/* How many the filters leave: without any it is the list itself. */}
-        <p aria-live="polite" className="text-xs text-muted-foreground empty:hidden">
-          {hasFilters(filters) && t('runReportsWindow.count', { shown: shown.length, count: reports.length })}
-        </p>
-        {hasFilters(filters) && (
-          <Button variant="ghost" size="xs" onClick={() => onFilters(NO_REPORT_FILTERS)}>
-            {t('runReportsWindow.clearFilters')}
-          </Button>
-        )}
-      </div>
+      {/* How many the filters leave: without any it is the list itself. */}
+      {hasFilters(filters) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterCount count={shown.length} of="reports" />
+          {/* With nothing found, the box in place of the reports offers it. */}
+          {shown.length > 0 && (
+            <Button variant="ghost" size="sm" onClick={() => onFilters(NO_REPORT_FILTERS)}>
+              <FunnelX data-icon="inline-start" /> {t('common.resetFilters')}
+            </Button>
+          )}
+        </div>
+      )}
       {shown.length ? (
         <ul className="space-y-1">
           {shown.map((r) => (
@@ -213,7 +217,9 @@ function ReportList({
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">{t('runReportsWindow.noMatch')}</p>
+        <NothingFound action={t('common.resetFilters')} onAction={() => onFilters(NO_REPORT_FILTERS)}>
+          {t('runReportsWindow.noMatch')}
+        </NothingFound>
       )}
     </div>
   )
@@ -308,7 +314,13 @@ export function RunReportsWindow({
         </Button>
       </Tip>
       <Dialog open={open} onOpenChange={show}>
-        <DialogContent className="top-0 left-0 h-dvh max-h-dvh max-w-none translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[85vh] sm:max-w-4xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl">
+        <DialogContent
+          className={cn(
+            'top-0 left-0 h-dvh max-h-dvh max-w-none translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[85vh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl',
+            // As wide as the table of reports needs; with none, one line of words.
+            reports.length ? 'sm:max-w-4xl' : 'sm:max-w-lg',
+          )}
+        >
           <DialogHeader className="pr-8">
             <DialogTitle>
               {report

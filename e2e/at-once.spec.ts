@@ -136,7 +136,7 @@ test('a form that was saved stays until the page has the new text: the old one i
   await page
     .getByRole('listitem')
     .filter({ has: old })
-    .getByRole('button', { name: 'Edit', exact: true })
+    .getByRole('button', { name: `Edit ${first!.name}`, exact: true })
     .click()
   await name.fill('packer')
   const release = await hold(page, 'GET', `**/api/projects/${project.id}`)

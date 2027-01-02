@@ -4,7 +4,7 @@ import { type CSSProperties, useCallback, useState } from 'react'
 import { RetryButton, SLOW_LOAD_MS } from '#/components/LoadProblem'
 import { Skeleton } from '#/components/ui/skeleton'
 import type { PictureSize } from '#/lib/pictureSizes'
-import { dropDownload, giveUp, pictureUrl } from '#/lib/pictures'
+import { dropDownload, giveUp, onceGone, pictureUrl } from '#/lib/pictures'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { cn } from 'cn'
 
@@ -90,7 +90,7 @@ export function ImageWithPlaceholder({
       io.observe(img)
       return () => {
         io.disconnect()
-        dropDownload(img)
+        onceGone(img, () => dropDownload(img))
       }
     },
     [settle, near],

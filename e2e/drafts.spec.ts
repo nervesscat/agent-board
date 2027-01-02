@@ -45,7 +45,7 @@ test('a reply and the note of an answer are kept the same way', async ({ page, p
   const card = page.getByRole('article').filter({ hasText: 'Which tea first?' })
   const note = card.getByRole('textbox', { name: 'Note for the agent' })
   await note.fill('Green, but in small packs')
-  const replying = card.getByRole('button', { name: 'reply', exact: true })
+  const replying = card.getByRole('button', { name: 'Reply', exact: true })
   const reply = card.getByRole('textbox', { name: 'Reply' })
   await replying.click()
   await reply.click()
@@ -165,7 +165,7 @@ test('a changed post asks before Escape throws the change away, and an unchanged
   const text = page.getByRole('textbox', { name: 'Edit text' })
   const edit = async () => {
     await post.hover()
-    await post.getByRole('button', { name: 'edit', exact: true }).click()
+    await post.getByRole('button', { name: 'Edit', exact: true }).click()
     await expect(text).toBeFocused()
   }
   await edit()

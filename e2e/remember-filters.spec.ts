@@ -279,8 +279,8 @@ test('the gallery keeps its order and archived switch per project, and its dates
   await expect(fresh.getByRole('combobox', { name: 'Sort' })).toContainText('Oldest first')
   await expect(fresh.getByRole('switch', { name: 'Include archived' })).toBeChecked()
 
-  // Clear filters clears the order and the switch, and the stored choice with them.
-  await fresh.getByRole('button', { name: 'Clear filters' }).click()
+  // Reset filters clears the order and the switch, and the stored choice with them.
+  await fresh.getByRole('button', { name: 'Reset filters' }).click()
   await expect(fresh).not.toHaveURL(/sort=|archived=/)
   await fresh.goto(`/projects/${project.id}/gallery`)
   await expect(fresh.getByRole('combobox', { name: 'Sort' })).toContainText('Newest first')
@@ -432,7 +432,7 @@ test('a PR queue stage picked on one project does not show on another project re
   await expect(page.getByRole('tab', { name: /^Pending/ })).toHaveAttribute('aria-selected', 'true')
 })
 
-const stateTrigger = (page: Page) => page.getByRole('button', { name: /^State/ })
+const stateTrigger = (page: Page) => page.getByRole('button', { name: /^(All states|Waiting on you)/ })
 const stateBoxes = (page: Page) => page.locator('[data-slot="popover-content"]').getByRole('checkbox')
 
 /** Opens the State filter and ticks its first state (waiting), then closes it. */
@@ -509,7 +509,7 @@ test('reload keeps the tag, the state, the search and the List view together, an
   expect(after.get('view')).toBe('list')
   expect(after.toString()).toBe(before.toString())
   await expect(page.getByRole('searchbox', { name: 'Search tickets' })).toHaveValue('one')
-  await expect(stateTrigger(page)).toContainText('1')
+  await expect(stateTrigger(page)).toHaveAccessibleName('Waiting on you')
 
   // A new visit to the plain address (a new tab): the tag and the state come back; the search is transient.
   const fresh = await context.newPage()
@@ -593,7 +593,8 @@ test('at 390 px the tag, the state and Reset filters do not overlap, and the pag
   await seedTickets(api)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`${featuresOf(project.id)}?view=list&tag=Retired&state=waiting`)
-  const reset = page.getByRole('button', { name: 'Reset filters' })
+  // The bar's own; the box that says nothing matches has one too.
+  const reset = page.getByRole('button', { name: 'Reset filters' }).first()
   await expect(reset).toBeVisible()
   const controls = {
     state: stateTrigger(page),
@@ -1092,7 +1093,7 @@ test('Back pressed before the ticket has loaded still lands where the Gallery wa
     .toBeLessThanOrEqual(2)
 })
 
-test('the Daily day picked is still picked after a ticket opened from its pushed-today list and Back', async ({
+test('the Daily day picked is still picked after a ticket opened from there and Back', async ({
   page,
   human,
 }, info) => {
@@ -1110,8 +1111,14 @@ test('the Daily day picked is still picked after a ticket opened from its pushed
   await page.goto(`/projects/${project.id}/daily`)
   await page.getByRole('button', { name: 'Previous day' }).click()
   await expect(page).toHaveURL(new RegExp(`date=${yesterday}`))
-  await page.getByRole('button', { name: /^Pushed today/ }).click()
-  await page.getByRole('link', { name: 'Daily back work' }).click()
+  // What was pushed today is on today's page alone.
+  await expect(page.getByRole('button', { name: /^Pushed today/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Search the board' }).click()
+  await page.getByRole('combobox').fill('Daily back work')
+  await page
+    .getByRole('option', { name: /Daily back work/ })
+    .first()
+    .click()
   await expect(page).toHaveURL(/\/features\/\d+$/)
   await page.goBack()
   await expect(page).toHaveURL(new RegExp(`date=${yesterday}`))
@@ -1133,7 +1140,7 @@ test('screenshots of the filter set, the stale tag and Reset in light and dark, 
   await pickFirstState(page)
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
-    await expect(page.getByRole('button', { name: 'Reset filters' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Reset filters' }).first()).toBeVisible()
     await page.screenshot({ path: `${dir}/ac15-features-${colorScheme}.png` })
   }
 
@@ -1150,7 +1157,8 @@ test('screenshots of the filter set, the stale tag and Reset in light and dark, 
   await page.emulateMedia({ colorScheme: 'light' })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`${featuresOf(project.id)}?view=list&tag=Retired&state=waiting`)
-  await expect(page.getByRole('button', { name: 'Reset filters' })).toBeVisible()
+  // The bar's: with nothing found, the List's own box offers it too.
+  await expect(page.getByRole('button', { name: 'Reset filters' }).first()).toBeVisible()
   await page.screenshot({ path: `${dir}/ac14-features-390.png` })
 
   // The sidebar's link restores the stored tag on arrival.

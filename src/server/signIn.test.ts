@@ -252,7 +252,7 @@ describe('the sign-in pages speak the language of the request', () => {
   it('puts the texts for the page script in an inert JSON block that cannot end the script', async () => {
     const html = await asked('/setup', { 'accept-language': 'es' })
     const block = /<script type="application\/json" id="texts">([^]*?)<\/script>/.exec(html)?.[1] ?? ''
-    expect(Object.keys(JSON.parse(block)).sort()).toEqual(['noPasskeys', 'promptClosed'])
+    expect(Object.keys(JSON.parse(block)).sort()).toEqual(['fillFirst', 'noPasskeys', 'promptClosed'])
     expect(block).not.toContain('<')
   })
 })

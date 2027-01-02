@@ -10,6 +10,12 @@ import { layoutLabel } from '#/lib/layout'
 import { useProject } from '#/lib/project'
 
 /**
+ * How a page's name is drawn at its top. Its line is as tall as the controls beside it on the pages that have some, so
+ * the name stands still from one page to the next.
+ */
+export const PAGE_TITLE = 'text-xl leading-8 font-semibold tracking-tight'
+
+/**
  * What the browser calls the page, in its tab, its history and a bookmark: the ticket or the page first, since a
  * tab shows only the first words, then the project, then CrossBoard.
  */

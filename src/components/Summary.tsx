@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import {
-  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Clock,
@@ -16,6 +15,7 @@ import {
   MessageSquare,
   Play,
   Scale,
+  Unplug,
   Workflow,
 } from 'lucide-react'
 import { createContext, useContext, type ReactNode } from 'react'
@@ -23,29 +23,32 @@ import { Trans, useTranslation } from 'react-i18next'
 
 import { Actor, ClaimedActor } from '#/components/Actor'
 import { AgentsAtWork } from '#/components/AgentsAtWork'
+import { CardHeading } from '#/components/CardHeading'
 import { AgentAvatar } from '#/components/AgentAvatar'
 import { Empty } from '#/components/Empty'
 import { GettingStarted } from '#/components/GettingStarted'
 import { useSettleInstructions } from '#/components/InstructionsHistory'
 import { Leftovers } from '#/components/Leftovers'
+import { LoadFailed } from '#/components/LoadProblem'
 import { Markdown } from '#/components/Markdown'
 import { Notes } from '#/components/Notes'
 import { ScopeErrors } from '#/components/Scope'
 import { BlockedTasksBadge, DecisionBadge, Progress } from '#/components/TicketBoard'
+import { Badge, TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { cn } from 'cn'
-import { Skeleton } from '#/components/ui/skeleton'
+import { SkeletonCard } from '#/components/Loading'
 import { Tip } from '#/components/ui/tooltip'
 import { stallFor } from '#/components/StallLine'
 import { WorkLine, WorkMark } from '#/components/WorkStatus'
 import { timelineFromActivity, stallStage } from '#/lib/activityTimeline'
 import { threadAnchor } from '#/lib/anchors'
-import type { AreaId } from '#/lib/layout'
+import { defaultLayout, type AreaId } from '#/lib/layout'
 import { errorMessage, post, type ProjectSummary, type SummaryPayload as Payload } from '#/lib/api'
-import { currentLocale, shared } from '#/i18n'
 import { heardAgo } from '#/lib/agentsAtWork'
-import { ago, clock, stamp } from '#/lib/format'
+import { ago, clock, sinceClock, stamp } from '#/lib/format'
+import { named } from '#/lib/named'
 import { carriedPosts, needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
 import { readThrough } from '#/lib/kept'
 import { ALL_PROJECTS, BlocksOf, RowProject } from '#/lib/project'
@@ -89,7 +92,8 @@ export function Summary({
   const now = onServerClock(Date.now(), useServerOffset(data?.generatedAt))
   if (isLoading) return <SummarySkeleton />
   // A refetch that fails keeps the summary it had: the error is a line above it, and the open notes stay.
-  if (!data) return <Empty>{tr('overview.loadError', { error: errorMessage(error) })}</Empty>
+  if (!data)
+    return <LoadFailed error={error} text={tr('overview.loadError', { error: errorMessage(error) })} />
   const refreshError = error ? (
     <p role="alert" className="text-sm break-words text-destructive">
       {tr('overview.loadError', { error: errorMessage(error) })}
@@ -154,8 +158,10 @@ export function PhoneGettingStarted() {
 export function SummarySkeleton() {
   return (
     <div className="grid gap-4 lg:grid-cols-3">
-      {[0, 1, 2, 3].map((i) => (
-        <Skeleton key={i} className={cn('h-40', i === 0 && 'lg:col-span-full')} />
+      <SkeletonCard lines={6} className="lg:col-span-full lg:h-[28rem]" />
+      <SkeletonCard lines={2} className="lg:col-span-full" />
+      {[0, 1, 2].map((i) => (
+        <SkeletonCard key={i} lines={4} />
       ))}
     </div>
   )
@@ -192,6 +198,22 @@ const BESIDE: readonly AreaId<'overview'>[] = [
 ]
 const COLUMNS = ['', '', 'lg:grid-cols-2', 'lg:grid-cols-3']
 
+const CARD_ORDER = defaultLayout().map((it) => it.id as string)
+/** Whether the project put its cards in an order of its own (Settings, Layout); hiding some keeps the usual one. */
+const reordered = (cards: readonly AreaId<'overview'>[]) =>
+  cards.some((card, i) => i > 0 && CARD_ORDER.indexOf(card) < CARD_ORDER.indexOf(cards[i - 1]!))
+
+/** The cards as rows of a desktop: those that stand side by side share one while they follow each other. */
+function rowsOf(cards: readonly AreaId<'overview'>[]) {
+  const rows: AreaId<'overview'>[][] = []
+  for (const card of cards) {
+    const last = rows.at(-1)
+    if (last && BESIDE.includes(card) && BESIDE.includes(last[0]!)) last.push(card)
+    else rows.push([card])
+  }
+  return rows
+}
+
 /** The project's cards. A name in them is one of its own agents, on Home too, whose address is no project's. */
 function ProjectBlock(props: CardProps) {
   return (
@@ -223,25 +245,41 @@ function ProjectCards({ p, now, dismiss }: CardProps) {
       </Empty>
     )
   const cards = every ? p.project.overview.filter((card) => !NOTHING_IN[card]?.(p)) : p.project.overview
+  const draw = (card: AreaId<'overview'>) => {
+    const Shown = CARDS[card]
+    return <Shown key={card} p={p} now={now} dismiss={dismiss} />
+  }
   return (
     <>
       {every && !p.needsYou.total && !cards.some((card) => NOTHING_IN[card]) && (
         <Quiet>{tr('overview.needsYou.empty')}</Quiet>
       )}
-      {/* On a desktop the first row is Needs you alone, the second Lost contact, In progress and Done today
-          in that order, and Carrying over closes the block full width. A phone keeps the layout's order,
-          stacked, so the order classes start at `lg`. With every project the second row is shared by the ones it has. */}
-      <div
-        className={cn(
-          'grid gap-4 empty:hidden',
-          every ? COLUMNS[cards.filter((card) => BESIDE.includes(card)).length] : 'lg:grid-cols-3',
-        )}
-      >
-        {cards.map((card) => {
-          const Shown = CARDS[card]
-          return <Shown key={card} p={p} now={now} dismiss={dismiss} />
-        })}
-      </div>
+      {reordered(cards) ? (
+        // An order of its own is followed on every screen.
+        <div className="space-y-4 empty:hidden">
+          {rowsOf(cards).map((row) => (
+            <div
+              key={row[0]}
+              className={cn('grid gap-4 empty:hidden lg:[&>*]:order-none!', COLUMNS[row.length])}
+            >
+              {row.map(draw)}
+            </div>
+          ))}
+        </div>
+      ) : (
+        // On a desktop the first row is Needs you alone, the second Lost contact, In progress and Done today
+        // in that order, and Carrying over closes the block full width. A phone keeps the layout's order,
+        // stacked, so the order classes start at `lg`. With every project the second row is shared by the ones it has.
+        <div
+          className={cn(
+            // Tab and a screen reader go through the cards as they are seen (in a browser that knows reading-flow).
+            'grid gap-4 empty:hidden lg:[reading-flow:grid-order]',
+            every ? COLUMNS[cards.filter((card) => BESIDE.includes(card)).length] : 'lg:grid-cols-3',
+          )}
+        >
+          {cards.map(draw)}
+        </div>
+      )}
     </>
   )
 }
@@ -308,12 +346,8 @@ function Section({
     <Card size="sm" className={cn(scroll && ['lg:max-h-[28rem]', !every && 'lg:h-[28rem]'], className)}>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          <Icon className="size-4 text-muted-foreground" /> {title}
-          {count !== undefined && count > 0 && (
-            <span className="rounded-full bg-muted px-1.5 text-xs font-normal tabular-nums text-muted-foreground">
-              {count}
-            </span>
-          )}
+          <Icon className="size-4 text-muted-foreground" /> <CardHeading>{title}</CardHeading>
+          {count !== undefined && count > 0 && <TitleCount>{count}</TitleCount>}
           {extra}
         </CardTitle>
       </CardHeader>
@@ -360,6 +394,15 @@ const Quiet = ({ children }: { children: ReactNode }) => (
 )
 
 /** One line of a section: an icon, what it is (usually a link), and the details under it. */
+/** A row's link, over the whole of it: a tap beside the words opens it too. */
+const WHOLE_ROW = 'after:absolute after:inset-0'
+/** What else a row holds that is pressed, or has a tooltip, stands above that link. */
+const OVER_ROW = [
+  '[&_:is(button,[data-slot=tooltip-trigger])]:relative [&_:is(button,[data-slot=tooltip-trigger])]:z-1',
+  '[&_a:not([data-whole-row])]:relative [&_a:not([data-whole-row])]:z-1',
+]
+
+/** A row opens where its title leads, wherever it is pressed: a title that is a link is over the whole row. */
 function Row({
   icon,
   title,
@@ -372,18 +415,38 @@ function Row({
   side?: ReactNode
 }) {
   return (
-    <li className="flex min-w-0 items-start gap-2.5">
-      {icon && <span className="mt-0.5 shrink-0 text-muted-foreground [&>svg]:size-4">{icon}</span>}
-      <div className="min-w-0 flex-1">
-        {/* A title may be one long word: an address, a path. */}
-        <div className="text-sm leading-snug wrap-anywhere">{title}</div>
-        {meta && (
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-            {meta}
-          </div>
+    // What is under the title has the whole width, below the time and the badge beside it too: on a phone those take a
+    // third of the row.
+    <li
+      className={cn(
+        'relative grid min-w-0 items-start gap-x-2.5',
+        icon ? 'grid-cols-[auto_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_auto]',
+      )}
+    >
+      {icon && <span className={cn('mt-0.5 text-muted-foreground [&>svg]:size-4', OVER_ROW)}>{icon}</span>}
+      {/* A title may be one long word: an address, a path. */}
+      <div
+        className={cn(
+          'text-sm leading-snug wrap-anywhere',
+          '[&>a]:after:absolute [&>a]:after:inset-0',
+          !side && 'col-span-2',
+          OVER_ROW[0],
         )}
+      >
+        {title}
       </div>
-      {side && <div className="flex shrink-0 items-center gap-1.5">{side}</div>}
+      {side && <div className={cn('flex items-center gap-1.5', OVER_ROW)}>{side}</div>}
+      {meta && (
+        <div
+          className={cn(
+            'col-span-2 mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground',
+            icon && 'col-start-2',
+            OVER_ROW,
+          )}
+        >
+          {meta}
+        </div>
+      )}
     </li>
   )
 }
@@ -396,19 +459,23 @@ function TicketLink({
   title,
   hash,
   onClick,
+  wholeRow = false,
 }: {
   p: ProjectSummary
   id: number
   title: string
   hash?: string
   onClick?: () => void
+  /** Under the title, yet what its row opens (WHOLE_ROW). */
+  wholeRow?: boolean
 }) {
   return (
     <Link
       to="/projects/$id/features/$ticketId"
       params={{ id: String(p.project.id), ticketId: String(id) }}
       hash={hash}
-      className="hover:underline"
+      data-whole-row={wholeRow || undefined}
+      className={cn('hover:underline', wholeRow && WHOLE_ROW)}
       onClick={onClick}
     >
       <span className="text-muted-foreground">#{id}</span> {title}
@@ -439,21 +506,6 @@ function StageBadge({ p, status }: { p: ProjectSummary; status: string }) {
       {stage.name}
     </span>
   )
-}
-
-/** "since 09:40" today, "since Tue 3" this week, "since Sep 28" before. */
-function since(iso: string) {
-  const d = new Date(iso)
-  const now = new Date()
-  if (d.toDateString() === now.toDateString()) return shared.t('workStatus.since', { time: clock(iso) })
-  const days = (now.getTime() - d.getTime()) / 86_400_000
-  if (days < 6)
-    return shared.t('overview.sinceDate', {
-      date: `${d.toLocaleDateString(currentLocale(), { weekday: 'short' })} ${d.getDate()}`,
-    })
-  return shared.t('overview.sinceDate', {
-    date: d.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' }),
-  })
 }
 
 /** A stalled ticket's details, from the Needs you list that names it: its minutes counted on `now`. */
@@ -588,8 +640,16 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               }
               meta={
                 <>
-                  {pr.repo && <span className="rounded bg-muted px-1">{pr.repo}</span>}
-                  {pr.isDraft && <span>{tr('overview.draft')}</span>}
+                  {pr.repo && (
+                    <Badge variant="secondary" className="-my-0.5">
+                      {pr.repo}
+                    </Badge>
+                  )}
+                  {pr.isDraft && (
+                    <Badge variant="outline" className="-my-0.5">
+                      {tr('overview.draft')}
+                    </Badge>
+                  )}
                   <span>{pr.author}</span>
                   <When at={pr.updatedAt} />
                 </>
@@ -602,7 +662,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     rel="noreferrer"
                     // Wide enough to press, with the margin that gives the row its room back.
                     className="-m-1.5 inline-flex size-6.5 items-center justify-center text-muted-foreground hover:text-foreground pointer-coarse:-m-2.5 pointer-coarse:size-8.5"
-                    aria-label={tr('overview.openOnGithub')}
+                    aria-label={named(tr('overview.openOnGithub'), `#${pr.number}`)}
                     onClick={() => dismiss(needKeys.pr(pr))}
                   >
                     <ExternalLink className="size-3.5" />
@@ -717,6 +777,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                       id={task.ticketId}
                       title={task.ticketTitle}
                       hash={`task-${task.taskId}`}
+                      wholeRow
                       onClick={() => dismiss(needKeys.blockedTask(task))}
                     />
                   </span>
@@ -737,7 +798,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     to="/projects/$id/instructions"
                     params={{ id: pid }}
                     hash="instructions-history"
-                    className="hover:underline"
+                    className={cn('hover:underline', WHOLE_ROW)}
                     onClick={() => dismiss(needKeys.instructionChange(c))}
                   >
                     {tr('overview.needsYou.instructionsChanged')}
@@ -794,7 +855,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   <Link
                     to="/projects/$id/workflow"
                     params={{ id: pid }}
-                    className="hover:underline"
+                    className={cn('hover:underline', WHOLE_ROW)}
                     onClick={() => dismiss(needKeys.workflowChange(c))}
                   >
                     {tr(
@@ -1014,7 +1075,7 @@ function LostContact({ p, now }: CardProps) {
   return (
     <Section
       id={`${p.project.id}.lost`}
-      icon={AlertTriangle}
+      icon={Unplug}
       title={tr('overview.lost.title')}
       count={rows.length}
       scroll
@@ -1029,7 +1090,7 @@ function LostContact({ p, now }: CardProps) {
             return (
               <Row
                 key={l.ticketId}
-                icon={<AlertTriangle className="text-rose-600 dark:text-rose-400" />}
+                icon={<Unplug className="text-rose-700 dark:text-rose-400" />}
                 title={<TicketLink p={p} id={l.ticketId} title={l.title} />}
                 meta={
                   <>
@@ -1040,7 +1101,7 @@ function LostContact({ p, now }: CardProps) {
                     <Tip
                       content={[
                         tr('overview.lost.lastHeardTip', { when: stamp(heard) }),
-                        `${l.phase} · ${since(l.since)}`,
+                        `${l.phase} · ${sinceClock(l.since, now)}`,
                       ].join('\n')}
                     >
                       <span data-testid="silent-for" className="tabular-nums">
@@ -1207,7 +1268,11 @@ function DoneToday({ p }: { p: ProjectSummary }) {
                   <Tip content={tr('overview.doneToday.closedTip')}>
                     <span>{clock(pr.closedAt)}</span>
                   </Tip>
-                  {pr.repo && <span className="rounded bg-muted px-1">{pr.repo}</span>}
+                  {pr.repo && (
+                    <Badge variant="secondary" className="-my-0.5">
+                      {pr.repo}
+                    </Badge>
+                  )}
                   {pr.tickets.map((t) => (
                     <TicketLink key={t.id} p={p} id={t.id} title={t.title} />
                   ))}

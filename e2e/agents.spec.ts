@@ -38,7 +38,7 @@ async function command(page: Page) {
 
 /** The files an install wrote, folded under its answer: opened, then listed. */
 async function installedFiles(answer: Locator) {
-  await answer.getByText(/^Installed files · \d+$/).click()
+  await answer.getByText(/^Installed files \d+$/).click()
   return answer.getByRole('list', { name: 'Installed files' }).getByRole('listitem')
 }
 
@@ -1463,7 +1463,7 @@ test('Automatic installs the board skill, the session skill and the review skill
   page,
 }) => {
   await page.goto('/agents?shell=bash')
-  const install = page.getByRole('button', { name: /^(Install|Update) skill$/ })
+  const install = page.getByRole('button', { name: /^(Install|Update) skills?$/ })
   await install.click()
   const result = page.getByRole('status', { name: 'Installed the skills' })
   await expect(result).toBeVisible()
@@ -1551,7 +1551,7 @@ test('Automatic sets each CLI up on this machine with nothing to copy: its MCP s
     }
 
     // One card installs the board skill, the session skill and the review skills, and lists each file.
-    const install = page.getByRole('button', { name: /^(Install|Update) skill$/ })
+    const install = page.getByRole('button', { name: /^(Install|Update) skills?$/ })
     await install.click()
     const result = page.getByRole('status', { name: 'Installed the skills' })
     await expect(result).toBeVisible()
@@ -1634,7 +1634,7 @@ test('the mode switch waits while a review skills install is pending, so its ans
   const mode = page.getByRole('switch', { name: MODE })
   await page
     .locator('section#review-skills')
-    .getByRole('button', { name: /^(Install|Update) skill$/ })
+    .getByRole('button', { name: /^(Install|Update) skills?$/ })
     .click()
   await expect(mode).toBeDisabled()
   await expect(page.getByRole('status', { name: 'Installed the review skills' })).toBeVisible({
@@ -1665,10 +1665,10 @@ test('the mode switch stays held while a second install is pending, after the fi
   const board = page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: '2. Install the skill' }) })
-  await board.getByRole('button', { name: /^(Install|Update) skill$/ }).click()
+  await board.getByRole('button', { name: /^(Install|Update) skills?$/ }).click()
   await page
     .locator('section#review-skills')
-    .getByRole('button', { name: /^(Install|Update) skill$/ })
+    .getByRole('button', { name: /^(Install|Update) skills?$/ })
     .click()
   await expect(mode).toBeDisabled()
   // The board skill answers first: the review skills install is still pending, so the switch stays held.
@@ -1697,7 +1697,7 @@ test('the CLI picker waits while an Automatic install is pending, so its answer 
   const codex = page.getByRole('tab', { name: 'Codex' })
   await expect(claude).toHaveAttribute('aria-selected', 'true')
   // Update skill when an earlier test in this run left the copy in place.
-  await page.getByRole('button', { name: /^(Install|Update) skill$/ }).click()
+  await page.getByRole('button', { name: /^(Install|Update) skills?$/ }).click()
   await expect(codex).toBeDisabled()
   await expect(page.getByRole('status', { name: 'Installed the skills' })).toBeVisible({ timeout: 30_000 })
   await expect(claude).toHaveAttribute('aria-selected', 'true')

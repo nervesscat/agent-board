@@ -92,7 +92,9 @@ test('a move from review back to work asks why, and a relayed send-back keeps th
   const panel = page.getByTestId('send-back-stats')
   await expect(panel.getByRole('heading', { name: 'Send-backs by week' })).toBeVisible()
   const row = panel.getByTestId(`send-back-week-${thisMonday()}`)
-  await expect(row).toContainText('Defect 1 · Misread 1 · New ask 0 · No reason 0')
+  // The reasons there were, and none of those there were not.
+  await expect(row).toContainText('Defect 1 · Misread 1')
+  await expect(row).not.toContainText(/New ask|No reason/)
   await expect(row.getByTestId('send-back-flagged')).toHaveText('1 of 1')
   // The project began this week: no row for the weeks before it.
   await expect(panel.locator('[data-testid^="send-back-week-"]')).toHaveCount(1)
@@ -106,9 +108,9 @@ test('a move from review back to work asks why, and a relayed send-back keeps th
   // The "Sent back" breakdown wraps inside its cell instead of running out of it: every reason label
   // reads whole once the card is scrolled to it.
   const sentBackCell = row.locator('td').nth(1)
-  await sentBackCell.getByText('New ask 0').scrollIntoViewIfNeeded()
-  await expect(sentBackCell.getByText('New ask 0')).toBeVisible()
-  await expect(sentBackCell.getByText('No reason 0')).toBeVisible()
+  await sentBackCell.getByText('Defect 1').scrollIntoViewIfNeeded()
+  await expect(sentBackCell.getByText('Defect 1')).toBeVisible()
+  await expect(sentBackCell.getByText('Misread 1')).toBeVisible()
   const cellOverflow = await sentBackCell.evaluate((el) => el.scrollWidth - el.clientWidth)
   expect(cellOverflow).toBeLessThanOrEqual(1)
 })

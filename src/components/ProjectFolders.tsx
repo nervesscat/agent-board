@@ -1,11 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { BrowseButton } from '#/components/FolderPicker'
+import { PathInput } from '#/components/PathInput'
 import { CopyPath, PathText } from '#/components/PathText'
+import { SubmitButton } from '#/components/SubmitButton'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -24,6 +27,7 @@ import { Label } from '#/components/ui/label'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, patch, post, type Project } from '#/lib/api'
 import { folderName } from '#/lib/folderPick'
+import { useInlineForm } from '#/lib/inlineForm'
 
 export type Folder = Project['folders'][number]
 
@@ -34,10 +38,13 @@ export type Folder = Project['folders'][number]
  * for the project, and the page says where it is: the files an agent makes are there.
  */
 export function ProjectFolders({
+  head,
   projectId,
   folders,
   workFolder,
 }: {
+  /** The page's title line, around the button that adds a folder. */
+  head: (action: ReactNode) => ReactNode
   projectId: string
   folders: Folder[]
   workFolder: string | null
@@ -65,24 +72,39 @@ export function ProjectFolders({
     mutationFn: (folderId: number) => del(`/api/projects/${projectId}/folders/${folderId}`),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ['project', projectId] })
-      toast.success(t('projectSettings.folders.removed'))
       // The removed folder's row and its Delete button are gone: the focus goes to Add folder, which is always there.
       setFocusAdd(true)
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
   return (
-    <section aria-label={t('projectSettings.folders.title')} className="space-y-3">
+    <section aria-label={t('projectSettings.folders.title')} className="max-w-3xl space-y-4">
+      {head(
+        editing !== 'new' && (
+          <Button ref={addButton} disabled={editing !== null} onClick={() => setEditing('new')}>
+            <Plus data-icon="inline-start" /> {t('projectSettings.folders.add')}
+          </Button>
+        ),
+      )}
+      {editing === 'new' && (
+        <FolderForm
+          projectId={projectId}
+          onDone={() => {
+            setEditing(null)
+            setFocusAdd(true)
+          }}
+        />
+      )}
       {folders.length === 0 && editing !== 'new' && (
         <div>
           <p className="text-sm text-muted-foreground">{t('projectSettings.folders.empty')}</p>
           {workFolder && <CopyPath path={workFolder} />}
         </div>
       )}
-      <ul className="space-y-2">
+      <ul className={folders.length ? 'divide-y rounded-lg border' : 'hidden'}>
         {folders.map((f) =>
           editing === f.id ? (
-            <li key={f.id}>
+            <li key={f.id} className="p-2">
               <FolderForm
                 projectId={projectId}
                 folder={f}
@@ -93,7 +115,7 @@ export function ProjectFolders({
               />
             </li>
           ) : (
-            <li key={f.id} className="flex items-start gap-2 text-sm" aria-label={f.name}>
+            <li key={f.id} className="flex items-start gap-2 px-4 py-3 text-sm" aria-label={f.name}>
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="break-words font-medium">{f.name}</div>
                 <PathText path={f.path} className="font-mono text-xs text-muted-foreground" />
@@ -137,7 +159,7 @@ export function ProjectFolders({
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>{t('projectSettings.folders.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                     <AlertDialogAction variant="destructive" onClick={() => remove.mutate(f.id)}>
                       {t('projectSettings.folders.delete')}
                     </AlertDialogAction>
@@ -148,25 +170,6 @@ export function ProjectFolders({
           ),
         )}
       </ul>
-      {editing === 'new' ? (
-        <FolderForm
-          projectId={projectId}
-          onDone={() => {
-            setEditing(null)
-            setFocusAdd(true)
-          }}
-        />
-      ) : (
-        <Button
-          ref={addButton}
-          variant="outline"
-          size="sm"
-          disabled={editing !== null}
-          onClick={() => setEditing('new')}
-        >
-          <Plus /> {t('projectSettings.folders.add')}
-        </Button>
-      )}
     </section>
   )
 }
@@ -202,8 +205,14 @@ function FolderForm({
     },
     onError: (err) => setRefused(errorMessage(err)),
   })
+  const changed = name !== (folder?.name ?? '') || folderPath !== (folder?.path ?? '')
+  const { cancel, question } = useDiscardChanges(changed && !save.isPending, onDone, {
+    why: t('discardChanges.form'),
+  })
+  const onKeyDown = useInlineForm(cancel)
   return (
     <form
+      onKeyDown={onKeyDown}
       className="space-y-3 rounded-lg border p-3"
       onSubmit={(e) => {
         e.preventDefault()
@@ -212,7 +221,7 @@ function FolderForm({
         save.mutate()
       }}
     >
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
         <div className="space-y-2">
           <Label htmlFor="folder-name">{t('projectSettings.folders.name')}</Label>
           <Input
@@ -227,12 +236,11 @@ function FolderForm({
         <div className="space-y-2">
           <Label htmlFor="folder-path">{t('projectSettings.folders.path')}</Label>
           <div className="flex gap-2">
-            <Input
+            <PathInput
               id="folder-path"
               value={folderPath}
               onChange={(e) => setFolderPath(e.target.value)}
               placeholder={t('projectSettings.folders.pathPlaceholder')}
-              className="min-w-0 font-mono"
               required
             />
             <BrowseButton
@@ -253,17 +261,25 @@ function FolderForm({
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" disabled={save.isPending} onClick={onDone}>
-          {t('projectSettings.folders.cancel')}
+        <Button type="button" variant="ghost" size="sm" disabled={save.isPending} onClick={cancel}>
+          {t('common.cancel')}
         </Button>
-        <Button type="submit" size="sm" disabled={save.isPending || !name.trim() || !folderPath.trim()}>
+        <SubmitButton
+          size="sm"
+          missing={[
+            !name.trim() && { label: t('projectSettings.folders.name'), field: 'folder-name' },
+            !folderPath.trim() && { label: t('projectSettings.folders.path'), field: 'folder-path' },
+          ]}
+          disabled={save.isPending || (!!folder && !changed)}
+        >
           {save.isPending
             ? t('projectSettings.saving')
             : folder
               ? t('projectSettings.save')
               : t('projectSettings.folders.add')}
-        </Button>
+        </SubmitButton>
       </div>
+      {question}
     </form>
   )
 }

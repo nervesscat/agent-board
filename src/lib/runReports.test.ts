@@ -30,7 +30,7 @@ describe('the intent report: the fourth status and the likely push-backs', () =>
 
   it('carries the pushbacks section after asked and compared, with its own label', () => {
     expect(sectionsForAgent('intent').slice(-3)).toEqual(['asked', 'compared', 'pushbacks'])
-    expect(runReportSectionLabel('pushbacks')).toBe('Likely push-backs: what the human may object to')
+    expect(runReportSectionLabel('pushbacks')).toBe('Likely push-backs')
   })
 })
 

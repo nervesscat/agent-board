@@ -7,6 +7,8 @@ import { toast } from 'sonner'
 import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Markdown } from '#/components/Markdown'
+import { ResetToDefault } from '#/components/ResetToDefault'
+import { EditableText } from '#/components/EditableText'
 import { RichEditor } from '#/components/RichEditor'
 import { TitleTip } from '#/components/TitleTip'
 import { refreshReports } from '#/components/daily/refresh'
@@ -15,12 +17,13 @@ import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Textarea } from '#/components/ui/textarea'
-import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, patch, type ReportSettingsView } from '#/lib/api'
 import { composing } from '#/lib/composing'
 import type { ReportFormat } from '#/lib/constants'
 import { DEFAULT_REPORT_TEMPLATE, templateHeadings } from '#/lib/reportTemplate'
 import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
+import { submitKey } from '#/lib/submitKey'
+import type { TextPlace } from '#/lib/textPlace'
 
 /**
  * What the report must say and how (the prompt), whether it is a text or a file, and the shape a
@@ -44,46 +47,37 @@ export function ReportPromptSettings({
 function PromptSettings({ projectId, settings }: { projectId: number; settings: ReportSettingsView }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
+  const [startAt, setStartAt] = useState<TextPlace | null>(null)
+  const open = (place: TextPlace | null) => {
+    setStartAt(place)
+    setEditing(true)
+  }
 
   return (
     <div role="group" aria-label={t('reportSettings.prompt')} className="space-y-2">
       <div className="flex items-center gap-2">
         <h3 className="text-sm font-medium">{t('reportSettings.prompt')}</h3>
         {!editing && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            className="ml-auto"
-            onClick={() => setEditing(true)}
-          >
+          <Button type="button" variant="outline" size="xs" className="ml-auto" onClick={() => open(null)}>
             <Pencil data-icon="inline-start" /> {t('reportSettings.edit')}
           </Button>
         )}
       </div>
       {editing ? (
-        <PromptForm projectId={projectId} settings={settings} onDone={() => setEditing(false)} />
+        <PromptForm
+          projectId={projectId}
+          settings={settings}
+          startAt={startAt}
+          onDone={() => setEditing(false)}
+        />
       ) : settings.prompt ? (
-        // Clicking the prompt edits it; a link inside still opens.
-        <Tip content={t('reportSettings.clickToEdit')}>
-          <div
-            role="button"
-            tabIndex={0}
-            className="cursor-text rounded-md hover:bg-muted/30"
-            onClick={(e) => {
-              if (!(e.target as HTMLElement).closest('a, img')) setEditing(true)
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') setEditing(true)
-            }}
-          >
-            <Markdown>{settings.prompt}</Markdown>
-          </div>
-        </Tip>
+        <EditableText tip={t('reportSettings.clickToEdit')} onEdit={open}>
+          <Markdown>{settings.prompt}</Markdown>
+        </EditableText>
       ) : (
         <button
           type="button"
-          onClick={() => setEditing(true)}
+          onClick={() => open(null)}
           className="text-left text-sm text-muted-foreground hover:text-foreground"
         >
           {t('reportSettings.noPrompt')}
@@ -97,10 +91,12 @@ function PromptSettings({ projectId, settings }: { projectId: number; settings: 
 function PromptForm({
   projectId,
   settings,
+  startAt,
   onDone,
 }: {
   projectId: number
   settings: ReportSettingsView
+  startAt: TextPlace | null
   onDone: () => void
 }) {
   const { t } = useTranslation()
@@ -134,6 +130,7 @@ function PromptForm({
         onSubmit={submit}
         onCancel={cancel}
         autoFocus
+        startAt={startAt}
         minHeight="min-h-40"
         label={t('reportSettings.promptLabel')}
         placeholder={t('reportSettings.promptPlaceholder')}
@@ -159,7 +156,7 @@ function PromptForm({
         </div>
         <div className="ml-auto flex gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-            {t('reportSettings.cancel')}
+            {t('common.cancel')}
           </Button>
           <Button type="button" size="sm" onClick={submit} disabled={save.isPending}>
             {save.isPending ? t('reportSettings.saving') : t('reportSettings.save')}
@@ -214,7 +211,7 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
         />
         {settings.templateIsDefault && <Badge variant="secondary">{t('reportSettings.theDefault')}</Badge>}
         {!editing && (
-          <Button type="button" variant="ghost" size="xs" className="ml-auto" onClick={edit}>
+          <Button type="button" variant="outline" size="xs" className="ml-auto" onClick={edit}>
             <Pencil data-icon="inline-start" /> {t('reportSettings.edit')}
           </Button>
         )}
@@ -229,6 +226,7 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
       ) : (
         <form
           className="space-y-2"
+          onKeyDownCapture={submitKey}
           onSubmit={(e) => {
             e.preventDefault()
             if (!save.isPending) save.mutate(draft)
@@ -243,24 +241,17 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
             }}
             autoFocus
             spellCheck={false}
-            className="min-h-40 font-mono text-xs md:text-xs"
+            className="min-h-40 font-mono md:text-xs"
           />
           <NoHeadings template={draft} />
           <ChangedMeanwhile from={from} saved={settings.template} mine={draft} />
           <div className="flex flex-wrap gap-2">
             {draft !== DEFAULT_REPORT_TEMPLATE && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setDraft(DEFAULT_REPORT_TEMPLATE)}
-              >
-                {t('reportSettings.useDefault')}
-              </Button>
+              <ResetToDefault onClick={() => setDraft(DEFAULT_REPORT_TEMPLATE)} />
             )}
             <div className="ml-auto flex gap-2">
               <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-                {t('reportSettings.cancel')}
+                {t('common.cancel')}
               </Button>
               <Button type="submit" size="sm" disabled={save.isPending}>
                 {save.isPending ? t('reportSettings.saving') : t('reportSettings.save')}

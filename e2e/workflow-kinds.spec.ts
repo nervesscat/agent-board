@@ -26,7 +26,7 @@ test('a project with only music keeps the Workflow page, which offers the four l
 
   await page.goto(`/projects/${created.id}/workflow`)
   const cards = page.getByRole('group', { name: 'Workflow presets' })
-  // The four level cards carry their preset id; "New workflow" sits in the same group but is no preset.
+  // The four level cards carry their preset id.
   await expect(cards.locator('[data-preset]')).toHaveCount(4)
   for (const id of ['light', 'standard', 'thorough', 'maximum'])
     await expect(cards.locator(`[data-preset="${id}"]`)).toHaveCount(1)

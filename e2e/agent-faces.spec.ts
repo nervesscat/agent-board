@@ -168,10 +168,11 @@ test('faces chosen in a hurry on a slow connection: the last one stays, Undo is 
   await expect.poll(async () => (await stored()).character).toBe('star')
   await expect(shown(page, 'painter')).toHaveAttribute('data-character', 'star')
 
-  // Undone while the agent is being edited: saving the form leaves the picture that came back.
+  // Undone while the agent is being edited: saving something else in the form leaves the picture that came back.
   await page.getByRole('button', { name: 'Edit' }).click()
   await undo.click()
   await expect.poll(async () => (await stored()).avatarUrl).toBe(`/api/uploads/${file.id}`)
+  await page.getByRole('textbox', { name: 'Instructions' }).fill('Paints the screens.')
   await page.getByRole('button', { name: 'Save' }).click()
   // The form has a face to press too, of the same name: go on once it has gone.
   await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible()

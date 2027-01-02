@@ -111,8 +111,9 @@ test('the summary sits on top of Main with its history, and stands in with the l
   await expect(history).toHaveAttribute('aria-expanded', 'false')
   const cardBox = (await card.boundingBox())!
   const toggleBox = (await history.boundingBox())!
-  expect(toggleBox.y - cardBox.y).toBeLessThan(12)
-  expect(cardBox.x + cardBox.width - (toggleBox.x + toggleBox.width)).toBeLessThan(12)
+  // Within the card's own padding (16) from its corner.
+  expect(toggleBox.y - cardBox.y).toBeLessThan(16)
+  expect(cardBox.x + cardBox.width - (toggleBox.x + toggleBox.width)).toBeLessThan(16)
   await expectTooltip(history, 'History (2)')
   await history.focus()
   await expect(tooltip(page)).toHaveText('History (2)')
@@ -121,6 +122,8 @@ test('the summary sits on top of Main with its history, and stands in with the l
   await expect(history).toHaveAttribute('aria-expanded', 'true')
   const earlier = card.getByRole('list', { name: 'Earlier versions' }).getByRole('listitem')
   await expect(earlier).toHaveCount(2)
+  // They are under the summary's text: a press brings them into view.
+  await expect(earlier.nth(0)).toBeInViewport()
   await expect(earlier.nth(0)).toContainText('round 1 verdict')
   await expect(earlier.nth(0)).toContainText('Adds x. Round 1 survived.')
   await expect(earlier.nth(1)).toContainText('the first version')
@@ -188,7 +191,7 @@ test('the summary takes replies like a post: shown on its card, opened by a link
 
   // Answered from the card: the reply stays under this version.
   await card.getByRole('textbox', { name: 'Reply' }).fill('Because of the review.')
-  await card.getByRole('button', { name: 'Reply', exact: true }).click()
+  await card.getByRole('button', { name: 'Reply', exact: true }).last().click()
   await expect(card.getByText('Because of the review.')).toBeVisible()
   const thread = await ok<{ body: string }[]>(
     human.get(`/api/comments?parentType=update&parentId=${now.postId}`),
@@ -222,7 +225,7 @@ test('a rewrite of the summary drops a reply begun under the old version: nothin
   await page.goto(`/projects/${t.projectId}/features/${t.id}`)
   const card = page.getByRole('article', { name: 'Summary' })
   await card.getByRole('group', { name: 'Summary actions' }).getByRole('button', { name: '1 reply' }).click()
-  await card.getByRole('group', { name: 'Reply actions' }).getByRole('button', { name: 'reply' }).click()
+  await card.getByRole('group', { name: 'Reply actions' }).getByRole('button', { name: 'Reply' }).click()
   await expect(card.getByText(/^replying to claude/)).toBeVisible()
   await card.getByRole('textbox', { name: 'Reply' }).fill('Begun under version one.')
 
@@ -235,10 +238,10 @@ test('a rewrite of the summary drops a reply begun under the old version: nothin
 
   // The draft and its reply-to were v1's: the card holds neither, and a reply from it goes under v2.
   await expect(card.getByText(/^replying to/)).toHaveCount(0)
-  await card.getByRole('group', { name: 'Summary actions' }).getByRole('button', { name: 'reply' }).click()
+  await card.getByRole('group', { name: 'Summary actions' }).getByRole('button', { name: 'Reply' }).click()
   await expect(card.getByRole('textbox', { name: 'Reply' })).toHaveText('')
   await card.getByRole('textbox', { name: 'Reply' }).fill('Under version two.')
-  await card.getByRole('button', { name: 'Reply', exact: true }).click()
+  await card.getByRole('button', { name: 'Reply', exact: true }).last().click()
   await expect(card.getByText('Under version two.')).toBeVisible()
   const under2 = await ok<{ body: string; replyTo: number | null }[]>(
     human.get(`/api/comments?parentType=update&parentId=${v2.postId}`),

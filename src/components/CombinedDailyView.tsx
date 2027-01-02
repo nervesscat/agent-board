@@ -3,11 +3,13 @@ import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { DayPicker } from '#/components/DailyView'
+import { BoardTime, DayPicker } from '#/components/DailyView'
+import { LoadFailed } from '#/components/LoadProblem'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { LeftOut, ScopeErrors } from '#/components/Scope'
 import { ActivityLog } from '#/components/daily/ActivityLog'
 import { REPORT_STATUS, statusLabel } from '#/components/daily/status'
-import { errorMessage, get, type CombinedDaily } from '#/lib/api'
+import { get, type CombinedDaily } from '#/lib/api'
 import { periodLabel } from '#/lib/reports'
 import { cn } from '#/lib/utils'
 
@@ -34,23 +36,22 @@ export function CombinedDailyView({
   })
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex min-w-0 items-center gap-1.5">
-          <h1 className="text-xl font-semibold tracking-tight">{t('daily.title')}</h1>
+          <h1 className={PAGE_TITLE}>{t('daily.title')}</h1>
           <LeftOut head={data} />
         </div>
         <DayPicker date={date} onDate={onDate} />
+        <div className="flex basis-full flex-wrap items-center gap-2 empty:hidden">
+          <BoardTime />
+        </div>
       </div>
       <ScopeErrors head={data} />
-      {error && (
-        <p role="alert" className="text-sm break-words text-destructive">
-          {errorMessage(error)}
-        </p>
-      )}
+      {error && !data && <LoadFailed error={error} />}
       {!!data?.reports.length && (
         <section aria-label={t('scope.reports')} className="space-y-1.5">
           <h2 className="text-sm font-medium">{t('scope.reports')}</h2>
-          <ul className="divide-y rounded-md border">
+          <ul className="divide-y rounded-lg border">
             {data.reports.map((r) => {
               const { dot, text } = REPORT_STATUS[r.status]
               return (
@@ -65,7 +66,7 @@ export function CombinedDailyView({
                     {/* A day's report is the day's shown above; a week's says which week. */}
                     {r.cadence === 'weekly' && (
                       <span className="shrink-0 text-xs text-muted-foreground">
-                        {periodLabel(r.cadence, r.period, t)}
+                        {periodLabel(r.cadence, r.period, undefined, t)}
                       </span>
                     )}
                     <span className={cn('inline-flex shrink-0 items-center gap-1.5 text-xs', text)}>

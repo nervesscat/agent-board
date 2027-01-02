@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next'
 
 import { shared } from '#/i18n'
 
+import { spokenDuration } from './durations'
 import { LEASE_TTL_MINUTES, type EventKind, type StageKind } from './constants'
 import { type RunFacts, runFactsOf } from './runFacts'
 import { isBoardRecord } from './roles'
@@ -706,15 +707,9 @@ export const sumTotals = (all: WorkTotals[]): WorkTotals =>
     { workingMs: 0, waitingMs: 0, blockedOnHumanMs: 0 },
   )
 
-/** A duration for people: `3h 10m`, `25m`, `40s` under a minute, `0m` for none. */
+/** How long a run took, for people: `3 h 10 min`, `25 min`, `40 s` under a minute, `0 min` for none. */
 export function formatDuration(ms: number, tr: TFunction = shared.t): string {
-  if (ms <= 0) return tr('workTimeline.duration.minutes', { count: 0 })
-  if (ms < 60_000) return tr('workTimeline.duration.seconds', { count: Math.max(1, Math.round(ms / 1000)) })
-  const minutes = Math.round(ms / 60_000)
-  const h = Math.floor(minutes / 60)
-  const m = minutes % 60
-  if (!h) return tr('workTimeline.duration.minutes', { count: m })
-  return m
-    ? tr('workTimeline.duration.hoursMinutes', { h, m })
-    : tr('workTimeline.duration.hours', { count: h })
+  if (ms <= 0) return tr('workTimeline.spoken.minutes', { count: 0 })
+  if (ms < 60_000) return tr('workTimeline.spoken.seconds', { count: Math.max(1, Math.round(ms / 1000)) })
+  return spokenDuration(ms, tr)
 }

@@ -3,6 +3,7 @@ import { CheckCircle2, Plug, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
+import { CodeWords } from '#/components/CodeWords'
 import { InfoTip } from '#/components/InfoTip'
 import { Button } from '#/components/ui/button'
 import { AGENT_TOKEN_NAME } from '#/lib/agents'
@@ -56,12 +57,17 @@ export function McpStatusLine({
   if (status.entry === 'stale') return <p className={box}>{t('connect.status.stale')}</p>
   if (status.entry === 'disabled') return <p className={box}>{t('connect.status.disabled')}</p>
   // The reason names the file, as Connect's does; the generic line is there when no file is known.
-  if (status.entry === 'other') return <p className={box}>{status.reason ?? t('connect.status.other')}</p>
+  if (status.entry === 'other')
+    return (
+      <p className={box}>
+        <CodeWords>{status.reason ?? t('connect.status.other')}</CodeWords>
+      </p>
+    )
   if (status.entry === 'none') return <p className={box}>{t('connect.status.not')}</p>
   // The config file cannot be read as config: the reason says which, and what to do.
   return (
     <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">
-      {status.reason}
+      <CodeWords>{status.reason}</CodeWords>
     </p>
   )
 }
@@ -199,11 +205,13 @@ export function McpConnectButton({
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden />
           <div className="min-w-0 flex-1 space-y-2">
             <p className="text-sm font-medium">{t('connect.mcp.failed')}</p>
-            <p className="text-xs [overflow-wrap:anywhere]">{failure?.message ?? result?.reason}</p>
+            <p className="text-xs [overflow-wrap:anywhere]">
+              <CodeWords>{failure?.message ?? result?.reason}</CodeWords>
+            </p>
             <p className="text-xs">{t('connect.mcp.failedHint')}</p>
             <Button variant="outline" size="sm" disabled={!valid} onClick={press}>
               <RefreshCw data-icon="inline-start" className={connect.isPending ? 'animate-spin' : ''} />{' '}
-              {t('connect.mcp.retry')}
+              {t('loading.retry')}
             </Button>
           </div>
         </div>

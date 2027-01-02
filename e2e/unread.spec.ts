@@ -47,3 +47,31 @@ test('a day that could not be read says so on the Daily page', async ({ page, pr
   await page.goto(`/projects/${project.id}/daily`)
   await expect(page.getByText('Could not load this day: the database is busy')).toBeVisible()
 })
+
+for (const [name, path, url, back] of [
+  ['Roadmap', 'roadmap', 'roadmap*', 'No ticket is in progress, blocked or in review.'],
+  ['Previews', 'previews', 'previews*', 'No previews yet'],
+  ['Workflow', 'workflow', 'workflow*', 'Read and claim'],
+  ['Team', 'agents', '', 'No agents yet'],
+  ['Repositories', 'repositories', '', /agent-board-e2e/],
+  ['Instructions', 'instructions', '', 'No instructions yet'],
+] as const)
+  test(`${name}: a page that could not be read says why, not that it is empty, and Retry reads it again`, async ({
+    page,
+    project,
+  }) => {
+    const answer = `**/api/projects/${project.id}${url && `/${url}`}`
+    await refuse(page, answer, 'the database is busy')
+    await page.goto(`/projects/${project.id}/${path}`)
+    const main = page.getByRole('main')
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText(name)
+    const failed = main
+      .getByRole('alert')
+      .filter({ hasText: 'Could not load this page: the database is busy' })
+    await expect(failed).toBeVisible({ timeout: 15_000 })
+    await expect(main.getByText(back)).toHaveCount(0)
+    await page.unroute(answer)
+    await failed.getByRole('button', { name: 'Retry' }).click()
+    await expect(main.getByText(back).first()).toBeVisible()
+    await expect(failed).toHaveCount(0)
+  })

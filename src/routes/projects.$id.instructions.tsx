@@ -7,10 +7,14 @@ import { toast } from 'sonner'
 
 import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
 import { useDiscardChanges } from '#/components/DiscardChanges'
+import { Empty } from '#/components/Empty'
 import { InstructionsHistory, instructionChangesKey } from '#/components/InstructionsHistory'
+import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
-import { RichEditor } from '#/components/RichEditor'
+import { PAGE_TITLE } from '#/components/PageTitle'
+import { EditableText } from '#/components/EditableText'
+import { RichEditor, SAVE_BAR, SAVE_BAR_ROOM } from '#/components/RichEditor'
 import { SaveState } from '#/components/SaveState'
 import { TitleTip } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
@@ -18,6 +22,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { ProjectsPage } from '#/components/ProjectsPage'
 import { isCombined } from '#/lib/combined'
 import { errorMessage, patch } from '#/lib/api'
+import { FocusBack } from '#/lib/inlineForm'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
 import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
@@ -47,9 +52,11 @@ function InstructionsPage() {
         <Instructions key={id} projectId={id} saved={p.instructions} />
       ) : (
         <InstructionsSection>
-          {!error && (
+          {error ? (
+            <LoadFailed error={error} />
+          ) : (
             <DelayedLoading label={t('loading.instructions')} room="h-46">
-              <div className="rounded-md border p-4">
+              <div className="rounded-lg border p-4">
                 <SkeletonText lines={8} />
               </div>
             </DelayedLoading>
@@ -68,13 +75,13 @@ function InstructionsPage() {
 function InstructionsSection({ action, children }: { action?: ReactNode; children: ReactNode }) {
   const { t } = useTranslation()
   return (
-    <section aria-label={t('instructions.sectionLabel')} className="space-y-3">
+    <section aria-label={t('instructions.sectionLabel')} className="space-y-4">
       <div className="flex min-h-7 items-center justify-between gap-3">
         <TitleTip
           as="h1"
           heading={t('instructions.pageTitle')}
           about={t('instructions.pageDescription')}
-          className="text-xl font-semibold tracking-tight"
+          className={PAGE_TITLE}
         />
         {action}
       </div>
@@ -92,7 +99,8 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
   const { t } = useTranslation()
   const qc = useQueryClient()
   // An orchestrator may rewrite them while a person has them open: src/lib/sharedText.ts.
-  const { editing, text: body, setText: setBody, from, edit: open, close, dirty } = useSharedText(saved)
+  const shared = useSharedText(saved)
+  const { editing, text: body, setText: setBody, from, edit: open, editAt, startAt, close, dirty } = shared
   const { cancel, question } = useDiscardChanges(dirty, close, {
     why: t('instructions.discardDescription'),
   })
@@ -122,7 +130,7 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
     <InstructionsSection
       action={
         !editing && (
-          <Button type="button" variant="ghost" size="sm" onClick={open}>
+          <Button type="button" variant="outline" size="sm" onClick={open}>
             <Pencil data-icon="inline-start" /> {t('instructions.edit')}
           </Button>
         )
@@ -130,6 +138,7 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
     >
       {editing ? (
         <div className="space-y-2">
+          <FocusBack />
           <RichEditor
             value={body}
             onChange={setBody}
@@ -137,14 +146,16 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
             onCancel={cancel}
             autoFocus
             minHeight="min-h-64"
+            startAt={startAt}
+            caretRoom={SAVE_BAR_ROOM}
             label={t('instructions.sectionLabel')}
             placeholder={t('instructions.placeholder')}
           />
           <ChangedMeanwhile from={from} saved={saved} mine={body} />
-          <div className="flex items-center justify-end gap-2">
+          <div className={SAVE_BAR}>
             <SaveState dirty={dirty} className="mr-auto" />
             <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-              {t('instructions.cancel')}
+              {t('common.cancel')}
             </Button>
             <Tip content={t('instructions.saveHint')}>
               <Button type="button" size="sm" onClick={submit} disabled={!dirty || save.isPending}>
@@ -154,30 +165,11 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
           </div>
         </div>
       ) : saved ? (
-        // Clicking the text edits it; a link inside still opens.
-        <Tip content={t('instructions.clickToEdit')}>
-          <div
-            role="button"
-            tabIndex={0}
-            className="cursor-text rounded-md border p-4 hover:bg-muted/30"
-            onClick={(e) => {
-              if (!(e.target as HTMLElement).closest('a, img')) open()
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') open()
-            }}
-          >
-            <Markdown>{saved}</Markdown>
-          </div>
-        </Tip>
+        <EditableText tip={t('instructions.clickToEdit')} onEdit={editAt} className="border p-4">
+          <Markdown>{saved}</Markdown>
+        </EditableText>
       ) : (
-        <button
-          type="button"
-          onClick={open}
-          className="w-full rounded-md border border-dashed p-4 text-left text-sm text-muted-foreground hover:text-foreground"
-        >
-          {t('instructions.empty')}
-        </button>
+        <Empty onClick={open}>{t('instructions.empty')}</Empty>
       )}
       {question}
     </InstructionsSection>

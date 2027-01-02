@@ -2,9 +2,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Info, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
+import { cn } from 'cn'
 import { toast } from 'sonner'
 
-import { Empty } from '#/components/Empty'
 import { InfoTip } from '#/components/InfoTip'
 import {
   AddStepSelect,
@@ -13,6 +13,9 @@ import {
   RenameWorkflowDialog,
   copyChoices,
 } from '#/components/WorkflowCustom'
+import { LoadFailed } from '#/components/LoadProblem'
+import { DelayedLoading, SkeletonCard } from '#/components/Loading'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { ComplexityPicker, PresetSwitcher } from '#/components/WorkflowPresets'
 import { TagMap } from '#/components/WorkflowTags'
 import { WhatAgentsRead, readsKey } from '#/components/WorkflowReads'
@@ -31,7 +34,6 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
-import { Skeleton } from '#/components/ui/skeleton'
 import { del, errorMessage, get, patch, post, put, type WorkflowOverview } from '#/lib/api'
 import { composing } from '#/lib/composing'
 import type { Complexity } from '#/lib/constants'
@@ -197,7 +199,13 @@ export function WorkflowPage({
   useEffect(() => {
     if (gone) setSelected(null)
   }, [gone])
-  if (error) return <Empty>{errorMessage(error)}</Empty>
+  if (error && !data)
+    return (
+      <div className="max-w-6xl space-y-6">
+        <h1 className={cn(PAGE_TITLE, 'mb-4')}>{tr('workflowPage.title')}</h1>
+        <LoadFailed error={error} />
+      </div>
+    )
   if (!data || !current || !workflow || !viewed) return <WorkflowSkeleton />
 
   /** The preset's tweak as it is saved now, changed by `build`, saved in place of it. */
@@ -329,12 +337,15 @@ export function WorkflowPage({
 
   return (
     <div className="max-w-6xl space-y-6">
-      <div className="flex items-center gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">{tr('workflowPage.title')}</h1>
-        <InfoTip
-          label={tr('infoTip.about', { name: tr('workflowPage.title') })}
-          text={tr('workflowPage.intro')}
-        />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1">
+          <h1 className={PAGE_TITLE}>{tr('workflowPage.title')}</h1>
+          <InfoTip
+            label={tr('infoTip.about', { name: tr('workflowPage.title') })}
+            text={tr('workflowPage.intro')}
+          />
+        </div>
+        <NewWorkflowDialog choices={copyChoices(data.presets)} from={viewed} onCreate={create} />
       </div>
 
       {(data.fellBack || missing) && (
@@ -359,13 +370,7 @@ export function WorkflowPage({
         </p>
       )}
 
-      <PresetSwitcher
-        presets={data.presets}
-        active={data.active}
-        viewed={viewed}
-        onView={onView}
-        extra={<NewWorkflowDialog choices={copyChoices(data.presets)} from={viewed} onCreate={create} />}
-      />
+      <PresetSwitcher presets={data.presets} active={data.active} viewed={viewed} onView={onView} />
 
       <TagMap tags={data.tags} presets={data.presets} />
 
@@ -400,7 +405,7 @@ export function WorkflowPage({
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>{tr('workflowPage.cancel')}</AlertDialogCancel>
+                  <AlertDialogCancel>{tr('common.cancel')}</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={() => {
                       setConfirmingReset(false)
@@ -486,15 +491,21 @@ export function WorkflowPage({
 }
 
 function WorkflowSkeleton() {
+  const { t } = useTranslation()
   return (
     <div className="max-w-6xl space-y-6">
-      <Skeleton className="h-7 w-32" />
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-24" />
-        ))}
+      {/* The page's name is there at once, as on every page, on a line as high as the loaded page's with its button. */}
+      <div className="mb-4 flex min-h-8 items-center">
+        <h1 className={PAGE_TITLE}>{t('workflowPage.title')}</h1>
       </div>
-      <Skeleton className="h-96" />
+      <DelayedLoading label={t('loading.page')} className="space-y-6">
+        <div aria-hidden className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <SkeletonCard key={i} lines={2} />
+          ))}
+        </div>
+        <SkeletonCard lines={8} className="h-96" />
+      </DelayedLoading>
     </div>
   )
 }

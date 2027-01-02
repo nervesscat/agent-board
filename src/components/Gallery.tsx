@@ -1,6 +1,7 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { useRouterState } from '@tanstack/react-router'
 import {
+  AudioLines,
   ChevronLeftIcon,
   MinusIcon,
   PlusIcon,
@@ -16,14 +17,19 @@ import { useTranslation } from 'react-i18next'
 import { CopyImageButton } from '#/components/CopyImage'
 import { Loading, LoadingBar, SkeletonText } from '#/components/Loading'
 import { LoadProblem, SLOW_LOAD_MS } from '#/components/LoadProblem'
+import { TextFile } from '#/components/TextFile'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { useNeighbours, useViewerPicture } from '#/components/ViewerPicture'
 import { viewKind } from '#/lib/fileKinds'
 import { formatNumber } from '#/lib/format'
-import { dropDownload, fileUrl } from '#/lib/pictures'
+import { dropDownload, fileUrl, onceGone } from '#/lib/pictures'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
+import { cn } from '#/lib/utils'
 import { useWindow } from '#/lib/windows'
+import { textOf } from '#/lib/fileText'
+import { scrollByKey } from '#/lib/scrollKeys'
+import { withoutTerminalCodes } from '#/lib/terminalCodes'
 
 /**
  * Anything on the page marked with `data-gallery-src` opens in a full-screen viewer on click, and the
@@ -181,7 +187,10 @@ export function Gallery() {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(o) => !o && setIndex(null)}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/90 motion-backdrop data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
+        <DialogPrimitive.Backdrop
+          data-slot="viewer-overlay"
+          className="fixed inset-0 z-50 bg-black/90 motion-backdrop data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+        />
         <DialogPrimitive.Popup
           // Keys are handled here rather than on the document: the dialog keeps focus inside, so the
           // popup always sees them first. Focusable itself, so clicking the image keeps focus inside.
@@ -195,7 +204,11 @@ export function Gallery() {
             if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('video')) return
             if (e.key === 'ArrowLeft' && many) step(-1)
             else if (e.key === 'ArrowRight' && many) step(1)
-            else if (!zoomKeys.current?.(e.key)) return
+            else if (
+              !zoomKeys.current?.(e.key) &&
+              !scrollByKey(popup.current?.querySelector<HTMLElement>('[data-viewer-text]') ?? null, e)
+            )
+              return
             e.preventDefault()
           }}
           className="motion-backdrop fixed inset-0 z-50 flex flex-col text-white outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
@@ -251,7 +264,12 @@ export function Gallery() {
               <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
                 <div
                   // A size container: a picture is fitted to it before it is here (ViewerPicture).
-                  className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4 touch-pan-y [container-type:size] sm:px-16"
+                  // On a phone the arrows have a row of their own, under the file: beside it is no room, and over it they
+                  // hid the words of a text.
+                  className={cn(
+                    'relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4 touch-pan-y [container-type:size] sm:px-16',
+                    many && 'max-sm:pb-20',
+                  )}
                   // A second click where a button just was (Retry) is not one on the ground beside the picture.
                   onClick={(e) => e.target === e.currentTarget && e.detail < 2 && setIndex(null)}
                   onPointerDown={(e) => {
@@ -319,7 +337,7 @@ const chrome =
   'inline-flex size-8 items-center justify-center rounded-md text-white/80 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/50'
 
 const arrow =
-  'absolute top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white/90 ring-1 ring-white/15 outline-none backdrop-blur hover:bg-black/70 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 aria-disabled:opacity-40'
+  'absolute inline-flex size-11 items-center justify-center rounded-full bg-black/50 text-white/90 ring-1 ring-white/15 outline-none backdrop-blur hover:bg-black/70 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 aria-disabled:opacity-40 max-sm:bottom-[22px] sm:top-1/2 sm:-translate-y-1/2'
 
 function Viewer({
   item,
@@ -330,20 +348,46 @@ function Viewer({
   zoomKeys: RefObject<ZoomKeys | null>
   onReady: (src: string) => void
 }) {
-  const { t } = useTranslation()
   const kind = viewKind(item)
   const here = useCallback(() => onReady(item.src), [onReady, item.src])
-  useEffect(() => {
-    if (kind === 'file') here()
-  }, [kind, here])
   if (kind === 'image') return <ZoomableImage item={item} zoomKeys={zoomKeys} onReady={here} />
   if (kind === 'video') return <VideoViewer item={item} onReady={here} />
   if (kind === 'text') return <TextViewer item={item} onReady={here} />
   if (kind === 'pdf') return <PdfViewer item={item} onReady={here} />
+  if (kind === 'audio') return <AudioViewer item={item} onReady={here} />
+  return <NoPreview item={item} onReady={here} />
+}
+
+const PANEL =
+  'flex max-w-full flex-col items-center gap-3 rounded-lg bg-white/5 px-10 py-8 text-center ring-1 ring-white/10'
+
+/** A sound, played here. One the browser cannot play is offered to download. */
+function AudioViewer({ item, onReady }: { item: GalleryItem; onReady: () => void }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return <NoPreview item={item} onReady={onReady} />
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg bg-white/5 px-10 py-8 text-center ring-1 ring-white/10">
+    <div className={cn(PANEL, 'px-4 sm:px-10')}>
+      <AudioLines className="size-10 text-white/60" />
+      <div className="font-medium wrap-anywhere">{item.name}</div>
+      <audio
+        src={fileUrl(item.src)}
+        controls
+        autoPlay
+        onLoadedMetadata={onReady}
+        onError={() => setFailed(true)}
+        className="w-96 max-w-full"
+      />
+    </div>
+  )
+}
+
+function NoPreview({ item, onReady }: { item: GalleryItem; onReady: () => void }) {
+  const { t } = useTranslation()
+  useEffect(onReady, [onReady])
+  return (
+    <div className={PANEL}>
       <FileIcon className="size-10 text-white/60" />
-      <div className="font-medium">{item.name}</div>
+      <div className="font-medium wrap-anywhere">{item.name}</div>
       <div className="text-sm text-white/60">{t('files.viewer.noPreview')}</div>
       <a href={fileUrl(item.src)} download={item.name} className="text-sm underline underline-offset-4">
         {t('files.viewer.download')}
@@ -380,10 +424,11 @@ function useFileLoad() {
 /** Off the page, a video still on its way goes on coming unless it is told to stop. */
 const stopWhenGone = (video: HTMLVideoElement | null) =>
   video
-    ? () => {
-        video.removeAttribute('src')
-        video.load()
-      }
+    ? () =>
+        onceGone(video, () => {
+          video.removeAttribute('src')
+          video.load()
+        })
     : undefined
 
 function VideoViewer({ item, onReady }: { item: GalleryItem; onReady: () => void }) {
@@ -394,7 +439,10 @@ function VideoViewer({ item, onReady }: { item: GalleryItem; onReady: () => void
   return (
     <>
       {load.loading && (
-        <Loading label={t('loading.file')} className={`absolute inset-4 sm:inset-x-16 ${DARK}`}>
+        <Loading
+          label={t('loading.file')}
+          className={`absolute inset-4 max-sm:bottom-20 sm:inset-x-16 ${DARK}`}
+        >
           <Skeleton className="mx-auto h-full w-full max-w-5xl" />
         </Loading>
       )}
@@ -411,7 +459,9 @@ function VideoViewer({ item, onReady }: { item: GalleryItem; onReady: () => void
         onError={load.fail}
         className="relative max-h-full max-w-full"
       />
-      {load.slow && <LoadProblem slow className={`absolute bottom-20 ${OVER}`} onRetry={load.retry} />}
+      {load.slow && (
+        <LoadProblem slow className={`absolute bottom-20 max-sm:bottom-24 ${OVER}`} onRetry={load.retry} />
+      )}
     </>
   )
 }
@@ -436,7 +486,9 @@ function PdfViewer({ item, onReady }: { item: GalleryItem; onReady: () => void }
           <LoadingBar className={`mx-auto max-w-5xl ${DARK_BAR}`} />
         </Loading>
       )}
-      {load.slow && <LoadProblem slow className={`absolute bottom-8 ${OVER}`} onRetry={load.retry} />}
+      {load.slow && (
+        <LoadProblem slow className={`absolute bottom-8 max-sm:bottom-24 ${OVER}`} onRetry={load.retry} />
+      )}
     </>
   )
 }
@@ -475,7 +527,7 @@ function ZoomableImage({
   useEffect(() => {
     const el = img.current
     return () => {
-      if (el) dropDownload(el)
+      if (el) onceGone(el, () => dropDownload(el))
     }
   }, [])
   const [view, setView] = useState<View>({ s: 1, x: 0, y: 0 })
@@ -699,10 +751,10 @@ function TextViewer({ item, onReady }: { item: GalleryItem; onReady: () => void 
     fetch(fileUrl(item.src), { signal: ctrl.signal })
       .then((r) => {
         if (!r.ok) throw new Error(String(r.status))
-        return r.text()
+        return r.arrayBuffer()
       })
       .then((loaded) => {
-        setText(loaded)
+        setText(withoutTerminalCodes(textOf(loaded)))
         onReady()
       })
       .catch(() => !ctrl.signal.aborted && setFailed(true))
@@ -725,12 +777,18 @@ function TextViewer({ item, onReady }: { item: GalleryItem; onReady: () => void 
         >
           <SkeletonText lines={10} />
         </Loading>
-        {stuck && <LoadProblem slow className={`absolute bottom-8 ${OVER}`} onRetry={retry} />}
+        {stuck && (
+          <LoadProblem slow className={`absolute bottom-8 max-sm:bottom-24 ${OVER}`} onRetry={retry} />
+        )}
       </>
     ) : null
   const cut = text.length > TEXT_LIMIT
-  return (
-    <pre className="h-full w-full max-w-5xl overflow-auto rounded-md bg-neutral-900 p-4 font-mono text-[13px] leading-relaxed break-words whitespace-pre-wrap text-neutral-100 ring-1 ring-white/10 select-text">
+  const plain = (
+    <pre
+      data-viewer-text=""
+      tabIndex={0}
+      className="h-full w-full max-w-5xl overflow-auto rounded-md bg-neutral-900 p-4 font-mono text-[13px] leading-relaxed break-words whitespace-pre-wrap text-neutral-100 ring-1 ring-white/10 outline-none select-text focus-visible:ring-2 focus-visible:ring-white/70"
+    >
       {cut ? text.slice(0, TEXT_LIMIT) : text || t('files.viewer.empty')}
       {cut && (
         <span className="mt-4 block text-white/50">
@@ -739,4 +797,5 @@ function TextViewer({ item, onReady }: { item: GalleryItem; onReady: () => void 
       )}
     </pre>
   )
+  return <TextFile name={item.name} mime={item.mime} text={text} plain={plain} />
 }

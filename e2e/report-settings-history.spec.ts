@@ -19,7 +19,7 @@ test('the human edits the prompt and the template on the Daily page; both stay a
   human,
 }) => {
   await page.goto(`/projects/${project.id}/daily`)
-  let settings = await openSettings(page)
+  const settings = await openSettings(page)
 
   const prompt = settings.getByRole('group', { name: 'Prompt' })
   await prompt.getByRole('button', { name: /^No report prompt yet/ }).click()
@@ -31,15 +31,15 @@ test('the human edits the prompt and the template on the Daily page; both stay a
   await expect(template).toContainText('the default')
   for (const h of ['Done', 'In progress', 'Blocked / needs you', 'Pushed today', 'Next'])
     await expect(template).toContainText(`## ${h}`)
-  await template.getByRole('button', { name: 'edit' }).click()
+  await template.getByRole('button', { name: 'Edit' }).click()
   await template
     .getByRole('textbox', { name: 'Report template' })
     .fill('## Shipped\n\n## Risks\n\n## Next week\n')
   await template.getByRole('button', { name: 'Save' }).click()
   await expect(template.getByRole('textbox', { name: 'Report template' })).toBeHidden()
 
+  // The settings are still open: what was unfolded stays so through a reload.
   await page.reload()
-  settings = await openSettings(page)
   await expect(settings.getByRole('group', { name: 'Prompt' })).toContainText('Plain words, for the client.')
   await expect(settings.getByRole('group', { name: 'Template', exact: true })).toContainText('## Risks')
   await expect(settings.getByRole('group', { name: 'Template', exact: true })).not.toContainText(
@@ -54,9 +54,9 @@ test('the human edits the prompt and the template on the Daily page; both stay a
   // Back to the default.
   await settings
     .getByRole('group', { name: 'Template', exact: true })
-    .getByRole('button', { name: 'edit' })
+    .getByRole('button', { name: 'Edit' })
     .click()
-  await settings.getByRole('button', { name: 'Use the default' }).click()
+  await settings.getByRole('button', { name: 'Reset to default' }).click()
   await settings
     .getByRole('group', { name: 'Template', exact: true })
     .getByRole('button', { name: 'Save' })
@@ -77,7 +77,7 @@ test('an agent’s change of the prompt is flagged until the human accepts it; t
   await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { prompt: 'Mine.' } }))
   await page.goto(`/projects/${project.id}/daily`)
   const notices = page.getByRole('region', { name: 'Changes by agents to review' })
-  await expect(page.getByText('Report settings', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Report settings' })).toBeVisible()
   await expect(notices).toHaveCount(0)
 
   await ok(agent.patch(`/api/projects/${project.id}/report-settings`, { data: { prompt: 'Theirs.' } }))
@@ -88,7 +88,7 @@ test('an agent’s change of the prompt is flagged until the human accepts it; t
   const { pending } = await ok<ReportSettingsView>(human.get(`/api/projects/${project.id}/report-settings`))
   expect(pending).toMatchObject([{ field: 'prompt', changedBy: 'claude', byAgent: true, state: 'pending' }])
 
-  await notice.getByRole('button', { name: 'Accept' }).click()
+  await notice.getByRole('button', { name: 'Reviewed' }).click()
   await expect(notices).toHaveCount(0)
   const after = await ok<ReportSettingsView>(human.get(`/api/projects/${project.id}/report-settings`))
   expect(after).toMatchObject({ prompt: 'Theirs.', pending: [] })
@@ -172,9 +172,9 @@ test('Revert is offered only on the newest change while a later one stands, even
   await notices.nth(0).getByRole('button', { name: 'Revert' }).click()
   await expect(notices).toHaveCount(1)
   expect((await ok<ReportSettingsView>(human.get(settingsUrl))).prompt).toBe('Y')
-  // The human's Y still stands after the first change: its Revert stays off, Accept settles it.
+  // The human's Y still stands after the first change: its Revert stays off, Reviewed settles it.
   await expect(notices.getByRole('button', { name: 'Revert' })).toBeDisabled()
-  await notices.getByRole('button', { name: 'Accept' }).click()
+  await notices.getByRole('button', { name: 'Reviewed' }).click()
   await expect(notices).toHaveCount(0)
   expect(await ok<ReportSettingsView>(human.get(settingsUrl))).toMatchObject({ prompt: 'Y', pending: [] })
 })

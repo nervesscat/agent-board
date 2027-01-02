@@ -212,11 +212,15 @@ export function LastNote({ timeline }: { timeline: WorkTimelineLike }) {
   )
 }
 
-/** Worked and waited time as one line, with a proportion bar and a tooltip that defines them. */
+/**
+ * Worked and waited time as one line, with a proportion bar and a tooltip that defines them. A ticket that never waited
+ * says only what it worked: "Waited 0" would deny the wait on a person drawn above it, which is not counted here.
+ */
 export function WorkSummary({ totals, className = '' }: { totals: Totals; className?: string }) {
   const { t } = useTranslation()
   const s = workShares(totals)
-  const defs = [t('workStatus.defs.worked'), t('workStatus.defs.waited')].join('\n')
+  const waited = totals.waitingMs > 0
+  const defs = [t('workStatus.defs.worked'), waited && t('workStatus.defs.waited')].filter(Boolean).join('\n')
   return (
     <div className={`${className} grid gap-1`}>
       <Tip content={defs}>
@@ -229,26 +233,33 @@ export function WorkSummary({ totals, className = '' }: { totals: Totals; classN
             <Hammer className="size-3" aria-hidden />
             {t('workStatus.worked')} <b className="font-medium text-foreground">{dur(totals.workingMs, t)}</b>
           </span>
-          <span aria-hidden>·</span>
-          <span className="inline-flex items-center gap-1">
-            <Hourglass className="size-3" aria-hidden />
-            {t('workStatus.waited')} <b className="font-medium text-foreground">{dur(totals.waitingMs, t)}</b>
-          </span>
+          {waited && (
+            <>
+              <span aria-hidden>·</span>
+              <span className="inline-flex items-center gap-1">
+                <Hourglass className="size-3" aria-hidden />
+                {t('workStatus.waited')}{' '}
+                <b className="font-medium text-foreground">{dur(totals.waitingMs, t)}</b>
+              </span>
+            </>
+          )}
         </span>
       </Tip>
-      <div
-        aria-hidden
-        className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted forced-colors:outline"
-      >
+      {waited && (
         <div
-          className="h-full bg-foreground/70 dark:bg-foreground/60 forced-colors:bg-[CanvasText]!"
-          style={{ width: `${s.worked}%` }}
-        />
-        <div
-          className="h-full bg-muted-foreground/40"
-          style={{ width: `${s.waited}%`, backgroundImage: STRIPES }}
-        />
-      </div>
+          aria-hidden
+          className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted forced-colors:outline"
+        >
+          <div
+            className="h-full bg-foreground/70 dark:bg-foreground/60 forced-colors:bg-[CanvasText]!"
+            style={{ width: `${s.worked}%` }}
+          />
+          <div
+            className="h-full bg-muted-foreground/40"
+            style={{ width: `${s.waited}%`, backgroundImage: STRIPES }}
+          />
+        </div>
+      )}
     </div>
   )
 }

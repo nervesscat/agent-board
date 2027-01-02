@@ -79,7 +79,7 @@ test('creates a ticket from the New ticket dialog', async ({ page, project, huma
     'Reproduce it',
     'Fix it',
   ])
-  await dialog.getByLabel('Tags (optional)').fill('High, Forms')
+  await dialog.getByLabel('Tags', { exact: true }).fill('High, Forms')
   // Left alone, the stage is Backlog, and it goes as Backlog's key: the kind `open` would be To do.
   await expect(stageValue(dialog)).toHaveText('Backlog')
   const sent = page.waitForRequest(
@@ -203,8 +203,8 @@ test('edits the title, tags and instructions in place', async ({ page, api }) =>
   await page.getByRole('textbox', { name: 'Title' }).press('Enter')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('New title')
 
-  // Tags: "+ tags", comma separated, Enter.
-  await page.getByRole('button', { name: '+ tags' }).click()
+  // Tags: "Add tags", comma separated, Enter.
+  await page.getByRole('button', { name: 'Add tags' }).click()
   await page.getByRole('textbox', { name: 'Tags, comma separated' }).fill('Cosmetic, Forms')
   await page.getByRole('textbox', { name: 'Tags, comma separated' }).press('Enter')
   const tags = page.getByRole('button', { name: /Cosmetic/ })
@@ -213,7 +213,7 @@ test('edits the title, tags and instructions in place', async ({ page, api }) =>
 
   // Instructions: the rich editor, with a toolbar button, saved with Ctrl+Enter.
   const instructions = page.getByRole('region', { name: 'Instructions' })
-  await instructions.getByRole('button', { name: 'edit' }).click()
+  await instructions.getByRole('button', { name: 'Edit' }).click()
   const editor = instructions.getByRole('textbox', { name: 'Instructions' })
   await expect(editor).toBeFocused()
   await page.keyboard.press('ControlOrMeta+a')
@@ -346,8 +346,10 @@ test('keeps the list it steps through when a ticket in it moves to another stage
     .getByRole('link', { name: /Second/ })
     .click()
   await expect(page).toHaveURL(url(second!.id))
-  await expect(page.getByText('1 of 1 in In review')).toBeVisible()
-  await expect(page.getByRole('link', { name: /ticket in In progress/ })).toHaveCount(0)
+  // Alone in that column there is nothing to step to, and no steps are drawn.
+  await expect(page.getByRole('combobox').filter({ hasText: 'In review' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^(Previous|Next) ticket in / })).toHaveCount(0)
+  await expect(page.getByText(/^\d+ of \d+ in /)).toHaveCount(0)
 })
 
 test('a lane filter on a ticket stepped to keeps the list it steps through, on Back and on reload', async ({
@@ -519,7 +521,7 @@ test('an author in the header of a post or a reply stays centred on it, on a pho
     // The post itself: the newest one also stands in for the summary, in a card of its own.
     const article = (body: string) => page.locator('article[id^="post-"]').filter({ hasText: body })
     // The thread stays open as the reader left it, through a reload: open it only when it is closed.
-    const reply = article('From the agent itself.').getByRole('button', { name: /^(1 reply|hide replies)$/ })
+    const reply = article('From the agent itself.').getByRole('button', { name: /^(1 reply|Hide replies)$/ })
     if ((await reply.getAttribute('aria-expanded')) !== 'true') await reply.click()
     await expect(page.getByText('A reply from a project agent.')).toBeVisible()
 
@@ -554,7 +556,7 @@ test('a project with no tickets says what goes on its board, and filters that ke
   api,
 }) => {
   const yet = page.getByText(/^No tickets yet\. .*“New ticket”/)
-  const none = page.getByText('No tickets match the filters.')
+  const none = page.getByText('No tickets match these filters.')
   await page.goto(`/projects/${project.id}/features?view=board`)
   // In the first column alone, and not counted as a ticket there.
   await expect(page.locator('[data-column="backlog"]')).toContainText('No tickets yet.')
@@ -571,7 +573,8 @@ test('a project with no tickets says what goes on its board, and filters that ke
     await page.goto(`/projects/${project.id}/features?view=${view}&tag=Bug&state=lost`)
     await expect(none).toBeVisible()
     await expect(yet).toHaveCount(0)
-    await page.getByRole('button', { name: 'Reset filters' }).click()
+    // The bar's; the List's own box offers it too.
+    await page.getByRole('button', { name: 'Reset filters' }).first().click()
     await expect(page.getByText('Tagged')).toBeVisible()
     await expect(none).toHaveCount(0)
   }

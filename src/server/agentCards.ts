@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { HttpError, notFound } from './http'
@@ -355,6 +355,22 @@ export function postNotice(caller: CardCaller, projectId: number, input: NoticeI
     .returning()
     .get()
   return view(row) as NoticeCard
+}
+
+/** Takes back the notices `actor` posted about what `href` leads to, as `title` begins: what they say is no longer so. */
+export function takeBackNotices(projectId: number, actor: string, href: string, title: string): void {
+  const { agentCards } = schema
+  db.delete(agentCards)
+    .where(
+      and(
+        eq(agentCards.projectId, projectId),
+        eq(agentCards.kind, 'notice'),
+        eq(agentCards.actor, actor),
+        eq(agentCards.href, href),
+        sql`substr(${agentCards.title}, 1, ${title.length}) = ${title}`,
+      ),
+    )
+    .run()
 }
 
 /** Dismisses one card for everybody, the human's read receipt: gone from every list and the badge. */

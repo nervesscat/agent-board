@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
+import { PartFailed } from '#/components/LoadProblem'
 import { Badge } from '#/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { Tip } from '#/components/ui/tooltip'
-import { errorMessage, get, type ReportSettingsChange } from '#/lib/api'
+import { get, type ReportSettingsChange } from '#/lib/api'
 import { lineDiff } from '#/lib/diff'
 import { stamp } from '#/lib/format'
 import { cn } from '#/lib/utils'
@@ -83,7 +84,7 @@ function ChangeDialog({ changeId, onClose }: { changeId: number | null; onClose:
   const [last, setLast] = useState(changeId)
   if (changeId !== null && changeId !== last) setLast(changeId)
   const shownId = changeId ?? last
-  const { data, error } = useQuery({
+  const { data, error, refetch } = useQuery({
     queryKey: ['report-settings-change', shownId],
     queryFn: () => get<ReportSettingsChange>(`/api/report-settings/changes/${shownId}`),
     enabled: shownId !== null,
@@ -98,8 +99,8 @@ function ChangeDialog({ changeId, onClose }: { changeId: number | null; onClose:
               : t('reportSettings.dialogTitleGeneric')}
           </DialogTitle>
         </DialogHeader>
-        {error ? (
-          <p className="text-sm text-destructive">{errorMessage(error)}</p>
+        {error && !data ? (
+          <PartFailed error={error} onRetry={refetch} />
         ) : data ? (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -116,10 +117,10 @@ function ChangeDialog({ changeId, onClose }: { changeId: number | null; onClose:
               </Badge>
               {data.resolvedBy && data.resolvedAt && (
                 <span>
-                  {t(data.state === 'reverted' ? 'reportSettings.revertedBy' : 'reportSettings.keptBy', {
+                  {t(data.state === 'reverted' ? 'instructions.revertedBy' : 'instructions.reviewedBy', {
                     name: data.resolvedBy,
-                  })}{' '}
-                  · {stamp(data.resolvedAt)}
+                    when: stamp(data.resolvedAt),
+                  })}
                 </span>
               )}
             </div>

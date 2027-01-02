@@ -32,6 +32,14 @@ describe('a request to the board', () => {
     expect((error as Error).message).toBe('gh is not signed in')
   })
 
+  it('that holds a text over its limit says how long it is and what fits, not the schema’s words', async () => {
+    const error = '✖ Too big: expected string to have <=50000 characters\n  → at body'
+    answering(async () => Response.json({ error, tooLong: { length: 54000, max: 50000 } }, { status: 400 }))
+    expect(((await failure('/api/tickets/1/updates')) as Error).message).toBe(
+      'Too long: at most 50,000 characters, this has 54,000.',
+    )
+  })
+
   it('for what the board does not have is told from every other refusal', async () => {
     answering(async () => Response.json({ error: 'ticket not found' }, { status: 404 }))
     expect(isMissing(await failure('/api/tickets/9'))).toBe(true)

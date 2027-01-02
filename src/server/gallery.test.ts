@@ -505,9 +505,12 @@ describe('filters, order and pages', () => {
     }
     const first = gallery.listGallery(p, { type: ['pdf'], limit: 2 })
     expect(ids(first)).toEqual([pdfs[2], pdfs[1]])
+    // How many there are in all is said once, with the first page.
+    expect(first.total).toBe(3)
     const second = gallery.listGallery(p, { type: ['pdf'], limit: 2, cursor: first.next! })
     expect(ids(second)).toEqual([pdfs[0]])
     expect(second.next).toBeNull()
+    expect(second.total).toBeNull()
   })
 })
 

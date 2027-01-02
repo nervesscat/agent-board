@@ -15,6 +15,8 @@ type Picked = {
   /** The day picked, `YYYY-MM-DD`. */
   value: string
   onChange: (date: string) => void
+  /** The last day that can be picked, `YYYY-MM-DD`: this device's today when left out. */
+  today?: string
 }
 type Optional = {
   /** The day picked, `YYYY-MM-DD`, or none. */
@@ -29,8 +31,8 @@ type Optional = {
 }
 
 const asDate = (day: string) => new Date(`${day}T00:00:00`)
-const longDay = (d: Date) =>
-  d.toLocaleDateString(currentLocale(), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+const longDay = (d: Date, locale = currentLocale()) =>
+  d.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
 
 /**
  * A day as `YYYY-MM-DD` (local), picked from a calendar. Future days are off. With a `placeholder`
@@ -38,7 +40,7 @@ const longDay = (d: Date) =>
  * takes the day away, and `min`/`max` bound the days that can be picked.
  */
 export function DatePicker(props: Picked | Optional) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const optional = 'placeholder' in props
   const selected = props.value ? asDate(props.value) : undefined
@@ -46,7 +48,7 @@ export function DatePicker(props: Picked | Optional) {
   // know them for a date) and the first render in the browser say the same.
   const hydrated = useHydrated()
   const day = selected && hydrated ? longDay(selected) : ''
-  const disabled: Matcher[] = [{ after: new Date() }]
+  const disabled: Matcher[] = [{ after: !optional && props.today ? asDate(props.today) : new Date() }]
   if (optional && props.min) disabled.push({ before: asDate(props.min) })
   if (optional && props.max) disabled.push({ after: asDate(props.max) })
   const picker = (
@@ -56,6 +58,13 @@ export function DatePicker(props: Picked | Optional) {
         aria-label={optional ? `${props.placeholder}${day ? `: ${day}` : ''}` : undefined}
       >
         <CalendarDays data-icon="inline-start" />
+        {/* Room for the day until it is written, as wide as it is in the page's language and typeface: the arrow
+            before it stays where it can be pressed. */}
+        {selected && !day && (
+          <span aria-hidden suppressHydrationWarning className="invisible">
+            {longDay(selected, i18n.language)}
+          </span>
+        )}
         {selected ? day : <span className="text-muted-foreground">{optional ? props.placeholder : ''}</span>}
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align={optional ? 'start' : 'end'}>

@@ -1,3 +1,5 @@
+import { byName } from '#/lib/byName'
+
 import { cn } from 'cn'
 import type { ComponentProps } from 'react'
 
@@ -41,8 +43,11 @@ export const tagTextClass = (tag: string) =>
 export function compareTags(a: string, b: string) {
   const ra = SEVERITY[a.toLowerCase()]?.rank ?? 9
   const rb = SEVERITY[b.toLowerCase()]?.rank ?? 9
-  return ra - rb || a.localeCompare(b)
+  return ra - rb || byName(a, b)
 }
+
+/** Between a title and the tags after it: a wide space, which a line's end swallows, so tags that wrap start where the title does. */
+export const ROOM = <span className="[word-spacing:0.25rem]"> </span>
 
 /** A tag's chip. `children` go after its name, inside the chip (a remove button). */
 export function Tag({ tag, className, children, ...props }: { tag: string } & ComponentProps<'span'>) {

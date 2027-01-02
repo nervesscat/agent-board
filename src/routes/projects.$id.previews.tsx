@@ -8,6 +8,7 @@ import type { TFunction } from 'i18next'
 import { z } from 'zod'
 
 import { Empty } from '#/components/Empty'
+import { LoadFailed } from '#/components/LoadProblem'
 import { Loading } from '#/components/Loading'
 import {
   answersOn,
@@ -18,6 +19,7 @@ import {
   PreviewLog,
   previewActive,
 } from '#/components/Preview'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { RefreshButton } from '#/components/RefreshButton'
 import { LeftOut, RowProjectName, ScopeErrors } from '#/components/Scope'
 import {
@@ -31,10 +33,17 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
-import { CountBadge } from '#/components/ui/badge'
+import { TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectCount,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '#/components/ui/select'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import {
@@ -159,7 +168,7 @@ function Previews() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex items-center gap-1.5">
-          <h1 className="text-xl font-semibold tracking-tight">{t('settings.board.previews.title')}</h1>
+          <h1 className={PAGE_TITLE}>{t('settings.board.previews.title')}</h1>
           <LeftOut head={head} />
         </div>
         <div className="flex min-w-0 items-center gap-2">
@@ -176,11 +185,12 @@ function Previews() {
           projectId={id}
           inUse={data.inUse}
           limit={data.limit}
-          anyRunning={previews.some((p) => p.running)}
+          anyToStop={previews.some((p) => previewActive(p.managed) || (p.running && !p.linkStop))}
           onChange={() => void refetch()}
         />
       )}
-      {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
+      {error && !data && <LoadFailed error={error} />}
+      {error && data && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
       <ScopeErrors head={head} />
       {isLoading || !known ? (
         <PreviewsLoading />
@@ -199,8 +209,8 @@ function Previews() {
           if (!items.length) return null
           return (
             <section key={g.key} aria-label={t(g.title)} className="space-y-1.5">
-              <h2 className="text-sm font-medium">
-                {t(g.title)} <span className="text-muted-foreground">· {items.length}</span>
+              <h2 className="flex items-center gap-2 text-sm font-medium">
+                {t(g.title)} <TitleCount>{items.length}</TitleCount>
               </h2>
               <ul className="space-y-2">
                 {items.map((p) => (
@@ -267,14 +277,7 @@ function StageFilter({
   const options = [{ key: ALL_STAGES, name: t('previews.allStages') }, ...stages]
   // A list, not an object by key: a key such as `constructor` would be read from its prototype.
   const items = options.map((o) => ({ value: o.key, label: o.name }))
-  // After a space, so the option reads "Done 2" to a screen reader; the flex layout drops the space.
-  const count = (key: string) =>
-    counts && (
-      <>
-        {' '}
-        <CountBadge className="ml-auto">{counts.get(key) ?? 0}</CountBadge>
-      </>
-    )
+  const count = (key: string) => counts && <SelectCount>{counts.get(key) ?? 0}</SelectCount>
   return (
     <div className="flex min-w-0 items-center gap-2">
       {/* The stage picked says what it filters by: the label is only read out. */}
@@ -292,9 +295,7 @@ function StageFilter({
             )}
           </SelectValue>
         </SelectTrigger>
-        {/* Below the trigger, from the top of the list: laid over it, near the top of the page, the
-            list would open scrolled to the stage picked. */}
-        <SelectContent alignItemWithTrigger={false} align="start">
+        <SelectContent>
           {options.map((o) => (
             <SelectItem key={o.key} value={o.key}>
               <span className="truncate">{o.name}</span>
@@ -329,13 +330,14 @@ function PreviewsBar({
   projectId,
   inUse,
   limit,
-  anyRunning,
+  anyToStop,
   onChange,
 }: {
   projectId: string
   inUse: number
   limit: number
-  anyRunning: boolean
+  /** Whether one of them runs that the board may stop: a link's server often is not one. */
+  anyToStop: boolean
   onChange: () => void
 }) {
   const { t } = useTranslation()
@@ -356,7 +358,7 @@ function PreviewsBar({
         <span className="font-medium">{t('previews.bar', { inUse, limit })}</span>
       </Tip>
       <PreviewLimitEditor key={limit} id="previews-limit" limit={limit} />
-      {anyRunning && (
+      {anyToStop && (
         <AlertDialog open={confirm} onOpenChange={setConfirm}>
           <AlertDialogTrigger
             render={
@@ -371,7 +373,7 @@ function PreviewsBar({
               <AlertDialogDescription>{t('previews.stopAllDescription')}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>{t('previews.keepThem')}</AlertDialogCancel>
+              <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => {
                   setConfirm(false)
@@ -415,29 +417,31 @@ function PreviewItem({
         : undefined
   return (
     <li className="min-w-0 space-y-1.5 rounded-lg border p-3 text-sm">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <Link
-          to="/projects/$id/features/$ticketId"
-          params={{ id: String(p.projectId), ticketId: String(t.id) }}
-          className="flex min-w-0 items-center gap-1 font-medium hover:underline"
-        >
-          {t.parentId && <Layers className="size-3 shrink-0 text-muted-foreground" />}
-          <span className="shrink-0 text-muted-foreground">#{t.id}</span>
-          <span className="truncate">{t.title}</span>
-        </Link>
-        <span
-          className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] leading-none font-medium ${stage ? stageBadge(stage) : 'bg-muted'}`}
-        >
-          {stage?.name ?? t.status}
-        </span>
-        <RowProjectName name={project} />
+      {/* The state keeps the row's corner: a title that wraps leaves it where it is in every other row. */}
+      <div className="flex min-w-0 items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <Link
+            to="/projects/$id/features/$ticketId"
+            params={{ id: String(p.projectId), ticketId: String(t.id) }}
+            className="min-w-0 font-medium wrap-anywhere hover:underline"
+          >
+            {t.parentId && <Layers className="mr-1 inline size-3 align-[-1px] text-muted-foreground" />}
+            <span className="text-muted-foreground">#{t.id}</span> {t.title}
+          </Link>
+          <span
+            className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] leading-none font-medium ${stage ? stageBadge(stage) : 'bg-muted'}`}
+          >
+            {stage?.name ?? t.status}
+          </span>
+          <RowProjectName name={project} />
+        </div>
         <PreviewBadge
           url={p.url}
           check={p.check}
           unchecked={tr('previews.uncheckedLink')}
           about={about}
           dot
-          className="ml-auto"
+          className="-my-0.5"
         />
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">

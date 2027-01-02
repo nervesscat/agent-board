@@ -2,10 +2,9 @@ import { useMutation } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { ChevronDown } from 'lucide-react'
 
+import { ShowMore } from '#/components/ShowMore'
 import { Badge } from '#/components/ui/badge'
-import { Button } from '#/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { errorMessage, put, type TicketFull } from '#/lib/api'
 import { SEND_BACK_REASONS, type SendBackCheck, type SendBackReason } from '#/lib/constants'
@@ -71,8 +70,10 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
       </SelectContent>
     </Select>
   )
+  // A date and an hour of one digit under those of two: what follows them stays in one column.
+  const width = Math.max(0, ...[...t.stageHistory, ...unmatched].map((e) => stamp(e.at).length))
   return (
-    <section className="mt-4 rounded-lg border p-4" aria-label={tr('stageHistory.title')}>
+    <section className="mt-6 rounded-lg border p-4" aria-label={tr('stageHistory.title')}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <h2 className="shrink-0 text-sm font-medium">{tr('stageHistory.title')}</h2>
         {t.mergedAt && (
@@ -90,20 +91,12 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
           </span>
         )}
         {t.stageHistory.length + unmatched.length > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-auto shrink-0"
-            aria-expanded={more}
-            aria-controls="stage-history-moves"
-            onClick={() => setMore(!more)}
-          >
-            {more ? tr('workTimeline.card.showLess') : tr('workTimeline.card.showMore')}
-            <ChevronDown
-              className={`size-3.5 transition-transform ${more ? 'rotate-180' : ''}`}
-              aria-hidden
-            />
-          </Button>
+          <ShowMore
+            open={more}
+            onToggle={() => setMore(!more)}
+            controls="stage-history-moves"
+            className="-mr-2.5 ml-auto shrink-0"
+          />
         )}
       </div>
       {more && (
@@ -115,7 +108,10 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
               const back = sendBackOf.get(e.id)
               return (
                 <li key={e.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
+                  <span
+                    className="shrink-0 font-mono text-muted-foreground tabular-nums"
+                    style={{ minWidth: `${width}ch` }}
+                  >
                     <time dateTime={e.at}>{stamp(e.at)}</time>
                   </span>
                   <span className="min-w-0 break-words">
@@ -136,7 +132,10 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
             })}
             {unmatched.map((b) => (
               <li key={`b${b.id}`} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
+                <span
+                  className="shrink-0 font-mono text-muted-foreground tabular-nums"
+                  style={{ minWidth: `${width}ch` }}
+                >
                   <time dateTime={b.at}>{stamp(b.at)}</time>
                 </span>
                 <span className="min-w-0 break-words">

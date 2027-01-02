@@ -230,16 +230,16 @@ test(`${HOVER}: a ticket page`, async ({ page, api, human, project }) => {
   const post = page.getByRole('article').filter({ hasText: 'A post to act on.' })
   const actions = post.getByRole('group', { name: 'Post actions' })
   expect(await actions.getByRole('button').evaluateAll((all) => all.map((b) => b.ariaLabel))).toEqual([
-    'reply',
-    'mark progress',
-    'edit',
-    'delete',
+    'Reply',
+    'Mark progress',
+    'Edit',
+    'Delete',
   ])
   for (const [name, tip] of [
-    ['reply', 'Reply'],
-    ['mark progress', 'Mark as progress'],
-    ['edit', 'Edit'],
-    ['delete', 'Delete'],
+    ['Reply', 'Reply'],
+    ['Mark progress', 'Mark as progress'],
+    ['Edit', 'Edit'],
+    ['Delete', 'Delete'],
   ])
     await expectTooltip(actions.getByRole('button', { name, exact: true }), tip)
 
@@ -254,10 +254,10 @@ test(`${HOVER}: a ticket page`, async ({ page, api, human, project }) => {
   // A task's remove button is named by its task (the tooltip says what it removes).
   const removeTask = sectionOf('Tasks').getByRole('button', { name: 'Remove One task', exact: true })
   await expect(removeTask).toHaveAccessibleName('Remove One task')
-  await expectTooltip(removeTask, 'remove')
-  const removeWorkspace = sectionOf('Workspaces').getByRole('button', { name: 'remove', exact: true })
-  await expect(removeWorkspace).toHaveAccessibleName('remove')
-  await expectTooltip(removeWorkspace, 'remove')
+  await expectTooltip(removeTask, 'Remove')
+  const removeWorkspace = sectionOf('Workspaces').getByRole('button', { name: 'Remove', exact: true })
+  await expect(removeWorkspace).toHaveAccessibleName('Remove')
+  await expectTooltip(removeWorkspace, 'Remove')
 })
 
 test(`${HOVER}: a ticket opened by an agent`, async ({ page, agent, project }) => {
@@ -279,8 +279,8 @@ test(`${HOVER}: the project's agents page`, async ({ page, human, project }) => 
   // The project's agents: icon buttons named as their tooltips say.
   const name = DEFAULT_AGENT_NAMES[0]
   await page.goto(`/projects/${project.id}/agents`)
-  const edit = page.getByRole('button', { name: 'Edit', exact: true }).first()
-  await expect(edit).toHaveAccessibleName('Edit')
+  const edit = page.getByRole('button', { name: `Edit ${name}`, exact: true })
+  await expect(edit).toHaveAccessibleName(`Edit ${name}`)
   await expectTooltip(edit, 'Edit')
   const remove = page.getByRole('button', { name: `Remove ${name}` })
   await expect(remove).toHaveAccessibleName(`Remove ${name}`)
@@ -340,11 +340,11 @@ test('keyboard focus opens the same tooltip as hover, and leaving or Escape clos
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await page.keyboard.press('Tab')
   const actions = page.getByRole('group', { name: 'Post actions' })
-  const edit = actions.getByRole('button', { name: 'edit', exact: true })
+  const edit = actions.getByRole('button', { name: 'Edit', exact: true })
   await edit.focus()
   await expect(tooltip(page)).toHaveText('Edit')
   await page.keyboard.press('Tab')
-  await expect(actions.getByRole('button', { name: 'delete', exact: true })).toBeFocused()
+  await expect(actions.getByRole('button', { name: 'Delete', exact: true })).toBeFocused()
   await expect(tooltip(page)).toHaveText('Delete')
   await page.keyboard.press('Tab')
   await expect(tooltip(page)).toHaveCount(0)
@@ -458,11 +458,11 @@ test(`${ALSO}: a post's delete, and the gallery's close`, async ({ page, api, hu
 
   // A post's delete.
   await page.goto(`/projects/${project.id}/features/${t.id}`)
-  const remove = page.getByRole('group', { name: 'Post actions' }).getByRole('button', { name: 'delete' })
+  const remove = page.getByRole('group', { name: 'Post actions' }).getByRole('button', { name: 'Delete' })
   await expectTooltip(remove, 'Delete')
   await remove.click()
   await expect(page.getByRole('alertdialog')).toContainText('Delete this post?')
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Keep' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
 
   // The gallery's close.
   // Clear of the copy button hovering in the thumbnail's top-right corner.
@@ -477,7 +477,7 @@ test(`${ALSO}: a post's delete, and the gallery's close`, async ({ page, api, hu
 test(`${ALSO}: a stage's kind, in the stages editor`, async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/settings`)
   const kind = page.getByRole('combobox').filter({ hasText: 'Open' }).first()
-  await expectTooltip(kind, 'waiting to be picked up; claiming moves it to the stage work starts in')
+  await expectTooltip(kind, 'Waiting to be picked up; claiming moves it to the stage work starts in.')
   await kind.click()
   await expect(page.getByRole('option', { name: 'Active' })).toBeVisible()
   await page.keyboard.press('Escape')
@@ -492,7 +492,7 @@ test(`${ALSO}: an agent's remove`, async ({ page, human, project }) => {
   await expectTooltip(removeAgent, `Remove ${name}`)
   await removeAgent.click()
   await expect(page.getByRole('alertdialog')).toContainText(`Remove ${name}?`)
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Keep' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
 })
 
 test(`${ALSO}: a PR filter`, async ({ page, project }) => {
@@ -525,7 +525,7 @@ test('a tooltip with nothing to say shows no bubble', async ({ page, project }) 
   await page.goto(`/projects/${project.id}/features`)
   await page.getByRole('button', { name: 'New ticket' }).click()
   const dialog = page.getByRole('dialog')
-  const input = dialog.getByLabel('Tags (optional)')
+  const input = dialog.getByLabel('Tags', { exact: true })
   const chips = input.locator('..').locator(':scope > span')
   await input.fill('High,')
   await expect(chips).toHaveText(['High'])
@@ -610,7 +610,7 @@ test('a button disabled for a reason says why on hover, and stays disabled', asy
 
 test('the folder picker says why Up is off at the top folder, over its dialog', async ({ page }) => {
   await page.goto(`/projects/${seededProject().id}/repositories`)
-  await page.getByRole('button', { name: 'New repository' }).click()
+  await page.getByRole('button', { name: 'Add repository' }).click()
   await page.getByRole('button', { name: 'Browse…' }).click()
   const picker = page.getByRole('dialog', { name: 'Choose the checkout' })
   const up = picker.getByRole('button', { name: 'Up one folder' })
@@ -669,8 +669,8 @@ test('the folder picker opened from the keyboard shows no tooltip, and one Escap
 }) => {
   // From the repository dialog: Up and Home, with their tooltips, come before the path.
   await page.goto(`/projects/${seededProject().id}/repositories`)
-  await page.getByRole('button', { name: 'New repository' }).click()
-  const repo = page.getByRole('dialog', { name: 'New repository' })
+  await page.getByRole('button', { name: 'Add repository' }).click()
+  const repo = page.getByRole('dialog', { name: 'Add repository' })
   const browse = repo.getByRole('button', { name: 'Browse…' })
   await tabTo(browse)
   await page.keyboard.press('Enter')
@@ -712,8 +712,8 @@ test.describe('on a touch screen', () => {
   }) => {
     // Focus on the path's text field would raise a phone's keyboard, unasked.
     await page.goto(`/projects/${seededProject().id}/repositories`)
-    await page.getByRole('button', { name: 'New repository' }).tap()
-    const repo = page.getByRole('dialog', { name: 'New repository' })
+    await page.getByRole('button', { name: 'Add repository' }).tap()
+    const repo = page.getByRole('dialog', { name: 'Add repository' })
     await repo.getByRole('button', { name: 'Browse…' }).tap()
     const picker = page.getByRole('dialog', { name: 'Choose the checkout' })
     await expect(picker).toBeVisible()
@@ -814,8 +814,8 @@ test.describe('on a phone, 390 by 664', () => {
   test('the folder picker opened from the keyboard keeps its focus ring on screen', async ({ page }) => {
     // At this width the picker covers the whole viewport: its ring must sit inside the edge, not beyond it.
     await page.goto(`/projects/${seededProject().id}/repositories`)
-    await page.getByRole('button', { name: 'New repository' }).click()
-    const repo = page.getByRole('dialog', { name: 'New repository' })
+    await page.getByRole('button', { name: 'Add repository' }).click()
+    const repo = page.getByRole('dialog', { name: 'Add repository' })
     const browse = repo.getByRole('button', { name: 'Browse…' })
     await tabTo(browse)
     await page.keyboard.press('Enter')
@@ -1037,7 +1037,7 @@ test("a tooltip in the projects' dialog shows over it", async ({ page, project }
   expect(await onTop(page)).toBe(true)
   await remove.click()
   await expect(page.getByRole('alertdialog')).toContainText(`Delete ${project.name}?`)
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Keep' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
 })
 
 test('a card dragged to another column moves, and leaves no tooltip behind', async ({
@@ -1675,13 +1675,16 @@ test('the Attach button in the Instructions header and a stage move arrow show t
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const attach = page
     .getByRole('region', { name: 'Instructions' })
-    .getByRole('button', { name: 'attach', exact: true })
-  await expectTooltip(attach, 'attach')
+    .getByRole('button', { name: 'Attach', exact: true })
+  await expectTooltip(attach, 'Attach')
 
   await page.goto(`/projects/${project.id}/settings`)
-  const later = page.getByRole('button', { name: /^Move .+ later$/ }).first()
+  const later = page
+    .getByRole('region', { name: 'Stages' })
+    .getByRole('button', { name: /^Move .+ down$/ })
+    .first()
   await expect(later).toBeVisible()
-  await expectTooltip(later, (await later.getAttribute('aria-label'))!)
+  await expectTooltip(later, 'Move down')
 })
 
 test("a dialog's close button: Tab onto it shows no tooltip and one Escape closes the dialog; hovering it says Close", async ({
@@ -1807,7 +1810,7 @@ test("a notification's Dismiss button, reached from the keyboard, shows no toolt
     }),
   )
   await page.goto(`/projects/${project.id}`)
-  const bell = page.getByRole('button', { name: 'Notifications', exact: true })
+  const bell = page.getByRole('button', { name: /^Notifications( \d+)?$/ })
   const panel = page.getByRole('dialog')
   await bell.focus()
   await page.keyboard.press('Enter')
@@ -1834,12 +1837,14 @@ test('a disabled stage move arrow says what it does on hover, and stays disabled
   page,
   project,
 }) => {
-  // The first stage has nothing before it, so its "earlier" arrow is disabled.
+  // The first stage has nothing before it, so its up arrow is disabled.
   await page.goto(`/projects/${project.id}/settings`)
-  const earlier = page.getByRole('button', { name: /^Move .+ earlier$/ }).first()
+  const earlier = page
+    .getByRole('region', { name: 'Stages' })
+    .getByRole('button', { name: /^Move .+ up$/ })
+    .first()
   await expect(earlier).toBeDisabled()
-  const label = (await earlier.getAttribute('aria-label'))!
-  await expectTooltip(earlier.locator('..'), label)
+  await expectTooltip(earlier.locator('..'), 'Move up')
   await expect(earlier).toBeDisabled()
 })
 
@@ -1883,7 +1888,7 @@ test("Enter on the notifications bell focuses the first notice's Dismiss, and on
     }),
   )
   await page.goto(`/projects/${project.id}`)
-  const bell = page.getByRole('button', { name: 'Notifications', exact: true })
+  const bell = page.getByRole('button', { name: /^Notifications( \d+)?$/ })
   await bell.focus()
   await page.keyboard.press('Enter')
   const panel = page.getByRole('dialog')
@@ -2370,7 +2375,7 @@ test("one Escape closes the notifications popover while a notice's Dismiss toolt
     }),
   )
   await page.goto(`/projects/${project.id}`)
-  await page.getByRole('button', { name: 'Notifications', exact: true }).click()
+  await page.getByRole('button', { name: /^Notifications( \d+)?$/ }).click()
   const panel = page.getByRole('dialog')
   await expect(panel).toBeVisible()
   const dismiss = panel.getByRole('button', { name: 'Dismiss Hover dismiss', exact: true })
@@ -2403,7 +2408,7 @@ test('a popover in the sticky header stays where its trigger is when the page sc
     .poll(() => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight))
     .toBe(true)
   const triggers = [
-    { trigger: page.getByRole('button', { name: 'Notifications', exact: true }), name: 'notifications' },
+    { trigger: page.getByRole('button', { name: /^Notifications( \d+)?$/ }), name: 'notifications' },
     { trigger: page.getByRole('button', { name: 'Project', exact: true }), name: 'project' },
     { trigger: page.getByRole('button', { name: /^Getting started, / }), name: 'getting started' },
   ]
@@ -2466,7 +2471,7 @@ test("a notice's Dismiss tooltip, hovered as the page scrolls under the pointer,
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight))
     .toBe(true)
-  await page.getByRole('button', { name: 'Notifications', exact: true }).click()
+  await page.getByRole('button', { name: /^Notifications( \d+)?$/ }).click()
   const panel = page.getByRole('dialog')
   await expect(panel).toBeVisible()
   const dismiss = panel.getByRole('button', { name: 'Dismiss Hover dismiss', exact: true })

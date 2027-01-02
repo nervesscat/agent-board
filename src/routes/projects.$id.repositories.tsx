@@ -4,14 +4,17 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Empty } from '#/components/Empty'
-import { DelayedLoading } from '#/components/Loading'
+import { LoadFailed } from '#/components/LoadProblem'
+import { DelayedLoading, SkeletonCard } from '#/components/Loading'
+import { PAGE_TITLE } from '#/components/PageTitle'
+import { WholePath } from '#/components/PathText'
 import { RepoDialog } from '#/components/RepoDialog'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
-import { Skeleton } from '#/components/ui/skeleton'
 import { ProjectsPage } from '#/components/ProjectsPage'
 import { isCombined } from '#/lib/combined'
 import type { Repo } from '#/lib/api'
+import { layoutLabel } from '#/lib/layout'
 import { useProject } from '#/lib/project'
 import { useHydrated } from '#/lib/useHydrated'
 
@@ -25,7 +28,7 @@ function RepositoriesRoute() {
 function Repositories() {
   const { t } = useTranslation()
   const { id } = Route.useParams()
-  const { data: project, isLoading } = useProject(id)
+  const { data: project, isLoading, error } = useProject(id)
   const hydrated = useHydrated()
   const [editing, setEditing] = useState<Repo | null>(null)
   const [editOpen, setEditOpen] = useState(false)
@@ -33,21 +36,23 @@ function Repositories() {
   // Only this project's repos; one moved to another project (edit dialog) leaves the list.
   const repos = project?.repos ?? []
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight">{t('repositories.title')}</h1>
+        <h1 className={PAGE_TITLE}>{layoutLabel('nav.repositories', t)}</h1>
         <Button onClick={() => setAdding(true)}>
-          <Plus data-icon="inline-start" /> {t('repositories.new')}
+          <Plus data-icon="inline-start" /> {t('repoDialog.add')}
         </Button>
       </div>
       {!hydrated || isLoading ? (
         <DelayedLoading label={t('loading.repositories')}>
           <div aria-hidden className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-28" />
+              <SkeletonCard key={i} lines={2} />
             ))}
           </div>
         </DelayedLoading>
+      ) : !project ? (
+        <LoadFailed error={error} />
       ) : repos.length ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {repos.map((r) => (
@@ -77,7 +82,7 @@ function Repositories() {
                 </CardHeader>
                 {/* The whole path, on as many lines as it takes: its end is what names the folder. */}
                 <CardContent className="font-mono text-xs [overflow-wrap:anywhere] text-muted-foreground">
-                  {r.repoPath}
+                  <WholePath path={r.repoPath} />
                 </CardContent>
               </Card>
             </button>
@@ -86,7 +91,7 @@ function Repositories() {
       ) : (
         <Empty>{t('repositories.empty')}</Empty>
       )}
-      <RepoDialog open={adding} onOpenChange={setAdding} defaultProjectId={Number(id)} />
+      <RepoDialog key={id} open={adding} onOpenChange={setAdding} defaultProjectId={Number(id)} />
       {/* The repo stays set while the dialog animates closed, so its title does not flip. */}
       {editing && <RepoDialog open={editOpen} onOpenChange={setEditOpen} repo={editing} />}
     </div>

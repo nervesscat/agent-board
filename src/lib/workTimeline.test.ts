@@ -1422,11 +1422,11 @@ describe('closing at the last signal', () => {
 
 describe('formatDuration', () => {
   it('reads as hours and minutes', () => {
-    expect(formatDuration(0)).toBe('0m')
-    expect(formatDuration(40_000)).toBe('40s')
-    expect(formatDuration(25 * MIN)).toBe('25m')
-    expect(formatDuration(190 * MIN)).toBe('3h 10m')
-    expect(formatDuration(60 * MIN)).toBe('1h')
+    expect(formatDuration(0)).toBe('0 min')
+    expect(formatDuration(40_000)).toBe('40 s')
+    expect(formatDuration(25 * MIN)).toBe('25 min')
+    expect(formatDuration(190 * MIN)).toBe('3 h 10 min')
+    expect(formatDuration(60 * MIN)).toBe('1 h')
   })
 })
 

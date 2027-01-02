@@ -4,6 +4,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { SECTION_TITLE } from '#/components/TitleTip'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import { TitleCount } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
@@ -44,6 +46,9 @@ export function AgentIdentities() {
     mutationFn: ({ id, role }: { id: number; role: AgentTokenRow['role'] }) =>
       patch<AgentTokenRow>(`/api/agent-tokens/${id}`, { role }),
     onSuccess: (tok) => {
+      qc.setQueryData<AgentTokenRow[]>(['agent-tokens'], (rows) =>
+        rows?.map((r) => (r.id === tok.id ? { ...r, role: tok.role } : r)),
+      )
       toast.success(
         tok.role === 'orchestrator'
           ? t('tokens.identities.nowOrchestrator', { name: tok.name })
@@ -63,16 +68,19 @@ export function AgentIdentities() {
 
   return (
     <section aria-label={t('tokens.title')} className="space-y-2">
-      <h2 className="text-sm font-medium">{t('tokens.title')}</h2>
+      <h2 className={SECTION_TITLE}>{t('tokens.title')}</h2>
       {tokens.error && <p className="text-xs text-destructive">{errorMessage(tokens.error)}</p>}
       {tokens.data?.length === 0 && (
         <p className="text-xs text-muted-foreground">{t('tokens.identities.empty')}</p>
       )}
       {!!tokens.data?.length && (
-        <ul className="divide-y rounded-md border text-sm">
+        <ul className="divide-y rounded-lg border text-sm">
           {tokens.data.map((tk) => {
             const subs = subsOf(tk.name)
-            const orchestrator = tk.role === 'orchestrator'
+            // The switch shows what was picked while the board is told, and goes back if it refuses.
+            const role =
+              setRole.isPending && setRole.variables.id === tk.id ? setRole.variables.role : tk.role
+            const orchestrator = role === 'orchestrator'
             return (
               <li
                 key={tk.id}
@@ -121,7 +129,7 @@ export function AgentIdentities() {
                         <AlertDialogDescription>{t('tokens.identities.revokeText')}</AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
-                        <AlertDialogCancel>{t('connect.keep')}</AlertDialogCancel>
+                        <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                         <AlertDialogAction variant="destructive" onClick={() => revoke.mutate(tk.id)}>
                           {t('connect.revoke')}
                         </AlertDialogAction>
@@ -163,7 +171,7 @@ function Workers({ token, subs }: { token: string; subs: ActorRow[] }) {
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <h3 className="flex flex-wrap items-center gap-x-1.5 text-xs font-medium text-muted-foreground">
           {t('tokens.identities.workingUnder', { token })}
-          <span className="rounded-full bg-muted px-1.5 font-normal tabular-nums">{subs.length}</span>
+          <TitleCount>{subs.length}</TitleCount>
         </h3>
         {more && (
           <Tip content={label}>

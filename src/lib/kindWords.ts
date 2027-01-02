@@ -56,15 +56,9 @@ export const defaultTagSuggestionsFor = (
     .filter((tag) => hasGitSide(kinds) || !PROGRAM_TAGS.includes(tag))
     .map((tag) => (tag === 'Bug' ? faultTagOf(lead) : tag))
 
-/**
- * A sentence that names the board. Software reads the sentence it always had (`software`, its own key, left as it
- * is); every other kind reads its own (`kind`), with the board's name in `{{board}}`.
- */
-export function boardSentence(
+/** A sentence that names the board, by the name its menu entry has. */
+export const boardSentence = (
   lead: Kind,
   t: TFunction,
-  software: 'ticketPage.archiveTip' | 'stagesEditor.description',
-  kind: 'kindWords.archiveTip' | 'kindWords.stagesDescription',
-): string {
-  return lead === 'software' ? t(software) : t(kind, { board: boardLabel(lead, t) })
-}
+  key: 'kindWords.archiveTip' | 'kindWords.stagesDescription',
+): string => t(key, { board: boardLabel(lead, t) })

@@ -72,7 +72,7 @@ test('the edit dialog moves a repo to a checkout typed with backslashes, at exac
   expect(listed.filter((r) => r.name === name).map((r) => r.repoPath)).toEqual([repoPath])
 })
 
-test('the New repository dialog adds a checkout typed with backslashes, at exactly that path', async ({
+test('the Add repository dialog adds a checkout typed with backslashes, at exactly that path', async ({
   human,
   page,
 }, info) => {
@@ -83,8 +83,8 @@ test('the New repository dialog adds a checkout typed with backslashes, at exact
   await page.goto(`/projects/${created.id}/repositories`)
   // The skeleton goes once the content is drawn: a click before that is lost, as the content is replaced.
   await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0)
-  await page.getByRole('button', { name: 'New repository' }).click()
-  const dialog = page.getByRole('dialog', { name: 'New repository' })
+  await page.getByRole('button', { name: 'Add repository' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add repository' })
   // The page's project is the one the repo goes to.
   await expect(dialog.getByLabel('Project').locator('[data-slot="select-value"]')).toHaveText(name)
   await dialog.getByLabel('Repository path', { exact: true }).fill(repoPath)

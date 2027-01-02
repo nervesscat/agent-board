@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 
-import { expect, expectTooltip, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 /**
  * The count beside the filters of Ongoing features: a ticket icon and the number, with the words
@@ -46,6 +46,51 @@ test('a tag and a search that match nothing show 0, not an empty space', async (
   await expect(pill).toHaveAccessibleName('0 tickets')
   await expect(pill).toBeVisible()
   await expect(pill.getByText('0', { exact: true })).toBeVisible()
+})
+
+test('a search or a state alone shows its count too, and the archive offers nothing to reset for them', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seed(api)
+  await page.goto(`/projects/${project.id}/features?view=list`)
+  await expect(count(page)).toHaveCount(0)
+  await page.getByRole('searchbox', { name: 'Search tickets' }).fill('Count none')
+  await expect(count(page)).toHaveAccessibleName('1 ticket')
+  // The one in progress, with no agent on it.
+  await page.goto(`/projects/${project.id}/features?view=board&state=nothing`)
+  await expect(count(page)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Reset filters' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Archived', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Reset filters' })).toHaveCount(0)
+  await expect(count(page)).toHaveCount(0)
+})
+
+test('the number beside a state is what picking it leaves, on the List with the lanes', async ({
+  page,
+  project,
+  human,
+  api,
+}) => {
+  const parent = await api.ticket({ title: 'With a lane', status: 'in_progress' })
+  await ok(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Its lane', status: 'in_progress', parentId: parent.id },
+    }),
+  )
+  for (const [view, left] of [
+    ['board', '1'],
+    ['list', '2'],
+  ] as const) {
+    await page.goto(`/projects/${project.id}/features?view=${view}`)
+    await page.getByRole('button', { name: 'All states' }).click()
+    const option = page.locator('label').filter({ hasText: 'Nothing open' })
+    await expect(option).toHaveText(`Nothing open${left}`)
+    await option.click()
+    await expect(count(page)).toHaveAccessibleName(left === '1' ? '1 ticket' : '2 tickets')
+    await page.evaluate(() => localStorage.clear())
+  }
 })
 
 test.describe('on a phone', () => {

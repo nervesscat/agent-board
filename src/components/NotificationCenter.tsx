@@ -2,7 +2,7 @@ import { RowProjectName } from '#/components/Scope'
 import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
-import { AlarmClock, Bell, BellOff, CircleAlert, Info, TriangleAlert, X } from 'lucide-react'
+import { AlarmClock, Bell, BellOff, CircleAlert, ExternalLink, Info, TriangleAlert, X } from 'lucide-react'
 import { type MouseEventHandler, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -12,6 +12,7 @@ import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '#/components/ui/popover'
+import { copyText } from '#/lib/copyText'
 import { useFlip } from '#/lib/motion'
 import { Progress } from '#/components/ui/progress'
 import {
@@ -32,9 +33,11 @@ import {
 import { alertsByGroup, worstSeverity } from '#/lib/alerts'
 import { alertGroupLabel, snoozeLabel } from '#/lib/alertText'
 import { CLEANUP_DELETE_JOB, countsOf, deleteResults, keptItems } from '#/lib/cleanupResults'
-import { formatNumber } from '#/lib/format'
+import { longDuration } from '#/lib/durations'
+import { ago } from '#/lib/format'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { type Listing, itemsOf } from '#/lib/combined'
+import { named } from '#/lib/named'
 import { usePending } from '#/lib/pending'
 import { parseScope, projectsIn } from '#/lib/scope'
 import { RowProject, useCurrentScope, useProjects } from '#/lib/project'
@@ -359,7 +362,7 @@ export function NotificationCenter() {
       <Tip content={t('notifications.title')}>
         <PopoverTrigger
           render={<Button variant="ghost" size="icon" className="relative shrink-0" />}
-          aria-label={t('notifications.title')}
+          aria-label={badge > 0 ? `${t('notifications.title')} ${badge}` : t('notifications.title')}
         >
           <Bell />
           {badge > 0 && (
@@ -376,6 +379,11 @@ export function NotificationCenter() {
         align="end"
         positionMethod="fixed"
         className="max-h-(--available-height) w-80 max-w-[calc(100vw-2rem)] gap-0 overflow-y-auto p-0"
+        // What a link in it opens is under the panel, on a phone the whole of it: the panel makes way.
+        onClick={(e) => {
+          if (!e.defaultPrevented || !(e.target as Element).closest('a')) return
+          changeOpen(false)
+        }}
       >
         <div className="flex items-center gap-2 border-b px-3 py-2">
           <PopoverTitle className="text-sm font-medium">{t('notifications.title')}</PopoverTitle>
@@ -440,27 +448,28 @@ function useWatchedProject() {
   return id ?? remembered
 }
 
-function CardTitle({ card }: { card: { title: string; href: string | null } }) {
-  if (!card.href)
-    return <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{card.title}</span>
+const CardTitle = ({ children }: { children: string }) => (
+  <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{children}</span>
+)
+
+/** What a card is about, behind a button as on the board's own notifications: a link in its title shows only under the pointer. */
+function CardLink({ card }: { card: { title: string; href: string | null } }) {
+  const { t } = useTranslation()
+  const once = useRepeatGuard()
+  if (!card.href) return null
+  const label = /\/features\/\d+/.test(card.href) ? t('prQueue.openTicket') : t('runsCard.open')
+  const link = {
+    'aria-label': named(label, card.title),
+    className: cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'self-start'),
+  }
   // A board path stays inside the board's router; an absolute URL opens outside it.
-  if (card.href.startsWith('/'))
-    return (
-      <Link
-        to={card.href as never}
-        className="min-w-0 flex-1 text-sm font-medium wrap-anywhere hover:underline"
-      >
-        {card.title}
-      </Link>
-    )
-  return (
-    <a
-      href={card.href}
-      target="_blank"
-      rel="noreferrer"
-      className="min-w-0 flex-1 text-sm font-medium wrap-anywhere hover:underline"
-    >
-      {card.title}
+  return card.href.startsWith('/') ? (
+    <Link to={card.href as never} {...link}>
+      {label}
+    </Link>
+  ) : (
+    <a href={card.href} target="_blank" rel="noreferrer" onClick={once()} {...link}>
+      {label} <ExternalLink />
     </a>
   )
 }
@@ -517,16 +526,7 @@ function JobCard({
       <RowProjectName name={project} />
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
-        {job.href ? (
-          <Link
-            to={job.href as never}
-            className="min-w-0 flex-1 text-sm font-medium wrap-anywhere hover:underline"
-          >
-            {job.title}
-          </Link>
-        ) : (
-          <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{job.title}</span>
-        )}
+        <CardTitle>{job.title}</CardTitle>
         <Dismiss label={job.title} onDismiss={onDismiss} />
       </div>
       {/* Done says it all; a job that failed still shows how far it got. */}
@@ -577,6 +577,7 @@ function JobCard({
           {t('notifications.retryKept')}
         </Button>
       )}
+      <CardLink card={job} />
     </li>
   )
 }
@@ -603,7 +604,7 @@ function TrackedCardView({
       <RowProjectName name={project} />
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
-        <CardTitle card={card} />
+        <CardTitle>{card.title}</CardTitle>
         <Dismiss label={card.title} onDismiss={onDismiss} />
       </div>
       <p className="text-xs break-words text-muted-foreground">
@@ -630,7 +631,7 @@ function TrackedCardView({
           </p>
           {card.stale && (
             <p className="text-xs text-amber-700 dark:text-amber-400">
-              {t('notifications.stale', { since: since(card.updatedAt) })}
+              {t('notifications.stale', { since: longDuration(Date.now() - Date.parse(card.updatedAt)) })}
             </p>
           )}
         </>
@@ -656,6 +657,7 @@ function TrackedCardView({
           )}
         </p>
       )}
+      <CardLink card={card} />
     </li>
   )
 }
@@ -682,17 +684,18 @@ function NoticeCardView({
       <RowProjectName name={project} />
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
-        <CardTitle card={card} />
+        <CardTitle>{card.title}</CardTitle>
         <Dismiss label={card.title} onDismiss={onDismiss} />
       </div>
       <p className="text-xs break-words text-muted-foreground">
-        {card.actor} · <Markdown inline>{card.body}</Markdown>{' '}
+        {card.actor} · {ago(card.updatedAt)} · <Markdown inline>{card.body}</Markdown>{' '}
         <InfoTip
           label={t('infoTip.about', { name: card.title })}
           text={<Markdown inline>{t('notifications.cannotWait', { reason: card.reason })}</Markdown>}
           className="align-middle"
         />
       </p>
+      <CardLink card={card} />
     </li>
   )
 }
@@ -827,7 +830,6 @@ function AlertButtonView({
   busy: boolean
   onAction: (button: AlertButton) => void
 }) {
-  const { t } = useTranslation()
   const once = useRepeatGuard()
   if (button.kind === 'link') {
     const className = cn(buttonVariants({ variant: button.primary ? 'default' : 'outline', size: 'sm' }))
@@ -851,16 +853,7 @@ function AlertButtonView({
   }
   if (button.kind === 'copy')
     return (
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() =>
-          navigator.clipboard.writeText(button.text).then(
-            () => toast.success(t('notifications.copied')),
-            () => toast.error(t('notifications.copyFailed')),
-          )
-        }
-      >
+      <Button variant="outline" size="sm" onClick={() => void copyText(button.text)}>
         {button.label}
       </Button>
     )
@@ -895,23 +888,4 @@ function summaryOf(job: JobState): string | null {
   } catch {
     return null
   }
-}
-
-/** How long ago `at` was: `12 s`, `2.4 min`, `7.1 h`, `3 d`. The stale marker says it. */
-function since(at: string): string {
-  return duration(Date.now() - Date.parse(at))
-}
-
-function duration(ms: number): string {
-  const seconds = Math.max(0, ms) / 1000
-  const one = { minimumFractionDigits: 1, maximumFractionDigits: 1 }
-  if (seconds < 10) return shared.t('notifications.unit.s', { value: formatNumber(seconds, one) })
-  if (seconds < 60) return shared.t('notifications.unit.s', { value: Math.round(seconds) })
-  const minutes = seconds / 60
-  if (minutes < 10) return shared.t('notifications.unit.min', { value: formatNumber(minutes, one) })
-  if (minutes < 60) return shared.t('notifications.unit.min', { value: Math.round(minutes) })
-  const hours = minutes / 60
-  if (hours < 10) return shared.t('notifications.unit.h', { value: formatNumber(hours, one) })
-  if (hours < 24) return shared.t('notifications.unit.h', { value: Math.round(hours) })
-  return shared.t('notifications.unit.d', { value: Math.round(hours / 24) })
 }

@@ -41,7 +41,7 @@ export default {
   didNotAnswer: 'Non ha risposto su {{url}} entro un minuto.',
   unreachableHeading: 'La bacheca su <code>{{address}}</code> non è raggiungibile.',
   unreachableBody:
-    'La bacheca gira su un altro computer: controlla che questo sia online e che la bacheca sia in esecuzione lì. L’app riprova da sola, e {{retry}} riprova subito.',
+    'La bacheca gira su un altro computer: controlla che questo sia online e che la bacheca sia in esecuzione lì. L’app riprova da sola.',
   updateAvailable: '{{name}} {{version}} è disponibile',
   updateNotifyLocal: 'Aprilo per vedere cosa è cambiato e installalo da Impostazioni, Aggiornamenti.',
   updateNotifyDownload:

@@ -15,6 +15,7 @@ import {
 } from '#/components/ui/alert-dialog'
 import { InfoTip } from '#/components/InfoTip'
 import { TrashIcon } from '#/components/TrashIcon'
+import { SubmitButton } from '#/components/SubmitButton'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -51,12 +52,21 @@ export function copyChoices(
  */
 function NameForm({
   initial,
+  was,
+  onType,
   submit,
+  submitting,
   onSubmit,
   children,
 }: {
   initial: string
+  /** The name it has now, when it is changed: there is nothing to submit while the field still holds it. */
+  was?: string
+  /** Told what is in the field, to keep it for the next time the window opens. */
+  onType?: (name: string) => void
   submit: string
+  /** What its button says while that is on its way. */
+  submitting: string
   onSubmit: (name: string) => Promise<string | null>
   children?: ReactNode
 }) {
@@ -88,6 +98,7 @@ function NameForm({
           aria-describedby={error ? 'workflow-name-error' : undefined}
           onChange={(e) => {
             setName(e.target.value)
+            onType?.(e.target.value)
             setError(null)
           }}
         />
@@ -99,9 +110,12 @@ function NameForm({
       </div>
       {children}
       <DialogFooter>
-        <Button type="submit" disabled={busy || !name.trim()}>
-          {submit}
-        </Button>
+        <SubmitButton
+          missing={[!name.trim() && { label: t('workflowCustom.name'), field: 'workflow-name' }]}
+          disabled={busy || name === was}
+        >
+          {busy ? submitting : submit}
+        </SubmitButton>
       </DialogFooter>
     </form>
   )
@@ -121,16 +135,18 @@ export function NewWorkflowDialog({
   const [open, setOpen] = useState(false)
   const { t } = useTranslation()
   const [source, setSource] = useState(from)
+  // What was typed is still there after the window was closed, as in New ticket and New project.
+  const [draft, setDraft] = useState('')
   const items = Object.fromEntries(choices.map((c) => [c.id, c.label]))
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (next) setSource(choices.some((c) => c.id === from) ? from : (choices[0]?.id ?? from))
+        if (next && !draft) setSource(choices.some((c) => c.id === from) ? from : (choices[0]?.id ?? from))
       }}
     >
-      <DialogTrigger render={<Button type="button" variant="outline" size="sm" data-new-workflow />}>
+      <DialogTrigger render={<Button type="button" data-new-workflow />}>
         <Plus data-icon="inline-start" /> {t('workflowCustom.new')}
       </DialogTrigger>
       <DialogContent>
@@ -138,11 +154,16 @@ export function NewWorkflowDialog({
           <DialogTitle>{t('workflowCustom.new')}</DialogTitle>
         </DialogHeader>
         <NameForm
-          initial=""
-          submit={t('workflowCustom.create')}
+          initial={draft}
+          onType={setDraft}
+          submit={t('projectSwitcher.create')}
+          submitting={t('common.creating')}
           onSubmit={async (name) => {
             const reason = await onCreate(name, source)
-            if (reason === null) setOpen(false)
+            if (reason === null) {
+              setDraft('')
+              setOpen(false)
+            }
             return reason
           }}
         >
@@ -159,7 +180,7 @@ export function NewWorkflowDialog({
               <SelectTrigger id="workflow-from" className="w-full">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false}>
+              <SelectContent>
                 {choices.map((c) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.label}
@@ -197,7 +218,9 @@ export function RenameWorkflowDialog({
           // A fresh form each time it opens: nothing typed before stays.
           key={String(open)}
           initial={name}
+          was={name}
           submit={t('workflowCustom.rename')}
+          submitting={t('postTools.saving')}
           onSubmit={async (next) => {
             const reason = await onRename(next)
             if (reason === null) setOpen(false)
@@ -270,11 +293,15 @@ export function AddStepSelect({
       disabled={kinds.length === 0}
       onValueChange={(v) => v && onAdd(v as WorkflowStepId)}
     >
-      <SelectTrigger aria-label={t('workflowCustom.addStep')} data-add-step className="w-full sm:w-52">
+      <SelectTrigger
+        aria-label={t('workflowCustom.addStep')}
+        data-add-step
+        className="w-full sm:w-fit sm:min-w-52"
+      >
         <Plus className="size-3.5" aria-hidden />
         <SelectValue placeholder={kinds.length ? t('workflowCustom.addStep') : t('workflowCustom.allIn')} />
       </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false}>
+      <SelectContent>
         {kinds.map((id) => (
           <SelectItem key={id} value={id}>
             {WORKFLOW_STEPS[id].label}

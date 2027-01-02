@@ -51,7 +51,7 @@ function dueOf(stored: schema.ReportSettings, project: string, now: Date): Repor
     project,
     cadence,
     period,
-    label: periodLabel(cadence, period),
+    label: periodLabel(cadence, period, now),
     ...state,
   }
 }

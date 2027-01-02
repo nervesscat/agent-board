@@ -38,50 +38,40 @@ export function ago(iso: string | null | undefined): string {
 }
 
 /** A day with its month by name, "Dec 3", and its year when it is not this one: 12/3 is two different days. */
-export function shortDay(iso: string): string {
+export function shortDay(iso: string, now: Date | number | string = Date.now()): string {
   const day = new Date(iso)
-  const thisYear = day.getFullYear() === new Date().getFullYear()
+  const thisYear = day.getFullYear() === new Date(now).getFullYear()
   return dateText(day, { month: 'short', day: 'numeric', year: thisYear ? undefined : 'numeric' })
 }
 
 /** `shortDay` of a day kept as "2026-12-03". */
 export const dayName = (date: string) => shortDay(`${date}T00:00:00`)
 
-/** `ago` spelled out, for timelines: "56 minutes ago", "5 hours ago", "yesterday". */
-export function agoLong(iso: string): string {
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
-  if (s < 60) return t('time.justNow')
-  const m = Math.floor(s / 60)
-  if (m < 60) return t('time.minutesAgoLong', { count: m })
-  const h = Math.floor(m / 60)
-  if (h < 24) return t('time.hoursAgoLong', { count: h })
-  const d = Math.floor(h / 24)
-  if (d === 1) return t('time.yesterday')
-  if (d < 14) return t('time.daysAgoLong', { count: d })
-  if (d < 60) return t('time.weeksAgoLong', { count: Math.floor(d / 7) })
-  return dateText(iso, { dateStyle: 'medium' })
-}
+/** The time of a moment, as `stamp` writes it: 3:06 PM, or 15:06; in this device's zone, or the one named. */
+export const clock = (iso: string, timeZone?: string) => dateText(iso, { timeStyle: 'short', timeZone })
 
-export const clock = (iso: string) => dateText(iso, { hour: '2-digit', minute: '2-digit' })
+/** Whether the language's own times start with a zero (03:06), so a time beside a day does too. */
+const hourDigits = () => (clock('2000-01-01T03:06:00').startsWith('0') ? '2-digit' : 'numeric')
 
 /**
  * The hour of a moment, and its day too when that is another one than the day it is read beside (today,
- * or the start of a period for its end): "03:06 PM", "Dec 19, 03:06 PM". An hour alone reads as today's.
+ * or the start of a period for its end), and its year when that is another one too: "3:06 PM",
+ * "Dec 19, 3:06 PM", "Dec 19, 2025, 3:06 PM". An hour alone reads as today's.
  */
 export function clockOn(iso: string, beside: Date | number | string = Date.now()): string {
   const at = new Date(iso)
   if (at.toDateString() === new Date(beside).toDateString()) return clock(iso)
-  const thisYear = at.getFullYear() === new Date().getFullYear()
+  const sameYear = at.getFullYear() === new Date(beside).getFullYear()
   return dateText(at, {
     month: 'short',
     day: 'numeric',
-    year: thisYear ? undefined : 'numeric',
-    hour: '2-digit',
+    year: sameYear ? undefined : 'numeric',
+    hour: hourDigits(),
     minute: '2-digit',
   })
 }
 
-/** `clockOn` as the words that start a silence or a run: "since 03:06 PM", "since Dec 19, 03:06 PM". */
+/** `clockOn` as the words that start a silence or a run: "since 3:06 PM", "since Dec 19, 3:06 PM". */
 export const sinceClock = (iso: string, now: Date | number = Date.now(), tr: TFunction = shared.t) =>
   new Date(iso).toDateString() === new Date(now).toDateString()
     ? tr('workStatus.since', { time: clock(iso) })

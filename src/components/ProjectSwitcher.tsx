@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import { SubmitButton } from '#/components/SubmitButton'
 import { Button } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
@@ -190,9 +191,12 @@ export function NewProject({
             onPrincipalChange={setLead}
           />
           <DialogFooter>
-            <Button type="submit" disabled={create.isPending || kinds.length === 0}>
-              {t('projectSwitcher.create')}
-            </Button>
+            <SubmitButton
+              missing={[!name.trim() && { label: t('projectSwitcher.name'), field: 'new-project-name' }]}
+              disabled={create.isPending || kinds.length === 0}
+            >
+              {create.isPending ? t('common.creating') : t('projectSwitcher.create')}
+            </SubmitButton>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -278,14 +282,20 @@ function ProjectRowEditor({ p, onDeleted }: { p: ProjectRow; onDeleted: () => vo
           value={name}
           onChange={(e) => setName(e.target.value)}
           className="h-8"
+          id={`project-name-${p.id}`}
           aria-label={t('projectSwitcher.nameOf', { name: p.name })}
           required
         />
         {/* Not in every row of the list: only where there is something to rename. */}
         {changed && (
-          <Button type="submit" size="sm" variant="outline" disabled={rename.isPending}>
-            {t('projectSwitcher.rename')}
-          </Button>
+          <SubmitButton
+            size="sm"
+            variant="outline"
+            missing={[!name.trim() && { label: t('projectSwitcher.name'), field: `project-name-${p.id}` }]}
+            disabled={rename.isPending}
+          >
+            {rename.isPending ? t('postTools.saving') : t('projectSwitcher.rename')}
+          </SubmitButton>
         )}
         <AlertDialog>
           <Tip content={t('projectSwitcher.deleteName', { name: p.name })}>
@@ -310,7 +320,7 @@ function ProjectRowEditor({ p, onDeleted }: { p: ProjectRow; onDeleted: () => vo
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>{t('projectSwitcher.keep')}</AlertDialogCancel>
+              <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
               <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
                 {t('projectSwitcher.delete')}
               </AlertDialogAction>

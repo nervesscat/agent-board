@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
-import { Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react'
+import { Check, ChevronDown, FunnelX, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -8,9 +8,12 @@ import { z } from 'zod'
 import { Actor } from '#/components/Actor'
 import { ChipTabs } from '#/components/Chips'
 import { DatePicker } from '#/components/DatePicker'
+import { LoadFailed } from '#/components/LoadProblem'
+import { FilterCount } from '#/components/FilterCount'
 import { DelayedLoading } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
-import { Empty } from '#/components/Empty'
+import { Empty, NothingFound } from '#/components/Empty'
+import { PAGE_TITLE } from '#/components/PageTitle'
 import { LeftOut, RowProjectName, ScopeErrors } from '#/components/Scope'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
@@ -22,15 +25,17 @@ import { errorMessage, get, type RoadmapTicket } from '#/lib/api'
 import { composing } from '#/lib/composing'
 import { COMPLEXITIES, type Complexity } from '#/lib/constants'
 import { type Listing, headOf, itemsOf } from '#/lib/combined'
+import { hasWords } from '#/lib/findText'
 import { RowProject } from '#/lib/project'
 import { columnOf } from '#/lib/scopeStages'
 import { useScopeView } from '#/lib/scopeView'
 import { forget, recall, recallJson, rememberJson, useRestoreOnArrival } from '#/lib/remembered'
-import { ROADMAP_KINDS, type Step, type StepGroup, type StepState, stepCounts, timeline } from '#/lib/roadmap'
+import { ROADMAP_KINDS, type Step, type StepGroup, type StepState, taskCounts, timeline } from '#/lib/roadmap'
 import {
   type Choice,
   type Field,
   type FilterRow,
+  type WithLanes,
   NO_CHOICE,
   SHOWS,
   type Show,
@@ -289,9 +294,9 @@ function Roadmap() {
   }
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-1.5">
-          <h1 className="text-xl font-semibold tracking-tight">{tr('roadmap.title')}</h1>
+          <h1 className={PAGE_TITLE}>{tr('roadmap.title')}</h1>
           <LeftOut head={head} />
         </div>
         <ChipTabs
@@ -306,13 +311,13 @@ function Roadmap() {
           listClassName="max-w-full max-sm:flex-wrap max-sm:group-data-horizontal/tabs:h-auto"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
         <FilterPanel
           buttonRef={filterButton}
           choice={choice}
           q={q}
           now={now}
-          rows={rows}
+          all={all}
           stages={stageOptions}
           repos={repos}
           tags={tagOptions(rows)}
@@ -323,45 +328,45 @@ function Roadmap() {
           onReset={reset}
         />
         <RoadmapSearch key={searchEpoch} q={q} onSearch={search} />
-      </div>
-      {filtering && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          {/* Counted from the tickets, so only once they have arrived: a failed request says so below, not 0 of 0. */}
-          {data && !error && (
-            <span role="status" className="mr-1 text-muted-foreground tabular-nums">
-              {tr('roadmap.filters.showing', { count: all.length, shown: shown.length, total: all.length })}
-            </span>
-          )}
-          {chips.map((c) => (
-            <span
-              key={c.field}
-              className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border bg-muted/50 py-0.5 pr-0.5 pl-2.5 text-xs max-sm:min-h-11 max-sm:pl-3"
-            >
-              <span className="min-w-0 break-words">
-                {c.name}: {c.value}
-              </span>
-              <Tip content={c.remove}>
-                <Button
-                  ref={(el: HTMLButtonElement | null) => {
-                    if (el) chipButtons.current.set(c.field, el)
-                    else chipButtons.current.delete(c.field)
-                  }}
-                  variant="ghost"
-                  size="icon-xs"
-                  className="shrink-0 max-sm:size-11"
-                  aria-label={c.remove}
-                  onClick={notRepeated(() => removeField(c.field))}
-                >
-                  <X />
-                </Button>
-              </Tip>
-            </span>
-          ))}
+        {/* Counted from the tickets, so only once they have arrived: a failed request says so below, not 0. */}
+        {filtering && data && !error && <FilterCount count={shown.length} />}
+        {/* With nothing found, the box in place of the tickets offers it. */}
+        {filtering && !(data && !error && kept.length === 0) && (
           <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={notRepeated(reset)}>
-            {tr('roadmap.filters.reset')}
+            <FunnelX data-icon="inline-start" /> {tr('common.resetFilters')}
           </Button>
-        </div>
-      )}
+        )}
+        {/* A line of their own under the filters; on a phone they go on beside Reset. */}
+        {chips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-sm max-sm:contents sm:basis-full">
+            {chips.map((c) => (
+              <span
+                key={c.field}
+                className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border bg-muted/50 py-0.5 pr-0.5 pl-2.5 text-xs max-sm:min-h-11 max-sm:pl-3"
+              >
+                <span className="min-w-0 break-words">
+                  {c.name}: {c.value}
+                </span>
+                <Tip content={c.remove}>
+                  <Button
+                    ref={(el: HTMLButtonElement | null) => {
+                      if (el) chipButtons.current.set(c.field, el)
+                      else chipButtons.current.delete(c.field)
+                    }}
+                    variant="ghost"
+                    size="icon-xs"
+                    className="shrink-0 max-sm:size-11"
+                    aria-label={c.remove}
+                    onClick={notRepeated(() => removeField(c.field))}
+                  >
+                    <X />
+                  </Button>
+                </Tip>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
       <ScopeErrors head={head} />
       {/* A refetch that fails keeps the rows it had: the error is a line above them, and the rows stay. */}
       {error && data && (
@@ -370,7 +375,7 @@ function Roadmap() {
         </p>
       )}
       {error && !data ? (
-        <p className="text-sm break-words text-destructive">{errorMessage(error)}</p>
+        <LoadFailed error={error} />
       ) : isLoading ? (
         <DelayedLoading label={tr('loading.roadmap')}>
           <div className="overflow-hidden rounded-lg border bg-card" aria-hidden>
@@ -392,12 +397,15 @@ function Roadmap() {
           </div>
         </DelayedLoading>
       ) : kept.length === 0 && filtering ? (
-        <Empty>
-          <p>{tr('roadmap.filters.noMatch')}</p>
-          <Button variant="outline" size="sm" className="mt-3 max-sm:h-11" onClick={notRepeated(reset)}>
-            {tr('roadmap.filters.reset')}
-          </Button>
-        </Empty>
+        isFiltering(choice) ? (
+          <NothingFound action={tr('common.resetFilters')} onAction={reset}>
+            {tr('ticketBoard.noneMatch')}
+          </NothingFound>
+        ) : (
+          <NothingFound action={tr('roadmap.filters.clearSearch')} onAction={reset}>
+            {tr('ticketList.noMatch', { query: q.trim() })}
+          </NothingFound>
+        )
       ) : shown.length === 0 ? (
         <Empty>
           {choice.show === 'all'
@@ -457,7 +465,7 @@ function FilterPanel({
   choice,
   q,
   now,
-  rows,
+  all,
   stages,
   repos,
   tags,
@@ -471,7 +479,8 @@ function FilterPanel({
   choice: Choice
   q: string
   now: Date
-  rows: FilterRow[]
+  /** The project's tickets with their lanes, before any filter. */
+  all: WithLanes[]
   stages: StageLike[]
   repos: { id: number; name: string }[]
   tags: string[]
@@ -485,7 +494,7 @@ function FilterPanel({
 }) {
   const { t: tr } = useTranslation()
   const words = tr('roadmap.filters.filterButton')
-  const count = (field: Field) => facetCounts(rows, choice, q, now, field)
+  const count = (field: Field) => facetCounts(all, choice, q, now, field)
   const stageCount = count('stage')
   const tagCount = count('tag')
   const whoCount = count('who')
@@ -542,7 +551,11 @@ function FilterPanel({
                 options={stageOptions}
               />
             ) : (
-              stageOptions.map(({ key, ...o }) => <Option key={key} {...o} />)
+              <Options>
+                {stageOptions.map(({ key, ...o }) => (
+                  <Option key={key} {...o} />
+                ))}
+              </Options>
             )}
           </FieldBlock>
           <FieldBlock label={tr('roadmap.filters.tag')}>
@@ -590,15 +603,17 @@ function FilterPanel({
             </OrderKept>
           </FieldBlock>
           <FieldBlock label={tr('roadmap.filters.complexity')}>
-            {COMPLEXITIES.map((c: Complexity) => (
-              <Option
-                key={c}
-                label={tr(`complexity.label.${c}`)}
-                checked={choice.complexity.includes(c)}
-                count={tally(complexityCount, c)}
-                onChange={(on) => onChange({ complexity: toggle(choice.complexity, c, on) })}
-              />
-            ))}
+            <Options>
+              {COMPLEXITIES.map((c: Complexity) => (
+                <Option
+                  key={c}
+                  label={tr(`complexity.label.${c}`)}
+                  checked={choice.complexity.includes(c)}
+                  count={tally(complexityCount, c)}
+                  onChange={(on) => onChange({ complexity: toggle(choice.complexity, c, on) })}
+                />
+              ))}
+            </Options>
           </FieldBlock>
           {repos.length >= 2 && (
             <FieldBlock label={tr('roadmap.filters.repo')}>
@@ -610,15 +625,17 @@ function FilterPanel({
                   options={repoOptions}
                 />
               ) : (
-                repoOptions.map((o) => (
-                  <Option
-                    key={o.key}
-                    label={o.label}
-                    checked={o.checked}
-                    count={o.count}
-                    onChange={o.onChange}
-                  />
-                ))
+                <Options>
+                  {repoOptions.map((o) => (
+                    <Option
+                      key={o.key}
+                      label={o.label}
+                      checked={o.checked}
+                      count={o.count}
+                      onChange={o.onChange}
+                    />
+                  ))}
+                </Options>
               )}
             </FieldBlock>
           )}
@@ -635,7 +652,7 @@ function FilterPanel({
                     value={u}
                     checked={choice.updated === u}
                     onChange={() => onChange({ updated: u, ...(u === 'custom' ? {} : { from: '', to: '' }) })}
-                    className="size-4 accent-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="size-4 accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   />
                   {tr(UPDATED_KEY[u])}
                 </label>
@@ -668,7 +685,7 @@ function FilterPanel({
             disabled={!anySet}
             onClick={notRepeated(onReset)}
           >
-            {tr('roadmap.filters.reset')}
+            {tr('common.resetFilters')}
           </Button>
         </div>
       </PopoverContent>
@@ -704,7 +721,10 @@ function FieldBlock({ label, children }: { label: string; children: React.ReactN
   )
 }
 
-/** One checkbox of a field, with the count of the rows it leaves. */
+/** The checkboxes of a field with few: as far apart as in a list that scrolls, their counts in its column. */
+const Options = ({ children }: { children: React.ReactNode }) => <div className="pr-1">{children}</div>
+
+/** One checkbox of a field, with the count of the tickets it leaves. */
 function Option({
   label,
   checked,
@@ -752,8 +772,7 @@ function ListSearch({
   }[]
 }) {
   const [query, setQuery] = useState('')
-  const needle = query.trim().toLowerCase()
-  const found = options.filter((o) => o.label.toLowerCase().includes(needle) || o.checked)
+  const found = options.filter((o) => hasWords(query, o.label) || o.checked)
   return (
     <div className="space-y-1">
       <Input
@@ -832,7 +851,7 @@ function RoadmapSearch({ q, onSearch }: { q: string; onSearch: (q: string) => vo
             type="button"
             aria-label={t('roadmap.filters.clearSearch')}
             onClick={notRepeated(clear)}
-            className="absolute top-1/2 right-0.5 flex size-8 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-sm:size-11"
+            className="absolute top-1/2 right-0.5 flex size-8 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:size-11"
           >
             <X className="size-4" />
           </button>
@@ -936,7 +955,7 @@ function Row({
 }) {
   const { t: tr } = useTranslation()
   const { row, stage, groups } = item
-  const { done, total } = stepCounts(groups)
+  const { done, total } = taskCounts(row.tasks)
   const indent = lane ? 40 + lane.depth * 14 : 16
   return (
     <div
@@ -954,9 +973,13 @@ function Row({
           params={{ id: projectId, ticketId: String(row.id) }}
           className="flex min-w-0 items-baseline gap-2 hover:underline"
         >
-          <span className="shrink-0 font-mono text-xs text-muted-foreground">#{row.id}</span>
+          <span className={`shrink-0 text-muted-foreground ${lane ? 'text-[13px]' : 'text-sm'}`}>
+            #{row.id}
+          </span>
           <Tip content={row.title}>
-            <span className={`line-clamp-2 min-w-0 wrap-anywhere ${lane ? 'text-[13px]' : 'font-medium'}`}>
+            <span
+              className={`line-clamp-2 min-w-0 wrap-anywhere ${lane ? 'text-[13px]' : 'text-sm font-medium'}`}
+            >
               {row.title}
             </span>
           </Tip>
@@ -969,9 +992,9 @@ function Row({
             {stage.name}
           </span>
           {children}
-          {total > 0 && (
+          {done > 0 && (
             <Tip content={tr('roadmap.progress', { done, total })}>
-              <span className="ml-auto font-mono tabular-nums">
+              <span className="ml-auto tabular-nums">
                 {done}/{total}
               </span>
             </Tip>

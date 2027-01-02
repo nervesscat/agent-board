@@ -5,7 +5,7 @@ import { localDate, shiftDate } from '#/lib/format'
 import { isoWeekday, periodLabel } from '#/lib/reports'
 import { LOOK_SLUGS } from '#/themes'
 import { inDatabase } from './db'
-import { expect, ok, seedProject, test } from './fixtures'
+import { expect, ok, seedProject, test, tooltip } from './fixtures'
 
 // A daily report left missing shows its reminder on every later test's pages once its shift has ended,
 // so each test here turns its project's reports off when it is done (as `quiet()` does in dailyPage.ts).
@@ -109,9 +109,14 @@ test('a month of daily reports: done, missing and off days, a day opens, the jum
   await expect(page.getByRole('region', { name: 'Activity' })).toContainText('1 action')
 
   // The nearest missing period after the one on show is the Tuesday after it.
-  await calendar.getByRole('button', { name: 'Next missing' }).click()
+  const next = calendar.getByRole('button', { name: 'Next missing' })
+  await next.hover()
+  await expect(tooltip(page)).toContainText(`Open ${periodLabel('daily', tuesday)},`)
+  await next.click()
   await expect(card).toContainText(periodLabel('daily', tuesday))
   await expect(card.getByText('missing', { exact: true })).toBeVisible()
+  // Beside its own day the hour says enough.
+  await expect(card.getByText(/^due /)).toHaveText(/^due \d{1,2}:\d\d\s[AP]M$/)
 })
 
 test('the jump to a missing report shows only when one is missing', async ({ page, human }) => {
@@ -291,8 +296,10 @@ test("keyboard focus on today's day draws the look's focus, as a button focused 
   await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { cadence: 'daily' } }))
   await page.goto(`/projects/${project.id}/daily`)
   // The focus a look draws: its outline (style and width, when it draws one) and its shadow (a ring).
+  // Read once its change has ended: a button's outline goes to its width in a moment, from the browser's own 3px.
   const focusStyle = (locator: Locator) =>
-    locator.evaluate((el) => {
+    locator.evaluate(async (el) => {
+      await Promise.allSettled(el.getAnimations().map((a) => a.finished))
       const s = getComputedStyle(el)
       return {
         outline: s.outlineStyle === 'none' ? 'none' : `${s.outlineStyle} ${s.outlineWidth}`,

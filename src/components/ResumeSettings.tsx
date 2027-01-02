@@ -8,7 +8,8 @@ import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { Tip } from '#/components/ui/tooltip'
-import { TitleTip } from '#/components/TitleTip'
+import { SECTION_TITLE, TitleTip } from '#/components/TitleTip'
+import { CODE_FIELD } from '#/lib/codeField'
 import { errorMessage, get, patch, put } from '#/lib/api'
 import { stamp } from '#/lib/format'
 import { useProject } from '#/lib/project'
@@ -77,33 +78,8 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
       <TitleTip
         heading={t('resumeSettings.title')}
         about={t('resumeSettings.about')}
-        className="text-xl font-semibold tracking-tight"
+        className={SECTION_TITLE}
       />
-      <div
-        className="flex flex-wrap items-center gap-2"
-        role="group"
-        aria-label={t('resumeSettings.presets')}
-      >
-        {RESUME_PRESETS.map((preset) => {
-          const found = tools?.find((tool) => tool.id === preset.id)?.found
-          return (
-            <Button
-              key={preset.id}
-              type="button"
-              variant={command.trim() === preset.command ? 'secondary' : 'outline'}
-              size="sm"
-              onClick={() => setCommand(preset.command)}
-            >
-              {preset.name}
-              {found === false && (
-                <Badge variant="outline" className="ml-1">
-                  {t('resumeSettings.notFound')}
-                </Badge>
-              )}
-            </Button>
-          )
-        })}
-      </div>
       <form
         className="space-y-3"
         noValidate
@@ -112,7 +88,7 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
           if (dirty && !problem && timeoutOk && !save.isPending) save.mutate()
         }}
       >
-        <div className="space-y-1">
+        <div className="space-y-2">
           <div className="flex items-center gap-1.5">
             <Label htmlFor="resume-command">{t('resumeSettings.command')}</Label>
             <InfoTip
@@ -123,14 +99,44 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
           <Input
             id="resume-command"
             className="font-mono"
+            {...CODE_FIELD}
             placeholder={t('resumeSettings.commandPlaceholder')}
             maxLength={RESUME_COMMAND_MAX}
             value={command}
             aria-invalid={!!problem}
             onChange={(e) => setCommand(e.target.value)}
           />
+          {/* Under the field they fill, by name: above it they read as the same choice as the templates below. */}
+          <div
+            className="flex flex-wrap items-center gap-2"
+            role="group"
+            aria-labelledby="resume-presets-name"
+          >
+            <span id="resume-presets-name" className="text-xs text-muted-foreground">
+              {t('resumeSettings.presets')}
+            </span>
+            {RESUME_PRESETS.map((preset) => {
+              const found = tools?.find((tool) => tool.id === preset.id)?.found
+              return (
+                <Button
+                  key={preset.id}
+                  type="button"
+                  variant={command.trim() === preset.command ? 'secondary' : 'outline'}
+                  size="sm"
+                  onClick={() => setCommand(preset.command)}
+                >
+                  {preset.name}
+                  {found === false && (
+                    <Badge variant="outline" className="ml-1">
+                      {t('resumeSettings.notFound')}
+                    </Badge>
+                  )}
+                </Button>
+              )
+            })}
+          </div>
         </div>
-        <div className="space-y-1">
+        <div className="space-y-2">
           <Label htmlFor="resume-timeout">{t('resumeSettings.timeout')}</Label>
           <div className="flex flex-wrap items-center gap-2">
             <Input
@@ -148,12 +154,15 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
             <Button type="submit" size="sm" disabled={!dirty || !!problem || !timeoutOk || save.isPending}>
               {save.isPending ? t('resumeSettings.saving') : t('resumeSettings.save')}
             </Button>
-            <span className="text-xs text-muted-foreground" aria-live="polite">
+            <span
+              className={`text-xs ${problem || !timeoutOk ? 'text-destructive' : 'text-muted-foreground'}`}
+              aria-live="polite"
+            >
               {problem ??
                 (!timeoutOk
                   ? t('resumeSettings.timeoutProblem', { min: RESUME_TIMEOUT.min, max: RESUME_TIMEOUT.max })
                   : dirty
-                    ? t('resumeSettings.unsaved')
+                    ? t('projectSettings.unsaved')
                     : !command.trim() && !p.resumeTemplate && t('resumeSettings.off'))}
             </span>
           </div>

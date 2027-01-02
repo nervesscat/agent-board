@@ -80,7 +80,7 @@ export function SendBackDialog({
         )}
         <DialogFooter>
           <Button type="button" variant="ghost" disabled={pending} onClick={onCancel}>
-            {t('sendBackDialog.cancel')}
+            {t('common.cancel')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -6,6 +6,8 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { CopyBlock } from '#/components/AgentPicker'
+import { FoldSummary } from '#/components/FoldSummary'
+import { WholePath } from '#/components/PathText'
 import { SkillFileDiffDialog } from '#/components/SkillFileDiff'
 import { TitleTip } from '#/components/TitleTip'
 import { Badge } from '#/components/ui/badge'
@@ -94,9 +96,9 @@ export function ReviewSkills({
       />
       {paths.length > 0 && (
         <details className="rounded-md border">
-          <summary className="cursor-pointer px-3 py-2 text-xs text-muted-foreground">
+          <FoldSummary className="w-full px-3 py-2 text-xs">
             {t('skills.filesInstalled', { count: paths.length })}
-          </summary>
+          </FoldSummary>
           <ul className="border-t p-3 font-mono text-xs text-muted-foreground">
             {paths.map((p) => (
               // i18n-ignore: a path
@@ -251,7 +253,7 @@ function GlobalSkills({
       </div>
       {error && <p className="text-xs text-destructive">{errorMessage(error)}</p>}
       {data && (
-        <ul className="divide-y rounded-md border">
+        <ul className="divide-y rounded-lg border">
           <SkillsItem
             label={t('skills.claudeOnMachine')}
             // i18n-ignore: a path
@@ -309,7 +311,7 @@ function RepoSkills({
             {projectId ? t('skills.noReposProject') : t('skills.noReposBoard')}
           </p>
         ) : (
-          <ul className="divide-y rounded-md border">
+          <ul className="divide-y rounded-lg border">
             {data.repos.map((r) => (
               <SkillsItem
                 key={r.repoId}
@@ -396,7 +398,9 @@ function SkillsItem({
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <div className="min-w-0 flex-1">
           <p className="text-sm">{name}</p>
-          <p className="font-mono text-xs break-all text-muted-foreground">{path}</p>
+          <p className="font-mono text-xs wrap-anywhere text-muted-foreground">
+            <WholePath path={path} />
+          </p>
         </div>
         <Badge variant={outdated ? 'destructive' : status === 'current' ? 'secondary' : 'outline'}>
           {statusLabel}
@@ -429,12 +433,11 @@ function SkillsItem({
                         setOpened((n) => n + 1)
                         setDiffOf(f.path)
                       }}
-                      className="flex w-full gap-2 rounded-sm text-left outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                      className="flex w-full gap-2 rounded-sm text-left outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span className="w-16 shrink-0">{t(`skills.fileStatus.${f.status}`)}</span>
-                      <span className="min-w-0 break-all underline-offset-2 hover:underline">
-                        {/* i18n-ignore: a path */}
-                        .claude/{f.path}
+                      <span className="min-w-0 wrap-anywhere underline-offset-2 hover:underline">
+                        <WholePath path={`.claude/${f.path}`} />
                       </span>
                     </button>
                   </li>
