@@ -3168,7 +3168,8 @@ function TicketSectionNav({
     // Read once per frame at most, and never written to the DOM.
     const read = () => {
       frame = 0
-      if (keys.length === 0) return
+      // A card that grows on the way there (its text, a picture) says nothing about where the page is going.
+      if (keys.length === 0 || clicked.current !== null) return
       const line = (el.closest('header')?.getBoundingClientRect().bottom ?? 0) + SPY_LINE
       let at = keys[0]!
       for (const key of keys) {
