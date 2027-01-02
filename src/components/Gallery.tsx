@@ -27,6 +27,7 @@ import { dropDownload, fileUrl } from '#/lib/pictures'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { cn } from '#/lib/utils'
 import { useWindow } from '#/lib/windows'
+import { textOf } from '#/lib/fileText'
 import { scrollByKey } from '#/lib/scrollKeys'
 import { withoutTerminalCodes } from '#/lib/terminalCodes'
 
@@ -749,10 +750,10 @@ function TextViewer({ item, onReady }: { item: GalleryItem; onReady: () => void 
     fetch(fileUrl(item.src), { signal: ctrl.signal })
       .then((r) => {
         if (!r.ok) throw new Error(String(r.status))
-        return r.text()
+        return r.arrayBuffer()
       })
       .then((loaded) => {
-        setText(withoutTerminalCodes(loaded))
+        setText(withoutTerminalCodes(textOf(loaded)))
         onReady()
       })
       .catch(() => !ctrl.signal.aborted && setFailed(true))

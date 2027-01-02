@@ -10,7 +10,8 @@ const DRAWN_LIMIT = 200_000
 /** A sheet in the page's own colours, as every other text of the board is read. */
 const SHEET =
   'h-full w-full max-w-5xl overflow-auto rounded-md bg-background text-foreground outline-none select-text focus-visible:ring-2 focus-visible:ring-white/70'
-const NUMBER = /^-?[\d.,\s]*\d%?$/
+/** A number as tables write it, with its currency or percent: "1.234,50 €", "$8.50", "12%". */
+const NUMBER = /^-?\p{Sc}?\s?-?\d[\d.,\s]*\s?[%\p{Sc}]?$/u
 
 /** A text file as it is meant to be read: a Markdown text drawn, a table in columns; `plain` for every other. */
 export function TextFile({
