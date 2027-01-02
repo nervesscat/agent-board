@@ -154,11 +154,14 @@ test('a picture pasted into a text that takes none is answered, and the words ty
   await text.click()
   await page.keyboard.press('ControlOrMeta+End')
   await page.keyboard.type(' Look here:')
-  await text.evaluate((el, bytes) => {
-    const clipboardData = new DataTransfer()
-    clipboardData.items.add(new File([new Uint8Array(bytes)], 'shot.png', { type: 'image/png' }))
-    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
-  }, [...png()])
+  await text.evaluate(
+    (el, bytes) => {
+      const clipboardData = new DataTransfer()
+      clipboardData.items.add(new File([new Uint8Array(bytes)], 'shot.png', { type: 'image/png' }))
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+    },
+    [...png()],
+  )
   await expect(page.getByText('Files cannot be added to this text')).toHaveCount(1)
   await expect(text).toHaveText('Read the ticket. Look here:')
 })
