@@ -23,7 +23,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { useNeighbours, useViewerPicture } from '#/components/ViewerPicture'
 import { viewKind } from '#/lib/fileKinds'
 import { formatNumber } from '#/lib/format'
-import { dropDownload, fileUrl } from '#/lib/pictures'
+import { dropDownload, fileUrl, onceGone } from '#/lib/pictures'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { cn } from '#/lib/utils'
 import { useWindow } from '#/lib/windows'
@@ -424,10 +424,11 @@ function useFileLoad() {
 /** Off the page, a video still on its way goes on coming unless it is told to stop. */
 const stopWhenGone = (video: HTMLVideoElement | null) =>
   video
-    ? () => {
-        video.removeAttribute('src')
-        video.load()
-      }
+    ? () =>
+        onceGone(video, () => {
+          video.removeAttribute('src')
+          video.load()
+        })
     : undefined
 
 function VideoViewer({ item, onReady }: { item: GalleryItem; onReady: () => void }) {
@@ -526,7 +527,7 @@ function ZoomableImage({
   useEffect(() => {
     const el = img.current
     return () => {
-      if (el) dropDownload(el)
+      if (el) onceGone(el, () => dropDownload(el))
     }
   }, [])
   const [view, setView] = useState<View>({ s: 1, x: 0, y: 0 })

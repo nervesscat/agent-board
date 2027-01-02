@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { fileUrl, giveUp, loadPicture, pictureUrl } from './pictures'
+import { fileUrl, giveUp, loadPicture, onceGone, pictureUrl } from './pictures'
 
 describe('the address of a file', () => {
   it('is the one written, on the board itself', () => {
@@ -113,4 +113,21 @@ describe('a picture loaded off the page', () => {
     loadPicture('/c')
     expect(FakeImage.made).toHaveLength(2)
   })
+})
+
+describe('a download stopped with its element', () => {
+  const stopped = async (isConnected: boolean) => {
+    const stop = vi.fn()
+    const el = { isConnected: true }
+    onceGone(el, stop)
+    // React takes the element off the page in the same turn as it takes its ref away.
+    el.isConnected = isConnected
+    await Promise.resolve()
+    return stop.mock.calls.length
+  }
+
+  it('stops once the element has left the page', async () => expect(await stopped(false)).toBe(1))
+
+  it('goes on while the element stays, its ref only taken away and given back', async () =>
+    expect(await stopped(true)).toBe(0))
 })
