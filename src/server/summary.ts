@@ -10,6 +10,7 @@ import { nextTask } from '#/lib/tasks'
 import { activityOf, STALE_MS } from '#/lib/workTimeline'
 import { dayBounds } from './activity'
 import { listActors } from './actors'
+import { chartsWaiting } from './decisionCharts'
 import { today } from './daily'
 import { inlineExcerpt, pastHeadings } from '#/lib/markdownExcerpt'
 import { escapeMarkdown } from '#/lib/markdownPlain'
@@ -748,6 +749,9 @@ function* projectSummary(project: schema.Project, ctx: { now: Date; date: string
     reviewed: c.state === 'accepted',
   }))
 
+  // Decision charts that wait for the human's approval: nothing of their tickets is built before it.
+  const charts = chartsWaiting(project.id)
+
   // A menu page the layout hides raises nothing here: its rows and its tickets' entries are left out.
   const shownDecisions = prQueueHidden ? decisions.filter((d) => !d.prTicket) : decisions
   // The PR queue's threads: a PR's own ticket's, and a PR review's (its review result, no ticket).
@@ -788,6 +792,7 @@ function* projectSummary(project: schema.Project, ctx: { now: Date; date: string
       blockedTasks,
       instructionChanges: shownInstructionChanges,
       workflowChanges: shownWorkflowChanges,
+      charts,
       stalled,
       total:
         shownDecisions.length +
@@ -799,6 +804,7 @@ function* projectSummary(project: schema.Project, ctx: { now: Date; date: string
         blockedTasks.length +
         shownInstructionChanges.length +
         shownWorkflowChanges.length +
+        charts.length +
         stalled.length,
     },
     // The tickets in an approved-kind stage: the human's go-ahead to merge, which an orchestrator merges without asking again.

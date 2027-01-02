@@ -60,6 +60,9 @@ import { DeleteItems, startCleanupDelete } from './cleanupActions'
 import { authMode, servedEntrance } from './config'
 import { combinedDaily, dailyReport, today } from './daily'
 import { WAIT_MAX_SECONDS, waitAndReport } from './answerWait'
+import { jobSteps, STEP_JOBS } from './chartSteps'
+import * as charts from './decisionCharts'
+import { getProjectMap, setProjectMap } from './projectMap'
 import * as features from './features'
 import * as stageHistory from './stageHistory'
 import { sendBackStats } from './sendBackStats'
@@ -364,6 +367,12 @@ api.get('/api/agent-setup/session-skill', () => {
   })
 })
 // The golden rules skill (`/golden-rules`): the review bundle's own file, the same text for every client.
+// The fixed steps of the agents that draw a chart, make a UI draft or write a project's map, as text.
+api.get('/api/agent-setup/steps/:job', ({ params }) => {
+  const job = STEP_JOBS.find((j) => j === params.job)
+  if (!job) throw new HttpError(404, `no such steps: one of ${STEP_JOBS.join(', ')}`)
+  return new Response(`${jobSteps(job)}\n`, { headers: { 'content-type': 'text/markdown; charset=utf-8' } })
+})
 api.get('/api/agent-setup/golden-rules-skill', () => {
   return new Response(agents.goldenRulesSkill(), {
     headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'no-store' },
@@ -898,6 +907,18 @@ api.delete('/api/agents/:id', ({ request, params, actor }) => {
   return json({ ok: true })
 })
 
+// --- the project's map: where its pages, parts, styles and texts are, for an agent making a UI draft ---
+api.get('/api/projects/:id/map', ({ params }) => json(getProjectMap(id(params))))
+api.put('/api/projects/:id/map', async ({ request, params }) =>
+  json(
+    setProjectMap(
+      id(params),
+      await readJson(request, z.object({ body: z.string().max(100_000), was: z.string().nullish() })),
+      callerInfo(request),
+    ),
+  ),
+)
+
 // --- the project's notes: short facts the human and its agents must not rediscover ---
 // The human and any agent add one; a note's author, an orchestrator or the human changes or removes it.
 const NoteBody = z.object({ label: z.string(), body: z.string() })
@@ -1252,6 +1273,73 @@ api.delete('/api/tickets/:id/attachments/:attachmentId', async ({ params, actor 
 api.delete('/api/tickets/:id', async ({ params, url, actor }) => {
   await features.deleteTicket(id(params), actor, { keepLanes: url.searchParams.get('keepLanes') === '1' })
   return json({ ok: true })
+})
+// The ticket's decision chart (decisionCharts.ts): agents and the human write it, only the human approves it.
+const Box = z.object({ id: z.string().min(1).max(40).optional(), title: z.string().max(1_000) })
+const ChartBody = z.object({
+  boxes: z
+    .array(
+      z.union([z.string().max(1_000), Box.extend({ no: z.union([z.string().max(1_000), Box]).nullish() })]),
+    )
+    .max(200),
+  version: z.number().int().min(0).optional(),
+  screen: z.boolean().optional(),
+})
+api.get('/api/tickets/:id/chart', ({ params }) => json(charts.readChart(id(params))))
+api.put('/api/tickets/:id/chart', async ({ request, params }) =>
+  json(charts.saveChart(id(params), await readJson(request, ChartBody), callerInfo(request))),
+)
+api.post('/api/tickets/:id/chart/undo', ({ request, params }) =>
+  json(charts.undoChart(id(params), callerInfo(request))),
+)
+api.post('/api/tickets/:id/chart/seen', async ({ request, params }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human looks at the chart: an agent reads it')
+  const body = await readJson(request, z.object({ version: z.number().int().min(0) }))
+  return json(charts.seeChart(id(params), body.version))
+})
+api.put('/api/tickets/:id/chart/approval', async ({ request, params }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human approves')
+  const body = await readJson(
+    request,
+    z.union([
+      z.object({
+        approved: z.literal(true),
+        version: z.number().int().min(1),
+        draftAt: z.string().nullable(),
+      }),
+      z.object({ approved: z.literal(false) }),
+    ]),
+  )
+  const caller = callerInfo(request)
+  return json(
+    body.approved
+      ? charts.approveChart(id(params), body, caller)
+      : charts.withdrawApproval(id(params), caller),
+  )
+})
+api.post('/api/tickets/:id/chart/ask', async ({ request, params }) => {
+  const body = await readJson(request, z.object({ for: z.enum(['chart', 'draft']) }))
+  return json(charts.askForChart(id(params), body.for, callerInfo(request)))
+})
+api.post('/api/tickets/:id/chart/skip-draft', ({ request, params }) =>
+  json(charts.skipDraft(id(params), callerInfo(request))),
+)
+api.post('/api/tickets/:id/ui-draft/start', ({ request, params }) => {
+  agentOnly(request)
+  return json(charts.startUiDraft(id(params), callerInfo(request)))
+})
+api.put('/api/tickets/:id/ui-draft', async ({ request, params }) => {
+  agentOnly(request)
+  const body = await readJson(
+    request,
+    z.object({
+      state: z.enum(['ready', 'failed']),
+      version: z.number().int().min(1).optional(),
+      page: z.string().max(500).optional(),
+      reason: z.string().max(300).optional(),
+    }),
+  )
+  return json(charts.reportUiDraft(id(params), body, callerInfo(request)))
 })
 // Approval is the human's: agents read approvedAt/approvedBy on the ticket but cannot set them.
 // A lane has none (409): its stage is the call.

@@ -92,6 +92,11 @@ export const FILES_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   'delete_run',
   'cleanup_report',
   'cleanup_delete',
+  // a UI draft is made in a front end, and the map says where its parts are
+  'start_ui_draft',
+  'report_ui_draft',
+  'get_project_map',
+  'set_project_map',
   // reading run reports back is the software's; every kind writes its own (the hand-off asks it to)
   'get_run_report',
   'list_run_reports',

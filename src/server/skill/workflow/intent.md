@@ -64,7 +64,8 @@ agent's `instructions`, on the step's `model` (the stronger model: judgment, not
 review that has one is run and posted by the agent the review's `intent` phase line names, not as this step's agent{{end}}. Brief it with only two things
 besides them:
 
-- the human's own words and attachments: the ticket's instructions and every post and reply by the human,
+- the human's own words and attachments: the ticket's instructions, its approved decision chart when it has one
+  (`get_chart`: every step of it works in the result) and every post and reply by the human,
   newest last, and the human's own answer on each decision card (the option they picked and their words,
   as the human's own reply), the latest comment that sent the ticket back weighing most, with their
   attachments;

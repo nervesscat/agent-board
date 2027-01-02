@@ -30,6 +30,7 @@ import {
 } from '#/lib/workTimeline'
 import { listActors } from './actors'
 import { listAgents } from './projectAgents'
+import { guardBuild } from './decisionCharts'
 import { recordedRun } from './runRecord'
 import { HttpError, notFound } from './http'
 import { kindOf, listStages, type Stage } from './stages'
@@ -276,6 +277,7 @@ export function startSpan(
   const t = scopedTicket(projectId, ticketId)
   const phase = phaseName(input.phase)
   if (!phase) throw new HttpError(400, 'phase is required')
+  guardBuild(t.id, { phase })
   const agent = clean(input.agent)
   // A span started with a hand-off's runId is that hand-off's run: one span per hand-off, the hand-off's id as its key.
   if (input.runId !== undefined) {
@@ -479,6 +481,7 @@ export function handoff(
   const agent = clean(input.agent) || actor
   const to = clean(input.to)
   if (!to) throw new HttpError(400, 'to is required: the agent the work goes to')
+  guardBuild(t.id, { to })
   // The helper's run: its own facts as sent, never the briefing agent's (the launcher's facts are its own agent's).
   const facts = runFactsFor(t.id, to, input, false)
   const event = insert(t, actor, {

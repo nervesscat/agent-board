@@ -41,6 +41,7 @@ import {
 import { levelSource, offeredPresets } from '#/lib/workflowKinds'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { logActivity } from './activity'
+import { chartForWorkflow, type WorkflowChart } from './decisionCharts'
 import { HttpError, notFound } from './http'
 import type { Changer } from './instructionsHistory'
 import { listAgents } from './projectAgents'
@@ -827,6 +828,7 @@ export function effectiveWorkflow(
     projectPreset: w.active,
     projectLabel: labelOf(w, w.active),
     ticketId: ticketId ?? null,
+    chart: ticketId == null ? null : chartForWorkflow(ticketId),
   }
   return { ...workflow, ...context, fellBack, text: renderWorkflowText(workflow, context) }
 }
@@ -1045,6 +1047,31 @@ function workRules(workflow: ResolvedWorkflow): string[] {
 }
 
 /**
+ * What the ticket's decision chart asks of the agent, above the steps. Nothing on a ticket without one: it is worked as
+ * it always was.
+ */
+function chartRules(chart: WorkflowChart | null): string[] {
+  if (!chart) return []
+  if (chart.held)
+    return [
+      '## Before anything else: the decision chart waits for the person',
+      '',
+      `A person has not approved the decision chart of #${chart.ticketId} yet, so nothing real is built: the board refuses the start of the build. Run no step after Read and claim. ${chart.draftOwed ? 'Its UI draft is still to be made: `start_ui_draft`, do the steps it answers, report it. Then ' : ''}${chart.draftOwed ? 'move' : 'Move'} the ticket to blocked and end your turn. Do not ask the person: the chart is in their Needs you. Once it is approved the board says so on the ticket, and you go on with Build.`,
+      '',
+    ]
+  return [
+    `## The decision chart${chart.approved ? ', approved by the person' : ''}`,
+    '',
+    chart.lines,
+    '',
+    chart.approved
+      ? `The result is checked against this chart: every step in it works, and it goes with every brief as the person's own words. Ask nothing it answers.${chart.draft ? ' Build on the same branch, from the UI draft the person approved with it: keep its look and behaviour, take out its made-up data.' : ''}`
+      : 'It is not approved as it stands, and this ticket is already being built: go on with what it leaves unchanged (`get_chart`: sinceApproval says what changed), and leave the changed part until the person approves it.',
+    '',
+  ]
+}
+
+/**
  * The workflow as the markdown an agent follows: the numbered steps in order (each with who runs it, its
  * Team agent and effort, what it does, the hand-off to pass on and how it runs), the steps this ticket skips
  * with the reason, and the review's phases per round with the Team agent of each. The hand-off is the
@@ -1060,6 +1087,8 @@ export function renderWorkflowText(
     projectPreset: string
     projectLabel?: string
     ticketId?: number | null
+    /** The ticket's decision chart, when it has one: whether the build waits for its approval, and its lines. */
+    chart?: WorkflowChart | null
   },
 ): string {
   const review = workflow.steps.find((s) => s.id === 'review')
@@ -1092,6 +1121,7 @@ export function renderWorkflowText(
     '',
     ...workRules(workflow),
     '',
+    ...chartRules(context.chart ?? null),
   ]
   for (const step of workflow.steps) {
     if (step.skipped) {

@@ -5,6 +5,7 @@ import { type ReactNode, memo, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ComplexitySelect } from '#/components/Complexity'
+import { CHART_ROOM, ChartButtonPlace } from '#/components/DecisionChart'
 import { LoadProblem, SLOW_LOAD_MS } from '#/components/LoadProblem'
 import { NeedsStatus } from '#/components/Needs'
 import { RowProjectName } from '#/components/Scope'
@@ -17,6 +18,7 @@ import { boardLabel, leadKindOf } from '#/lib/kindWords'
 import { type Layout, defaultLayout } from '#/lib/layout'
 import { textOfChoice, useProject, useProjectChoice, useProjects } from '#/lib/project'
 import { useScopeView } from '#/lib/scopeView'
+import { cn } from '#/lib/utils'
 import { ticketQuery, useKnownTicket } from '#/lib/ticketQuery'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { useHydrated } from '#/lib/useHydrated'
@@ -64,6 +66,8 @@ export const TicketArriving = memo(function TicketArriving({
   // Here already, it is only being drawn: nothing to say about a load.
   const { data: here } = useQuery({ ...ticketQuery(ticketId, laneFeed), enabled: false })
   const levelId = useId()
+  // As the page itself decides it: a lane and a PR's ticket have no chart of their own.
+  const hasChart = known?.parentId === null && !known.prId
   const [asked, setAsked] = useState(0)
   const waiting = !error && (!here || codeless)
   const slow = useDelayedFlag(waiting)
@@ -93,8 +97,8 @@ export const TicketArriving = memo(function TicketArriving({
         <RowProjectName name={nameOf(Number(projectId))} className="shrink-0" />
       </nav>
       {/* The page's own header, in the same places: what is known now stays where it is as the rest comes. */}
-      <header className="-mt-6 -mb-2 flex flex-wrap items-start gap-3 pt-6 pb-2">
-        <div className="min-w-48 flex-1">
+      <header className="relative -mt-6 -mb-2 flex flex-wrap items-start gap-3 pt-6 pb-2">
+        <div className={cn('min-w-48 flex-1', hasChart && CHART_ROOM)}>
           <h1 className="text-xl font-semibold tracking-tight wrap-anywhere">
             <span className="text-muted-foreground">#{ticketId}</span> {known?.title}
           </h1>
@@ -125,6 +129,7 @@ export const TicketArriving = memo(function TicketArriving({
                 className="min-w-0"
               />
               <div className="flex min-w-0 flex-wrap items-center gap-2">
+                {hasChart && <ChartButtonPlace />}
                 {known.complexity && (
                   <div className="flex items-center gap-1.5">
                     <Label

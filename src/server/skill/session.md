@@ -105,8 +105,17 @@ findings, which agents file themselves, skip this.
    - `## Choices the agent made`: each choice you took, a recommended one they left unanswered too, and
      what else it could have been;
    - how it works today, the steps for the user, and what is not in it.
-5. **Show it**: the message's news is then a few lines, what it will do and the choices you made. A
-   correction goes into the ticket at once, among the answers.
+5. **Draw its decision chart** at once, when it is a feature or a change to what a person sees or does (a small bug
+   or a chore has none, unless the human asks): `get_job_steps` with `job: "chart"`, then its four steps. You
+   already understand the idea, so open no code for it. `set_chart` answers `next`: do it, which starts a second
+   agent for the UI draft when the ticket changes a screen, in the background, with only the words it gives.
+6. **Show it**: the message's news is then a few lines, what it will do, the choices you made and that the chart
+   is on the ticket, waiting for the human's Approve. A correction goes into the ticket at once, among the answers.
+
+**The chart decides when the build starts.** Nothing of the ticket is built before the human presses Approve in the
+chart's window; you cannot approve for them, also when they say yes in the chat: point them to the button. A change
+they ask for in the chat is yours to make: `get_chart`, then `set_chart` with the version you read, and for a change
+of the UI draft start its agent again. A ticket without a chart is started as it always was.
 
 Ask about the experience or the goal: what goes in and comes out, the layout, the user's steps, how it
 works with the rest of the product, who it is for, what happens when it is empty or fails, what is
@@ -120,6 +129,8 @@ left out. Never ask about libraries, frameworks, services, files or names in the
 
 When the human names a ticket to start ("start with 859", "work on the notification one"):
 
+- A ticket whose chart waits for approval (`get_ticket`: `chart.held`) is not started: say so in one line, with the
+  link to the ticket, and start it once the human has approved it.
 - Do not start the ticket yourself. You do not claim it, open a worktree, edit a file, run a build or
   a check, or review anything.
 - Start **one background agent per named ticket** (the Agent tool, background, not awaited, on the stronger model: the

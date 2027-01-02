@@ -89,6 +89,7 @@ import { slices } from './turns'
 import { assertUnattached, attachTo, attachmentView } from './uploads'
 import { removeFilesOf, repliesUnder } from './unattached'
 import { answerLanded, cardRemoved } from './answerWait'
+import { chartView, guardMerge } from './decisionCharts'
 import { ANSWERED_CHAT, captureSession, resumeAfterAnswer, resumeAfterMove, settleCaptured } from './resume'
 import { BOARD_MOVE, noteBoardEvent, noteStageMove, ticketTimeline } from './workTimeline'
 import { isSendBack, recordSendBack, sendBacksOf } from './stageHistory'
@@ -512,6 +513,8 @@ export function getTicketFull(id: number, opts: { laneUpdates?: boolean } = {}) 
     progress: self.progress,
     rollup: self.rollup,
     blockedTasks: self.blockedTasks,
+    // What it will do in a few boxes, with its UI draft and the person's approval (decisionCharts.ts); null without one.
+    chart: chartView(id),
     ancestors,
     // A lane is judged by its stage, so its entry carries no approval or disapproval.
     lanes: lanes.map(({ approvedAt: _a, approvedBy: _b, disapprovedAt: _c, disapprovedBy: _d, ...l }) => {
@@ -1637,6 +1640,7 @@ export function mergeTickets(input: MergeInput, actor: string, opts: { agent?: b
     if (all.some((lane) => lane.parentId === id))
       throw new HttpError(400, `ticket ${id} has lanes of its own: it cannot be merged as a lane`)
   }
+  guardMerge(ticketIds)
   const first = mergedById.get(ticketIds[0]!)!
   return retryWhileLocked(() =>
     db.transaction(
@@ -3481,7 +3485,7 @@ function settleDecision(
  * A blocked ticket goes back to where its work starts once no decision on it is left open: answering the
  * last card and deleting the last open one both come here.
  */
-function backFromBlocked(ticket: ReturnType<typeof getTicket>) {
+export function backFromBlocked(ticket: ReturnType<typeof getTicket>) {
   const stages = listStages(ticket.projectId)
   const stillOpen = db
     .select({ id: schema.updates.id })

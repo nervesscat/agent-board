@@ -77,6 +77,13 @@ export const TOOL_ROUTES: Record<string, string> = {
   end_wait: 'POST /api/projects/:id/tickets/:ticketId/events `{kind: "wait_end", waitId?, reason?}`',
   heartbeat:
     'POST /api/projects/:id/tickets/:ticketId/events `{kind: "heartbeat", model?, effort?, cli?}` (a launcher passes the facts it started the agent with: kept for the agent\'s runs that start within ten minutes of the beat, and filled into its open run (one started within the last ten minutes) where that run has none; omit them for a plain beat)',
+  get_job_steps: 'GET /api/agent-setup/steps/:job (`chart`, `ui-draft` or `project-map`; markdown)',
+  set_chart: 'PUT /api/tickets/:id/chart `{boxes[], version?, screen?}`',
+  get_chart: 'GET /api/tickets/:id/chart',
+  start_ui_draft: 'POST /api/tickets/:id/ui-draft/start',
+  report_ui_draft: 'PUT /api/tickets/:id/ui-draft `{state, version?, page?, reason?}`',
+  get_project_map: 'GET /api/projects/:id/map',
+  set_project_map: 'PUT /api/projects/:id/map `{body, was?}`',
   post_update: 'POST /api/tickets/:id/updates `{body, attachmentIds[], as?, progress?, tab?}`',
   set_ticket_summary: 'PUT /api/tickets/:id/summary `{body, change?, attachmentIds[], as?}`',
   get_ticket_summary: 'GET /api/tickets/:id/summary',

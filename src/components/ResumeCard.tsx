@@ -69,6 +69,10 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
   if (!data) return null
   const row = data.current
   const running = row?.state === 'running' || row?.state === 'queued'
+  // A run that the decision chart set off begins the work, or draws: it is started again with nobody on the ticket.
+  const last = row && [row, ...data.recent].find((r) => r.state !== 'skipped')?.trigger
+  const begins = last === 'ask' || (last === 'approve' && t.chart?.approval.state === 'approved')
+  const noOne = !t.assignee && !begins
   const state = row ? STATE[row.state] : null
   const template = row?.template ? templates?.find((x) => x.id === row.template) : undefined
   // The resumed session is a line of its own; the reason then only adds what the run's end found.
@@ -101,13 +105,13 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
           text={[tr('resumeCard.about'), ...how].join('\n')}
         />
         {data.enabled && !t.archivedAt && (
-          <Tip content={!t.assignee && tr('resumeCard.noAssignee')}>
+          <Tip content={noOne && tr('resumeCard.noAssignee')}>
             {/* A span keeps the tooltip on a disabled button. */}
             <span className="ml-auto">
               <Button
                 variant="outline"
                 size="sm"
-                disabled={retry.isPending || running || !t.assignee}
+                disabled={retry.isPending || running || noOne}
                 onClick={() => retry.mutate()}
               >
                 {row?.state === 'failed' ? <RotateCw /> : <Play />}

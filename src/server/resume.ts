@@ -24,6 +24,7 @@ import { logActivity } from './activity'
 import { WAIT_NOTE, hasWaiter, ticketHasWaiter, waitingUntil } from './answerWait'
 import { addressFor } from './boardAddress'
 import { logsDir } from './config'
+import { askAgain, askEnded, askFailed, buildApproved } from './decisionCharts'
 import { resolveTool } from './hostTools'
 import { HttpError, notFound } from './http'
 import { logLines } from './logText'
@@ -469,13 +470,25 @@ interface Cause {
   postId: number | null
   /** The human's answer as the board replied it (the option and the note), for an answer. */
   answer?: string
+  /** What the run is for, when it is no answer and no move: the whole job, or what happened. */
+  lead?: string
+  /** The lead is the whole job: a chart or a UI draft someone asked for, not the ticket's work. */
+  jobOnly?: boolean
 }
 
 function promptOf(ticket: schema.Ticket, project: schema.Project, cause: Cause, template = false): string {
   const stages = listStages(ticket.projectId)
+  if (cause.jobOnly)
+    return [
+      `Ticket #${ticket.id} "${ticket.title}" of the project "${project.name}" (project id ${project.id}) is on the board at ${addressFor(true)}.`,
+      '',
+      cause.lead ?? '',
+    ].join('\n')
   const lines = [
     `You are continuing work on ticket #${ticket.id} "${ticket.title}" of the project "${project.name}" (project id ${project.id}) on the board at ${addressFor(true)}.`,
-    `Your agent name on the board is ${ticket.assignee || '(none)'}: use it for every call you make there.`,
+    ticket.assignee || !cause.lead
+      ? `Your agent name on the board is ${ticket.assignee || '(none)'}: use it for every call you make there.`
+      : 'Nobody holds the ticket yet: claim it under your own name first.',
     '',
   ]
   const post = cause.postId
@@ -493,6 +506,8 @@ function promptOf(ticket: schema.Ticket, project: schema.Project, cause: Cause, 
       'The human’s answer:',
       (cause.answer ?? '').trim() || '(see the card)',
     )
+  } else if (cause.lead) {
+    lines.push(cause.lead)
   } else {
     lines.push(
       `The human moved the ticket back to ${stageOf(stages, ticket.status)} to go on with it.`,
@@ -532,6 +547,8 @@ interface Start {
   since?: string | null
   /** The answer on the card was changed after an earlier one. */
   edited?: boolean
+  /** What the prompt says, for a trigger with neither an answer nor a move behind it (approve, ask). */
+  lead?: string
 }
 
 const SKIP_OFF = 'resuming is off: the project has no resume command (Settings, Resume)'
@@ -641,7 +658,10 @@ export function startResume(s: Start): schema.TicketResume {
       return skipped(s, 'the ticket is finished: press Resume on it to run the work again', true)
   }
   if (ticket.archivedAt) return skipped(s, 'the ticket is archived')
-  if (!ticket.assignee) return skipped(s, 'no agent holds the ticket: there is nobody to continue it')
+  // An approved chart, or a chart or a draft someone asked for, begins work: nobody needs to hold the ticket yet.
+  const begins = s.trigger === 'approve' || s.trigger === 'ask'
+  if (!ticket.assignee && !begins)
+    return skipped(s, 'no agent holds the ticket: there is nobody to continue it')
   const running = db
     .select()
     .from(schema.ticketResumes)
@@ -712,7 +732,12 @@ export function startResume(s: Start): schema.TicketResume {
   takeBackNotices(ticket.projectId, BOARD, hrefOfTicket(ticket), noticeHead(ticket))
   try {
     fs.mkdirSync(path.dirname(logPathOf(row.id)), { recursive: true })
-    const prompt = promptOf(ticket, project, { postId: s.postId ?? null, answer: s.answer }, launch !== null)
+    const prompt = promptOf(
+      ticket,
+      project,
+      { postId: s.postId ?? null, answer: s.answer, lead: s.lead, jobOnly: s.trigger === 'ask' },
+      launch !== null,
+    )
     fs.writeFileSync(promptPathOf(row.id), prompt)
     const env: Record<string, string | undefined> = {
       ...worktreeEnv(),
@@ -852,6 +877,7 @@ function end(rowId: number, code: number | null | undefined, why: string | null)
       })
       .where(and(eq(schema.ticketResumes.id, rowId), eq(schema.ticketResumes.state, 'running')))
       .run()
+    if (row.trigger === 'ask') askEnded(row.ticketId, row.startedAt ?? row.createdAt)
     return
   }
   fail(
@@ -864,6 +890,7 @@ function end(rowId: number, code: number | null | undefined, why: string | null)
           : `the command exited with code ${code}`),
     code,
   )
+  if (row.trigger === 'ask') askEnded(row.ticketId, row.startedAt ?? row.createdAt)
 }
 
 /** The start notes a row keeps when it fails: the session it resumed, or why it started fresh. */
@@ -900,7 +927,9 @@ function fail(rowId: number, cause: string, code: number | null): schema.TicketR
   const stages = listStages(ticket.projectId)
   const blocked = firstOfKind(stages, 'blocked')
   // Only a ticket in an active stage is moved; one in review, done or open stays, and the words say so.
-  const toBlocked = !!blocked && kindOf(stages, ticket.status) === 'active'
+  // A run that was only asked for a chart or a UI draft is not the ticket's work: the chart's window says it failed.
+  const toBlocked = !!blocked && kindOf(stages, ticket.status) === 'active' && row.trigger !== 'ask'
+  if (row.trigger === 'ask') askFailed(ticket.id, reason)
   reply(
     row.postId,
     `The board could not resume the work: ${reason}.${tail.length ? `\n\n\`\`\`\n${tail.join('\n')}\n\`\`\`` : ''}\n\n${toBlocked ? 'The ticket is back in blocked; Retry' : 'Retry'} on the ticket starts it again.`,
@@ -1085,6 +1114,32 @@ export function resumeAfterMove(ticketId: number, from: string, to: string) {
   return guarded(() => startResume({ ticketId, trigger: 'move', since: arrived?.at ?? null }))
 }
 
+/**
+ * The human approved the ticket's decision chart: the build goes on. `since` is when the chart or its UI draft came to
+ * wait for them; signals after it are an agent at work. A ticket still lined up is moved to where work starts once a
+ * run did start.
+ */
+export function resumeAfterApproval(ticketId: number, lead: string, since: string | null) {
+  const row = guarded(() => startResume({ ticketId, trigger: 'approve', lead, since }))
+  if (row?.state !== 'running') return row
+  const ticket = ticketOf(ticketId)
+  const stages = listStages(ticket.projectId)
+  const work = projectWorkStage(ticket.projectId, stages)
+  if (work && kindOf(stages, ticket.status) === 'open') moveTo(ticket, work.key)
+  return row
+}
+
+/** Whether the board can start an agent for the ticket by itself: resuming is on, and there is a folder to run it in. */
+export function startsByItself(ticketId: number): boolean {
+  const ticket = ticketOf(ticketId)
+  const project = projectOf(ticket.projectId)
+  return (!!project.resumeCommand.trim() || templateOf(project) !== null) && folderOf(ticket) !== null
+}
+
+/** The human asked for the ticket's chart or its UI draft: one run that does only that. */
+export const resumeForAsk = (ticketId: number, lead: string) =>
+  guarded(() => startResume({ ticketId, trigger: 'ask', lead }))
+
 /** The ticket's newest answered decision card an agent waits on (not a request to the board), or null. */
 function newestAnswered(ticketId: number) {
   return (
@@ -1120,13 +1175,24 @@ function answerWords(post: schema.Update): string | undefined {
 
 /** The Resume / Retry button: starts one run now, the same way the last one was set off. */
 export function retryResume(ticketId: number): schema.TicketResume {
-  const ticket = ticketOf(ticketId)
+  ticketOf(ticketId)
   const last = db
     .select()
     .from(schema.ticketResumes)
     .where(and(eq(schema.ticketResumes.ticketId, ticketId), isNotNull(schema.ticketResumes.startedAt)))
     .orderBy(desc(schema.ticketResumes.id))
     .get()
+  // A run for the ticket's chart is started again for the same thing, not for whatever the ticket is about.
+  const newestRow = db
+    .select()
+    .from(schema.ticketResumes)
+    .where(and(eq(schema.ticketResumes.ticketId, ticketId), ne(schema.ticketResumes.state, 'skipped')))
+    .orderBy(desc(schema.ticketResumes.id))
+    .get()
+  if (newestRow?.trigger === 'ask' || newestRow?.trigger === 'approve') {
+    const again = newestRow.trigger === 'ask' ? askAgain(ticketId) : buildApproved(ticketId)
+    if (again) return started(again, again.trigger !== 'ask')
+  }
   // The card whose answer the work goes on with: the newest answered question on the ticket, when no run
   // has gone on with it yet (an answer that was relayed, handed to a waiting agent or skipped leaves no run
   // behind), else the card the last run came from.
@@ -1151,14 +1217,20 @@ export function retryResume(ticketId: number): schema.TicketResume {
     answer,
     since,
   })
+  return started(row, true)
+}
+
+/** What a pressed Resume or Retry answers: the run, or why there is none. `toWork`: it is the ticket's work that goes on. */
+function started(row: schema.TicketResume, toWork: boolean): schema.TicketResume {
   if (row.state === 'skipped') throw new HttpError(409, row.reason)
   // A command that could not start leaves the ticket where it was: still blocked.
   if (row.state !== 'running') throw new HttpError(502, `the board could not resume the work: ${row.reason}`)
+  if (!toWork) return row
   // The ticket is where the work is again.
+  const ticket = ticketOf(row.ticketId)
   const stages = listStages(ticket.projectId)
-  const fresh = ticketOf(ticketId)
   const work = projectWorkStage(ticket.projectId, stages)
-  if (work && kindOf(stages, fresh.status) !== 'active') moveTo(fresh, work.key)
+  if (work && kindOf(stages, ticket.status) !== 'active') moveTo(ticket, work.key)
   return row
 }
 

@@ -19,10 +19,12 @@ import { SaveState } from '#/components/SaveState'
 import { TitleTip } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
+import { ProjectMap } from '#/components/ProjectMap'
 import { ProjectsPage } from '#/components/ProjectsPage'
 import { isCombined } from '#/lib/combined'
 import { errorMessage, patch } from '#/lib/api'
 import { FocusBack } from '#/lib/inlineForm'
+import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
 import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
@@ -67,6 +69,8 @@ function InstructionsPage() {
       <div hidden={!hydrated}>
         <InstructionsHistory key={`history-${id}`} projectId={id} />
       </div>
+      {/* What a UI draft is made from: only a project with a front end has one. */}
+      {p && hasGitSide(p.kinds) && <ProjectMap key={`map-${id}`} projectId={id} />}
     </div>
   )
 }

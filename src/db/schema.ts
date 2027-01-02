@@ -30,6 +30,7 @@ import {
   type FeedTab,
 } from '#/lib/constants'
 import type { AnnotationDoc } from '#/lib/annotations'
+import type { ChartBox, ChartMarks, DraftState } from '#/lib/decisionChart'
 import type { SavedLayout } from '#/lib/layout'
 import type { CustomWorkflow, ProjectTweaks, WorkflowTags } from '#/lib/workflow'
 import type { Kind } from '#/lib/kinds'
@@ -367,6 +368,87 @@ export const tickets = sqliteTable(
     check('tickets_complexity', sql`${t.complexity} IN ('low', 'mid', 'high', 'max')`),
   ],
 )
+
+// A ticket's decision chart (src/server/decisionCharts.ts): what the ticket will do in a few boxes, the state of its
+// UI draft, and the person's approval of both. One row per ticket, from the first save or the first time someone asked
+// for one (version 0: asked for, not drawn yet).
+export const ticketCharts = sqliteTable('ticket_charts', {
+  ticketId: integer('ticket_id')
+    .primaryKey()
+    .references(() => tickets.id, { onDelete: 'cascade' }),
+  boxes: text({ mode: 'json' })
+    .$type<ChartBox[]>()
+    .notNull()
+    .default(sql`'[]'`),
+  // One more with every change of the boxes; a writer names the one it read.
+  version: integer().notNull().default(0),
+  // What agents changed since the person last looked, and when that was (null: never opened).
+  marks: text({ mode: 'json' })
+    .$type<ChartMarks>()
+    .notNull()
+    .default(sql`'{"boxes":{},"removed":[]}'`),
+  seenAt: text('seen_at'),
+  // Whether the ticket changes a screen, and so has a UI draft beside the chart.
+  screen: integer({ mode: 'boolean' }).notNull().default(true),
+  draftState: text('draft_state').$type<DraftState>().notNull().default('none'),
+  // Why it failed, or '' .
+  draftReason: text('draft_reason').notNull().default(''),
+  // Where in the ticket's preview the changed screen is: a path, or a whole address; '' for its first page.
+  draftPage: text('draft_page').notNull().default(''),
+  draftBy: text('draft_by').notNull().default(''),
+  draftAt: text('draft_at'),
+  // The chart's version the draft was made from.
+  draftVersion: integer('draft_version').notNull().default(0),
+  // The person's approval of the chart and the draft together: null while there is none. approvedBoxes stays after a
+  // change took the approval away, so the next one can say what is different.
+  approvedAt: text('approved_at'),
+  approvedBy: text('approved_by').notNull().default(''),
+  approvedBoxes: text('approved_boxes', { mode: 'json' }).$type<ChartBox[]>(),
+  // The person took the approval back and gave no new one: nothing is built until they do, also on a ticket in work.
+  withdrawnAt: text('withdrawn_at'),
+  // A person asked an agent for the chart or for the UI draft, and no agent has begun it yet.
+  askedFor: text('asked_for').$type<'' | 'chart' | 'draft'>().notNull().default(''),
+  askedBy: text('asked_by').notNull().default(''),
+  askedAt: text('asked_at'),
+  // Why the board could not start an agent for what was asked.
+  askError: text('ask_error').notNull().default(''),
+  createdAt: now(),
+  updatedBy: text('updated_by').notNull().default(''),
+  updatedAt: now(),
+})
+
+// Every change of a chart's boxes, with the chart before and after it and who made it: what an undo takes back, and
+// what a change made from an older version is merged from.
+export const ticketChartChanges = sqliteTable(
+  'ticket_chart_changes',
+  {
+    id: id(),
+    ticketId: integer('ticket_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    version: integer().notNull(),
+    kind: text().$type<'made' | 'changed' | 'undone'>().notNull(),
+    by: text().notNull(),
+    agent: integer({ mode: 'boolean' }).notNull(),
+    before: text({ mode: 'json' }).$type<ChartBox[]>().notNull(),
+    after: text({ mode: 'json' }).$type<ChartBox[]>().notNull(),
+    // Set on a change an undo took back.
+    undoneAt: text('undone_at'),
+    at: now(),
+  },
+  (t) => [uniqueIndex('ticket_chart_changes_version').on(t.ticketId, t.version)],
+)
+
+// A project's map: one short page saying where its pages, shared parts, styles and texts are and how its preview
+// starts, so an agent making a UI draft looks for none of it (src/server/projectMap.ts).
+export const projectMaps = sqliteTable('project_maps', {
+  projectId: integer('project_id')
+    .primaryKey()
+    .references(() => projects.id, { onDelete: 'cascade' }),
+  body: text().notNull(),
+  updatedBy: text('updated_by').notNull(),
+  updatedAt: now(),
+})
 
 // A ticket's work timeline (src/server/workTimeline.ts): what its agents recorded (spans of a phase,
 // hand-offs, waits, heartbeats) and what the board saw (pushes, the PR, the preview, the merge, stage
@@ -934,8 +1016,9 @@ export const ticketResumes = sqliteTable(
       .references(() => tickets.id, { onDelete: 'cascade' }),
     // The decision card whose answer set it off; null for a stage move or a retry of one.
     postId: integer('post_id').references(() => updates.id, { onDelete: 'set null' }),
-    // What set it off: the human's answer, the human's stage move, or the Resume / Retry button.
-    trigger: text().$type<'answer' | 'move' | 'retry'>().notNull(),
+    // What set it off: the human's answer, the human's stage move, the Resume / Retry button, the human's approval
+    // of the decision chart, or the human asking for a chart or a UI draft.
+    trigger: text().$type<'answer' | 'move' | 'retry' | 'approve' | 'ask'>().notNull(),
     // 'stopped': the agent's session was read when its decision card was posted and is saved for the answer (the
     // row's session; '' when none was found, and its reason says why). The answer changes it to 'skipped' when it
     // starts no resume.
@@ -1214,6 +1297,9 @@ export type Activity = typeof activity.$inferSelect
 export type Project = typeof projects.$inferSelect
 export type Agent = typeof agents.$inferSelect
 export type ProjectNote = typeof projectNotes.$inferSelect
+export type ProjectMap = typeof projectMaps.$inferSelect
+export type TicketChart = typeof ticketCharts.$inferSelect
+export type TicketChartChange = typeof ticketChartChanges.$inferSelect
 export type Stage = typeof stages.$inferSelect
 export type Repo = typeof repos.$inferSelect
 export type RunConfig = typeof runConfigs.$inferSelect
