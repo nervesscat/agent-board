@@ -529,6 +529,8 @@ function Tile({
               disabled={!!locked}
               onCheckedChange={(on) => onHidden(!on)}
               aria-label={t('layoutEditor.showIn', { name, where })}
+              // Its touch area ends before the arrow beside it: a press on the arrow's edge hid the page.
+              className="after:-left-1"
             />
           </span>
         </Tip>
