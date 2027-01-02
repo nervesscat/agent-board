@@ -507,6 +507,19 @@ describe('resume: failure', () => {
     expect(resume.ticketResume(ticket.id).current).toMatchObject({ state: 'failed' })
   })
 
+  it('keeps one notice a ticket: the one of the attempt before goes as the next one starts', async () => {
+    setCommand(commandFor(outFile(), '3'))
+    const { ticket, post } = asked('Which database?')
+    const before = notices().length
+    features.decide(post.id, 0, '', HUMAN)
+    await until(() => rowState(rowsOf(ticket.id)[0]!.id).state === 'failed')
+    expect(notices()).toHaveLength(before + 1)
+    const again = resume.retryResume(ticket.id)
+    expect(notices()).toHaveLength(before)
+    await until(() => rowState(again.id).state === 'failed')
+    expect(notices()).toHaveLength(before + 1)
+  })
+
   it('still posts the notice for a ticket with a title of 190 characters, the title cut to fit', async () => {
     setCommand(commandFor(outFile(), '3'))
     const { ticket, post } = asked('Which database?')

@@ -19,7 +19,7 @@ import {
 } from '#/lib/resumeTemplates'
 import { isBoardRecord } from '#/lib/roles'
 import { listActors } from './actors'
-import { postNotice } from './agentCards'
+import { postNotice, takeBackNotices } from './agentCards'
 import { logActivity } from './activity'
 import { WAIT_NOTE, hasWaiter, ticketHasWaiter, waitingUntil } from './answerWait'
 import { addressFor } from './boardAddress'
@@ -708,6 +708,8 @@ export function startResume(s: Start): schema.TicketResume {
     })
     .returning()
     .get()
+  // The notice of the attempt before says what is being done right now: one more failure posts its own.
+  takeBackNotices(ticket.projectId, BOARD, hrefOfTicket(ticket), noticeHead(ticket))
   try {
     fs.mkdirSync(path.dirname(logPathOf(row.id)), { recursive: true })
     const prompt = promptOf(ticket, project, { postId: s.postId ?? null, answer: s.answer }, launch !== null)
@@ -867,6 +869,11 @@ function end(rowId: number, code: number | null | undefined, why: string | null)
 /** The start notes a row keeps when it fails: the session it resumed, or why it started fresh. */
 const START_NOTE = /^(started fresh|resumed session)/
 
+const hrefOfTicket = (t: Pick<schema.Ticket, 'id' | 'projectId'>) =>
+  `/projects/${t.projectId}/features/${t.id}`
+/** What the title of a failed resume's notice begins with. */
+const noticeHead = (t: Pick<schema.Ticket, 'id'>) => `The board could not resume #${t.id} `
+
 /**
  * A failed resume: the row, a reply under the card, the ticket back to blocked, a notice for the human. A row whose
  * start note says what it resumed or why it started fresh keeps that note, with the failure after it.
@@ -901,7 +908,7 @@ function fail(rowId: number, cause: string, code: number | null): schema.TicketR
   if (toBlocked) moveTo(ticket, blocked.key)
   // A notice's title is at most 200 characters, counted in UTF-16 units as the notice counts them: a long ticket title
   // is cut to the room left after the prefix, by whole code points so that an emoji is not split.
-  const head = `The board could not resume #${ticket.id} `
+  const head = noticeHead(ticket)
   let title = ''
   for (const ch of ticket.title) {
     if (head.length + title.length + ch.length > 200) break
@@ -912,7 +919,7 @@ function fail(rowId: number, cause: string, code: number | null): schema.TicketR
       title: head + title,
       body: `${reason}. ${toBlocked ? 'The ticket is back in blocked. ' : ''}Open it to read the log and press Retry.`,
       reason: 'the human answered or moved the ticket and nothing is working on it',
-      href: `/projects/${ticket.projectId}/features/${ticket.id}`,
+      href: hrefOfTicket(ticket),
     })
   } catch (err) {
     console.error('could not post the notice for a failed resume:', err)
