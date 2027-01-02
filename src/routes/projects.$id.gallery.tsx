@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import {
@@ -45,6 +46,7 @@ import { headOf } from '#/lib/combined'
 import { useScopeView } from '#/lib/scopeView'
 import { isDay } from '#/lib/reports'
 import { forget, recallJson, rememberJson, useRestoreOnArrival } from '#/lib/remembered'
+import { useDelayedFlag } from '#/lib/useDelayedFlag'
 
 const Day = z
   .string()
@@ -166,6 +168,8 @@ function GalleryPage() {
       placeholderData: (previous, previousQuery) =>
         previousQuery?.queryKey[1] === id ? keepPreviousData(previous) : undefined,
     })
+  // Dimmed only when the answer takes a while: a quick one changes the tiles without a blink.
+  const slow = useDelayedFlag(isPlaceholderData)
   const view = useScopeView(id)
   const head = headOf(data?.pages[0])
   const files = data?.pages.flatMap((p) => p.items) ?? []
@@ -234,8 +238,8 @@ function GalleryPage() {
           </label>
         </Tip>
         {(kinds.length > 0 || search.from || search.to) &&
-          data?.pages[0]?.total != null &&
-          !isPlaceholderData && <FilterCount count={data.pages[0].total} of="files" />}
+          // With the tiles it counts, also while those of the next filter are on their way: what stands after it stays.
+          data?.pages[0]?.total != null && <FilterCount count={data.pages[0].total} of="files" />}
         {/* With nothing found, the box in place of the files offers it. */}
         {filtered && !nothing && (
           <Button variant="ghost" size="sm" onClick={reset}>
@@ -263,7 +267,7 @@ function GalleryPage() {
         </DelayedLoading>
       ) : files.length ? (
         <div className="space-y-4" aria-busy={isPlaceholderData || undefined}>
-          <div className={isPlaceholderData ? 'opacity-60 transition-opacity' : undefined}>
+          <div className={cn('transition-opacity', slow && 'opacity-60')}>
             <FileGrid files={files} nameOf={view.nameOf} />
           </div>
           {hasNextPage && !isPlaceholderData && (

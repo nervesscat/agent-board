@@ -118,9 +118,10 @@ export function SectionList({ sections, reading, onPick, className }: Props) {
 export function SectionPicker({ sections, onPick, className }: Props) {
   const { t } = useTranslation()
   const go = useGo(onPick)
-  if (sections.length < 2) return null
+  // The sections are read from the page once it is drawn: the row has its place from the start, so the page under it
+  // does not move down as they come.
   return (
-    <div className={className}>
+    <div className={cn(sections.length < 2 && 'invisible', className)}>
       <Select
         value={null}
         onValueChange={(id: string | null) => id && go(id)}
