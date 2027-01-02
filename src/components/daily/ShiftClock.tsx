@@ -3,8 +3,6 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { formatTime, useHour12 } from '#/components/AnalogClock'
-import { DelayedLoading } from '#/components/Loading'
-import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { get, type ReportSettingsView } from '#/lib/api'
 import { useBoardZone, wallClock } from '#/lib/boardClock'
@@ -16,7 +14,7 @@ import { cn } from '#/lib/utils'
  * shift is the arc from its start to its end, and now is the hand. Only while reports are tracked.
  */
 export function ShiftClock({ projectId }: { projectId: number }) {
-  const { data: settings, error } = useQuery({
+  const { data: settings } = useQuery({
     queryKey: ['report-settings', projectId],
     queryFn: () => get<ReportSettingsView>(`/api/projects/${projectId}/report-settings`),
   })
@@ -24,13 +22,8 @@ export function ShiftClock({ projectId }: { projectId: number }) {
   const hour12 = useHour12()
   const now = useMinuteClock()
   const zone = useBoardZone()
-  if (!settings)
-    return error ? null : (
-      <DelayedLoading label={t('loading.shift')}>
-        <Skeleton className="h-8 w-28 rounded-full" />
-      </DelayedLoading>
-    )
-  if (!settings.enabled || !now) return null
+  // Nothing holds its place while that is read: most projects have none, and what is below would jump up again.
+  if (!settings?.enabled || !now) return null
 
   const start = minutesOf(settings.shiftStart)
   const end = minutesOf(settings.shiftEnd)

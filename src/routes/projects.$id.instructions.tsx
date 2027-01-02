@@ -64,7 +64,7 @@ function InstructionsPage() {
         </InstructionsSection>
       )}
       {/* Under the text it is the history of: not first on an empty page. */}
-      <div hidden={!hydrated}>
+      <div hidden={!hydrated || (!p && !error)}>
         <InstructionsHistory key={`history-${id}`} projectId={id} />
       </div>
     </div>
