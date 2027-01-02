@@ -1,4 +1,4 @@
-import { syncChrome } from '#/lib/look'
+import { atOnce, syncChrome } from '#/lib/look'
 
 /** The colour scheme picked in Settings: the system's by default, or light or dark for this browser. */
 export const THEMES = ['system', 'light', 'dark'] as const
@@ -20,7 +20,8 @@ export function readTheme(): Theme {
 
 /** Puts a theme on the page: `dark` on <html> or not, following the system while it is the system's. */
 export function applyTheme(theme: Theme) {
-  document.documentElement.classList.toggle('dark', theme === 'dark' || (theme === 'system' && prefersDark()))
+  const dark = theme === 'dark' || (theme === 'system' && prefersDark())
+  atOnce(() => document.documentElement.classList.toggle('dark', dark))
   // The phone's status-bar colour follows the scheme too (it depends on the look's page colour, src/lib/look.ts).
   syncChrome()
 }
