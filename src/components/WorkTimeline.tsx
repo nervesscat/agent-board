@@ -22,6 +22,7 @@ import type { RunReport } from '#/lib/runReports'
 import { reportsForSpans } from '#/lib/spanReport'
 import {
   buildChart,
+  railMarks,
   longDuration,
   axisFor,
   share,
@@ -177,6 +178,7 @@ const endedWhen = (seg: { open: boolean; end: string }, live: boolean, tr: TFunc
  */
 function Segment({
   label,
+  tip,
   details,
   className,
   style,
@@ -184,6 +186,8 @@ function Segment({
   children,
 }: {
   label: string
+  /** The tooltip, where it is not the label itself. */
+  tip?: ReactNode
   details: ReactNode
   className: string
   style: CSSProperties
@@ -193,7 +197,7 @@ function Segment({
   const plain = plainText(label)
   return (
     <Popover>
-      <Tip interactive content={<Markdown inline>{label}</Markdown>}>
+      <Tip interactive content={tip ?? <Markdown inline>{label}</Markdown>}>
         <PopoverTrigger
           render={<button type="button" aria-label={plain} className={className} style={style} {...attrs} />}
         >
@@ -543,6 +547,16 @@ const FIRST_WIDTH = 640
 /** A marker's centre on the track, kept so that the whole marker (`half` px each side) stays inside it. */
 const keepInside = (left: number, half: number) => `clamp(${half}px, ${left * 100}%, calc(100% - ${half}px))`
 
+/** The event a marker of several shows: the one that says most about where the work stands. */
+const MARK_ORDER = ['merge', 'pr', 'push', 'preview']
+const leadMark = (marks: TimelineMark[]) => {
+  const rank = (m: TimelineMark) =>
+    MARK_ORDER.includes(m.kind) ? MARK_ORDER.indexOf(m.kind) : MARK_ORDER.length
+  return marks.reduce((a, b) => (rank(b) <= rank(a) ? b : a))
+}
+/** How many events a marker's tooltip lists, the latest ones: a press lists them all. */
+const MARKS_IN_TIP = 5
+
 /** A tick label's width in px, as the thinning of the axis counts it (its characters at the axis's font size). */
 const labelPx = (label: string) => label.length * 6.4 + 6
 
@@ -594,7 +608,8 @@ export function WorkTimelineBar({
     )
 
   const chart = buildChart(timeline, now, win, width, tr)
-  const { axis, rows, marks, bands } = chart
+  const { axis, rows, bands } = chart
+  const { rail, listed } = railMarks(chart, width)
   const openedSpan = timeline.spans.find((x) => x.id === opened) ?? null
   const h = lanePx(compact)
   // Where now is on the track: its right end, or earlier when the axis ends in empty track (nothing but collapsed blocks).
@@ -662,7 +677,7 @@ export function WorkTimelineBar({
         {chart.summary}
       </p>
       <div className="pb-1">
-        {marks.length > 0 || bands.length > 0 || chart.created ? (
+        {rail.length > 0 || bands.length > 0 || chart.created ? (
           // No label: its chips and marks say themselves what they are, unlike a row of bars.
           <Row label={null} height={RAIL_PX}>
             {chart.created && (
@@ -680,68 +695,100 @@ export function WorkTimelineBar({
                 />
               </Tip>
             )}
-            {bands.map((b) => (
-              <Segment
-                key={b.key}
-                label={collapsedLabel(b, tr)}
-                details={
-                  <Facts
-                    items={[
-                      [tr('workTimeline.fact.waitingFor'), b.label],
-                      [tr('workTimeline.fact.from'), stamp(new Date(b.start).toISOString())],
-                      [
-                        tr('workTimeline.fact.to'),
-                        b.open ? tr('workTimeline.now') : stamp(new Date(b.end).toISOString()),
-                      ],
-                      [tr('workTimeline.fact.duration'), longDuration(b.end - b.start, tr)],
-                      [tr('workTimeline.fact.notToScale'), tr('workTimeline.notToScaleNote')],
-                      ...(b.marks.length
-                        ? [
-                            [
-                              tr('workTimeline.fact.alsoThen'),
-                              b.marks
-                                .map((m) =>
-                                  tr('workTimeline.alsoThenItem', {
-                                    name: markName(m.kind, tr),
-                                    time: stamp(m.at),
-                                  }),
-                                )
-                                .join('; '),
-                            ] as [string, ReactNode],
-                          ]
-                        : []),
-                    ]}
-                  />
-                }
-                className={`${SEG_BASE} justify-center ${compact ? 'text-[10px]' : 'text-[11px]'} ${BAND_STYLE[b.kind].chip}`}
-                style={boxStyle(b.seg.left, b.seg.width, 2, RAIL_PX - 4)}
-                attrs={{ 'data-kind': b.kind }}
-              >
-                <span className="min-w-0 truncate">{b.label}</span>
-              </Segment>
-            ))}
-            {marks.map(({ mark: m, left }) => {
-              const meta = MARK[m.kind] ?? OTHER_MARK
-              const Icon = meta.icon
+            {bands.map((b) => {
+              const marks = [...b.marks, ...(listed.get(b.key) ?? [])]
               return (
                 <Segment
-                  key={m.id}
-                  label={markLabel(m, tr)}
+                  key={b.key}
+                  label={collapsedLabel(b, tr)}
                   details={
                     <Facts
                       items={[
-                        [tr('workTimeline.fact.event'), markName(m.kind, tr)],
-                        [tr('workTimeline.fact.at'), stamp(m.at)],
+                        [tr('workTimeline.fact.waitingFor'), b.label],
+                        [tr('workTimeline.fact.from'), stamp(new Date(b.start).toISOString())],
                         [
-                          tr('workTimeline.fact.note'),
-                          <Markdown inline>{markNoteText({ ...m, note: markNote(m, tr) })}</Markdown>,
+                          tr('workTimeline.fact.to'),
+                          b.open ? tr('workTimeline.now') : stamp(new Date(b.end).toISOString()),
                         ],
+                        [tr('workTimeline.fact.duration'), longDuration(b.end - b.start, tr)],
+                        [tr('workTimeline.fact.notToScale'), tr('workTimeline.notToScaleNote')],
+                        ...(marks.length
+                          ? [
+                              [
+                                tr('workTimeline.fact.alsoThen'),
+                                marks
+                                  .map((m) =>
+                                    tr('workTimeline.alsoThenItem', {
+                                      name: markName(m.kind, tr),
+                                      time: stamp(m.at),
+                                    }),
+                                  )
+                                  .join('; '),
+                              ] as [string, ReactNode],
+                            ]
+                          : []),
                       ]}
                     />
                   }
+                  className={`${SEG_BASE} justify-center ${compact ? 'text-[10px]' : 'text-[11px]'} ${BAND_STYLE[b.kind].chip}`}
+                  style={boxStyle(b.seg.left, b.seg.width, 2, RAIL_PX - 4)}
+                  attrs={{ 'data-kind': b.kind }}
+                >
+                  <span className="min-w-0 truncate">{b.label}</span>
+                </Segment>
+              )
+            })}
+            {rail.map(({ marks: here, x }) => {
+              const lead = leadMark(here)
+              const Icon = (MARK[lead.kind] ?? OTHER_MARK).icon
+              const labels = here.map((m) => markLabel(m, tr))
+              const few = labels.slice(-MARKS_IN_TIP)
+              return (
+                <Segment
+                  key={lead.id}
+                  label={labels.join('; ')}
+                  tip={
+                    here.length > 1 ? (
+                      <span className="block">
+                        {few.length < labels.length && <span className="block">…</span>}
+                        {few.map((label, i) => (
+                          <span key={i} className="block">
+                            <Markdown inline>{label}</Markdown>
+                          </span>
+                        ))}
+                      </span>
+                    ) : undefined
+                  }
+                  details={
+                    here.length > 1 ? (
+                      <ul className="max-h-64 space-y-1.5 overflow-y-auto text-xs wrap-anywhere">
+                        {here.map((m) => (
+                          <li key={m.id}>
+                            <Markdown inline>
+                              {[markName(m.kind, tr), markNoteText({ ...m, note: markNote(m, tr) })]
+                                .filter(Boolean)
+                                .join(': ')}
+                            </Markdown>
+                            <span className="block text-muted-foreground">{stamp(m.at)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <Facts
+                        items={[
+                          [tr('workTimeline.fact.event'), markName(lead.kind, tr)],
+                          [tr('workTimeline.fact.at'), stamp(lead.at)],
+                          [
+                            tr('workTimeline.fact.note'),
+                            <Markdown inline>{markNoteText({ ...lead, note: markNote(lead, tr) })}</Markdown>,
+                          ],
+                        ]}
+                      />
+                    )
+                  }
                   className="absolute top-1/2 grid size-4 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-card text-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
-                  style={{ left: keepInside(left, 8) }}
-                  attrs={{ 'data-kind': 'mark', 'data-mark': m.kind }}
+                  style={{ left: keepInside(x / width, 8) }}
+                  attrs={{ 'data-kind': 'mark', 'data-mark': lead.kind }}
                 >
                   <Icon className="size-3" aria-hidden />
                 </Segment>
