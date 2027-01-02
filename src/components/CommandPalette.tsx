@@ -52,6 +52,7 @@ import { type ScopeView, useScopeView } from '#/lib/scopeView'
 import { projectTabSearch, validateSettingsSearch } from '#/lib/settingsTabs'
 import { stageBadge, stageOf } from '#/lib/stages'
 import { keepSearchRows, ticketsQuery } from '#/lib/tickets'
+import { NEW_START } from '#/lib/trail'
 import { cn } from '#/lib/utils'
 
 /** Where a remembered palette pick is kept, and how many are kept. */
@@ -664,7 +665,7 @@ export function CommandPalette() {
         subtitle: t(board ? 'palette.page.board.title' : `palette.page.${page.id}.subtitle`),
         keywords: words(t(`palette.page.${page.id}.keywords`)),
         Icon: page.Icon,
-        run: () => navigate({ to: page.to, params: { id: scopeId } }),
+        run: () => navigate({ to: page.to, params: { id: scopeId }, state: NEW_START }),
       })
     }
     // A view of the board's page with no page of its own, which nothing else says is there.
@@ -679,6 +680,7 @@ export function CommandPalette() {
           to: '/projects/$id/features',
           params: { id: scopeId },
           search: { view: 'archived' },
+          state: NEW_START,
         }),
     })
     staticItems.push({
@@ -751,7 +753,7 @@ export function CommandPalette() {
       subtitle: t(`palette.page.${page.id}.subtitle`),
       keywords: words(t(`palette.page.${page.id}.keywords`)),
       Icon: page.Icon,
-      run: () => navigate({ to: page.to }),
+      run: () => navigate({ to: page.to, state: NEW_START }),
     })
   }
   for (const section of BOARD_SETTINGS) {
@@ -782,7 +784,7 @@ export function CommandPalette() {
       title: t('palette.switchTo', { name }),
       subtitle: choice.kind === 'all' ? t('palette.currentProject') : undefined,
       keywords: [...words(t('palette.keywords.switchProject')), name],
-      run: () => navigate({ to: '/projects/$id', params: { id: ALL_PROJECTS } }),
+      run: () => navigate({ to: '/projects/$id', params: { id: ALL_PROJECTS }, state: NEW_START }),
     })
   }
   for (const p of projects ?? []) {
@@ -792,7 +794,7 @@ export function CommandPalette() {
       title: t('palette.switchTo', { name: p.name }),
       subtitle: String(p.id) === scopeId ? t('palette.currentProject') : t('palette.openOverview'),
       keywords: [...words(t('palette.keywords.switchProject')), p.name],
-      run: () => navigate({ to: '/projects/$id', params: { id: String(p.id) } }),
+      run: () => navigate({ to: '/projects/$id', params: { id: String(p.id) }, state: NEW_START }),
     })
   }
 

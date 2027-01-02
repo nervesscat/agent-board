@@ -48,12 +48,11 @@ test('the ticket header sticks under the top bar once scrolled to it, over the f
   const t = await longTicket(api, human, 'Keep the title in view')
   await openLong(page, `/projects/${t.projectId}/features/${t.id}`)
 
-  // At rest it is where it always was: under the breadcrumb, and the page's only heading.
+  // At rest it is the page's first line, with the page's own room over it, and the page's only heading.
   await expect(title(page)).toHaveCount(1)
   await expect(title(page)).toContainText(`#${t.id} Keep the title in view`)
-  const breadcrumb = await box(page.getByRole('main').locator('section nav').first())
   const rest = await box(title(page))
-  expect(rest.y).toBeGreaterThanOrEqual(breadcrumb.y + breadcrumb.height)
+  expect(rest.y).toBeCloseTo((await box(page.getByRole('main'))).y + 24, 0)
 
   // It goes up with the page until it reaches the top bar.
   const banner = await box(page.getByRole('banner'))
@@ -90,7 +89,7 @@ test('the previous and next ticket controls stay in the stuck header while the p
   await expect(next).toBeInViewport()
   expect(await coveredAt(prev, 6)).toEqual([])
   expect(await coveredAt(next, 6)).toEqual([])
-  // They sit in the stuck header, under the top bar, instead of scrolling away with the breadcrumb.
+  // They sit in the stuck header, under the top bar, instead of scrolling away with the page.
   const header = await box(ticketHeader(page))
   expect((await box(prev)).y).toBeGreaterThanOrEqual(header.y)
   expect((await box(next)).y + (await box(next)).height).toBeLessThanOrEqual(header.y + header.height + 1)
@@ -223,6 +222,29 @@ test.describe('on a phone', () => {
     await scrollTo(page, 0)
     await expect.poll(async () => (await box(title(page))).height).toBe(whole)
     expect(await height()).toBe(before)
+  })
+
+  test('a long title stands still on a screen too low for it', async ({ page, api, human }) => {
+    const words = 'recalculate the price, the delivery date and the tax when the country changes '
+    const t = await longTicket(api, human, words.repeat(3).slice(0, 200).trim())
+    await openLong(page, `/projects/${t.projectId}/features/${t.id}`)
+    const whole = (await box(ticketHeader(page))).height
+    const top = (await box(ticketHeader(page))).y
+    // The window ends within the header: in its title, in its controls and right under it.
+    for (const part of [0.5, 0.7, 0.9, 1]) {
+      await page.setViewportSize({ width: 390, height: Math.round(top + whole * part) })
+      const changes = await ticketHeader(page).evaluate(async (el) => {
+        let seen = 0
+        const watch = new MutationObserver((all) => (seen += all.length))
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        watch.observe(el, { attributes: true })
+        await new Promise((resolve) => setTimeout(resolve, 500))
+        watch.disconnect()
+        return seen
+      })
+      expect(changes, `${part} of the header in the window`).toBe(0)
+      expect((await box(ticketHeader(page))).height).toBe(whole)
+    }
   })
 
   test('a question to answer adds no row to the header', async ({ page, api, agent, human }) => {

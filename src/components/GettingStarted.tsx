@@ -151,8 +151,10 @@ export function GettingStartedEntry() {
             aria-label={t('gettingStarted.entryAria', { done: o.done, total: o.steps.length })}
           >
             <Rocket data-icon="inline-start" />
-            <span className="hidden lg:inline">{t('gettingStarted.entryShort')}</span> {o.done}/
-            {o.steps.length}
+            <span className="hidden lg:inline lg:max-xl:group-has-[[data-bar-path]]/bar:hidden">
+              {t('gettingStarted.entryShort')}
+            </span>{' '}
+            {o.done}/{o.steps.length}
           </PopoverTrigger>
         </Tip>
         <PopoverContent

@@ -34,6 +34,7 @@ import { useOpeningName } from '#/lib/projectFrame'
 import { type Scope, formatScope, onlyProject, parseScope, projectsIn } from '#/lib/scope'
 import { type NavPage, showsPage } from '#/lib/scopePages'
 import { projectTabSearch, validateSettingsSearch } from '#/lib/settingsTabs'
+import { NEW_START } from '#/lib/trail'
 import { useHydrated } from '#/lib/useHydrated'
 
 /**
@@ -73,7 +74,7 @@ export function ProjectSwitcher() {
     const replace = step > 1
     const one = onlyProject(scope)
     if (onProjectTab && one !== undefined) {
-      void navigate({ to: '/settings', search: projectTabSearch(one), replace })
+      void navigate({ to: '/settings', search: projectTabSearch(one), replace, state: NEW_START })
       return
     }
     if (onHome || onProjectTab) {
@@ -83,6 +84,7 @@ export function ProjectSwitcher() {
         search: { project },
         hash: onHome || undefined,
         replace: replace || (onHome && !step),
+        state: NEW_START,
       })
       return
     }
@@ -94,6 +96,7 @@ export function ProjectSwitcher() {
       to: MODULES[has ? from.current : 'nav.overview'],
       params: { id: formatScope(scope) },
       replace,
+      state: NEW_START,
     })
   }
   return (
@@ -125,7 +128,7 @@ export function ProjectSwitcher() {
           // The address names it alone (a ticket of it, with others picked, too). Of several, it leaves the list.
           const own = onlyProject(parseScope(moduleOf(pathname)?.project))
           if (own === p.id || (choice.kind === 'project' && choice.id === String(p.id)))
-            void navigate({ to: '/' })
+            void navigate({ to: '/', state: NEW_START })
         }}
       />
     </>

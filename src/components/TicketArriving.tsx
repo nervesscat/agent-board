@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import { ArrowDown, Scale } from 'lucide-react'
 import { type ReactNode, memo, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -7,16 +6,13 @@ import { useTranslation } from 'react-i18next'
 import { ComplexitySelect } from '#/components/Complexity'
 import { LoadProblem, SLOW_LOAD_MS } from '#/components/LoadProblem'
 import { NeedsStatus } from '#/components/Needs'
-import { RowProjectName } from '#/components/Scope'
 import { StatusSelect } from '#/components/StatusSelect'
 import { TicketLine } from '#/components/TicketLine'
 import { TicketSkeleton } from '#/components/TicketSkeleton'
 import { Label } from '#/components/ui/label'
 import { ApiError, errorMessage } from '#/lib/api'
-import { boardLabel, leadKindOf } from '#/lib/kindWords'
 import { type Layout, defaultLayout } from '#/lib/layout'
-import { textOfChoice, useProject, useProjectChoice, useProjects } from '#/lib/project'
-import { useScopeView } from '#/lib/scopeView'
+import { useProject, useProjects } from '#/lib/project'
 import { ticketQuery, useKnownTicket } from '#/lib/ticketQuery'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { useHydrated } from '#/lib/useHydrated'
@@ -55,9 +51,6 @@ export const TicketArriving = memo(function TicketArriving({
   const { data: loaded } = useProject(projectId)
   // Opened from a page of several projects, the project is known from their list before it is read itself.
   const { data: projects } = useProjects()
-  // Back to the list it was opened from, as on the ticket's own page (Breadcrumbs).
-  const list = textOfChoice(useProjectChoice()) ?? projectId
-  const { lead, nameOf } = useScopeView(list)
   const listed = useKnownTicket(projectId, ticketId)
   const project = hydrated ? (loaded ?? projects?.find((p) => String(p.id) === projectId)) : undefined
   const known = hydrated ? listed : undefined
@@ -83,17 +76,8 @@ export const TicketArriving = memo(function TicketArriving({
   return (
     // As tall as the window: the page's end does not come up while its cards are on their way.
     <div className="flex min-h-dvh flex-col gap-6" data-slot="ticket-arriving">
-      <nav
-        aria-label={tr('ticketPage.breadcrumb')}
-        className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
-      >
-        <Link to="/projects/$id/features" params={{ id: list }} className="hover:text-foreground">
-          {boardLabel(hydrated ? lead : leadKindOf(undefined, undefined), tr)}
-        </Link>
-        <RowProjectName name={nameOf(Number(projectId))} className="shrink-0" />
-      </nav>
       {/* The page's own header, in the same places: what is known now stays where it is as the rest comes. */}
-      <header className="-mt-6 -mb-2 flex flex-wrap items-start gap-3 pt-6 pb-2">
+      <header className="-mt-2 -mb-2 flex flex-wrap items-start gap-3 pt-2 pb-2">
         <div className="min-w-48 flex-1">
           <h1 className="text-xl font-semibold tracking-tight wrap-anywhere">
             <span className="text-muted-foreground">#{ticketId}</span> {known?.title}

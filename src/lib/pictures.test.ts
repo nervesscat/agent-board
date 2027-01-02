@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { fileUrl, giveUp, loadPicture, onceGone, pictureUrl } from './pictures'
+import { boardPage, fileUrl, giveUp, loadPicture, onceGone, pictureUrl } from './pictures'
 
 describe('the address of a file', () => {
   it('is the one written, on the board itself', () => {
@@ -14,6 +14,37 @@ describe('the address of a file', () => {
   it('is left alone when it is not one of the board', () => {
     for (const src of ['https://example.com/a.png', 'blob:http://localhost/1', '/favicon.svg', ''])
       for (const url of [fileUrl(src, '/p/3/4/'), pictureUrl(src, 'small', '/p/3/4/')]) expect(url).toBe(src)
+  })
+})
+
+describe('a page of the board a text links to', () => {
+  const at = 'http://localhost:47100'
+  it('is one written as its path, or with the address of the board', () => {
+    for (const page of [
+      '/projects/1/features/12#post-3',
+      '/projects/1,2/prs?filter=me',
+      '/settings#stages',
+      '/daily',
+      '/',
+    ])
+      for (const href of [page, `${at}${page}`]) expect(boardPage(href, '/', at)).toBe(page)
+  })
+  it("is under the preview's own path in a preview", () => {
+    expect(boardPage('/projects/1/prs', '/p/3/4/', at)).toBe('/p/3/4/projects/1/prs')
+    expect(boardPage(`${at}/p/3/4/projects/1/prs`, '/p/3/4/', at)).toBe('/p/3/4/projects/1/prs')
+    // The board's own, from inside the preview, is another board.
+    expect(boardPage(`${at}/projects/1/prs`, '/p/3/4/', at)).toBeUndefined()
+  })
+  it('is not a file, nor an address anywhere else', () => {
+    for (const href of [
+      '/api/uploads/12',
+      'https://example.com/projects/1',
+      `${at}.example.com/projects/1`,
+      '//example.com/projects/1',
+      'projects/1',
+      'mailto:a@example.com',
+    ])
+      expect(boardPage(href, '/', at)).toBeUndefined()
   })
 })
 

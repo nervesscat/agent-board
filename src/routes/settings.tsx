@@ -18,6 +18,7 @@ import {
   tabOwning,
   validateSettingsSearch,
 } from '#/lib/settingsTabs'
+import { useShowSection } from '#/lib/shownSection'
 import { useHydrated } from '#/lib/useHydrated'
 
 export const Route = createFileRoute('/settings')({
@@ -91,8 +92,10 @@ function Settings() {
   }, [correct, dropHash, hash, navigate, router])
   // Up to ten sections in five screens: the list of them goes straight to one.
   const page = useRef<HTMLDivElement>(null)
+  const { goneTo, ...seen } = useSections(page)
+  useShowSection(seen.sections.find((s) => s.id === goneTo)?.title)
   const index = {
-    ...useSections(page),
+    ...seen,
     onPick: (id: string) => void navigate({ to: '/settings', search: true, hash: id }),
   }
   return (

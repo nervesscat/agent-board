@@ -24,11 +24,14 @@ const READING_PX = 120
 
 /**
  * The sections of a long page, and the one being read. They are read from the page itself, whose parts are drawn
- * as their data comes, so a section added or left out needs nothing here.
+ * as their data comes, so a section added or left out needs nothing here. `goneTo`: the one gone to by its link, null
+ * on a page opened at its top.
  */
 export function useSections(root: RefObject<HTMLElement | null>) {
+  const hash = useLocation({ select: (l) => l.hash })
   const [sections, setSections] = useState<Section[]>([])
   const [reading, setReading] = useState<string | null>(null)
+  const [goneTo, setGoneTo] = useState<string | null>(null)
   useEffect(() => {
     const el = root.current
     if (!el) return
@@ -41,7 +44,12 @@ export function useSections(root: RefObject<HTMLElement | null>) {
         (s) => document.getElementById(s.id)!.getBoundingClientRect().top <= READING_PX,
       )
       const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
-      setReading((atEnd && window.scrollY > 0 ? now.at(-1) : (passed.at(-1) ?? now[0]))?.id ?? null)
+      const read = (atEnd && window.scrollY > 0 ? now.at(-1) : (passed.at(-1) ?? now[0]))?.id ?? null
+      setReading(read)
+      // The section the address names, while it is on the screen; scrolled past it, the one being read.
+      const named = now.find((s) => s.id === window.location.hash.slice(1))?.id
+      const box = named && document.getElementById(named)!.getBoundingClientRect()
+      setGoneTo(!named ? null : box && box.top < window.innerHeight && box.bottom > READING_PX ? named : read)
     }
     const soon = () => {
       frame ||= requestAnimationFrame(look)
@@ -57,11 +65,11 @@ export function useSections(root: RefObject<HTMLElement | null>) {
       window.removeEventListener('scroll', soon)
       window.removeEventListener('resize', soon)
     }
-  }, [root])
-  return { sections, reading }
+  }, [root, hash])
+  return { sections, reading, goneTo }
 }
 
-type Props = ReturnType<typeof useSections> & {
+type Props = Omit<ReturnType<typeof useSections>, 'goneTo'> & {
   /** Puts the section in the address, whose page brings it into view. */
   onPick: (id: string) => void
   className?: string

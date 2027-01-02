@@ -39,7 +39,6 @@ import {
   type CSSProperties,
   Fragment,
   type ReactNode,
-  type Ref,
   type RefObject,
   createContext,
   memo,
@@ -48,7 +47,6 @@ import {
   useContext,
   useDeferredValue,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -140,7 +138,7 @@ import {
   type TicketRow,
   type UpdateRow,
 } from '#/lib/api'
-import { useDraft } from '#/lib/draft'
+import { hasDraft, useDraft } from '#/lib/draft'
 import { ago, shortSha, stamp } from '#/lib/format'
 import { FocusBack } from '#/lib/inlineForm'
 import { useChosenInSight } from '#/lib/inSight'
@@ -163,15 +161,12 @@ import {
 } from '#/lib/lanes'
 import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
 import { useFlip, useStagger } from '#/lib/motion'
-import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
-import { RowProjectName } from '#/components/Scope'
+import { boardSentence, leadKindOf } from '#/lib/kindWords'
 import { projectQuery, textOfChoice, useProject, useProjectChoice, useStages } from '#/lib/project'
 import { isCombined } from '#/lib/combined'
-import { useScopeView } from '#/lib/scopeView'
 import { usePending } from '#/lib/pending'
 import { useTakesPageDrops } from '#/lib/pageDrop'
 import { composing } from '#/lib/composing'
-import { useProjectFrame } from '#/lib/projectFrame'
 import {
   type Anchor,
   anchorId,
@@ -187,7 +182,6 @@ import {
 import { addTags, overTagLimits } from '#/lib/tags'
 import { Shown } from '#/lib/shown'
 import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, stageOf } from '#/lib/stages'
-import { scrolledAway } from '#/lib/scrolledAway'
 import { tickTask } from '#/lib/tasks'
 import { ticketQuery, useKnownTicket } from '#/lib/ticketQuery'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
@@ -504,9 +498,14 @@ const TicketView = memo(function TicketView({
       setDeleted(ticketId)
       invalidate()
       const parent = t?.ancestors.at(-1)
+      // In the place of the ticket in the history: Back does not lead to the page of one that is gone.
       if (parent)
-        navigate({ to: '/projects/$id/features/$ticketId', params: { id, ticketId: String(parent.id) } })
-      else navigate({ to: '/projects/$id/features', params: { id: listId.current } })
+        navigate({
+          to: '/projects/$id/features/$ticketId',
+          params: { id, ticketId: String(parent.id) },
+          replace: true,
+        })
+      else navigate({ to: '/projects/$id/features', params: { id: listId.current }, replace: true })
     },
     onError,
   })
@@ -567,9 +566,6 @@ const TicketView = memo(function TicketView({
   // once per anchor, so turning it off again stays off.
   const anchoredPost = anchorId(anchor?.holder ?? anchor?.target, 'post')
   const foldedFor = useRef<string | null>(null)
-  // The page's own breadcrumbs: the floating header shows them while these are scrolled out of view.
-  // A state, not a ref: after the skeleton the page draws a new nav, and the observer must watch that one.
-  const [crumbs, setCrumbs] = useState<HTMLElement | null>(null)
   useEffect(() => {
     if (!drawn || !anchor || anchoredPost === null || laneFeed || foldedFor.current === anchor.hash) return
     if (t.lanes.length && !t.updates.some((u) => u.id === anchoredPost)) {
@@ -682,7 +678,6 @@ const TicketView = memo(function TicketView({
   return (
     <>
       {landing}
-      <Breadcrumbs ref={setCrumbs} projectId={id} t={t} filter={filter} />
       {error && deleted !== ticketId && (
         <p role="alert" className="text-sm break-words text-destructive">
           {errorMessage(error)}
@@ -706,16 +701,12 @@ const TicketView = memo(function TicketView({
 
       {/* The header stays in view once scrolled up to the top bar (h-12 and its border), with the
           page scrolling under it: opaque, above the feed's positioned bits, below the top bar.
-          Its padding keeps the title off the top bar's edge; the margins take it back at rest. */}
+          Its padding keeps the title off the top bar's edge; the margins take it back at rest. The path to
+          the ticket is in the top bar (Breadcrumbs). */}
       <header
-        ref={measureHeader}
-        className="sticky top-[calc(3rem+1px+env(safe-area-inset-top))] z-10 -mb-2 -mt-6 flex flex-wrap items-start gap-3 bg-background pb-2 pt-6 max-sm:data-short:[&_h1]:line-clamp-2"
+        ref={stuckHeader}
+        className="sticky top-[calc(3rem+1px+env(safe-area-inset-top))] z-10 -mb-2 -mt-2 flex flex-wrap items-start gap-3 bg-background pb-2 pt-2 max-sm:data-short:[&_h1]:line-clamp-2"
       >
-        {/* The page's breadcrumbs, on a line above the title, while the page's own are scrolled away. The
-            header's top padding is the page's gap above it (the margin takes it back at rest), so this
-            line takes no room of its own: the header's height does not change when it comes and goes. It
-            sticks exactly when the page's own go under the top bar. */}
-        <FloatingBreadcrumbs page={crumbs} projectId={id} t={t} filter={filter} />
         {/* At least 12rem wide: a toolbar too wide to sit beside it wraps under it, not squeezes the title. */}
         <div className="min-w-48 flex-1">
           <InlineTitle key={t.id} t={t} onSave={(title) => save({ title })} />
@@ -850,7 +841,7 @@ const TicketView = memo(function TicketView({
           </div>
         </div>
         {/* The section selector and the step controls share this row, riding in the sticky header: the
-            page can scroll past the breadcrumb, but its sections and going to the previous or next
+            page can scroll on, but its sections and going to the previous or next
             ticket stay one click away. The row keeps its height while the board or the parent ticket
             loads, so the header does not grow under a heading the page has already scrolled to. The
             steps shrink with the row, their label wrapping even inside a long word, and never take it
@@ -1002,143 +993,53 @@ function Landing({
   return null
 }
 
-type CrumbsProps = { projectId: string; t: TicketFull; filter: LaneFilter }
-
-/**
- * The path to the ticket: Ongoing features and the tickets it is a lane of. The ticket itself is the title under it.
- * At the top of the page, and again in the floating header (`compact`) while the page's own is scrolled away.
- */
-function Breadcrumbs({
-  projectId,
-  t,
-  filter,
-  compact = false,
-  ref,
-}: CrumbsProps & { compact?: boolean; ref?: Ref<HTMLElement> }) {
-  const { t: tr } = useTranslation()
-  // Back to the list it was opened from: that of the projects picked, which a ticket keeps.
-  const list = textOfChoice(useProjectChoice()) ?? projectId
-  const { lead: read, nameOf, ready } = useScopeView(list)
-  // Until the project is read, the kind it opened with.
-  const { lead: opened } = useProjectFrame(undefined)
-  const lead = ready ? read : opened
-  return (
-    <nav
-      ref={ref}
-      aria-label={tr('ticketPage.breadcrumb')}
-      className={cn(
-        'flex items-center gap-1 text-muted-foreground',
-        // The bar is one line: the path shortens (each ticket's title cut off) instead of wrapping.
-        compact ? 'min-w-0 flex-nowrap overflow-hidden text-xs' : 'flex-wrap text-sm',
-      )}
-    >
-      <Link
-        to="/projects/$id/features"
-        params={{ id: list }}
-        className={cn('hover:text-foreground', compact && 'shrink-0')}
-      >
-        {boardLabel(lead, tr)}
-      </Link>
-      {/* With several projects picked, whose ticket it is. */}
-      <RowProjectName name={nameOf(Number(projectId))} className="shrink-0" />
-      {t.ancestors.map((a) => (
-        <span key={a.id} className="inline-flex min-w-0 items-center gap-1">
-          <ChevronRight className="size-3.5 shrink-0" />
-          <Link
-            to="/projects/$id/features/$ticketId"
-            params={{ id: projectId, ticketId: String(a.id) }}
-            // Back to the parent's list with the filter it had.
-            search={a.id === t.parentId ? laneSearch(filter) : {}}
-            className={cn('truncate hover:text-foreground', compact ? 'max-w-32 sm:max-w-48' : 'max-w-64')}
-          >
-            #{a.id} {a.title}
-          </Link>
-        </span>
-      ))}
-    </nav>
-  )
-}
-
-/**
- * The breadcrumbs of the floating header, there while the page's own (`page`) are scrolled away. It watches that by
- * itself: the scroll that takes them out of view, or the page being put away, draws this line and not the ticket.
- */
-function FloatingBreadcrumbs({ page, ...crumbs }: CrumbsProps & { page: HTMLElement | null }) {
-  const away = useCrumbsAway(page, true, String(crumbs.t.id))
-  useShortHeader(page, away)
-  if (!away) return null
-  return (
-    <div className="absolute inset-x-0 top-1 flex min-w-0 items-center">
-      <Breadcrumbs {...crumbs} compact />
-    </div>
-  )
-}
-
-/**
- * Whether the page's own breadcrumbs (`page`) are scrolled out of view, up under the top bar: the floating
- * header then shows them, and only then, so they are never on screen twice. The header's stuck offset is the
- * top bar's height, which is where the page's breadcrumbs go out of sight. `drawn`: the page has its
- * breadcrumbs and header. `ticketId`: a new ticket starts out not scrolled away, whatever the last one was.
- */
-function useCrumbsAway(crumbs: HTMLElement | null, drawn: boolean, ticketId: string) {
-  const [away, setAway] = useState(false)
-  const [shownFor, setShownFor] = useState(ticketId)
-  if (shownFor !== ticketId) {
-    setShownFor(ticketId)
-    setAway(false)
-  }
-  useEffect(() => {
-    // The header is read here, not when the hook renders: a detached nav has no header beside it.
-    const header = crumbs?.parentElement?.querySelector('header')
-    // Not the header of a page just taken down: it has no place to be scrolled away from.
-    if (!drawn || !crumbs || !header?.isConnected) return
-    let seen: IntersectionObserver | undefined
-    const watch = () => {
-      seen?.disconnect()
-      const bar = parseFloat(getComputedStyle(header).top)
-      seen = new IntersectionObserver(([entry]) => setAway(scrolledAway(entry!, bar)), {
-        rootMargin: `-${bar}px 0px 0px 0px`,
-      })
-      seen.observe(crumbs)
-    }
-    watch()
-    // The top bar's height follows the device's safe area, which turns with the screen.
-    window.addEventListener('resize', watch)
-    return () => {
-      window.removeEventListener('resize', watch)
-      seen?.disconnect()
-    }
-  }, [crumbs, drawn, ticketId])
-  return away
-}
-
 /**
  * On a phone the header that stays over the page shows two lines of a long title (`data-short`), so the page keeps
- * most of the screen. What the header gives up stays as its margin: the page under it does not move.
+ * most of the screen. What the header gives up stays as its margin: the page under it does not move. For the
+ * header's ref: it is stuck once the page has scrolled it up to the top bar.
  */
-function useShortHeader(crumbs: HTMLElement | null, short: boolean) {
-  useLayoutEffect(() => {
-    const header = crumbs?.parentElement?.querySelector('header')
-    if (!header || !short) return
-    const whole = () => {
-      delete header.dataset.short
-      header.style.marginBottom = ''
-    }
-    const fit = () => {
-      whole()
-      const height = header.offsetHeight
-      header.dataset.short = ''
-      const given = height - header.offsetHeight
-      if (given) header.style.marginBottom = `calc(${getComputedStyle(header).marginBottom} + ${given}px)`
-    }
-    fit()
-    const resized = new ResizeObserver(fit)
-    resized.observe(header)
-    return () => {
-      resized.disconnect()
-      whole()
-    }
-  }, [crumbs, short])
+function shortenWhenStuck(header: HTMLElement | null) {
+  if (!header) return
+  let stuck = false
+  const whole = () => {
+    delete header.dataset.short
+    header.style.marginBottom = ''
+  }
+  const fit = () => {
+    whole()
+    if (!stuck) return
+    const height = header.offsetHeight
+    header.dataset.short = ''
+    const given = height - header.offsetHeight
+    if (given) header.style.marginBottom = `calc(${getComputedStyle(header).marginBottom} + ${given}px)`
+  }
+  let seen: IntersectionObserver | undefined
+  const watch = () => {
+    seen?.disconnect()
+    // Only the line of a pixel right under the top bar is watched: the header is on it once it is stuck there, and not
+    // before, however much of it is under the window's end.
+    const bar = parseFloat(getComputedStyle(header).top)
+    seen = new IntersectionObserver(
+      ([entry]) => {
+        const now = entry!.isIntersecting
+        if (now === stuck) return
+        stuck = now
+        fit()
+      },
+      { rootMargin: `-${bar}px 0px ${bar + 1 - window.innerHeight}px 0px` },
+    )
+    seen.observe(header)
+  }
+  watch()
+  const resized = new ResizeObserver(fit)
+  resized.observe(header)
+  // The top bar's height follows the device's safe area, which turns with the screen.
+  window.addEventListener('resize', watch)
+  return () => {
+    window.removeEventListener('resize', watch)
+    resized.disconnect()
+    seen?.disconnect()
+  }
 }
 
 /**
@@ -1304,6 +1205,12 @@ function measureHeader(header: HTMLElement | null) {
   const resized = new ResizeObserver(measure)
   resized.observe(header)
   return () => resized.disconnect()
+}
+
+/** What the ticket's header does by itself while it is there: says how far it reaches, and is short while stuck. */
+function stuckHeader(header: HTMLElement | null) {
+  const stop = [measureHeader(header), shortenWhenStuck(header)]
+  return () => stop.forEach((s) => s?.())
 }
 
 /** The title, renamed where it is: click it, Enter or leaving the field saves, Esc cancels. */
@@ -2033,13 +1940,31 @@ type AddedTask = { text: string; parentTaskId?: number }
  */
 const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }) {
   const { t: tr } = useTranslation()
-  const [text, setText] = useState('')
+  // What is typed in its fields stays until it is sent or its field is closed: a link followed from the page and back,
+  // and the field is open on it again.
+  const draftOf = (kind: string) => t.tasks.find((task) => hasDraft(`${kind}.${task.id}`))?.id ?? null
+  const [text, setText] = useDraft(`phase.${t.id}`)
   // The task whose "add a subtask" field is open, and what is typed in it.
-  const [subtaskOf, setSubtaskOf] = useState<number | null>(null)
-  const [subtext, setSubtext] = useState('')
+  const [subtaskOf, setSubtaskOf] = useState(() => draftOf('subtask'))
+  const [subtext, setSubtext] = useDraft(`subtask.${subtaskOf}`)
+  // Open as the page comes back, a field does not take the focus: the page would move to it.
+  const reopened = useRef({ subtaskOf, blocking: draftOf('blocked') })
+  const closeSubtask = () => {
+    reopened.current.subtaskOf = null
+    setSubtext('')
+    setSubtaskOf(null)
+  }
   // The task being marked blocked, and the reason typed for it.
-  const [blocking, setBlocking] = useState<number | null>(null)
-  const [reason, setReason] = useState('')
+  const [blocking, setBlocking] = useState(() => draftOf('blocked'))
+  const [reason, setReason] = useDraft(`blocked.${blocking}`)
+  const closeBlocking = () => {
+    reopened.current.blocking = null
+    setReason('')
+    setBlocking(null)
+  }
+  // As they are when an answer comes, not when what it answers was sent.
+  const typed = useRef({ text, setText, subtaskOf, subtext, setSubtext })
+  typed.current = { text, setText, subtaskOf, subtext, setSubtext }
   const onError = (err: unknown) => toast.error(errorMessage(err))
   const key = ['ticket-tasks', t.id]
   const add = useMutation({
@@ -2050,9 +1975,9 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
     // Its field was emptied as it was sent, for the next one: a refused one comes back to it.
     onError: (err, v) => {
       toast.error(errorMessage(err), { description: v.text })
-      const back = (now: string) => now || v.text
-      if (v.parentTaskId) setSubtext(back)
-      else setText(back)
+      const now = typed.current
+      if (!v.parentTaskId) now.setText(now.text || v.text)
+      else if (now.subtaskOf === v.parentTaskId) now.setSubtext(now.subtext || v.text)
     },
   })
   const toggle = useMutation({
@@ -2088,7 +2013,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
       ),
     onSuccess: async (_data, v) => {
       await onChange()
-      if (v.blocked) setBlocking(null)
+      if (v.blocked) closeBlocking()
     },
     onError,
   })
@@ -2155,10 +2080,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                   size="icon"
                   onClick={() => {
                     if (task.blocked) tag.mutate({ id: task.id, blocked: false })
-                    else {
-                      setBlocking(task.id)
-                      setReason('')
-                    }
+                    else setBlocking(task.id)
                   }}
                   aria-label={
                     task.blocked
@@ -2181,10 +2103,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                   type="button"
                   variant="ghost"
                   size="icon"
-                  onClick={() => {
-                    setSubtaskOf(task.id)
-                    setSubtext('')
-                  }}
+                  onClick={() => setSubtaskOf(task.id)}
                   aria-label={tr('ticketPage.addSubtaskTo', { name: task.text })}
                 >
                   <ListPlus className="size-3.5 text-muted-foreground" />
@@ -2225,11 +2144,11 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
             }}
           >
             <Input
-              autoFocus
+              autoFocus={reopened.current.blocking !== task.id}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Escape' && !composing(e)) setBlocking(null)
+                if (e.key === 'Escape' && !composing(e)) closeBlocking()
               }}
               maxLength={500}
               placeholder={tr('ticketPage.blockedPlaceholder')}
@@ -2243,7 +2162,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
               type="button"
               size="sm"
               variant="ghost"
-              onClick={() => setBlocking(null)}
+              onClick={closeBlocking}
               aria-label={tr('common.close')}
             >
               <X />
@@ -2317,11 +2236,11 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                     }}
                   >
                     <Input
-                      autoFocus
+                      autoFocus={reopened.current.subtaskOf !== task.id}
                       value={subtext}
                       onChange={(e) => setSubtext(e.target.value.trimStart())}
                       onKeyDown={(e) => {
-                        if (e.key === 'Escape' && !composing(e)) setSubtaskOf(null)
+                        if (e.key === 'Escape' && !composing(e)) closeSubtask()
                       }}
                       placeholder={tr('ticketPage.addSubtask')}
                       aria-label={tr('ticketPage.newSubtaskOf', { name: task.text })}
@@ -2331,7 +2250,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                       type="button"
                       size="icon"
                       variant="ghost"
-                      onClick={() => setSubtaskOf(null)}
+                      onClick={closeSubtask}
                       aria-label={tr('common.close')}
                     >
                       <X />

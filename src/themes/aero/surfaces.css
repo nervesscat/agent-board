@@ -84,10 +84,6 @@
   box-shadow: 0 12px 26px -18px color-mix(in oklch, var(--aero-shade) 60%, transparent);
   backdrop-filter: blur(20px) saturate(1.4);
 }
-/* Its own breadcrumb line is laid out from its edges: keep it on the title's left edge. */
-[data-theme='aero'] main .sticky.bg-background > .absolute.inset-x-0 {
-  inset-inline: 1rem;
-}
 
 /* Panes: the board's columns and the app's cards, lying on the sky. */
 [data-theme='aero'] :is(div:has(> [data-column]), [data-slot='card']) {

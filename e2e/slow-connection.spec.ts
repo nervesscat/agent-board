@@ -153,7 +153,8 @@ test('moving to a ticket shows its title and stage at once, then the rest in pla
   // The one on the screen: the page put away for it may still be on its way out, with a header of its own.
   const header = page.getByRole('main').locator('header').filter({ visible: true })
   await expect(header).toContainText('In progress')
-  await expect(page.getByText('Alpha slow ticket')).toHaveCount(0)
+  // The top bar names it, as the way back: the page shows nothing of it.
+  await expect(page.getByRole('main').getByText('Alpha slow ticket')).toHaveCount(0)
   await expect(page.getByRole('status', { name: 'Loading ticket…' })).toBeVisible()
   const before = await title.boundingBox()
   const font = () =>

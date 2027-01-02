@@ -66,7 +66,13 @@ export function UpdateBadge() {
   if (!hydrated || !updateOffered(data)) return null
   return (
     <Tip content={t('updates.badgeTip', { version: data.newest.version, installed: data.installed })}>
-      <Link to="/settings" hash="updates" className="shrink-0" aria-label={t('updates.badgeAria')}>
+      <Link
+        to="/settings"
+        hash="updates"
+        // On a phone the page's path needs its room: it is on every main page.
+        className="shrink-0 max-sm:group-has-[[data-bar-path]]/bar:hidden"
+        aria-label={t('updates.badgeAria')}
+      >
         <Badge data-bar-badge="" variant="secondary">
           {t('updates.badge')}
         </Badge>
