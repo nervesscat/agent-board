@@ -107,7 +107,9 @@ export function InfoTip({
           // of a sentence) would each become a column of their own.
           content={<span className="block">{text}</span>}
           open={open}
-          interactive
+          // Only a text that can hold a link keeps the pointer: a plain one would stand in the way of the icon above
+          // it in a list of settings, as the pointer goes from one to the next.
+          interactive={typeof text !== 'string'}
           keepOnClick
           onOpenChange={(next, details) => {
             if (acceptsOpenChange(next, details.reason, tapped.current)) setOpen(next)

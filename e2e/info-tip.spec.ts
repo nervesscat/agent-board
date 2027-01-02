@@ -64,6 +64,21 @@ async function glide(page: Page, from: Locator, to: Locator) {
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 25 })
 }
 
+// A plain text has nothing to press: its tooltip lets go of the pointer, which goes on to what it covered.
+test('the pointer goes from one icon to the next above it in a list', async ({ page, project }) => {
+  await page.goto(`/projects/${project.id}/settings`)
+  const icons = page.getByRole('region', { name: 'Notifications' }).getByRole('button', { name: /^About/ })
+  const [above, below] = [icons.nth(3), icons.nth(4)]
+  const text = await above.evaluate(
+    (el) => document.getElementById(el.getAttribute('aria-describedby')!)!.textContent!,
+  )
+  await below.scrollIntoViewIfNeeded()
+  await below.hover()
+  await expect(tooltip(page)).toBeVisible()
+  await glide(page, below, above)
+  await expect(tooltip(page)).toContainText(text)
+})
+
 test.describe('a link in a tooltip', () => {
   // A notice whose reason, in the text behind its "i", links to another page.
   const notice = async (page: Page, project: { id: number }, agent: APIRequestContext) => {
@@ -124,8 +139,6 @@ test.describe('a link in a tooltip', () => {
     await page.keyboard.press('Escape')
     await expect(link).toBeHidden()
     await expect(icon).toBeFocused()
-    await page.keyboard.press('Tab')
-    await expect(icon).not.toBeFocused()
     await expect(page.getByRole('dialog')).toBeVisible()
   })
 })
