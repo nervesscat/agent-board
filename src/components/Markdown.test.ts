@@ -98,6 +98,12 @@ describe('inline Markdown', () => {
     expect(shown).not.toContain('`')
   })
 
+  it('opens a page of the board in this tab, and any other address in a new one', () => {
+    expect(html('[the ticket](/projects/1/features/2)')).not.toContain('target=')
+    expect(html('[the file](/api/uploads/2)')).toContain('target="_blank"')
+    expect(html('[elsewhere](https://example.com/projects/1)')).toContain('target="_blank"')
+  })
+
   it('keeps paragraphs, headings and lists inline with spaces between their words', () => {
     const out = html('# Title\n\nFirst para\n\n- one\n- two', { inline: true })
     expect(out).not.toContain('<p>')

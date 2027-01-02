@@ -48,12 +48,11 @@ test('the ticket header sticks under the top bar once scrolled to it, over the f
   const t = await longTicket(api, human, 'Keep the title in view')
   await openLong(page, `/projects/${t.projectId}/features/${t.id}`)
 
-  // At rest it is where it always was: under the breadcrumb, and the page's only heading.
+  // At rest it is the page's first line, with the page's own room over it, and the page's only heading.
   await expect(title(page)).toHaveCount(1)
   await expect(title(page)).toContainText(`#${t.id} Keep the title in view`)
-  const breadcrumb = await box(page.getByRole('main').locator('section nav').first())
   const rest = await box(title(page))
-  expect(rest.y).toBeGreaterThanOrEqual(breadcrumb.y + breadcrumb.height)
+  expect(rest.y).toBeCloseTo((await box(page.getByRole('main'))).y + 24, 0)
 
   // It goes up with the page until it reaches the top bar.
   const banner = await box(page.getByRole('banner'))
@@ -90,7 +89,7 @@ test('the previous and next ticket controls stay in the stuck header while the p
   await expect(next).toBeInViewport()
   expect(await coveredAt(prev, 6)).toEqual([])
   expect(await coveredAt(next, 6)).toEqual([])
-  // They sit in the stuck header, under the top bar, instead of scrolling away with the breadcrumb.
+  // They sit in the stuck header, under the top bar, instead of scrolling away with the page.
   const header = await box(ticketHeader(page))
   expect((await box(prev)).y).toBeGreaterThanOrEqual(header.y)
   expect((await box(next)).y + (await box(next)).height).toBeLessThanOrEqual(header.y + header.height + 1)

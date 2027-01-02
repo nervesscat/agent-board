@@ -13,7 +13,7 @@ import { FoldSummary } from '#/components/FoldSummary'
 import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
 import { asShown } from '#/lib/markdownPlain'
-import { dropDownload, onceGone, pageUrl, pictureUrl } from '#/lib/pictures'
+import { boardPage, dropDownload, onceGone, pictureUrl } from '#/lib/pictures'
 import { type AgentFace, useProjectAgents } from '#/lib/project'
 import { useEntryChoice } from '#/lib/remembered'
 import { withoutTerminalCodes } from '#/lib/terminalCodes'
@@ -123,8 +123,11 @@ type MarkdownProps = {
   links?: 'anchors' | 'text'
 }
 
-/** A #link to the same page: it lands there, in this tab, as a step the router's Back and Forward follow. */
-function HashAnchor({ hash, ...props }: ComponentPropsWithoutRef<'a'> & { hash: string }) {
+/**
+ * A link to a place on the board (another page, a `#post` of this one): it opens in this tab, as a step the router's
+ * Back and Forward follow. `to`: its address; a #link's is the page it is on.
+ */
+function BoardAnchor({ to, ...props }: ComponentPropsWithoutRef<'a'> & { to: string }) {
   const router = useRouter()
   return (
     <a
@@ -133,7 +136,7 @@ function HashAnchor({ hash, ...props }: ComponentPropsWithoutRef<'a'> & { hash: 
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
         e.preventDefault()
         const { pathname, search } = window.location
-        router.history.push(`${pathname}${search}${hash}`)
+        router.history.push(to.startsWith('#') ? `${pathname}${search}${to}` : to)
       }}
     />
   )
@@ -220,26 +223,21 @@ function componentsFor(
         </Tip>
       )
     if (links === 'text') return <span>{label}</span>
-    // A #link is to something on the same page (a post, a reply): it lands there, in this tab,
-    // as a step of the router's history, so Back and Forward return to where the reader was.
-    const hash = props.href?.startsWith('#') && !props.href.startsWith(MENTION) ? props.href : null
+    // A #link is to something on the same page (a post, a reply), another may be to a page of the board (a ticket):
+    // it opens in this tab, as a step of the router's history, so Back returns to where the reader was.
+    const hash = props.href?.startsWith('#') && !props.href.startsWith(MENTION) ? props.href : undefined
+    const page = hash ?? (props.href && boardPage(props.href))
     const linkClass = inline
       ? `underline underline-offset-2 decoration-primary/60 hover:decoration-primary ${props.className ?? ''}`
       : props.className
-    if (hash)
+    if (page)
       return (
-        <HashAnchor {...props} className={linkClass} hash={hash}>
+        <BoardAnchor {...props} href={page} className={linkClass} to={page}>
           {label}
-        </HashAnchor>
+        </BoardAnchor>
       )
     return (
-      <a
-        {...props}
-        href={props.href && pageUrl(props.href)}
-        className={linkClass}
-        target="_blank"
-        rel="noreferrer"
-      >
+      <a {...props} className={linkClass} target="_blank" rel="noreferrer">
         {label}
       </a>
     )

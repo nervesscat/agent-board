@@ -15,6 +15,7 @@ import { I18nextProvider, useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 
 import { BackClosesWindows } from '#/components/BackClosesWindows'
+import { Breadcrumbs } from '#/components/Breadcrumbs'
 import { CrossBoardMark } from '#/components/CrossBoardMark'
 import { CommandPalette } from '#/components/CommandPalette'
 import { ConnectionNotice } from '#/components/ConnectionNotice'
@@ -48,6 +49,7 @@ import { focusOnce } from '#/lib/focusOnce'
 import { usePageArrive } from '#/lib/motion'
 import { KEY_ENTRIES } from '#/lib/reveal'
 import { followTheme } from '#/lib/theme'
+import { NEW_START } from '#/lib/trail'
 import { useHydrated } from '#/lib/useHydrated'
 import appCss from '#/styles.css?url'
 
@@ -174,17 +176,17 @@ const Board = memo(function Board() {
           bar (viewport-fit=cover above), so a translucent bar would let the page's canvas show through. */}
       <header className="sticky top-0 z-20 border-b bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
         {/* gap-2 under sm: at 360 px the lockup, the test mode badge, the switcher, the search button
-            and the Pages menu fit only with the tighter gap. */}
-        <nav className="group/bar mx-auto flex h-12 max-w-7xl items-center gap-2 px-4 text-sm sm:gap-5">
+            and the Pages menu fit only with the tighter gap. The page's path takes what the gaps can give. */}
+        <nav className="group/bar mx-auto flex h-12 max-w-7xl items-center gap-2 px-4 text-sm sm:gap-5 sm:has-[[data-bar-path]]:gap-3">
           <Tip content={t('shell.home')}>
-            <Link to="/" className="flex shrink-0 items-center gap-2">
+            <Link to="/" state={NEW_START} className="flex shrink-0 items-center gap-2">
               <CrossBoardMark className="size-[22px] shrink-0" />
               {/* Below 390 px the wordmark leaves the row (the mark alone links home, its name kept
                   for screen readers): with the switcher, the search button, the notifications and the
                   Pages menu, the row would otherwise push the page wider than the screen at 360 and
                   375 px. With a badge in the row it does so on every phone: the room is the project's
-                  name's, which would be cut to nothing. */}
-              <span className="font-brand text-[17px] leading-none font-bold tracking-(--brand-tracking) whitespace-nowrap max-[389px]:sr-only max-sm:group-has-[[data-bar-badge]]/bar:sr-only">
+                  name's, which would be cut to nothing. With the page's path in the row, up to lg. */}
+              <span className="font-brand text-[17px] leading-none font-bold tracking-(--brand-tracking) whitespace-nowrap max-[389px]:sr-only max-sm:group-has-[[data-bar-badge]]/bar:sr-only max-lg:group-has-[[data-bar-path]]/bar:sr-only">
                 CrossBoard
               </span>
             </Link>
@@ -193,6 +195,7 @@ const Board = memo(function Board() {
           <UpdateBadge />
           <ProjectSwitcher />
           <CommandPalette />
+          <Breadcrumbs />
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-5">
             <GettingStartedEntry />
             <NotificationCenter />
@@ -202,6 +205,7 @@ const Board = memo(function Board() {
               <Tip key={p.to} content={t(p.name)}>
                 <Link
                   to={p.to}
+                  state={NEW_START}
                   aria-label={t(p.name)}
                   className={cn(
                     buttonVariants({ variant: 'ghost', size: 'icon' }),
@@ -299,7 +303,7 @@ function PagesMenu() {
       <PopoverContent align="end" positionMethod="fixed" className="w-52 gap-0 p-1">
         <GettingStartedMenuItem className={MENU_ITEM} onGo={() => setOpen(false)} />
         {PAGES.map((p) => (
-          <Link key={p.to} to={p.to} onClick={() => setOpen(false)} className={MENU_ITEM}>
+          <Link key={p.to} to={p.to} state={NEW_START} onClick={() => setOpen(false)} className={MENU_ITEM}>
             {t(p.label)}
           </Link>
         ))}

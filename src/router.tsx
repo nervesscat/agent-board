@@ -10,6 +10,7 @@ import { ASK_AGAIN_MS } from './lib/connection'
 import { followHistory, scrollPlaceKey } from './lib/reveal'
 import { ScopedQueryClient } from './lib/scopedQueryClient'
 import { parseSearch } from './lib/searchParams'
+import { followTrail } from './lib/trail'
 import { routeTree } from './routeTree.gen'
 
 export function getRouter() {
@@ -67,6 +68,7 @@ export function getRouter() {
   setupRouterSsrQueryIntegration({ router, queryClient })
   // Now, before the router mounts and follows its history itself: see followHistory.
   followHistory(router)
+  followTrail(router)
   return router
 }
 

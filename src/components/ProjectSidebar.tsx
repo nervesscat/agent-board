@@ -18,6 +18,7 @@ import { type NavPage, pagesOfAll } from '#/lib/scopePages'
 import { sharedLead } from '#/lib/scopeView'
 import { isCombined } from '#/lib/combined'
 import { nextSidebarMode, sidebarToggleLabel, useSidebarMode } from '#/lib/sidebar'
+import { NEW_START } from '#/lib/trail'
 import { useHydrated } from '#/lib/useHydrated'
 
 /**
@@ -302,7 +303,9 @@ export function ProjectShell({ id, children }: { id: string; children: ReactNode
             <div className="mb-2 md:hidden">
               <Select
                 value={current}
-                onValueChange={(v) => v && navigate({ to: MODULES[v as NavPage], params: { id } })}
+                onValueChange={(v) =>
+                  v && navigate({ to: MODULES[v as NavPage], params: { id }, state: NEW_START })
+                }
                 items={pageItems}
               >
                 <SelectTrigger className="w-full" aria-label={t('projectNav.page')}>
@@ -326,6 +329,7 @@ export function ProjectShell({ id, children }: { id: string; children: ReactNode
                 <Link
                   to={MODULES[page]}
                   params={{ id }}
+                  state={NEW_START}
                   // The Overview's URL starts every other page's.
                   activeOptions={{ exact: page === 'nav.overview' }}
                   // The page shown can be at another address than its item's: Home, and a ticket opened from
