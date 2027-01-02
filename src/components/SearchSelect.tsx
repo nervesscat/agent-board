@@ -71,7 +71,7 @@ export function SearchSelect({
         <SelectContent>
           {choices.map((c) => (
             <SelectItem key={c.value} value={c.value} className={className}>
-              <span className="truncate">{c.node ?? c.label}</span>
+              <span className="line-clamp-4">{c.node ?? c.label}</span>
             </SelectItem>
           ))}
         </SelectContent>
