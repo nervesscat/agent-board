@@ -15,11 +15,13 @@ describe('the info icon, as the page holds it', () => {
     expect(html).not.toContain('title=')
   })
 
-  it('points aria-describedby at a hidden copy of the text, so a screen reader reads it on focus', () => {
+  it('points aria-describedby at a visually hidden copy of the text, so a screen reader reads it on focus', () => {
     const html = markup({ label: 'About Stall threshold', text: 'Two clocks decide how a ticket reads.' })
     const describedBy = /aria-describedby="([^"]+)"/.exec(html)?.[1]
     expect(describedBy).toBeTruthy()
-    expect(html).toContain(`<span id="${describedBy}" hidden="">Two clocks decide how a ticket reads.</span>`)
+    expect(html).toContain(
+      `<span id="${describedBy}" aria-hidden="true" inert="" class="sr-only">Two clocks decide how a ticket reads.</span>`,
+    )
   })
 
   it('keeps the touch target at 44 px around a 24 px icon, with a visible focus ring', () => {

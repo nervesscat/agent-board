@@ -118,9 +118,9 @@ export function InfoTip({
           {trigger}
         </Tip>
       )}
-      {/* Only for `aria-describedby`, which reads a hidden element too. Hidden from names (a label or legend that holds
-          the icon is named by its own text, not the hint) and from Tab: a link in it would take the focus unseen. */}
-      <span id={textId} hidden>
+      {/* Hidden from names: a label or legend that holds the icon is named by its own text, not the hint. And from Tab:
+          a link in this copy would take the focus where nobody sees it. `aria-describedby` reads it all the same. */}
+      <span id={textId} aria-hidden="true" inert className="sr-only">
         {text}
       </span>
     </>

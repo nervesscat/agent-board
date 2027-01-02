@@ -35,8 +35,8 @@ describe('RanOn', () => {
   const draw = (facts: RunFactsView) => renderToStaticMarkup(createElement(RanOn, { facts }))
   /** What is on the screen: the markup without the copy of the tip that only a screen reader reads. */
   const seen = (markup: string) =>
-    markup.replace(/<span[^>]* hidden=""[^>]*>[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '')
-  const tip = (markup: string) => markup.match(/ hidden=""[^>]*>([^<]*)</)?.[1] ?? ''
+    markup.replace(/<span[^>]*class="sr-only"[^>]*>[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '')
+  const tip = (markup: string) => markup.match(/class="sr-only"[^>]*>([^<]*)</)?.[1] ?? ''
 
   it('shows the model alone, and says the rest in its tip', () => {
     const out = draw({
