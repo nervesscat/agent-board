@@ -228,9 +228,9 @@ export function Breadcrumbs() {
         <>
           <BackLink
             way={way}
-            className="max-w-56 @max-xs:max-w-none"
+            className="max-w-36 @max-xs:max-w-none @xl:max-w-56"
             // The path names it already, or has no room for a second name beside it: the arrow alone.
-            named={path.some((s) => s.page === way.page) ? '@xs:hidden' : '@xs:@max-xl:hidden'}
+            named={path.some((s) => s.page === way.page) ? '@xs:hidden' : '@xs:@max-md:hidden'}
           />
           <span aria-hidden className="mx-2 h-4 shrink-0 border-l @max-xs:hidden" />
         </>
