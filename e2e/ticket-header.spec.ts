@@ -224,6 +224,29 @@ test.describe('on a phone', () => {
     expect(await height()).toBe(before)
   })
 
+  test('a long title stands still on a screen too low for it', async ({ page, api, human }) => {
+    const words = 'recalculate the price, the delivery date and the tax when the country changes '
+    const t = await longTicket(api, human, words.repeat(3).slice(0, 200).trim())
+    await openLong(page, `/projects/${t.projectId}/features/${t.id}`)
+    const whole = (await box(ticketHeader(page))).height
+    const top = (await box(ticketHeader(page))).y
+    // The window ends within the header: in its title, in its controls and right under it.
+    for (const part of [0.5, 0.7, 0.9, 1]) {
+      await page.setViewportSize({ width: 390, height: Math.round(top + whole * part) })
+      const changes = await ticketHeader(page).evaluate(async (el) => {
+        let seen = 0
+        const watch = new MutationObserver((all) => (seen += all.length))
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        watch.observe(el, { attributes: true })
+        await new Promise((resolve) => setTimeout(resolve, 500))
+        watch.disconnect()
+        return seen
+      })
+      expect(changes, `${part} of the header in the window`).toBe(0)
+      expect((await box(ticketHeader(page))).height).toBe(whole)
+    }
+  })
+
   test('a question to answer adds no row to the header', async ({ page, api, agent, human }) => {
     const t = await longTicket(api, human, 'Ask while the page scrolls')
     await openLong(page, `/projects/${t.projectId}/features/${t.id}`)

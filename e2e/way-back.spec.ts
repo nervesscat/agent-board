@@ -244,3 +244,83 @@ test('on a phone the one step is the page come from, by its name', async ({ page
   await expect(title(page)).toContainText('Read first')
   await expect(back(page)).toHaveAccessibleName('Back to Ongoing features')
 })
+
+test('from an address that leads nowhere, the way back is to the page the link was on', async ({
+  page,
+  api,
+  project,
+}) => {
+  const second = await api.ticket({
+    title: 'With a dead link',
+    status: 'in_progress',
+    body: `To [nowhere](/projects/${project.id}/nope)`,
+  })
+  const first = await api.ticket({
+    title: 'Before it',
+    status: 'in_progress',
+    body: `To [the other](/projects/${project.id}/features/${second.id})`,
+  })
+  await page.goto(`/projects/${project.id}/features/${first.id}`)
+  await page.getByRole('link', { name: 'the other' }).click()
+  await page.getByRole('link', { name: 'nowhere' }).click()
+  await expect(page.getByRole('heading', { name: 'This page does not exist' })).toBeVisible()
+  await expect(back(page)).toHaveAccessibleName(`Back to #${second.id} With a dead link`)
+  await back(page).click()
+  await expect(title(page)).toContainText('With a dead link')
+  await expect(back(page)).toHaveAccessibleName(`Back to #${first.id} Before it`)
+})
+
+test('a ticket deleted a moment ago is said to be gone, and the page stays', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  const second = await api.ticket({ title: 'Still here', status: 'in_progress' })
+  const first = await api.ticket({
+    title: 'Just deleted',
+    status: 'in_progress',
+    body: `To [the other](/projects/${project.id}/features/${second.id})`,
+  })
+  await page.goto(`/projects/${project.id}/features/${first.id}`)
+  await page.getByRole('link', { name: 'the other' }).click()
+  await expect(back(page, /Just deleted/)).toBeVisible()
+  await ok(human.delete(`/api/tickets/${first.id}`))
+  await back(page, /Just deleted/).click()
+  await expect(page.getByText('This ticket does not exist')).toBeVisible()
+  await expect(title(page)).toContainText('Still here')
+  await expect(page).toHaveURL(new RegExp(`/features/${second.id}$`))
+  await expect(back(page)).toHaveCount(0)
+})
+
+test('what was typed in the tasks is still there after a link and back', async ({ page, api, project }) => {
+  const second = await api.ticket({ title: 'Read meanwhile', status: 'in_progress' })
+  const first = await api.ticket({
+    title: 'Being written',
+    status: 'in_progress',
+    body: `To [the other](/projects/${project.id}/features/${second.id})`,
+  })
+  await page.goto(`/projects/${project.id}/features/${first.id}`)
+  const tasks = page.getByRole('region', { name: 'Tasks', exact: true })
+  const phase = tasks.getByRole('textbox', { name: 'Add a phase' })
+  const subtask = tasks.getByRole('textbox', { name: /^New subtask of/ })
+  await phase.fill('Half a phase')
+  await tasks
+    .getByRole('button', { name: /^Add a subtask to/ })
+    .first()
+    .click()
+  await subtask.fill('Half a subtask')
+  await page.getByRole('link', { name: 'the other' }).click()
+  await expect(title(page)).toContainText('Read meanwhile')
+  await back(page).click()
+  await expect(phase).toHaveValue('Half a phase')
+  await expect(subtask).toHaveValue('Half a subtask')
+  await expect(subtask).not.toBeFocused()
+  // Closed, it is given up; sent, it is gone.
+  await subtask.press('Escape')
+  await phase.press('Enter')
+  await expect(phase).toHaveValue('')
+  await page.reload()
+  await expect(phase).toHaveValue('')
+  await expect(subtask).toHaveCount(0)
+})

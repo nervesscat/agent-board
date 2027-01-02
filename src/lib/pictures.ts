@@ -12,7 +12,7 @@ const BASE: string = import.meta.env?.BASE_URL ?? '/'
  */
 export function boardPage(href: string, base = BASE, origin = globalThis.location?.origin) {
   const own = origin && href.startsWith(origin + base) ? href.slice((origin + base).length - 1) : href
-  return /^\/(projects\/|(settings|agents)?($|[?#]))/.test(own) ? base + own.slice(1) : undefined
+  return /^\/(projects\/|(settings|agents|daily)?($|[?#]))/.test(own) ? base + own.slice(1) : undefined
 }
 
 /**

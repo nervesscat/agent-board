@@ -138,7 +138,7 @@ import {
   type TicketRow,
   type UpdateRow,
 } from '#/lib/api'
-import { useDraft } from '#/lib/draft'
+import { hasDraft, useDraft } from '#/lib/draft'
 import { ago, shortSha, stamp } from '#/lib/format'
 import { FocusBack } from '#/lib/inlineForm'
 import { useChosenInSight } from '#/lib/inSight'
@@ -1016,16 +1016,17 @@ function shortenWhenStuck(header: HTMLElement | null) {
   let seen: IntersectionObserver | undefined
   const watch = () => {
     seen?.disconnect()
-    // A line of a pixel under the top bar: the header is over it only while it is stuck there.
+    // Only the line of a pixel right under the top bar is watched: the header is on it once it is stuck there, and not
+    // before, however much of it is under the window's end.
     const bar = parseFloat(getComputedStyle(header).top)
     seen = new IntersectionObserver(
       ([entry]) => {
-        const now = entry!.isIntersecting && entry!.intersectionRatio < 1
+        const now = entry!.isIntersecting
         if (now === stuck) return
         stuck = now
         fit()
       },
-      { rootMargin: `-${bar + 1}px 0px 0px 0px`, threshold: [0, 1] },
+      { rootMargin: `-${bar}px 0px ${bar + 1 - window.innerHeight}px 0px` },
     )
     seen.observe(header)
   }
@@ -1939,13 +1940,28 @@ type AddedTask = { text: string; parentTaskId?: number }
  */
 const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }) {
   const { t: tr } = useTranslation()
-  const [text, setText] = useState('')
+  // What is typed in its fields stays until it is sent or its field is closed: a link followed from the page and back,
+  // and the field is open on it again.
+  const draftOf = (kind: string) => t.tasks.find((task) => hasDraft(`${kind}.${task.id}`))?.id ?? null
+  const [text, setText] = useDraft(`phase.${t.id}`)
   // The task whose "add a subtask" field is open, and what is typed in it.
-  const [subtaskOf, setSubtaskOf] = useState<number | null>(null)
-  const [subtext, setSubtext] = useState('')
+  const [subtaskOf, setSubtaskOf] = useState(() => draftOf('subtask'))
+  const [subtext, setSubtext] = useDraft(`subtask.${subtaskOf}`)
+  // Open as the page comes back, a field does not take the focus: the page would move to it.
+  const reopened = useRef({ subtaskOf, blocking: draftOf('blocked') })
+  const closeSubtask = () => {
+    reopened.current.subtaskOf = null
+    setSubtext('')
+    setSubtaskOf(null)
+  }
   // The task being marked blocked, and the reason typed for it.
-  const [blocking, setBlocking] = useState<number | null>(null)
-  const [reason, setReason] = useState('')
+  const [blocking, setBlocking] = useState(() => draftOf('blocked'))
+  const [reason, setReason] = useDraft(`blocked.${blocking}`)
+  const closeBlocking = () => {
+    reopened.current.blocking = null
+    setReason('')
+    setBlocking(null)
+  }
   const onError = (err: unknown) => toast.error(errorMessage(err))
   const key = ['ticket-tasks', t.id]
   const add = useMutation({
@@ -1956,9 +1972,8 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
     // Its field was emptied as it was sent, for the next one: a refused one comes back to it.
     onError: (err, v) => {
       toast.error(errorMessage(err), { description: v.text })
-      const back = (now: string) => now || v.text
-      if (v.parentTaskId) setSubtext(back)
-      else setText(back)
+      if (!v.parentTaskId) setText(text || v.text)
+      else if (subtaskOf === v.parentTaskId) setSubtext(subtext || v.text)
     },
   })
   const toggle = useMutation({
@@ -1994,7 +2009,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
       ),
     onSuccess: async (_data, v) => {
       await onChange()
-      if (v.blocked) setBlocking(null)
+      if (v.blocked) closeBlocking()
     },
     onError,
   })
@@ -2061,10 +2076,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                   size="icon"
                   onClick={() => {
                     if (task.blocked) tag.mutate({ id: task.id, blocked: false })
-                    else {
-                      setBlocking(task.id)
-                      setReason('')
-                    }
+                    else setBlocking(task.id)
                   }}
                   aria-label={
                     task.blocked
@@ -2087,10 +2099,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                   type="button"
                   variant="ghost"
                   size="icon"
-                  onClick={() => {
-                    setSubtaskOf(task.id)
-                    setSubtext('')
-                  }}
+                  onClick={() => setSubtaskOf(task.id)}
                   aria-label={tr('ticketPage.addSubtaskTo', { name: task.text })}
                 >
                   <ListPlus className="size-3.5 text-muted-foreground" />
@@ -2131,11 +2140,11 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
             }}
           >
             <Input
-              autoFocus
+              autoFocus={reopened.current.blocking !== task.id}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Escape' && !composing(e)) setBlocking(null)
+                if (e.key === 'Escape' && !composing(e)) closeBlocking()
               }}
               maxLength={500}
               placeholder={tr('ticketPage.blockedPlaceholder')}
@@ -2149,7 +2158,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
               type="button"
               size="sm"
               variant="ghost"
-              onClick={() => setBlocking(null)}
+              onClick={closeBlocking}
               aria-label={tr('common.close')}
             >
               <X />
@@ -2223,11 +2232,11 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                     }}
                   >
                     <Input
-                      autoFocus
+                      autoFocus={reopened.current.subtaskOf !== task.id}
                       value={subtext}
                       onChange={(e) => setSubtext(e.target.value.trimStart())}
                       onKeyDown={(e) => {
-                        if (e.key === 'Escape' && !composing(e)) setSubtaskOf(null)
+                        if (e.key === 'Escape' && !composing(e)) closeSubtask()
                       }}
                       placeholder={tr('ticketPage.addSubtask')}
                       aria-label={tr('ticketPage.newSubtaskOf', { name: task.text })}
@@ -2237,7 +2246,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                       type="button"
                       size="icon"
                       variant="ghost"
-                      onClick={() => setSubtaskOf(null)}
+                      onClick={closeSubtask}
                       aria-label={tr('common.close')}
                     >
                       <X />

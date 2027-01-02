@@ -154,3 +154,54 @@ test('on a phone the path is one step, up to the page above', async ({ page, api
   await expect(page).toHaveURL(/\/features(\?|$)/)
   await expect(bar(page).getByRole('link', { name: /^Back to/ })).toHaveCount(0)
 })
+
+test('a deep path keeps to its room, its middle folded into one step', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  const names = [
+    'Top of them all',
+    'Second of them',
+    'Third of them',
+    'Fourth of them',
+    'The deepest of them',
+  ]
+  const first = await api.ticket({ title: names[0]!, status: 'in_progress' })
+  const tickets = [first]
+  for (const name of names.slice(1)) tickets.push(await laneOf(human, tickets.at(-1)!, name))
+  const [, second, third, parent, deepest] = tickets
+  const from = await api.ticket({
+    title: 'Linked from',
+    status: 'in_progress',
+    body: [third!, deepest!]
+      .map((t) => `[to ${t.title}](/projects/${project.id}/features/${t.id})`)
+      .join(' and '),
+  })
+  /** How far the path's last step ends past the room the path has. */
+  const past = () =>
+    path(page).evaluate((nav) =>
+      Math.round(
+        nav.querySelector('li:last-child')!.getBoundingClientRect().right - nav.getBoundingClientRect().right,
+      ),
+    )
+  for (const t of [third!, deepest!]) {
+    await page.goto(`/projects/${project.id}/features/${from.id}`)
+    await page.getByRole('link', { name: `to ${t.title}` }).click()
+    for (const width of [1024, 1100, 1280, 1600]) {
+      await page.setViewportSize({ width, height: 800 })
+      await expect(steps(page).last()).toContainText(t.title)
+      await expect(steps(page).first()).toHaveText('Ongoing features')
+      expect(await past(), `${t.title} at ${width}`).toBeLessThanOrEqual(0)
+    }
+  }
+  // The one over the page above is a press away.
+  await expect(steps(page)).toHaveCount(4)
+  await expect(steps(page).nth(2)).toContainText(parent!.title)
+  await path(page)
+    .getByRole('link', { name: `#${third!.id} ${third!.title}` })
+    .click()
+  await expect(title(page)).toContainText(third!.title)
+  await expect(steps(page)).toContainText(['Ongoing features', '…', second!.title, third!.title])
+})

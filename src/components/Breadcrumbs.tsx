@@ -1,8 +1,9 @@
-import { skipToken, useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, type LinkProps, useParams, useRouter, useRouterState, useSearch } from '@tanstack/react-router'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { type ReactNode, useRef, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { RowProjectName } from '#/components/Scope'
 import { Tip } from '#/components/ui/tooltip'
@@ -26,6 +27,9 @@ import { cn } from '#/lib/utils'
 const useDrawnPath = () =>
   useRouterState({ select: (s) => s.matches.at(-1)?.pathname ?? s.location.pathname })
 
+/** How long a press waits to hear that the ticket it goes to is still there, on a slow line. */
+const LOOK_FIRST_MS = 400
+
 /** How often the page to go back to is looked at again: one deleted meanwhile is not offered. */
 const LOOK_AGAIN_MS = 30_000
 
@@ -46,10 +50,16 @@ export function useWayBack(): WayBack | null {
   const { t } = useTranslation()
   const router = useRouter()
   const trail = useSyncExternalStore(subscribeTrail, currentTrail, () => null)
+  const client = useQueryClient()
   const drawn = pageOf(useDrawnPath())
+  // An address that leads nowhere draws no page of its own: there the move is over once the router is done.
+  const settled = useRouterState({
+    select: (s) => s.status === 'idle' && s.resolvedLocation?.href === s.location.href,
+  })
   // The history moves before the next page is drawn: until it is, what stands beside the page is still that page's.
   const last = useRef<ReturnType<typeof wayBack>>(null)
-  const arrived = trail && pageOf(trail.stops[trail.at]!.pathname) === drawn
+  const looking = useRef(false)
+  const arrived = trail && (settled || pageOf(trail.stops[trail.at]!.pathname) === drawn)
   const way = arrived ? wayBack(trail) : last.current
   last.current = way
 
@@ -80,11 +90,28 @@ export function useWayBack(): WayBack | null {
         ]
   if (!name) return null
   const { steps } = way
+  const step = () => (steps === 1 ? router.history.back() : router.history.go(-steps))
+  /** Deleted a moment ago, it is said here rather than on the page of a ticket that is gone. */
+  const lookFirst = async () => {
+    if (looking.current) return
+    looking.current = true
+    const from = currentTrail()
+    const gone = await Promise.race([
+      client
+        .fetchQuery({ ...ticketQuery(ticketId), staleTime: 0, retry: false })
+        .then(() => false, isMissing),
+      new Promise<boolean>((resolve) => setTimeout(resolve, LOOK_FIRST_MS, false)),
+    ])
+    looking.current = false
+    if (gone) toast.error(t('notFound.ticket'))
+    // The reader may have gone elsewhere meanwhile.
+    else if (currentTrail() === from) step()
+  }
   return {
     name,
     href: way.stop.href,
     page: pageOf(pathname),
-    go: () => (steps === 1 ? router.history.back() : router.history.go(-steps)),
+    go: () => (ticketId ? void lookFirst() : step()),
   }
 }
 
@@ -168,6 +195,12 @@ const PLACE = 'flex min-w-11 flex-1 items-center text-muted-foreground max-sm:ba
 /** A step above the page is not the page: the router would call it the current one too, as its address starts the page's. */
 const ABOVE = { exact: true, includeHash: true }
 
+/**
+ * The list's name is cut off last, once every other step is down to its number. The bit of width after it takes the
+ * part of a pixel it would lose before that.
+ */
+const FIRST = "min-w-10 max-w-[45%] shrink after:-ml-1 after:w-0.5 after:shrink-[9999] after:content-['']"
+
 const LINK =
   'rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset'
 
@@ -213,6 +246,10 @@ export function Breadcrumbs() {
   const path = usePath()
   const way = useWayBack()
   const above = path.at(-2)
+  // Between the list and the page right above: many of them, or a few in little room, are one step ("…").
+  const middle = path.slice(1, -2)
+  const folds = middle.length > 2
+  const nearest = middle.at(-1)
   if (!above) {
     return (
       way && (
@@ -228,9 +265,9 @@ export function Breadcrumbs() {
         <>
           <BackLink
             way={way}
-            className="max-w-36 @max-xs:max-w-none @xl:max-w-56"
-            // The path names it already, or has no room for a second name beside it: the arrow alone.
-            named={path.some((s) => s.page === way.page) ? '@xs:hidden' : '@xs:@max-md:hidden'}
+            className="max-w-24 shrink-0 @max-xs:max-w-none @max-xs:shrink @md:max-w-36 @xl:max-w-56"
+            // The path names it already, or a long one has no room for a second name beside it: the arrow alone.
+            named={path.some((s) => s.page === way.page) ? '@xs:hidden' : nearest ? '@xs:@max-md:hidden' : ''}
           />
           <span aria-hidden className="mx-2 h-4 shrink-0 border-l @max-xs:hidden" />
         </>
@@ -250,18 +287,25 @@ export function Breadcrumbs() {
           </Tip>
         )}
         <ol className="flex min-w-0 items-center gap-1 whitespace-nowrap @max-xs:hidden">
-          {path.map((step, i) => (
+          {path.flatMap((step, i) => [
+            nearest && i === path.length - 2 && (
+              <li key="fold" className={cn('flex shrink-0 items-center gap-1', !folds && '@2xl:hidden')}>
+                <ChevronRight aria-hidden className="size-3.5 shrink-0" />
+                <Tip content={named(nearest)}>
+                  <Link {...nearest.to} activeOptions={ABOVE} aria-label={named(nearest)} className={LINK}>
+                    …
+                  </Link>
+                </Tip>
+              </li>
+            ),
             <li
               key={step.key}
               // What gives way first is a ticket's title, and the one shown last: a number is never cut.
               style={step.number ? { minWidth: `calc(${step.number.length}ch + 1.5rem)` } : undefined}
               className={cn(
                 'flex items-center gap-1',
-                i === 0
-                  ? 'max-w-[45%] shrink-0'
-                  : i === path.length - 1
-                    ? 'min-w-0 shrink-[8]'
-                    : 'shrink-[16]',
+                i === 0 ? FIRST : i === path.length - 1 ? 'shrink-[500]' : 'shrink-[1000]',
+                middle.includes(step) && (folds ? 'hidden' : '@max-2xl:hidden'),
               )}
             >
               {i > 0 && <ChevronRight aria-hidden className="size-3.5 shrink-0" />}
@@ -277,8 +321,8 @@ export function Breadcrumbs() {
                 )}
               </Tip>
               {step.after}
-            </li>
-          ))}
+            </li>,
+          ])}
         </ol>
       </nav>
     </div>

@@ -24,6 +24,7 @@ describe('a page of the board a text links to', () => {
       '/projects/1/features/12#post-3',
       '/projects/1,2/prs?filter=me',
       '/settings#stages',
+      '/daily',
       '/',
     ])
       for (const href of [page, `${at}${page}`]) expect(boardPage(href, '/', at)).toBe(page)
