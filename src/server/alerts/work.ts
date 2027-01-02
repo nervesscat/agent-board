@@ -172,10 +172,8 @@ const ticketStalled: AlertType = {
     const summary = await summaryOf(ctx)
     const now = ctx.now()
     // Counted as the card and the row of the ticket count it, from the agent's last word.
-    const silent = (at: { lastWordAt?: string | null; lastSignalAt: string }) =>
-      span(now - Date.parse(at.lastWordAt ?? at.lastSignalAt))
-    const silentTicket = (s: (typeof summary.needsYou.stalled)[number]) =>
-      silent({ lastWordAt: s.activity.liveness?.lastWordAt, lastSignalAt: s.lastSignalAt })
+    const word = (l: { lastWordAt?: string | null } | null | undefined, signalAt: string) =>
+      Date.parse(l?.lastWordAt ?? signalAt)
     const stalled = summary.needsYou.stalled.map(
       (s): AlertCandidate => ({
         subject: String(s.ticketId),
@@ -184,8 +182,8 @@ const ticketStalled: AlertType = {
         // The assignee was never heard from: it is named as the one asked, not as the last to speak.
         body:
           s.lastFrom === 'assignee'
-            ? `No word${s.lastAgent ? ` from ${escapeMarkdown(s.lastAgent)}` : ''} for ${silentTicket(s)}.`
-            : `No word for ${silentTicket(s)}, the last from ${escapeMarkdown(s.lastAgent)}.`,
+            ? `No word${s.lastAgent ? ` from ${escapeMarkdown(s.lastAgent)}` : ''} for ${span(now - word(s.activity.liveness, s.lastSignalAt))}.`
+            : `No word for ${span(now - word(s.activity.liveness, s.lastSignalAt))}, the last from ${escapeMarkdown(s.lastAgent)}.`,
         buttons: [openTicket(projectId, s.ticketId)],
       }),
     )
@@ -194,7 +192,7 @@ const ticketStalled: AlertType = {
         subject: String(l.ticketId),
         severity: 'problem',
         title: `Lost contact with ${l.agent || 'the agent'} on ${label(l.ticketId, l.title)}`,
-        body: `No word for ${silent(l)}, in the middle of a step${l.phase ? ` (${escapeMarkdown(l.phase)})` : ''}: it probably died.`,
+        body: `No word for ${span(now - word(l, l.lastSignalAt))}, in the middle of a step${l.phase ? ` (${escapeMarkdown(l.phase)})` : ''}: it probably died.`,
         // The step is in the body; several open at once are listed.
         details:
           l.spans.length > 1

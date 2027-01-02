@@ -497,17 +497,6 @@
     height var(--motion-base) var(--motion-ease-exit);
 }
 
-/*
- * On a phone a window fills the screen, its button at the bottom: a message there lay over Create just as it was
- * refused. While a window is open messages stand at the top.
- */
-@media (max-width: 600px) {
-  body:has(:is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-open])
-    [data-sonner-toaster][data-y-position='bottom'] {
-    bottom: calc(100dvh - var(--front-toast-height) - var(--mobile-offset-top));
-  }
-}
-
 /* While the scheme or the look of the page changes (atOnce in src/lib/look.ts) no colour fades by itself. */
 :root[data-switching],
 :root[data-switching] *,

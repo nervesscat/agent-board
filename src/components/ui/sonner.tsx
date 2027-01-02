@@ -33,7 +33,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         classNames: {
           toast: 'cn-toast',
           // The toaster takes its greys from the system's light or dark, which is not always the board's.
-          description: 'text-muted-foreground!',
+          description: 'text-muted-foreground!', // i18n-ignore: a class
         },
       }}
       {...props}
