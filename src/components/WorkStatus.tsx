@@ -176,7 +176,9 @@ export function WorkLine({
   )
   const shown = tipped ? (
     <Tip
-      interactive
+      // An agent's words can hold a link to press. Without one the bubble stands in no one's way: these marks stand
+      // one above the other in a list.
+      interactive={/\]\(|https?:/.test(why)}
       content={<Markdown inline>{[line.text, why].filter(Boolean).join('\n')}</Markdown>}
       open={open}
       onOpenChange={onOpenChange}
