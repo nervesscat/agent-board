@@ -21,7 +21,7 @@ export const PLAIN = 'plain' satisfies BoardLook
 /** The stored primary colour: a `#rrggbb`, or nothing for the look's own. */
 export const PRIMARY_KEY = 'primary'
 /** The scheme key of src/lib/theme.ts, read before first paint too. */
-const SCHEME_KEY = 'theme'
+export const SCHEME_KEY = 'theme'
 
 const HEX = /^#[0-9a-f]{6}$/i
 
