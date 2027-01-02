@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { createElement, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 
 import { shared } from '#/i18n'
@@ -38,7 +38,9 @@ const timeToUndo = (name: string) =>
     }
     waiting.add(settle)
     changed()
-    const id = toast(shared.t('undo.removed', { name }), {
+    // A task can be a paragraph: its first lines say which one, and the page under the message stays in sight.
+    const said = createElement('span', { className: 'line-clamp-3' }, shared.t('undo.removed', { name }))
+    const id = toast(said, {
       duration: UNDO_MS,
       action: { label: shared.t('annotate.undo'), onClick: () => settle(false) },
       onAutoClose: () => settle(true),
