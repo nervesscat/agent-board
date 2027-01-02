@@ -130,6 +130,33 @@ test('a remembered project that no longer exists shows every project', async ({
   await expect(page.getByRole('heading', { level: 1, name: 'Roadmap' })).toBeVisible()
 })
 
+test('with several projects, Home stands once it is drawn: no card comes later and moves the ones below it', async ({
+  page,
+  project,
+  api,
+  human,
+}) => {
+  const ticket = await api.ticket({ title: `Alpha work ${project.id}`, status: 'in_progress' })
+  const other = await seedProject(human, `Home beside ${project.id}`)
+  await inProgress(human, other.id, 'Beta work')
+  const asked: string[] = []
+  await page.route(/\/api\/projects\/[^/]*\/(live-work|notes)/, async (route) => {
+    asked.push(route.request().url())
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.continue()
+  })
+  await page.goto(`/?project=${project.id},${other.id}`)
+  await expect(ticketLink(page, ticket).first()).toBeVisible()
+  const top = () =>
+    page
+      .getByRole('heading', { level: 2 })
+      .evaluateAll((all) => all.map((h) => h.getBoundingClientRect().top))
+  const first = await top()
+  expect(asked.length).toBeGreaterThan(1)
+  await page.waitForTimeout(2000)
+  expect(await top()).toEqual(first)
+})
+
 test('a link to a section of Home keeps the section when the remembered project is put in the address', async ({
   page,
   project,

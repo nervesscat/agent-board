@@ -22,7 +22,7 @@ import { createContext, useContext, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Actor, ClaimedActor } from '#/components/Actor'
-import { AgentsAtWork } from '#/components/AgentsAtWork'
+import { AgentsAtWork, liveWorkQuery } from '#/components/AgentsAtWork'
 import { CardHeading } from '#/components/CardHeading'
 import { AgentAvatar } from '#/components/AgentAvatar'
 import { Empty } from '#/components/Empty'
@@ -31,7 +31,7 @@ import { useSettleInstructions } from '#/components/InstructionsHistory'
 import { Leftovers } from '#/components/Leftovers'
 import { LoadFailed } from '#/components/LoadProblem'
 import { Markdown } from '#/components/Markdown'
-import { Notes } from '#/components/Notes'
+import { Notes, notesQuery } from '#/components/Notes'
 import { ScopeErrors } from '#/components/Scope'
 import { BlockedTasksBadge, DecisionBadge, Progress } from '#/components/TicketBoard'
 import { Badge, TitleCount } from '#/components/ui/badge'
@@ -85,12 +85,20 @@ export function Summary({
     queryFn: readThrough<Payload>(`/api/summary${picked ? `?projectId=${picked}` : ''}`),
     refetchInterval: 30_000,
   })
+  // With several projects a card stands only where it holds something, so one that came later would push every project
+  // below it down under the pointer. Asked for with the summary, and waited for; not past a first refusal.
+  const several = projectId === undefined
+  const cards = scope ?? ALL_PROJECTS
+  const late = [
+    useQuery({ ...liveWorkQuery(cards), enabled: several }),
+    useQuery({ ...notesQuery(cards), enabled: several }),
+  ].some((card) => several && card.isLoading && !card.failureCount)
   // What this browser remembers of Needs you as opened, for the actor who asked (this browser's alone).
   const [dismissed, dismiss] = useDismissedNeeds(data?.actor)
   // The stall minutes are counted on the server's clock, from the moment this summary was taken, so a
   // browser whose clock is off shows the same minutes as the ticket page. 0 before the summary arrives.
   const now = onServerClock(Date.now(), useServerOffset(data?.generatedAt))
-  if (isLoading) return <SummarySkeleton />
+  if (isLoading || (data && late)) return <SummarySkeleton />
   // A refetch that fails keeps the summary it had: the error is a line above it, and the open notes stay.
   if (!data)
     return <LoadFailed error={error} text={tr('overview.loadError', { error: errorMessage(error) })} />

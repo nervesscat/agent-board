@@ -52,6 +52,12 @@ const NEW = 'new'
 /** A note's position below zero is the pin: it sits above the unpinned notes. */
 const pinned = (note: ProjectNote) => note.position < 0
 
+/** Key and fetch of the notes, of one project or several (as a request writes them). */
+export const notesQuery = (scope: string | number) => ({
+  queryKey: notesKey(scope),
+  queryFn: () => get<Listing<ProjectNote>>(`/api/projects/${scope}/notes`),
+})
+
 export function Notes({
   p,
   onlyFilled = false,
@@ -76,8 +82,7 @@ export function Notes({
   // What was just written stays on the card, also past the few it shows: else it seems not to have been kept.
   const [added, setAdded] = useState<number[]>([])
   const { data, error, isLoading, refetch } = useQuery({
-    queryKey: scope ? notesKey(scope) : key,
-    queryFn: () => get<Listing<ProjectNote>>(`/api/projects/${scope ?? projectId}/notes`),
+    ...notesQuery(scope ?? projectId),
     select: (list) => itemsOf(list).filter((note) => note.projectId === projectId),
     refetchInterval: 30_000,
   })
