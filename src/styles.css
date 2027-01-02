@@ -455,6 +455,12 @@ html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
   margin-top: 0;
 }
 
+/* What comes right under a heading stands by it. The plugin says so for a block itself; a code block once rendered sits
+   in a box, and kept its own margin inside it. */
+.prose :where(:is(h1, h2, h3, h4) + div > pre) {
+  margin-top: 0;
+}
+
 /* A quote is what was written: the plugin puts quotation marks of its own around it. */
 .prose :where(blockquote p)::before,
 .prose :where(blockquote p)::after {
@@ -528,6 +534,9 @@ html[style*='scrollbar-gutter']:has([data-slot='viewer-overlay'][data-open]) {
 }
 .tiptap .tableWrapper > table {
   margin-block: 0;
+}
+.tiptap :is(h1, h2, h3, h4) + .tableWrapper {
+  margin-top: 0;
 }
 /* On a phone, where most tables scroll, a sentence keeps a readable width instead of one word a line. */
 @media (width < 48rem) {
