@@ -2,7 +2,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { annotationDocSchema, type AnnotationDoc } from '#/lib/annotations'
@@ -27,10 +27,53 @@ const MIME_BY_EXT: Record<string, string> = {
   '.json': 'application/json',
   '.pdf': 'application/pdf',
   '.log': 'text/plain',
+  '.csv': 'text/csv',
+  '.tsv': 'text/tab-separated-values',
+  '.avif': 'image/avif',
+  '.bmp': 'image/bmp',
+  '.heic': 'image/heic',
+  '.heif': 'image/heif',
+  '.tif': 'image/tiff',
+  '.tiff': 'image/tiff',
+  '.m4v': 'video/mp4',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac',
+  '.ogg': 'audio/ogg',
+  '.opus': 'audio/ogg',
+  '.flac': 'audio/flac',
+}
+/** No type: what a command line sends with a file, and what the board stored for a name it did not know. */
+const UNTYPED = 'application/octet-stream'
+
+export function mimeFor(name: string, fallback = UNTYPED) {
+  return MIME_BY_EXT[path.extname(name).toLowerCase()] ?? fallback
 }
 
-export function mimeFor(name: string, fallback = 'application/octet-stream') {
-  return MIME_BY_EXT[path.extname(name).toLowerCase()] ?? fallback
+/** A file's type: what came with it, or what its name says when that is none. */
+const typeOf = (given: string | undefined, name: string, fallback?: string) =>
+  given && given !== UNTYPED ? given : mimeFor(name, fallback)
+
+/**
+ * Gives the files stored without a type the one their name says, once as the server starts: a sound an agent
+ * attached was a file without a preview, and a picture sent from a command line a link.
+ */
+export function typeUntypedFiles() {
+  const { attachments } = schema
+  const untyped = db
+    .select({ id: attachments.id, name: attachments.name })
+    .from(attachments)
+    .where(sql`${attachments.mime} IN (${UNTYPED}, '')`)
+    .all()
+  let typed = 0
+  for (const { id, name } of untyped) {
+    const mime = mimeFor(name)
+    if (mime === UNTYPED) continue
+    db.update(attachments).set({ mime }).where(eq(attachments.id, id)).run()
+    typed++
+  }
+  return typed
 }
 
 /** The types a browser shows inline on the board's origin without running them. Anything else is a download. */
@@ -127,7 +170,7 @@ export function parseAnnotations(value: unknown): AnnotationDoc {
 export async function saveUpload(file: File, actor: string, annotations?: unknown) {
   return store(
     file.name,
-    file.type || mimeFor(file.name),
+    typeOf(file.type, file.name),
     Buffer.from(await file.arrayBuffer()),
     actor,
     annotations === undefined || annotations === null ? null : parseAnnotations(annotations),
@@ -194,7 +237,7 @@ export async function saveBase64(name: string, data: string, actor: string, mime
     throw new HttpError(400, 'base64 is not base64 text: send the file as base64, or as a data URL')
   const bytes = Buffer.from(text, 'base64')
   if (!bytes.length) throw new HttpError(400, 'base64 has no bytes to store')
-  return store(name, mime || mimeFor(name, prefix?.[1] || undefined), bytes, actor)
+  return store(name, typeOf(mime, name, prefix?.[1] || undefined), bytes, actor)
 }
 
 export function getAttachment(id: number) {
