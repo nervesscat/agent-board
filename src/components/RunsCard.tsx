@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
 import { AppWindow, GitBranch, Layers, Loader2, Play, RotateCw, Square } from 'lucide-react'
+import { Fragment } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -367,6 +368,7 @@ function RunRow({
     onError: (err) => toast.error(errorMessage(err)),
   })
   const status = statusOf(s, t)
+  // Only what was written: the other one's link led to an error.
   const log = (name: 'build' | 'server', label: string) => (
     <a
       href={`/api/workspaces/${run.workspaceId}/runs/${run.id}/log?name=${name}`}
@@ -381,6 +383,16 @@ function RunRow({
   const news = active || s?.status === 'failed'
   // Where it answers and since when: for who asks, on the word that says it runs.
   const running = s?.status === 'running' ? answersOn(s, t) : undefined
+  const said = s
+    ? [
+        s.status === 'failed' && <span className="text-destructive">{failedReason(s.reason ?? '', t)}</span>,
+        s.status === 'stopped' &&
+          s.reason &&
+          `${stoppedLine(s.reason, t)}${s.stoppedAt ? ` (${clockOn(s.stoppedAt)})` : ''}`,
+        s.written.includes('build') && log('build', t('runsCard.buildLog')),
+        s.written.includes('server') && log('server', t('runsCard.runLog')),
+      ].filter(Boolean)
+    : []
   return (
     <li className="space-y-1.5 text-sm" aria-label={run.name}>
       <div className="flex min-h-7 flex-wrap items-center gap-2">
@@ -494,18 +506,14 @@ function RunRow({
           {t('runsCard.cannotStart', { reason: run.cannotStart })}
         </p>
       )}
-      {s && (
+      {said.length > 0 && (
         <div className="text-xs text-muted-foreground">
-          {s.status === 'failed' && (
-            <span className="text-destructive">{failedReason(s.reason ?? '', t)} · </span>
-          )}
-          {s.status === 'stopped' && s.reason && (
-            <>
-              {stoppedLine(s.reason, t)}
-              {s.stoppedAt && ` (${clockOn(s.stoppedAt)})`} ·{' '}
-            </>
-          )}
-          {log('build', t('runsCard.buildLog'))} · {log('server', t('runsCard.runLog'))}
+          {said.map((part, i) => (
+            <Fragment key={i}>
+              {i > 0 && ' · '}
+              {part}
+            </Fragment>
+          ))}
         </div>
       )}
       {/* The log's last lines where they are what there is to see: why it failed, and what a job is doing. */}
