@@ -1332,7 +1332,8 @@
       "empty": "(leere Datei)",
       "cut": "Die ersten {{limit}} Zeichen werden gezeigt. Lade die Datei herunter für den Rest."
     },
-    "dropOnPage": "Loslassen, um es an deinen Beitrag anzuhängen"
+    "dropOnPage": "Loslassen, um es an deinen Beitrag anzuhängen",
+    "notHere": "Diesem Text lassen sich keine Dateien anhängen"
   },
   "annotate": {
     "cannotDraw": "dieser Browser kann das Bild nicht zeichnen",
@@ -2851,9 +2852,8 @@
     "agentMissing": "Agent fehlt",
     "missingTip": "Im Team gibt es {{picked}} nicht mehr: der Standard-Agent führt diesen Schritt aus.",
     "locked": "Fest",
-    "lockedAboveLow": "Fest über Niedrig",
     "skippedOnLow": "Bei Niedrig übersprungen",
-    "changed": "geändert",
+    "changed": "Geändert",
     "changedTip": "Gegenüber dem Preset geändert: {{what}}"
   },
   "workflowCustom": {
@@ -2935,7 +2935,7 @@
   "workflowPresets": {
     "group": "Workflow-Presets",
     "active": "Aktiv",
-    "tweaked": "Angepasst",
+    "tweaked": "Geändert",
     "complexity": "Komplexität",
     "stats_one": "{{count}} Schritt · Review-Runden {{rounds}}",
     "stats_other": "{{count}} Schritte · Review-Runden {{rounds}}",
@@ -3097,7 +3097,8 @@
     "pendingStopped": "angehalten, Sitzung gespeichert: {{id}}",
     "template": "Vorlage: {{name}}",
     "off": "In diesem Projekt ist das aus: <settings>einschalten</settings>.",
-    "about": "Das Board kann den Agenten wieder starten, sobald du antwortest."
+    "about": "Das Board kann den Agenten wieder starten, sobald du antwortest.",
+    "noAssignee": "Noch niemand zugewiesen: Kein Agent, der neu starten kann"
   },
   "runReportsWindow": {
     "reports": "Berichte",

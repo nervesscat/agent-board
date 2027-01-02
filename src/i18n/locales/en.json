@@ -1332,7 +1332,8 @@
       "empty": "(empty file)",
       "cut": "Showing the first {{limit}} characters. Download the file for the rest."
     },
-    "dropOnPage": "Let go to attach it to your post"
+    "dropOnPage": "Let go to attach it to your post",
+    "notHere": "Files cannot be added to this text"
   },
   "annotate": {
     "cannotDraw": "this browser cannot draw the picture",
@@ -2851,9 +2852,8 @@
     "agentMissing": "agent missing",
     "missingTip": "The Team has no {{picked}} any more: the default agent runs this step.",
     "locked": "Locked",
-    "lockedAboveLow": "Locked above low",
     "skippedOnLow": "Skipped on low",
-    "changed": "changed",
+    "changed": "Changed",
     "changedTip": "Changed from the preset: {{what}}"
   },
   "workflowCustom": {
@@ -2935,7 +2935,7 @@
   "workflowPresets": {
     "group": "Workflow presets",
     "active": "Active",
-    "tweaked": "Tweaked",
+    "tweaked": "Changed",
     "complexity": "Complexity",
     "stats_one": "{{count}} step · review rounds {{rounds}}",
     "stats_other": "{{count}} steps · review rounds {{rounds}}",
@@ -3097,7 +3097,8 @@
     "pendingStopped": "stopped with session saved: {{id}}",
     "template": "Template: {{name}}",
     "off": "Off in this project: <settings>turn it on</settings>.",
-    "about": "The board can start the agent again once you answer."
+    "about": "The board can start the agent again once you answer.",
+    "noAssignee": "No assignee yet: there is no agent to start again"
   },
   "runReportsWindow": {
     "reports": "Reports",

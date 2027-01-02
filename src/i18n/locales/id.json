@@ -1293,7 +1293,8 @@
       "empty": "(file kosong)",
       "cut": "Menampilkan {{limit}} karakter pertama. Unduh file untuk sisanya."
     },
-    "dropOnPage": "Lepaskan untuk melampirkannya ke kiriman Anda"
+    "dropOnPage": "Lepaskan untuk melampirkannya ke kiriman Anda",
+    "notHere": "File tidak bisa ditambahkan ke teks ini"
   },
   "annotate": {
     "cannotDraw": "browser ini tidak bisa menggambar gambarnya",
@@ -2778,9 +2779,8 @@
     "agentMissing": "agen tidak ada",
     "missingTip": "Tim tidak lagi punya {{picked}}: agen bawaan menjalankan langkah ini.",
     "locked": "Terkunci",
-    "lockedAboveLow": "Terkunci di atas low",
     "skippedOnLow": "Dilewati pada low",
-    "changed": "diubah",
+    "changed": "Diubah",
     "changedTip": "Diubah dari preset: {{what}}"
   },
   "workflowCustom": {
@@ -3020,7 +3020,8 @@
     "pendingStopped": "berhenti, sesi disimpan: {{id}}",
     "template": "Templat: {{name}}",
     "off": "Di proyek ini fitur itu mati: <settings>nyalakan</settings>.",
-    "about": "Papan bisa menjalankan agen lagi setelah Anda menjawab."
+    "about": "Papan bisa menjalankan agen lagi setelah Anda menjawab.",
+    "noAssignee": "Belum ada penanggung jawab: tidak ada agen untuk dijalankan lagi"
   },
   "runReportsWindow": {
     "reports": "Laporan",

@@ -1332,7 +1332,8 @@
       "empty": "(archivo vacío)",
       "cut": "Se muestran los primeros {{limit}} caracteres. Descarga el archivo para ver el resto."
     },
-    "dropOnPage": "Suelta para adjuntarlo a tu publicación"
+    "dropOnPage": "Suelta para adjuntarlo a tu publicación",
+    "notHere": "No se pueden añadir archivos a este texto"
   },
   "annotate": {
     "cannotDraw": "este navegador no puede dibujar la imagen",
@@ -2851,9 +2852,8 @@
     "agentMissing": "falta el agente",
     "missingTip": "El equipo ya no tiene {{picked}}: el agente predeterminado ejecuta este paso.",
     "locked": "Fijo",
-    "lockedAboveLow": "Fijo por encima de baja",
     "skippedOnLow": "Se omite en baja",
-    "changed": "cambiado",
+    "changed": "Modificado",
     "changedTip": "Cambiado respecto al preset: {{what}}"
   },
   "workflowCustom": {
@@ -3097,7 +3097,8 @@
     "pendingStopped": "detenido con la sesión guardada: {{id}}",
     "template": "Plantilla: {{name}}",
     "off": "En este proyecto está desactivado: <settings>actívalo</settings>.",
-    "about": "El tablero puede volver a arrancar al agente cuando respondes."
+    "about": "El tablero puede volver a arrancar al agente cuando respondes.",
+    "noAssignee": "Aún sin asignar: no hay agente que volver a iniciar"
   },
   "runReportsWindow": {
     "reports": "Informes",

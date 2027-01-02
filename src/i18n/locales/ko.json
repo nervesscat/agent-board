@@ -1293,7 +1293,8 @@
       "empty": "(빈 파일)",
       "cut": "처음 {{limit}}자만 표시해요. 나머지는 파일을 다운로드하세요."
     },
-    "dropOnPage": "놓으면 게시물에 첨부돼요"
+    "dropOnPage": "놓으면 게시물에 첨부돼요",
+    "notHere": "이 글에는 파일을 추가할 수 없어요"
   },
   "annotate": {
     "cannotDraw": "이 브라우저는 사진을 그릴 수 없어요",
@@ -2778,7 +2779,6 @@
     "agentMissing": "에이전트 없음",
     "missingTip": "팀에 {{picked}}이(가) 더는 없어요. 기본 에이전트가 이 단계를 실행해요.",
     "locked": "잠김",
-    "lockedAboveLow": "낮음 초과에서 잠김",
     "skippedOnLow": "낮음에서는 건너뜀",
     "changed": "변경됨",
     "changedTip": "프리셋에서 변경됨: {{what}}"
@@ -2860,7 +2860,7 @@
   "workflowPresets": {
     "group": "워크플로 프리셋",
     "active": "사용 중",
-    "tweaked": "조정됨",
+    "tweaked": "변경됨",
     "complexity": "복잡도",
     "stats_other": "{{count}}단계 · 리뷰 라운드 {{rounds}}",
     "light": {
@@ -3020,7 +3020,8 @@
     "pendingStopped": "중지됨, 세션 저장: {{id}}",
     "template": "템플릿: {{name}}",
     "off": "이 프로젝트에서는 꺼져 있어요. <settings>켜기</settings>",
-    "about": "답하면 보드가 에이전트를 다시 시작할 수 있어요."
+    "about": "답하면 보드가 에이전트를 다시 시작할 수 있어요.",
+    "noAssignee": "아직 담당자가 없어서 다시 시작할 에이전트가 없어요"
   },
   "runReportsWindow": {
     "reports": "보고서",

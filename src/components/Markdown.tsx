@@ -13,9 +13,10 @@ import { FoldSummary } from '#/components/FoldSummary'
 import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
 import { asShown } from '#/lib/markdownPlain'
-import { dropDownload, pageUrl, pictureUrl } from '#/lib/pictures'
+import { dropDownload, onceGone, pageUrl, pictureUrl } from '#/lib/pictures'
 import { type AgentFace, useProjectAgents } from '#/lib/project'
 import { useEntryChoice } from '#/lib/remembered'
+import { withoutTerminalCodes } from '#/lib/terminalCodes'
 
 const MENTION = '#agent:'
 
@@ -196,7 +197,8 @@ function contentKey(text: string): string {
 }
 
 /** Off the page, a picture still on its way stops coming (dropDownload). */
-const dropWhenGone = (img: HTMLImageElement | null) => (img ? () => dropDownload(img) : undefined)
+const dropWhenGone = (img: HTMLImageElement | null) =>
+  img ? () => onceGone(img, () => dropDownload(img)) : undefined
 
 /** How each part of a text is drawn: `inline` as one compact flow, else as prose. */
 function componentsFor(
@@ -374,7 +376,7 @@ function MarkdownContent({
     () => componentsFor(t, inline, links, agents, footnotes),
     [t, inline, links, agents, footnotes],
   )
-  const text = useMemo(() => linkMentions(children, agents), [children, agents])
+  const text = useMemo(() => linkMentions(withoutTerminalCodes(children), agents), [children, agents])
 
   const Wrapper = inline ? 'span' : 'div'
   return (

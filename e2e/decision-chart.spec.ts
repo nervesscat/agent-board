@@ -241,3 +241,30 @@ test('the window never puts back a name someone changed, nor drops one that coul
   await expect(box(page, 'Press Save')).toBeFocused()
   await expect.poll(async () => (await read()).boxes.length).toBe(4)
 })
+
+test('a build that could not start after Approve is started again with nobody on the ticket', async ({
+  page,
+  project,
+  human,
+  agent,
+}) => {
+  await ok(
+    human.patch(`/api/projects/${project.id}`, {
+      data: { repoPath: process.cwd(), resumeCommand: `"${process.execPath}" -e "process.exit(3)"` },
+    }),
+  )
+  const t = await ok<TicketFull>(
+    agent.post(`/api/projects/${project.id}/tickets`, { data: { title: 'Export a report' } }),
+  )
+  const url = `/api/tickets/${t.id}`
+  await ok(agent.put(`${url}/chart`, { data: { boxes: BOXES, screen: false } }))
+  await ok(human.put(`${url}/chart/approval`, { data: { approved: true, version: 1, draftAt: null } }))
+  const runs = async () =>
+    await ok<{ current: { id: number; state: string } | null }>(human.get(`${url}/resume`))
+  await expect.poll(async () => (await runs()).current?.state).toBe('failed')
+  const first = (await runs()).current!.id
+
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await page.getByRole('region', { name: 'Resume' }).getByRole('button', { name: 'Retry' }).click()
+  await expect.poll(async () => (await runs()).current!.id).toBeGreaterThan(first)
+})

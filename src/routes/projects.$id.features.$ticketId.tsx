@@ -2118,33 +2118,39 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
     return (
       // A summary's blocked task lands here as #task-<id> (src/lib/reveal.ts).
       <div id={`task-${task.id}`} className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
-        <div className="group flex items-center gap-2">
+        {/* A long task stands beside its box and its buttons, which stay at its first line. */}
+        <div className="group flex items-start gap-2">
           <Checkbox
             checked={task.done}
             disabled={auto !== null}
             onCheckedChange={(v) => toggle.mutate({ id: task.id, done: Boolean(v) })}
             aria-label={task.text}
+            className="mt-2"
           />
-          <span className={task.done ? 'text-muted-foreground line-through' : ''}>{task.text}</span>
-          {auto && (
-            <Tip content={tr(`ticketPage.autoTip.${auto}`)}>
-              <span
-                role="img"
-                tabIndex={0}
-                aria-label={tr('ticketPage.tickedAuto')}
-                className="shrink-0 text-muted-foreground"
-              >
-                <RefreshCw className="size-3.5" />
+          <div className="min-w-0 flex-1 py-1.5 wrap-anywhere">
+            <span className={task.done ? 'text-muted-foreground line-through' : ''}>{task.text}</span>{' '}
+            {auto && (
+              <Tip content={tr(`ticketPage.autoTip.${auto}`)}>
+                <span
+                  role="img"
+                  tabIndex={0}
+                  aria-label={tr('ticketPage.tickedAuto')}
+                  className="inline-flex align-[-2px] pl-1 text-muted-foreground"
+                >
+                  <RefreshCw className="size-3.5" />
+                </span>
+              </Tip>
+            )}
+            {task.blocked && (
+              <span className={cn(BLOCKED_CHIP, 'inline-block')}>{tr('ticketPage.blocked')}</span>
+            )}{' '}
+            {blockedSubtasks > 0 && (
+              <span className={cn(BLOCKED_CHIP, 'inline-block')}>
+                {tr('ticketPage.subtasksBlocked', { count: blockedSubtasks })}
               </span>
-            </Tip>
-          )}
-          {task.blocked && <span className={BLOCKED_CHIP}>{tr('ticketPage.blocked')}</span>}
-          {blockedSubtasks > 0 && (
-            <span className={BLOCKED_CHIP}>
-              {tr('ticketPage.subtasksBlocked', { count: blockedSubtasks })}
-            </span>
-          )}
-          <span className="ml-auto flex items-center gap-1 focus-within:opacity-100 pointer-fine:md:opacity-0 pointer-fine:md:group-hover:opacity-100">
+            )}
+          </div>
+          <span className="flex items-center gap-1 focus-within:opacity-100 pointer-fine:md:opacity-0 pointer-fine:md:group-hover:opacity-100">
             {/* Tagging a done phase blocked would untick it by hand. */}
             {!(auto && task.done) && (
               <Tip
@@ -2216,7 +2222,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
           </span>
         </div>
         {task.blocked && task.blockedReason && (
-          <p className="mt-0.5 ml-6 text-xs break-words text-amber-700 dark:text-amber-400">
+          <p className="-mt-1 ml-6 text-xs break-words text-amber-700 dark:text-amber-400">
             <Markdown inline>{task.blockedReason}</Markdown>
           </p>
         )}
@@ -3326,7 +3332,7 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
     <article
       id={s.fallback ? undefined : `post-${s.postId}`}
       aria-label={tr('ticketPage.summary')}
-      className="relative mb-4 scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border border-primary/30 bg-primary/5 p-4"
+      className="relative mb-4 scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border border-primary/30 bg-[color-mix(in_oklab,var(--primary)_5%,var(--background))] p-4"
     >
       {/* pr-9 keeps the header's line clear of the history button, floating in the card's top-right. */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pr-9 text-xs text-muted-foreground">
@@ -3611,9 +3617,12 @@ function PostCard({
     <article
       id={`post-${u.id}`}
       className={cn(
-        'scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border',
-        !u.progress && 'bg-muted/30',
-        u.decision && !u.decidedAt && 'border-amber-500/60 bg-amber-500/5',
+        // Closed by the page's colour, as every box is, and said as `--surface` for the Save row of its editor.
+        'scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border bg-(--surface) [--surface:var(--background)]',
+        !u.progress && '[--surface:color-mix(in_oklab,var(--muted)_30%,var(--background))]',
+        u.decision &&
+          !u.decidedAt &&
+          'border-amber-500/60 [--surface:color-mix(in_oklab,var(--color-amber-500)_5%,var(--background))]',
       )}
     >
       {/* The post without its thread: hovering it shows its actions, hovering one of its replies does not. */}
@@ -4118,24 +4127,27 @@ function WorkspacesPanel({
           }))
           .map(({ w, folder }) => (
             <li key={w.id} className="group text-sm">
-              <div className="flex items-center gap-2">
-                {/* Its branch's dot, here when the branch names it and beside the branch when it has another name. */}
-                {w.info && w.branch === w.name && !folder && <PushDot push={w.info.push} />}
-                {folder ? (
-                  <PathText path={folder.path} className="font-mono text-xs" />
-                ) : (
-                  <span className="min-w-0 font-medium wrap-anywhere">{w.name}</span>
-                )}
-                {w.agent && !(folder && w.agent === t.assignee) && (
-                  <Badge variant="secondary">{w.agent}</Badge>
-                )}
-                {(git?.repos.length ?? 0) > 1 && 'repo' in w && w.repo && (
-                  <span className="font-mono text-[11px] text-muted-foreground">{w.repo.name}</span>
-                )}
+              <div className="flex items-start gap-2">
+                {/* A long name has the line to itself, and who works there the next. */}
+                <div className="flex min-h-6 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+                  {/* Its branch's dot, here when the branch names it and beside the branch when it has another name. */}
+                  {w.info && w.branch === w.name && !folder && <PushDot push={w.info.push} />}
+                  {folder ? (
+                    <PathText path={folder.path} className="font-mono text-xs" />
+                  ) : (
+                    <span className="min-w-0 font-medium wrap-anywhere">{w.name}</span>
+                  )}
+                  {w.agent && !(folder && w.agent === t.assignee) && (
+                    <Badge variant="secondary">{w.agent}</Badge>
+                  )}
+                  {(git?.repos.length ?? 0) > 1 && 'repo' in w && w.repo && (
+                    <span className="font-mono text-[11px] text-muted-foreground">{w.repo.name}</span>
+                  )}
+                </div>
                 <Tip content={tr('lists.remove')}>
                   <button
                     type="button"
-                    className="ml-auto inline-flex size-6 items-center justify-center focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
+                    className="inline-flex size-6 items-center justify-center focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
                     onClick={() => remove.mutate({ id: w.id, name: w.name })}
                     aria-label={tr('lists.remove')}
                   >

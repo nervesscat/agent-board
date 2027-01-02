@@ -1293,7 +1293,8 @@
       "empty": "(tệp trống)",
       "cut": "Đang hiện {{limit}} ký tự đầu. Hãy tải tệp xuống để xem phần còn lại."
     },
-    "dropOnPage": "Thả ra để đính kèm vào bài đăng của bạn"
+    "dropOnPage": "Thả ra để đính kèm vào bài đăng của bạn",
+    "notHere": "Không thể thêm tệp vào văn bản này"
   },
   "annotate": {
     "cannotDraw": "trình duyệt này không vẽ được ảnh",
@@ -2778,9 +2779,8 @@
     "agentMissing": "thiếu agent",
     "missingTip": "Đội không còn {{picked}}: agent mặc định chạy bước này.",
     "locked": "Cố định",
-    "lockedAboveLow": "Cố định từ mức vừa",
     "skippedOnLow": "Bỏ qua ở mức thấp",
-    "changed": "đã đổi",
+    "changed": "Đã đổi",
     "changedTip": "Khác với preset: {{what}}"
   },
   "workflowCustom": {
@@ -2860,7 +2860,7 @@
   "workflowPresets": {
     "group": "Preset quy trình",
     "active": "Đang dùng",
-    "tweaked": "Đã chỉnh",
+    "tweaked": "Đã đổi",
     "complexity": "Độ phức tạp",
     "stats_other": "{{count}} bước · vòng review {{rounds}}",
     "light": {
@@ -3020,7 +3020,8 @@
     "pendingStopped": "đã dừng, phiên đã lưu: {{id}}",
     "template": "Mẫu: {{name}}",
     "off": "Dự án này đang tắt tính năng đó: <settings>bật</settings>.",
-    "about": "Board có thể khởi động lại agent khi bạn trả lời."
+    "about": "Board có thể khởi động lại agent khi bạn trả lời.",
+    "noAssignee": "Chưa giao cho ai: không có agent nào để khởi động lại"
   },
   "runReportsWindow": {
     "reports": "Báo cáo",

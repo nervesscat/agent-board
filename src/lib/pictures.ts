@@ -28,6 +28,17 @@ export function dropDownload(img: HTMLImageElement) {
   if (!img.complete) img.src = ''
 }
 
+/**
+ * Stops what an element loads once it has left the page, from the cleanup of its ref or effect. Where React runs in
+ * development (the board itself does: `pnpm start`), it takes every ref and effect away once and gives it back while
+ * the element stays: what was stopped then would never load, every picture not seen before among it.
+ */
+export function onceGone(el: Pick<Element, 'isConnected'>, stop: () => void) {
+  queueMicrotask(() => {
+    if (!el.isConnected) stop()
+  })
+}
+
 /** How long the browser gets to let go of a download it was told to stop. */
 const LET_GO_MS = 50
 

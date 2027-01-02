@@ -160,9 +160,9 @@ test('a software project lists Repositories and no Folders in its sidebar, and i
   await expect(page.getByRole('heading', { level: 1, name: 'Folders' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Folders' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Add folder' })).toHaveCount(0)
-  // The sidebar has a Repositories link too: the pointer is the button-styled one on the page.
+  // The sidebar has a Repositories link too: the pointer is the one on the page.
   await expect(
-    page.getByRole('link', { name: 'Repositories', exact: true }).and(page.locator('[data-slot="button"]')),
+    page.getByRole('link', { name: 'Repositories', exact: true }).and(page.locator(':not(nav *)')),
   ).toHaveAttribute('href', `/projects/${software.id}/repositories`)
 })
 

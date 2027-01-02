@@ -9,7 +9,7 @@ import { PdfThumb } from '#/components/PdfThumb'
 import { Tip } from '#/components/ui/tooltip'
 import { annotationNotes } from '#/lib/annotations'
 import type { Attachment } from '#/lib/api'
-import { viewKind } from '#/lib/fileKinds'
+import { isPicture, viewKind } from '#/lib/fileKinds'
 import { fileSize } from '#/lib/format'
 import { fileUrl } from '#/lib/pictures'
 
@@ -49,7 +49,7 @@ export function Attachments({ items, onRemove }: { items: Item[]; onRemove?: (fi
 }
 
 function Tile({ a }: { a: Item }) {
-  if (a.mime.startsWith('image/')) return <PictureThumb a={a} />
+  if (isPicture(a)) return <PictureThumb a={a} />
   const url = fileUrl(a.url)
   const gallery = galleryItem({ src: a.url, name: a.name, mime: a.mime })
   if (viewKind(a) === 'video')
@@ -90,6 +90,8 @@ function Tile({ a }: { a: Item }) {
 const THUMB = 288
 /** Narrower than this, the copy button would cover the picture and take the press that opens it: the viewer has one. */
 const ROOM_TO_COPY = 100
+/** The width of an SVG that says only its shape: it has none of its own, and would be a dot. */
+const SHAPE_ONLY = 192
 
 /**
  * One picture as a thumbnail: its small copy, in a place of its own shape from the start, so what follows it
@@ -107,9 +109,14 @@ function PictureThumb({ a }: { a: Item }) {
   // A picture whose size the board does not know (an SVG) says it once it is there.
   const box = useRef<HTMLDivElement>(null)
   const [drawn, setDrawn] = useState<number>()
+  const [shapeOnly, setShapeOnly] = useState(false)
   useLayoutEffect(() => {
-    if (picture.settled) setDrawn(box.current?.querySelector('img')?.clientWidth)
-  }, [picture.settled])
+    if (!picture.settled) return
+    const img = box.current?.querySelector('img')
+    const none = !!img && !picture.failed && img.clientWidth < 4
+    setShapeOnly(none)
+    setDrawn(none ? SHAPE_ONLY : img?.clientWidth)
+  }, [picture.settled, picture.failed])
   const wide = shape?.width ?? drawn
   return (
     <div ref={box} className="group/thumb relative max-w-72 min-w-0">
@@ -124,7 +131,7 @@ function PictureThumb({ a }: { a: Item }) {
           <ImageWithPlaceholder
             picture={picture}
             alt={a.name}
-            style={shape}
+            style={shape ?? (shapeOnly ? { width: SHAPE_ONLY } : undefined)}
             className="block max-h-72 max-w-full cursor-zoom-in rounded-md border object-contain"
             loadingClassName={shape ? undefined : 'h-40 w-48'}
           />

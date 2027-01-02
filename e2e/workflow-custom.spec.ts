@@ -77,7 +77,7 @@ test('a workflow made from a preset sits after the five cards, with its steps an
   expect(mine.custom).toEqual({ base: 'light', mergeCheck: false })
   expect(mine.tweaked).toBe(false)
   // The preset was not changed by the copy, and the link names the new workflow.
-  await expect(cards(page).locator('[data-preset="light"]')).not.toContainText('Tweaked')
+  await expect(cards(page).locator('[data-preset="light"]')).not.toContainText('Changed')
   await page.reload()
   await expect(page.getByRole('heading', { level: 2, name: 'Our flow', exact: true })).toBeVisible()
 })

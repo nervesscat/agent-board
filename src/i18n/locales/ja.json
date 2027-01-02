@@ -1293,7 +1293,8 @@
       "empty": "(空のファイル)",
       "cut": "最初の{{limit}}文字を表示しています。残りはファイルをダウンロードして確認してください。"
     },
-    "dropOnPage": "離すと投稿に添付されます"
+    "dropOnPage": "離すと投稿に添付されます",
+    "notHere": "このテキストにファイルは追加できません"
   },
   "annotate": {
     "cannotDraw": "このブラウザーでは画像を描画できません",
@@ -2778,7 +2779,6 @@
     "agentMissing": "エージェントなし",
     "missingTip": "チームに{{picked}}がもういないため、デフォルトのエージェントがこのステップを実行します。",
     "locked": "固定",
-    "lockedAboveLow": "低より上で固定",
     "skippedOnLow": "低ではスキップ",
     "changed": "変更あり",
     "changedTip": "プリセットからの変更: {{what}}"
@@ -2860,7 +2860,7 @@
   "workflowPresets": {
     "group": "ワークフローのプリセット",
     "active": "使用中",
-    "tweaked": "調整済み",
+    "tweaked": "変更あり",
     "complexity": "複雑度",
     "stats_other": "{{count}}ステップ · レビューラウンド {{rounds}}",
     "light": {
@@ -3020,7 +3020,8 @@
     "pendingStopped": "停止、セッションを保存: {{id}}",
     "template": "テンプレート: {{name}}",
     "off": "このプロジェクトではオフです。<settings>オンにする</settings>",
-    "about": "回答すると、ボードがエージェントを再開できます。"
+    "about": "回答すると、ボードがエージェントを再開できます。",
+    "noAssignee": "担当者が未設定のため、再開するエージェントがいません"
   },
   "runReportsWindow": {
     "reports": "レポート",

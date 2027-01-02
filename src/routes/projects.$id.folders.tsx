@@ -7,7 +7,7 @@ import { LoadFailed } from '#/components/LoadProblem'
 import { DelayedLoading } from '#/components/Loading'
 import { PAGE_TITLE } from '#/components/PageTitle'
 import { ProjectFolders } from '#/components/ProjectFolders'
-import { Button } from '#/components/ui/button'
+import { buttonVariants } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { ProjectsPage } from '#/components/ProjectsPage'
 import { isCombined } from '#/lib/combined'
@@ -72,13 +72,13 @@ function Folders() {
       ) : project ? (
         <div className="space-y-3 rounded-lg border p-4 text-sm">
           <p className="text-muted-foreground">{t('folders.software')}</p>
-          <Button
-            variant="outline"
-            size="sm"
-            render={<Link to="/projects/$id/repositories" params={{ id }} />}
+          <Link
+            to="/projects/$id/repositories"
+            params={{ id }}
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
             {t('layoutEditor.element.nav.repositories')}
-          </Button>
+          </Link>
         </div>
       ) : isError ? (
         <LoadFailed error={error} />

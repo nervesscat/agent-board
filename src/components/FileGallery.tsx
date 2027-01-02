@@ -15,10 +15,12 @@ import { buttonVariants } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import type { GalleryFile } from '#/lib/api'
 import { annotationNotes } from '#/lib/annotations'
+import { isPicture } from '#/lib/fileKinds'
 import { ago, fileSize, stamp } from '#/lib/format'
 import { named } from '#/lib/named'
 import { fileUrl } from '#/lib/pictures'
 import { useNow } from '#/lib/useNow'
+import { cn } from '#/lib/utils'
 
 /**
  * The project's files as a grid of tiles. A click on a tile opens the file in the lightbox
@@ -54,6 +56,7 @@ function FileTile({ file: f, project }: { file: GalleryFile; project: string | u
   const name = `#${f.ticket.id} ${f.ticket.title}`
   const lane = f.lane && `#${f.lane.id} ${f.lane.title}`
   const picture = usePictureState(f.url)
+  const shown = isPicture(f) || f.kind === 'video'
   return (
     <li
       className="group/thumb flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card"
@@ -65,7 +68,11 @@ function FileTile({ file: f, project }: { file: GalleryFile; project: string | u
           target="_blank"
           rel="noreferrer"
           aria-label={t('files.grid.open', { name: f.name })}
-          className="relative block aspect-[4/3] overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            'relative block aspect-[4/3] overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            // One under another on a phone, a file with nothing to see takes the room of its mark.
+            !shown && 'max-sm:aspect-auto max-sm:h-20',
+          )}
           {...galleryItem(
             {
               src: f.url,
@@ -80,7 +87,7 @@ function FileTile({ file: f, project }: { file: GalleryFile; project: string | u
         >
           <Thumb file={f} picture={picture} />
         </a>
-        {f.kind === 'image' && (
+        {isPicture(f) && (
           <>
             <CopyImageButton src={f.url} mime={f.mime} name={f.name} className={COPY_IMAGE_OVERLAY} />
             <PictureRetry picture={picture} />
@@ -136,7 +143,7 @@ function FileTile({ file: f, project }: { file: GalleryFile; project: string | u
 const START = 'size-full object-cover object-left-top'
 
 function Thumb({ file: f, picture }: { file: GalleryFile; picture: PictureState }) {
-  if (f.kind === 'image') return <ImageWithPlaceholder picture={picture} alt={f.name} className={START} />
+  if (isPicture(f)) return <ImageWithPlaceholder picture={picture} alt={f.name} className={START} />
   if (f.kind === 'video')
     return (
       <>
@@ -148,7 +155,7 @@ function Thumb({ file: f, picture }: { file: GalleryFile; picture: PictureState 
         </span>
       </>
     )
-  const Icon = f.kind === 'other' ? FileIcon : FileText
+  const Icon = f.kind === 'docs' ? FileText : FileIcon
   const extension = f.name.includes('.') ? f.name.split('.').pop()!.toUpperCase() : ''
   return (
     <span className="flex size-full flex-col items-center justify-center gap-1 text-muted-foreground">

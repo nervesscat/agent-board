@@ -188,7 +188,7 @@ function Node({
               role="img"
               aria-label={view.lockReason ?? t('workflowChips.locked')}
               data-lock={view.lock}
-              className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
+              className="mt-0.5 shrink-0 text-muted-foreground"
             >
               <Lock className="size-3.5" aria-hidden />
             </span>

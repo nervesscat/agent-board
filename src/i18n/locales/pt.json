@@ -1332,7 +1332,8 @@
       "empty": "(arquivo vazio)",
       "cut": "Mostrando os primeiros {{limit}} caracteres. Baixe o arquivo para ver o resto."
     },
-    "dropOnPage": "Solte para anexar à sua publicação"
+    "dropOnPage": "Solte para anexar à sua publicação",
+    "notHere": "Não é possível adicionar arquivos a este texto"
   },
   "annotate": {
     "cannotDraw": "este navegador não consegue desenhar a imagem",
@@ -2851,9 +2852,8 @@
     "agentMissing": "agente ausente",
     "missingTip": "O Time não tem mais {{picked}}: o agente padrão executa esta etapa.",
     "locked": "Fixo",
-    "lockedAboveLow": "Fixo acima de baixa",
     "skippedOnLow": "Ignorado em baixa",
-    "changed": "alterado",
+    "changed": "Alterado",
     "changedTip": "Alterado em relação ao preset: {{what}}"
   },
   "workflowCustom": {
@@ -2935,7 +2935,7 @@
   "workflowPresets": {
     "group": "Presets de workflow",
     "active": "Ativo",
-    "tweaked": "Ajustado",
+    "tweaked": "Alterado",
     "complexity": "Complexidade",
     "stats_one": "{{count}} passo · rodadas de revisão {{rounds}}",
     "stats_other": "{{count}} passos · rodadas de revisão {{rounds}}",
@@ -3097,7 +3097,8 @@
     "pendingStopped": "parado, sessão salva: {{id}}",
     "template": "Predefinição: {{name}}",
     "off": "Neste projeto isso está desativado: <settings>ative</settings>.",
-    "about": "O quadro pode reiniciar o agente assim que você responder."
+    "about": "O quadro pode reiniciar o agente assim que você responder.",
+    "noAssignee": "Ainda sem responsável: não há agente para iniciar de novo"
   },
   "runReportsWindow": {
     "reports": "Relatórios",

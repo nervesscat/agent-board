@@ -1410,7 +1410,8 @@
       "empty": "(pusty plik)",
       "cut": "Pokazano pierwsze {{limit}} znaków. Pobierz plik, aby zobaczyć resztę."
     },
-    "dropOnPage": "Upuść, aby dołączyć do swojego wpisu"
+    "dropOnPage": "Upuść, aby dołączyć do swojego wpisu",
+    "notHere": "Do tego tekstu nie można dodać plików"
   },
   "annotate": {
     "cannotDraw": "ta przeglądarka nie potrafi narysować obrazu",
@@ -2997,9 +2998,8 @@
     "agentMissing": "brak agenta",
     "missingTip": "W zespole nie ma już {{picked}}: ten krok wykonuje agent domyślny.",
     "locked": "Zablokowane",
-    "lockedAboveLow": "Zablokowane powyżej niskiej",
     "skippedOnLow": "Pomijane przy niskiej",
-    "changed": "zmienione",
+    "changed": "Zmienione",
     "changedTip": "Zmienione względem presetu: {{what}}"
   },
   "workflowCustom": {
@@ -3251,7 +3251,8 @@
     "pendingStopped": "zatrzymano, sesja zapisana: {{id}}",
     "template": "Szablon: {{name}}",
     "off": "W tym projekcie jest to wyłączone: <settings>włącz</settings>.",
-    "about": "Tablica może ponownie uruchomić agenta, gdy odpowiesz."
+    "about": "Tablica może ponownie uruchomić agenta, gdy odpowiesz.",
+    "noAssignee": "Jeszcze nieprzypisane: nie ma agenta do ponownego uruchomienia"
   },
   "runReportsWindow": {
     "reports": "Raporty",

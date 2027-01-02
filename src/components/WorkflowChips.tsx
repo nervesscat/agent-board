@@ -1,4 +1,4 @@
-import { Bot, Lock, Pencil } from 'lucide-react'
+import { Bot, Pencil } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -13,7 +13,7 @@ const TONES = {
   neutral: 'bg-muted text-muted-foreground',
   agent: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
   effort: 'bg-violet-500/10 text-violet-700 dark:text-violet-400',
-  lock: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+  warning: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
   edited: 'bg-primary/10 text-primary',
   skipped: 'border border-dashed border-muted-foreground/40 text-muted-foreground',
   rounds: 'bg-fuchsia-500/10 text-fuchsia-700 dark:text-fuchsia-400',
@@ -93,21 +93,11 @@ export function AgentChip({
         </span>
       </Chip>
       {team.missing && (
-        <Chip tone="lock" tip={plain ? undefined : t('workflowChips.missingTip', { picked: team.picked })}>
+        <Chip tone="warning" tip={plain ? undefined : t('workflowChips.missingTip', { picked: team.picked })}>
           {t('workflowChips.agentMissing')}
         </Chip>
       )}
     </>
-  )
-}
-
-/** A step the human cannot turn off, with why. */
-export function LockChip({ lock, reason }: { lock: 'always' | 'above-low'; reason: string | null }) {
-  const { t } = useTranslation()
-  return (
-    <Chip tone="lock" icon={<Lock aria-hidden />} tip={reason ?? undefined}>
-      {lock === 'always' ? t('workflowChips.locked') : t('workflowChips.lockedAboveLow')}
-    </Chip>
   )
 }
 

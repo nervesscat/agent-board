@@ -11,7 +11,7 @@ import { HostToolFix } from '#/components/HostToolFix'
 import { NewTicket } from '#/components/NewTicket'
 import { CopyPath } from '#/components/PathText'
 import { NewProject } from '#/components/ProjectSwitcher'
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
@@ -349,9 +349,9 @@ function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o:
         <>
           <Hint>{t('gettingStarted.agent.hint')}</Hint>
           <Failed step={step} o={o} />
-          <Button variant="outline" size="sm" render={<Link to="/agents" onClick={onGo} />}>
+          <Link to="/agents" onClick={onGo} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
             {t('gettingStarted.titles.agent')}
-          </Button>
+          </Link>
         </>
       )
     case 'ticket':

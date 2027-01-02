@@ -1332,7 +1332,8 @@
       "empty": "(fichier vide)",
       "cut": "Affichage des {{limit}} premiers caractères. Téléchargez le fichier pour le reste."
     },
-    "dropOnPage": "Relâchez pour le joindre à votre publication"
+    "dropOnPage": "Relâchez pour le joindre à votre publication",
+    "notHere": "Impossible d’ajouter des fichiers à ce texte"
   },
   "annotate": {
     "cannotDraw": "ce navigateur ne peut pas dessiner l’image",
@@ -2852,9 +2853,8 @@
     "agentMissing": "agent absent",
     "missingTip": "L’équipe n’a plus {{picked}} : l’agent par défaut exécute cette étape.",
     "locked": "Verrouillée",
-    "lockedAboveLow": "Verrouillée au-dessus de faible",
     "skippedOnLow": "Ignorée en faible",
-    "changed": "modifiée",
+    "changed": "Modifiée",
     "changedTip": "Modifiée par rapport au préréglage : {{what}}"
   },
   "workflowCustom": {
@@ -2936,7 +2936,7 @@
   "workflowPresets": {
     "group": "Préréglages de workflow",
     "active": "Actif",
-    "tweaked": "Ajusté",
+    "tweaked": "Modifié",
     "complexity": "Complexité",
     "stats_one": "{{count}} étape · tours de revue {{rounds}}",
     "stats_other": "{{count}} étapes · tours de revue {{rounds}}",
@@ -3098,7 +3098,8 @@
     "pendingStopped": "arrêté, session enregistrée : {{id}}",
     "template": "Gabarit : {{name}}",
     "off": "C’est désactivé dans ce projet : <settings>l’activer</settings>.",
-    "about": "Le tableau peut relancer l’agent dès que vous répondez."
+    "about": "Le tableau peut relancer l’agent dès que vous répondez.",
+    "noAssignee": "Pas encore assigné : aucun agent à relancer"
   },
   "runReportsWindow": {
     "reports": "Rapports",

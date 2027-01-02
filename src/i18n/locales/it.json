@@ -1332,7 +1332,8 @@
       "empty": "(file vuoto)",
       "cut": "Vengono mostrati i primi {{limit}} caratteri. Scarica il file per il resto."
     },
-    "dropOnPage": "Rilascia per allegarlo al tuo post"
+    "dropOnPage": "Rilascia per allegarlo al tuo post",
+    "notHere": "Non si possono aggiungere file a questo testo"
   },
   "annotate": {
     "cannotDraw": "questo browser non può disegnare l'immagine",
@@ -2851,9 +2852,8 @@
     "agentMissing": "agente mancante",
     "missingTip": "Il Team non ha più {{picked}}: questo passo lo esegue l'agente predefinito.",
     "locked": "Bloccato",
-    "lockedAboveLow": "Bloccato sopra bassa",
     "skippedOnLow": "Saltato su bassa",
-    "changed": "modificato",
+    "changed": "Modificato",
     "changedTip": "Modificato rispetto al preset: {{what}}"
   },
   "workflowCustom": {
@@ -3097,7 +3097,8 @@
     "pendingStopped": "fermato, sessione salvata: {{id}}",
     "template": "Modello: {{name}}",
     "off": "In questo progetto è disattivato: <settings>attivalo</settings>.",
-    "about": "La bacheca può riavviare l'agente appena rispondi."
+    "about": "La bacheca può riavviare l'agente appena rispondi.",
+    "noAssignee": "Ancora non assegnato: nessun agente da riavviare"
   },
   "runReportsWindow": {
     "reports": "Report",

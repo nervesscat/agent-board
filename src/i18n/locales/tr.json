@@ -1332,7 +1332,8 @@
       "empty": "(boş dosya)",
       "cut": "İlk {{limit}} karakter gösteriliyor. Gerisi için dosyayı indir."
     },
-    "dropOnPage": "Gönderine eklemek için bırak"
+    "dropOnPage": "Gönderine eklemek için bırak",
+    "notHere": "Bu metne dosya eklenemez"
   },
   "annotate": {
     "cannotDraw": "bu tarayıcı görseli çizemiyor",
@@ -2851,9 +2852,8 @@
     "agentMissing": "ajan yok",
     "missingTip": "Takımda artık {{picked}} yok: bu adımı varsayılan ajan çalıştırıyor.",
     "locked": "Kilitli",
-    "lockedAboveLow": "Düşükten yukarıda kilitli",
     "skippedOnLow": "Düşükte atlanır",
-    "changed": "değişti",
+    "changed": "Değiştirildi",
     "changedTip": "Hazır ayardan değişti: {{what}}"
   },
   "workflowCustom": {
@@ -2935,7 +2935,7 @@
   "workflowPresets": {
     "group": "Hazır iş akışları",
     "active": "Etkin",
-    "tweaked": "Değiştirilmiş",
+    "tweaked": "Değiştirildi",
     "complexity": "Karmaşıklık",
     "stats_one": "{{count}} adım · inceleme turları {{rounds}}",
     "stats_other": "{{count}} adım · inceleme turları {{rounds}}",
@@ -3097,7 +3097,8 @@
     "pendingStopped": "durdu, oturum kaydedildi: {{id}}",
     "template": "Şablon: {{name}}",
     "off": "Bu projede kapalı: <settings>aç</settings>.",
-    "about": "Sen yanıtlayınca pano ajanı yeniden başlatabilir."
+    "about": "Sen yanıtlayınca pano ajanı yeniden başlatabilir.",
+    "noAssignee": "Henüz atanan yok: yeniden başlatılacak ajan yok"
   },
   "runReportsWindow": {
     "reports": "Raporlar",
