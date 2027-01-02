@@ -113,7 +113,7 @@ function readAs(view: Omit<NodeView, 'name'>, numbered: boolean): string {
     view.skipped?.toLocaleLowerCase(currentLocale()) ??
       (view.skipsOnLow ? shared.t('workflowView.name.skipsOnLow') : null),
     view.team?.missing && shared.t('workflowChips.agentMissing'),
-    view.changed && shared.t('workflowChips.changed'),
+    view.changed && shared.t('workflowChips.changed').toLocaleLowerCase(currentLocale()),
   ].filter((s): s is string => Boolean(s))
   const title = view.number === null ? view.label : `${view.number}${numbered ? '.' : ''} ${view.label}`
   // "ticket agent" says what it is; a Team agent's name does not.
