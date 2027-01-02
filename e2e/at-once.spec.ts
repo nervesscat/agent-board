@@ -175,3 +175,33 @@ test('the New ticket window takes no more text once Create is on its way', async
   await expect(title).toBeFocused()
   await expect(title).toHaveValue('Pack the spoons')
 })
+
+test('a refused task is named in the message in a colour that reads, also where the system and the board differ', async ({
+  page,
+  project,
+  api,
+}) => {
+  const ticket = await api.ticket({ title: 'Ask the supplier', status: 'in_progress' })
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.addInitScript(() => localStorage.setItem('theme', 'dark'))
+  await page.route(`**/api/tickets/${ticket.id}/tasks`, (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 500, json: { error: 'the disk is full' } })
+      : route.continue(),
+  )
+  await page.goto(`/projects/${project.id}/features/${ticket.id}`)
+  const field = page.getByRole('textbox', { name: 'Add a phase' })
+  await field.fill('Call the supplier')
+  await field.press('Enter')
+  const message = page.locator('[data-sonner-toast]', { hasText: 'the disk is full' })
+  const named = message.locator('[data-description]')
+  await expect(named).toHaveText('Call the supplier')
+  const light = (of: typeof message, what: 'color' | 'backgroundColor') =>
+    of.evaluate((el, key) => {
+      const [r, g, b] = getComputedStyle(el)
+        [key].match(/[\d.]+/g)!
+        .map(Number)
+      return (r! + g! + b!) / 3
+    }, what)
+  expect((await light(named, 'color')) - (await light(message, 'backgroundColor'))).toBeGreaterThan(90)
+})
