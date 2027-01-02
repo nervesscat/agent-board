@@ -739,7 +739,7 @@ const TicketView = memo(function TicketView({
           )}
           <NeedsStatus t={t} />
           {asked[0] && (
-            <Tip content={<Markdown inline>{asked[0].body}</Markdown>}>
+            <Tip interactive content={<Markdown inline>{asked[0].body}</Markdown>}>
               <Link
                 to="/projects/$id/features/$ticketId"
                 params={{ id, ticketId }}

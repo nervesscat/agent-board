@@ -176,6 +176,7 @@ export function WorkLine({
   )
   const shown = tipped ? (
     <Tip
+      interactive
       content={<Markdown inline>{[line.text, why].filter(Boolean).join('\n')}</Markdown>}
       open={open}
       onOpenChange={onOpenChange}

@@ -21,7 +21,7 @@ export function acceptsOpenChange(next: boolean, reason: string, tapped: boolean
  * The "i" that carries a helper text beside a field or a button, instead of the text sitting under it.
  * The text shows in the app's tooltip on hover, on keyboard focus, and on a tap on a touch screen; it
  * is also in the page for a screen reader, which reads it from `aria-describedby` when the icon takes
- * the focus. `label` is the icon's accessible name, and names what the text is about ("About Stall
+ * the focus. A link in it can be reached: the tooltip stays open while the pointer goes to it, and Tab goes into it. `label` is the icon's accessible name, and names what the text is about ("About Stall
  * threshold"), so the button reads as its own control, not as a bare "i".
  *
  * Put it in the same line as the label or the button it explains (`inline-flex items-center gap-1`).
@@ -107,6 +107,7 @@ export function InfoTip({
           // of a sentence) would each become a column of their own.
           content={<span className="block">{text}</span>}
           open={open}
+          interactive
           keepOnClick
           onOpenChange={(next, details) => {
             if (acceptsOpenChange(next, details.reason, tapped.current)) setOpen(next)
@@ -115,8 +116,9 @@ export function InfoTip({
           {trigger}
         </Tip>
       )}
-      {/* Hidden from names: a label or legend that holds the icon is named by its own text, not the hint. */}
-      <span id={textId} aria-hidden="true" className="sr-only">
+      {/* Only for `aria-describedby`, which reads a hidden element too. Hidden from names (a label or legend that holds
+          the icon is named by its own text, not the hint) and from Tab: a link in it would take the focus unseen. */}
+      <span id={textId} hidden>
         {text}
       </span>
     </>
