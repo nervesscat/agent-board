@@ -405,7 +405,8 @@ export function workLine(
     const r = stallReason(t, stageName)
     return {
       state: 'no-word',
-      ...measured('noWord', l.lastSignalAt),
+      // From the last word, as Agents at work and a lost agent count it: a push or a preview of the board is no word.
+      ...measured('noWord', l.lastWordAt ?? l.lastSignalAt),
       detail,
       why: r
         ? stallWhy(r, n, tr)
