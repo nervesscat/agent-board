@@ -85,14 +85,13 @@ export function Summary({
     queryFn: readThrough<Payload>(`/api/summary${picked ? `?projectId=${picked}` : ''}`),
     refetchInterval: 30_000,
   })
-  // With several projects a card stands only where it holds something, so one that came later would push every project
-  // below it down under the pointer. Asked for with the summary, and waited for; not past a first refusal.
+  // Who is at work stands above the other cards and is as tall as the agents it has; with several projects that card and
+  // the notes stand only where they hold something. Coming later, they would push what is below them down under the
+  // pointer: they are asked for with the summary, and waited for, but not past a first refusal.
   const several = projectId === undefined
-  const cards = scope ?? ALL_PROJECTS
-  const late = [
-    useQuery({ ...liveWorkQuery(cards), enabled: several }),
-    useQuery({ ...notesQuery(cards), enabled: several }),
-  ].some((card) => several && card.isLoading && !card.failureCount)
+  const live = useQuery(liveWorkQuery(picked ?? ALL_PROJECTS))
+  const notes = useQuery({ ...notesQuery(picked ?? ALL_PROJECTS), enabled: several })
+  const late = [live, notes].some((card) => card.isLoading && !card.failureCount)
   // What this browser remembers of Needs you as opened, for the actor who asked (this browser's alone).
   const [dismissed, dismiss] = useDismissedNeeds(data?.actor)
   // The stall minutes are counted on the server's clock, from the moment this summary was taken, so a
