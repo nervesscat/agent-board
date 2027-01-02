@@ -262,7 +262,12 @@ export function Gallery() {
               <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
                 <div
                   // A size container: a picture is fitted to it before it is here (ViewerPicture).
-                  className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4 touch-pan-y [container-type:size] sm:px-16"
+                  // On a phone the arrows have a row of their own, under the file: beside it is no room, and over it they
+                  // hid the words of a text.
+                  className={cn(
+                    'relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4 touch-pan-y [container-type:size] sm:px-16',
+                    many && 'max-sm:pb-20',
+                  )}
                   // A second click where a button just was (Retry) is not one on the ground beside the picture.
                   onClick={(e) => e.target === e.currentTarget && e.detail < 2 && setIndex(null)}
                   onPointerDown={(e) => {
@@ -330,7 +335,7 @@ const chrome =
   'inline-flex size-8 items-center justify-center rounded-md text-white/80 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/50'
 
 const arrow =
-  'absolute top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white/90 ring-1 ring-white/15 outline-none backdrop-blur hover:bg-black/70 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 aria-disabled:opacity-40'
+  'absolute inline-flex size-11 items-center justify-center rounded-full bg-black/50 text-white/90 ring-1 ring-white/15 outline-none backdrop-blur hover:bg-black/70 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 aria-disabled:opacity-40 max-sm:bottom-[22px] sm:top-1/2 sm:-translate-y-1/2'
 
 function Viewer({
   item,
@@ -431,7 +436,7 @@ function VideoViewer({ item, onReady }: { item: GalleryItem; onReady: () => void
   return (
     <>
       {load.loading && (
-        <Loading label={t('loading.file')} className={`absolute inset-4 sm:inset-x-16 ${DARK}`}>
+        <Loading label={t('loading.file')} className={`absolute inset-4 max-sm:bottom-20 sm:inset-x-16 ${DARK}`}>
           <Skeleton className="mx-auto h-full w-full max-w-5xl" />
         </Loading>
       )}
@@ -448,7 +453,7 @@ function VideoViewer({ item, onReady }: { item: GalleryItem; onReady: () => void
         onError={load.fail}
         className="relative max-h-full max-w-full"
       />
-      {load.slow && <LoadProblem slow className={`absolute bottom-20 ${OVER}`} onRetry={load.retry} />}
+      {load.slow && <LoadProblem slow className={`absolute bottom-20 max-sm:bottom-24 ${OVER}`} onRetry={load.retry} />}
     </>
   )
 }
@@ -473,7 +478,7 @@ function PdfViewer({ item, onReady }: { item: GalleryItem; onReady: () => void }
           <LoadingBar className={`mx-auto max-w-5xl ${DARK_BAR}`} />
         </Loading>
       )}
-      {load.slow && <LoadProblem slow className={`absolute bottom-8 ${OVER}`} onRetry={load.retry} />}
+      {load.slow && <LoadProblem slow className={`absolute bottom-8 max-sm:bottom-24 ${OVER}`} onRetry={load.retry} />}
     </>
   )
 }
@@ -762,7 +767,7 @@ function TextViewer({ item, onReady }: { item: GalleryItem; onReady: () => void 
         >
           <SkeletonText lines={10} />
         </Loading>
-        {stuck && <LoadProblem slow className={`absolute bottom-8 ${OVER}`} onRetry={retry} />}
+        {stuck && <LoadProblem slow className={`absolute bottom-8 max-sm:bottom-24 ${OVER}`} onRetry={retry} />}
       </>
     ) : null
   const cut = text.length > TEXT_LIMIT
