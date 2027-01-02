@@ -121,7 +121,7 @@ function RepoRuns({ repo }: { repo: Repo }) {
             <li key={r.id} className="flex items-start gap-2 text-sm" aria-label={r.name}>
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-x-2">
-                  <span className="font-medium">{r.name}</span>
+                  <span className="min-w-0 font-medium break-words">{r.name}</span>
                   {/* A preview is what a run usually is. */}
                   {r.type !== 'preview' && (
                     <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-normal">

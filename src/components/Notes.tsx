@@ -254,52 +254,52 @@ function NoteRow({
       </li>
     )
   return (
-    <li data-note={note.id} className="flex items-start gap-2 rounded-md border p-2">
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5 text-sm font-medium">
+    <li data-note={note.id} className="rounded-md border p-2">
+      <div className="flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-medium">
           {pinned(note) && <Pin className="size-3 shrink-0 text-muted-foreground" />}
-          <span className="break-words">{note.label}</span>
+          <span className="min-w-0 break-words">{note.label}</span>
         </div>
-        <NoteBody>{note.body}</NoteBody>
+        <div className="flex shrink-0 items-center">
+          <Tip content={pinned(note) ? t('notes.unpinTip') : t('notes.pinTip')}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={t(pinned(note) ? 'notes.unpin' : 'notes.pin', { label: note.label })}
+              disabled={saving}
+              onClick={onPin}
+            >
+              {pinned(note) ? <PinOff /> : <Pin />}
+            </Button>
+          </Tip>
+          <Tip content={t('postTools.edit')}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={t('notes.edit', { label: note.label })}
+              disabled={saving}
+              onClick={() => onWrite({ label: note.label, body: note.body })}
+            >
+              <Pencil />
+            </Button>
+          </Tip>
+          <Tip content={t('common.delete')}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={t('notes.delete', { label: note.label })}
+              disabled={saving}
+              onClick={onDelete}
+            >
+              <TrashIcon />
+            </Button>
+          </Tip>
+        </div>
       </div>
-      <div className="flex shrink-0 items-center">
-        <Tip content={pinned(note) ? t('notes.unpinTip') : t('notes.pinTip')}>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-label={t(pinned(note) ? 'notes.unpin' : 'notes.pin', { label: note.label })}
-            disabled={saving}
-            onClick={onPin}
-          >
-            {pinned(note) ? <PinOff /> : <Pin />}
-          </Button>
-        </Tip>
-        <Tip content={t('postTools.edit')}>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-label={t('notes.edit', { label: note.label })}
-            disabled={saving}
-            onClick={() => onWrite({ label: note.label, body: note.body })}
-          >
-            <Pencil />
-          </Button>
-        </Tip>
-        <Tip content={t('common.delete')}>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-label={t('notes.delete', { label: note.label })}
-            disabled={saving}
-            onClick={onDelete}
-          >
-            <TrashIcon />
-          </Button>
-        </Tip>
-      </div>
+      <NoteBody>{note.body}</NoteBody>
     </li>
   )
 }

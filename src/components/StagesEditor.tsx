@@ -103,7 +103,7 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
               value={s.name}
               stageKey={s.key}
               onSave={(name) => change.mutate({ id: s.id, name })}
-              className="w-44"
+              className="min-w-44 flex-1 sm:max-w-72"
             />
             <Select
               value={s.kind}
@@ -149,7 +149,7 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
           onChange={(e) => setName(e.target.value)}
           placeholder={t('stagesEditor.newPlaceholder')}
           maxLength={40}
-          className="h-8 w-56"
+          className="h-8 w-full sm:w-72"
         />
         <Select value={kind} onValueChange={(k) => k && setKind(k as StageKind)} items={kindItems}>
           <Tip content={t(`stagesEditor.hint.${kind}`)}>
