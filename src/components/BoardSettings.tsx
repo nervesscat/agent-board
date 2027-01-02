@@ -65,7 +65,6 @@ export function BoardSettings() {
       <section id="previews" className="scroll-mt-16 space-y-3">
         <h2 className={SECTION_TITLE}>{t('settings.board.previews.title')}</h2>
         <PreviewLimitEditor
-          key={data.previewLimit}
           id="settings-preview-limit"
           limit={data.previewLimit}
           help={t('settings.board.previews.text')}

@@ -2224,6 +2224,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
               tag.mutate({ id: task.id, blocked: true, reason: reason.trim() })
             }}
           >
+            <FocusBack />
             <Input
               autoFocus
               value={reason}
@@ -2316,6 +2317,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                       setSubtext('')
                     }}
                   >
+                    <FocusBack />
                     <Input
                       autoFocus
                       value={subtext}

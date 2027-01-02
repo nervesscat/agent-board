@@ -46,18 +46,41 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
   )
 }
 
+/** What had the focus as the window was first drawn: read before a field of it takes the focus (`autoFocus`). */
+function Opener({ opener }: { opener: React.RefObject<Element | null> }) {
+  const [before] = React.useState(() => (typeof document === 'undefined' ? null : document.activeElement))
+  React.useEffect(() => {
+    opener.current = before
+  }, [opener, before])
+  return null
+}
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
   ref,
   initialFocus,
+  finalFocus,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
 }) {
   const { t } = useTranslation()
   const focus = useFocusPastTips(ref, initialFocus)
+  const opener = React.useRef<Element | null>(null)
+  // base-ui looks at what has the focus once the window is there: with a field that took it (`autoFocus`) that is the
+  // field, which goes with the window, and the keyboard was left nowhere.
+  const back = React.useCallback(() => {
+    const active = document.activeElement
+    // The person, or the page, is somewhere else by now.
+    if (active && active !== document.body && !active.closest('[data-closed]')) return false
+    return opener.current instanceof HTMLElement &&
+      opener.current !== document.body &&
+      opener.current.isConnected
+      ? opener.current
+      : true
+  }, [])
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -65,6 +88,7 @@ function DialogContent({
         data-slot="dialog-content"
         ref={focus.ref}
         initialFocus={focus.initialFocus}
+        finalFocus={finalFocus ?? back}
         className={cn(
           // What is pinned over a text in it (`pinned-surface`) has the window's colour.
           '[--surface:var(--popover)]',
@@ -73,6 +97,7 @@ function DialogContent({
         )}
         {...props}
       >
+        <Opener opener={opener} />
         {children}
         {showCloseButton && (
           <Tip content={t('common.close')} hoverOnly>

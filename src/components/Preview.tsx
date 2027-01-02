@@ -369,6 +369,12 @@ export function PreviewLimitEditor({ id, limit, help }: { id: string; limit: num
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [value, setValue] = useState(String(limit))
+  // Saved here or changed elsewhere, the field follows; a number still being typed stays.
+  const [from, setFrom] = useState(limit)
+  if (from !== limit) {
+    setFrom(limit)
+    if (value === String(from)) setValue(String(limit))
+  }
   const wanted = Number(value)
   const valid = Number.isInteger(wanted) && wanted >= PREVIEW_LIMIT.min && wanted <= PREVIEW_LIMIT.max
   const dirty = valid && value !== String(limit)
