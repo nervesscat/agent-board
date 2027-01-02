@@ -4110,24 +4110,27 @@ function WorkspacesPanel({
           }))
           .map(({ w, folder }) => (
             <li key={w.id} className="group text-sm">
-              <div className="flex items-center gap-2">
-                {/* Its branch's dot, here when the branch names it and beside the branch when it has another name. */}
-                {w.info && w.branch === w.name && !folder && <PushDot push={w.info.push} />}
-                {folder ? (
-                  <PathText path={folder.path} className="font-mono text-xs" />
-                ) : (
-                  <span className="min-w-0 font-medium wrap-anywhere">{w.name}</span>
-                )}
-                {w.agent && !(folder && w.agent === t.assignee) && (
-                  <Badge variant="secondary">{w.agent}</Badge>
-                )}
-                {(git?.repos.length ?? 0) > 1 && 'repo' in w && w.repo && (
-                  <span className="font-mono text-[11px] text-muted-foreground">{w.repo.name}</span>
-                )}
+              <div className="flex items-start gap-2">
+                {/* A long name has the line to itself, and who works there the next. */}
+                <div className="flex min-h-6 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+                  {/* Its branch's dot, here when the branch names it and beside the branch when it has another name. */}
+                  {w.info && w.branch === w.name && !folder && <PushDot push={w.info.push} />}
+                  {folder ? (
+                    <PathText path={folder.path} className="font-mono text-xs" />
+                  ) : (
+                    <span className="min-w-0 font-medium wrap-anywhere">{w.name}</span>
+                  )}
+                  {w.agent && !(folder && w.agent === t.assignee) && (
+                    <Badge variant="secondary">{w.agent}</Badge>
+                  )}
+                  {(git?.repos.length ?? 0) > 1 && 'repo' in w && w.repo && (
+                    <span className="font-mono text-[11px] text-muted-foreground">{w.repo.name}</span>
+                  )}
+                </div>
                 <Tip content={tr('lists.remove')}>
                   <button
                     type="button"
-                    className="ml-auto inline-flex size-6 items-center justify-center focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
+                    className="inline-flex size-6 items-center justify-center focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
                     onClick={() => remove.mutate({ id: w.id, name: w.name })}
                     aria-label={tr('lists.remove')}
                   >
