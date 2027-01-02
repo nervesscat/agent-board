@@ -3315,7 +3315,7 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
     <article
       id={s.fallback ? undefined : `post-${s.postId}`}
       aria-label={tr('ticketPage.summary')}
-      className="relative mb-4 scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border border-primary/30 bg-primary/5 p-4"
+      className="relative mb-4 scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border border-primary/30 bg-[color-mix(in_oklab,var(--primary)_5%,var(--background))] p-4"
     >
       {/* pr-9 keeps the header's line clear of the history button, floating in the card's top-right. */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pr-9 text-xs text-muted-foreground">
@@ -3600,9 +3600,12 @@ function PostCard({
     <article
       id={`post-${u.id}`}
       className={cn(
-        'scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border',
-        !u.progress && 'bg-muted/30',
-        u.decision && !u.decidedAt && 'border-amber-500/60 bg-amber-500/5',
+        // Closed by the page's colour, as every box is, and said as `--surface` for the Save row of its editor.
+        'scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border bg-(--surface) [--surface:var(--background)]',
+        !u.progress && '[--surface:color-mix(in_oklab,var(--muted)_30%,var(--background))]',
+        u.decision &&
+          !u.decidedAt &&
+          'border-amber-500/60 [--surface:color-mix(in_oklab,var(--color-amber-500)_5%,var(--background))]',
       )}
     >
       {/* The post without its thread: hovering it shows its actions, hovering one of its replies does not. */}
