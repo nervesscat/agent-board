@@ -395,11 +395,14 @@ function SpanSegment({
   item,
   chart,
   compact,
+  indent,
   onOpen,
 }: {
   item: Extract<RowItem, { kind: 'span' }>
   chart: Chart
   compact: boolean
+  /** How far a hand-off's arrow reaches into the bar from its start, in px: its word begins after it. */
+  indent: number
   onOpen: (spanId: number) => void
 }) {
   const { t: tr } = useTranslation()
@@ -421,6 +424,7 @@ function SpanSegment({
         className={`${SEG_BASE} cursor-pointer ${text} ${PHASE[s.phase] ?? OTHER_PHASE} ${s.open ? 'rounded-r-none' : ''}`}
         style={{
           ...boxStyle(seg.left, seg.width, lane * h + 1, h - 2),
+          ...(indent && !seg.narrow ? { paddingLeft: indent } : {}),
           ...(s.open && !seg.narrow ? { maskImage: 'linear-gradient(to right, #000 85%, transparent)' } : {}),
         }}
         data-kind="span"
@@ -546,6 +550,13 @@ const FIRST_WIDTH = 640
 
 /** A marker's centre on the track, kept so that the whole marker (`half` px each side) stays inside it. */
 const keepInside = (left: number, half: number) => `clamp(${half}px, ${left * 100}%, calc(100% - ${half}px))`
+
+/** How far a hand-off's arrow reaches into what starts at `left`, in px, with room for its edge: 0 when it does not. */
+const arrowOver = (arrows: Handoff[], left: number, width: number) =>
+  arrows.reduce((most, a) => {
+    const end = Math.max(8, Math.min(a.left * width, width - 8)) + 8 - left * width
+    return end > 0 && end <= 16 ? Math.max(most, end + 2) : most
+  }, 0)
 
 /** The event a marker of several shows: the one that says most about where the work stands. */
 const MARK_ORDER = ['merge', 'pr', 'push', 'preview']
@@ -814,7 +825,14 @@ export function WorkTimelineBar({
             ))}
             {row.items.map((item) =>
               item.kind === 'span' ? (
-                <SpanSegment key={item.key} item={item} chart={chart} compact={compact} onOpen={setOpened} />
+                <SpanSegment
+                  key={item.key}
+                  item={item}
+                  chart={chart}
+                  compact={compact}
+                  indent={row.lanes === 1 ? arrowOver(row.arrows, item.seg.left, width) : 0}
+                  onOpen={setOpened}
+                />
               ) : (
                 <WaitSegment key={item.key} item={item} chart={chart} compact={compact} />
               ),
