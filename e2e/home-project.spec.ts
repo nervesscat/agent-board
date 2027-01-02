@@ -121,9 +121,13 @@ test('a remembered project that no longer exists shows every project', async ({
   await page.goto('/')
   await expect(ticketLink(page, alpha)).toBeVisible()
   await expect(ticketLink(page, beta)).toHaveCount(0)
-  await expect(selector(page)).toContainText('Select a project')
-  // Every project, as the page shows them: the stale choice is not one.
+  // Every project, as the page shows them: the stale choice is not one, in the address and the menu neither.
+  await expect(selector(page)).toContainText('All projects')
+  await expect(page).toHaveURL(/\?project=all$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
+  await page.getByRole('link', { name: 'Roadmap' }).click()
+  await expect(page).toHaveURL(/\/projects\/all\/roadmap/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Roadmap' })).toBeVisible()
 })
 
 test('a link to a section of Home keeps the section when the remembered project is put in the address', async ({

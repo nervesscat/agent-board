@@ -59,6 +59,11 @@ function Home() {
   }, [hydrated, addressNames, remembered])
   const picked = textOfChoice(choice)
   const several = choice.kind === 'several' || choice.kind === 'all'
+  // The one project of the address is gone: this page shows every project then, and says so, for its menu too.
+  const gone = !isFetching && projects && projects.length > 0 && choice.kind === 'none' && named !== undefined
+  useEffect(() => {
+    if (gone) navigate({ to: '/', search: { project: ALL_PROJECTS }, hash: true, replace: true })
+  }, [gone])
   // A list one of whose projects is gone goes on as the ones left.
   const stale = !isFetching && projects && picked && typeof named === 'string' && named !== picked
   useEffect(() => {
