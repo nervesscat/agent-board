@@ -1962,6 +1962,9 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
     setReason('')
     setBlocking(null)
   }
+  // As they are when an answer comes, not when what it answers was sent.
+  const typed = useRef({ text, setText, subtaskOf, subtext, setSubtext })
+  typed.current = { text, setText, subtaskOf, subtext, setSubtext }
   const onError = (err: unknown) => toast.error(errorMessage(err))
   const key = ['ticket-tasks', t.id]
   const add = useMutation({
@@ -1972,8 +1975,9 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
     // Its field was emptied as it was sent, for the next one: a refused one comes back to it.
     onError: (err, v) => {
       toast.error(errorMessage(err), { description: v.text })
-      if (!v.parentTaskId) setText(text || v.text)
-      else if (subtaskOf === v.parentTaskId) setSubtext(subtext || v.text)
+      const now = typed.current
+      if (!v.parentTaskId) now.setText(now.text || v.text)
+      else if (now.subtaskOf === v.parentTaskId) now.setSubtext(now.subtext || v.text)
     },
   })
   const toggle = useMutation({

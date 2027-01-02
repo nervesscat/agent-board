@@ -51,8 +51,11 @@ test('links in posts lead back one page at a time, each as it was left, in step 
   await expect(page).toHaveURL(/\/prs/)
   await expect(back(page)).toHaveAccessibleName(`Back to #${second.id} The second ticket`)
 
-  // From the keyboard, and the browser has the page left still ahead.
-  await back(page).press('Enter')
+  // From the keyboard (pressed twice at once, it is one step), and the browser has the page left still ahead.
+  await back(page).focus()
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(120)
+  await page.keyboard.press('Enter')
   await expect(title(page)).toContainText('The second ticket')
   await expect(back(page)).toHaveAccessibleName(`Back to #${first.id} The first ticket`)
   await page.goForward()
@@ -316,6 +319,21 @@ test('what was typed in the tasks is still there after a link and back', async (
   await expect(phase).toHaveValue('Half a phase')
   await expect(subtask).toHaveValue('Half a subtask')
   await expect(subtask).not.toBeFocused()
+  // Of two sent in a row the one refused comes back, not the one saved.
+  let refuse = () => {}
+  const refused = new Promise<void>((resolve) => (refuse = resolve))
+  await page.route(`**/api/tickets/${first.id}/tasks`, async (route) => {
+    if (!route.request().postData()?.includes('Half a phase')) return route.continue()
+    await refused
+    await route.fulfill({ status: 500, json: { error: 'not now' } })
+  })
+  await phase.press('Enter')
+  await phase.fill('The next phase')
+  await phase.press('Enter')
+  await expect(phase).toHaveValue('')
+  refuse()
+  await expect(phase).toHaveValue('Half a phase')
+  await page.unroute(`**/api/tickets/${first.id}/tasks`)
   // Closed, it is given up; sent, it is gone.
   await subtask.press('Escape')
   await phase.press('Enter')

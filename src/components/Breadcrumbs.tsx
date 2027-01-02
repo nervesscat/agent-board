@@ -30,6 +30,9 @@ const useDrawnPath = () =>
 /** How long a press waits to hear that the ticket it goes to is still there, on a slow line. */
 const LOOK_FIRST_MS = 400
 
+/** A second press this soon after the first is the same one (Enter twice), not one for the next page back. */
+const SAME_PRESS_MS = 350
+
 /** How often the page to go back to is looked at again: one deleted meanwhile is not offered. */
 const LOOK_AGAIN_MS = 30_000
 
@@ -59,6 +62,7 @@ export function useWayBack(): WayBack | null {
   // The history moves before the next page is drawn: until it is, what stands beside the page is still that page's.
   const last = useRef<ReturnType<typeof wayBack>>(null)
   const looking = useRef(false)
+  const went = useRef(-Infinity)
   const arrived = trail && (settled || pageOf(trail.stops[trail.at]!.pathname) === drawn)
   const way = arrived ? wayBack(trail) : last.current
   last.current = way
@@ -90,7 +94,11 @@ export function useWayBack(): WayBack | null {
         ]
   if (!name) return null
   const { steps } = way
-  const step = () => (steps === 1 ? router.history.back() : router.history.go(-steps))
+  const step = () => {
+    went.current = performance.now()
+    if (steps === 1) router.history.back()
+    else router.history.go(-steps)
+  }
   /** Deleted a moment ago, it is said here rather than on the page of a ticket that is gone. */
   const lookFirst = async () => {
     if (looking.current) return
@@ -103,7 +111,7 @@ export function useWayBack(): WayBack | null {
       new Promise<boolean>((resolve) => setTimeout(resolve, LOOK_FIRST_MS, false)),
     ])
     looking.current = false
-    if (gone) toast.error(t('notFound.ticket'))
+    if (gone) toast.error(t('notFound.ticket'), { description: name })
     // The reader may have gone elsewhere meanwhile.
     else if (currentTrail() === from) step()
   }
@@ -111,7 +119,11 @@ export function useWayBack(): WayBack | null {
     name,
     href: way.stop.href,
     page: pageOf(pathname),
-    go: () => (ticketId ? void lookFirst() : step()),
+    go: () => {
+      if (performance.now() - went.current < SAME_PRESS_MS) return
+      if (ticketId) void lookFirst()
+      else step()
+    },
   }
 }
 
@@ -199,7 +211,7 @@ const ABOVE = { exact: true, includeHash: true }
  * The list's name is cut off last, once every other step is down to its number. The bit of width after it takes the
  * part of a pixel it would lose before that.
  */
-const FIRST = "min-w-10 max-w-[45%] shrink after:-ml-1 after:w-0.5 after:shrink-[9999] after:content-['']"
+const FIRST = "min-w-10 shrink after:-ml-1 after:w-0.5 after:shrink-[9999] after:content-['']"
 
 const LINK =
   'rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset'
