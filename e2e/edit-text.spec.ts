@@ -143,10 +143,9 @@ for (const size of [
 
 test('a picture pasted into a text that takes none is answered, and the words typed stay', async ({
   page,
-  api,
   human,
+  project,
 }) => {
-  const project = await api.project()
   await ok(human.patch(`/api/projects/${project.id}`, { data: { instructions: 'Read the ticket.' } }))
   await page.goto(`/projects/${project.id}/instructions`)
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
