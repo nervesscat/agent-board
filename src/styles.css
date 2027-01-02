@@ -24,6 +24,22 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Tailwind's own, as sRGB writes them: theirs lie just outside it, and a browser that draws without the graphics card
+   painted a tint of one (a tag's, a chip's) bright yellow or turquoise while its row faded in. */
+@theme {
+  --color-orange-500: #ff6900;
+  --color-amber-300: #ffd230;
+  --color-amber-400: #ffb900;
+  --color-blue-500: #2b7fff;
+  --color-indigo-500: #615fff;
+  --color-violet-300: #c4b4ff;
+  --color-violet-400: #a684ff;
+  --color-violet-500: #8e51ff;
+  --color-rose-300: #ffa1ad;
+  --color-rose-400: #ff637e;
+  --color-rose-500: #ff2056;
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   /* Geist draws Latin, Cyrillic and Vietnamese; every other script (Devanagari, Bengali, Telugu, Tamil, the
