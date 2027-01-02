@@ -2107,33 +2107,39 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
     return (
       // A summary's blocked task lands here as #task-<id> (src/lib/reveal.ts).
       <div id={`task-${task.id}`} className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
-        <div className="group flex items-center gap-2">
+        {/* A long task stands beside its box and its buttons, which stay at its first line. */}
+        <div className="group flex items-start gap-2">
           <Checkbox
             checked={task.done}
             disabled={auto !== null}
             onCheckedChange={(v) => toggle.mutate({ id: task.id, done: Boolean(v) })}
             aria-label={task.text}
+            className="mt-2"
           />
-          <span className={task.done ? 'text-muted-foreground line-through' : ''}>{task.text}</span>
-          {auto && (
-            <Tip content={tr(`ticketPage.autoTip.${auto}`)}>
-              <span
-                role="img"
-                tabIndex={0}
-                aria-label={tr('ticketPage.tickedAuto')}
-                className="shrink-0 text-muted-foreground"
-              >
-                <RefreshCw className="size-3.5" />
+          <div className="min-w-0 flex-1 py-1.5 wrap-anywhere">
+            <span className={task.done ? 'text-muted-foreground line-through' : ''}>{task.text}</span>{' '}
+            {auto && (
+              <Tip content={tr(`ticketPage.autoTip.${auto}`)}>
+                <span
+                  role="img"
+                  tabIndex={0}
+                  aria-label={tr('ticketPage.tickedAuto')}
+                  className="inline-flex align-[-2px] pl-1 text-muted-foreground"
+                >
+                  <RefreshCw className="size-3.5" />
+                </span>
+              </Tip>
+            )}
+            {task.blocked && (
+              <span className={cn(BLOCKED_CHIP, 'inline-block')}>{tr('ticketPage.blocked')}</span>
+            )}{' '}
+            {blockedSubtasks > 0 && (
+              <span className={cn(BLOCKED_CHIP, 'inline-block')}>
+                {tr('ticketPage.subtasksBlocked', { count: blockedSubtasks })}
               </span>
-            </Tip>
-          )}
-          {task.blocked && <span className={BLOCKED_CHIP}>{tr('ticketPage.blocked')}</span>}
-          {blockedSubtasks > 0 && (
-            <span className={BLOCKED_CHIP}>
-              {tr('ticketPage.subtasksBlocked', { count: blockedSubtasks })}
-            </span>
-          )}
-          <span className="ml-auto flex items-center gap-1 focus-within:opacity-100 pointer-fine:md:opacity-0 pointer-fine:md:group-hover:opacity-100">
+            )}
+          </div>
+          <span className="flex items-center gap-1 focus-within:opacity-100 pointer-fine:md:opacity-0 pointer-fine:md:group-hover:opacity-100">
             {/* Tagging a done phase blocked would untick it by hand. */}
             {!(auto && task.done) && (
               <Tip
@@ -2205,7 +2211,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
           </span>
         </div>
         {task.blocked && task.blockedReason && (
-          <p className="mt-0.5 ml-6 text-xs break-words text-amber-700 dark:text-amber-400">
+          <p className="-mt-1 ml-6 text-xs break-words text-amber-700 dark:text-amber-400">
             <Markdown inline>{task.blockedReason}</Markdown>
           </p>
         )}
