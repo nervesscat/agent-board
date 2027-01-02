@@ -438,6 +438,8 @@ function Row({
           '[&>a]:after:absolute [&>a]:after:inset-0',
           !side && 'col-span-2',
           OVER_ROW[0],
+          // A link in an agent's words, which say what to do there: it opens its own page, not the row's.
+          '[&_*_a:not([data-whole-row])]:relative [&_*_a:not([data-whole-row])]:z-1',
         )}
       >
         {title}
@@ -805,6 +807,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     to="/projects/$id/instructions"
                     params={{ id: pid }}
                     hash="instructions-history"
+                    data-whole-row
                     className={cn('hover:underline', WHOLE_ROW)}
                     onClick={() => dismiss(needKeys.instructionChange(c))}
                   >
@@ -862,6 +865,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   <Link
                     to="/projects/$id/workflow"
                     params={{ id: pid }}
+                    data-whole-row
                     className={cn('hover:underline', WHOLE_ROW)}
                     onClick={() => dismiss(needKeys.workflowChange(c))}
                   >
