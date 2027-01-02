@@ -137,6 +137,8 @@ test('Repositories and Notes: slow data shows a labeled placeholder, not an empt
   await delayApi(page, new RegExp(`^/api/projects/${project.id}/notes`))
   await page.goto(`/projects/${project.id}`)
   await expect(status(page, 'Loading notes…')).toBeVisible()
+  // The other cards stand meanwhile.
+  await expect(page.locator('[data-slot="card-title"]').getByText('Needs you')).toBeVisible()
   await expect(page.getByText('A note is one short fact')).toHaveCount(0)
   await expect(page.getByText('A note is one short fact')).toBeVisible()
   await expect(status(page, 'Loading notes…')).toHaveCount(0)

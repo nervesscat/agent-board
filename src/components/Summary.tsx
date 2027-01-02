@@ -91,7 +91,8 @@ export function Summary({
   const several = projectId === undefined
   const live = useQuery(liveWorkQuery(picked ?? ALL_PROJECTS))
   const notes = useQuery({ ...notesQuery(picked ?? ALL_PROJECTS), enabled: several })
-  const late = [live, notes].some((card) => card.isLoading && !card.failureCount)
+  // One project's Notes card asks for its notes itself, once the page stands: that is no reason to take the page away.
+  const late = [live, ...(several ? [notes] : [])].some((card) => card.isLoading && !card.failureCount)
   // What this browser remembers of Needs you as opened, for the actor who asked (this browser's alone).
   const [dismissed, dismiss] = useDismissedNeeds(data?.actor)
   // The stall minutes are counted on the server's clock, from the moment this summary was taken, so a

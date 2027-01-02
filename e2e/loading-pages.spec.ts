@@ -105,12 +105,21 @@ test('the Instructions page draws its heading at once, and its history says noth
   await expect(page.getByRole('heading', { name: 'Instructions', exact: true })).toBeVisible()
   await expect(status(page, 'Loading instructions…')).toBeVisible()
   await expect(page.getByText('No instructions yet')).toHaveCount(0)
-  await expect(status(page, 'Loading instructions history…')).toBeVisible()
+  // The history stands under the text and comes with it: first on an empty page, it was pushed down by the text.
+  await expect(page.getByRole('heading', { name: /^Instructions history/ })).toHaveCount(0)
 
   await expect(page.getByText('Run the checks.')).toBeVisible()
   await expect(status(page, 'Loading instructions…')).toHaveCount(0)
   await expect(page.getByRole('listitem', { name: /^Change by/ })).toBeVisible()
   await expect(status(page, 'Loading instructions history…')).toHaveCount(0)
+
+  // Slower than the text, it says under it that it is on its way.
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  await delayApi(page, new RegExp(`^/api/projects/${project.id}/instructions/changes$`))
+  await page.reload()
+  await expect(page.getByText('Run the checks.')).toBeVisible()
+  await expect(status(page, 'Loading instructions history…')).toBeVisible()
+  await expect(page.getByRole('listitem', { name: /^Change by/ })).toBeVisible()
 })
 
 test('the Daily page draws its heading at once, and each card its own placeholder', async ({
